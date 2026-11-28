@@ -5,6 +5,7 @@ mod report;
 mod voice;
 #[cfg(windows)]
 mod ffi;
+mod recent_rank;
 mod sys_telemetry;
 mod caption_paint;
 mod caption_rules;
