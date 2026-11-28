@@ -7,6 +7,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Security
+- **Shell Mode removed.** It wrote the per-user Winlogon `Shell` value that Windows reads while it
+  signs you in; a Lens that was slow, killed or crashing at that moment could leave you with no
+  desktop. Lens can no longer turn it on, and every start (including a sign-in that still launches
+  Lens as the shell) removes a leftover override and hands the session to Explorer.
+- **Folder icons only inside your user folder.** Lens refuses to write a desktop.ini or set the
+  read-only bit on your profile folder itself, anything in AppData, drive roots or system folders.
+- **Check-Windows-Sign-In.bat.** Reports a temporary profile, a `.bak` profile-list entry, a missing
+  NTUSER.DAT, non-default HKLM Shell/Userinit, low disk space and recent User Profile Service errors,
+  and removes a Lens shell override. It never writes HKLM or the profile list.
+
 ### Added
 - **Installed Lens updates on every push to main.** A new update channel, **Every update to main**
   (the default during the beta), checks hourly for a signed build of the latest main and shows

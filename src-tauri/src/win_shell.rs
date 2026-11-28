@@ -233,8 +233,19 @@ fn current_exe_string() -> String {
         .unwrap_or_default()
 }
 
-/// Why shell mode cannot be enabled from this build ("" when it can).
+/// Shown wherever Shell Mode could be turned on. Shell Mode is retired: it writes the per-user
+/// Winlogon `Shell` value, which Windows reads while it signs you in, and a Lens that is slow,
+/// killed (by an update, a rebuild or Task Manager) or crashing there leaves the person with no
+/// desktop and invites a forced power-off in the middle of sign-in. Lens never writes it again;
+/// it only removes a leftover one (at every start in `lib.rs`, and in `shell_startup`).
+pub const SHELL_MODE_AVAILABLE: bool = false;
+pub const SHELL_MODE_RETIRED: &str = "Shell Mode has been removed from Lens. It changed a setting Windows reads while it signs you in, and that is too risky. Lens always runs on top of Explorer now.";
+
+/// Why shell mode cannot be enabled from this build. Never empty: Shell Mode is retired.
 fn enable_blocked_reason(exe: &str) -> String {
+    if !SHELL_MODE_AVAILABLE {
+        return SHELL_MODE_RETIRED.into();
+    }
     if cfg!(debug_assertions) {
         return "This is a development build. Build the release version first (Build-Lens-UI.bat) — a dev build's path is not stable enough to register as the Windows shell.".into();
     }
@@ -744,6 +755,15 @@ pub fn shell_startup() -> ShellStartup {
         return ShellStartup::Overlay;
     }
     let dir = config_dir();
+    // Shell Mode is retired: a sign-in that still starts Lens as the shell (an override left by an
+    // older Lens) hands the session straight to Explorer and removes the override for good.
+    if !SHELL_MODE_AVAILABLE {
+        let _ = start_explorer_as_shell(false, false);
+        boot_guard_clear(&dir);
+        let _ = fs::remove_file(marker_path());
+        write_last_boot(&dir, true, "Shell Mode was left on by an older Lens. It has been removed and Explorer is your shell again.");
+        return ShellStartup::FellBackToExplorer;
+    }
     match boot_guard_begin(&dir) {
         BootDecision::Proceed { .. } => ShellStartup::Shell,
         BootDecision::Abort { reason } => {
