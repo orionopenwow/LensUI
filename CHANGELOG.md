@@ -7,6 +7,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Added
+- **Sleep, Restart and Shut down in Search and Quick Settings.** A quiet row of power buttons now
+  sits in the top bar Search panel, the Dock's search panel and the Quick Settings flyout.
+  Restart and Shut down ask for a second click within 4 seconds, so a stray click can't end
+  your session.
+
+### Changed
+- Power actions (Launcher, Search, Quick Settings, Account card) now call Windows directly
+  (`LockWorkStation`, `SetSuspendState`, `ExitWindowsEx`) instead of starting `shutdown.exe` or
+  `rundll32`. Restart and Shut down are never forced, so apps with unsaved work can still ask
+  first, and Sleep no longer turns into hibernate on PCs where hibernation is on.
+
 ## [0.5.0] - 2026-11-28
 
 ### Security

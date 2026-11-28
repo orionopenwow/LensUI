@@ -4,6 +4,7 @@
 import React, { useRef } from "react";
 import { Activity, AppWindow, FileText, Folder, Sparkles } from "lucide-react";
 import { FlyoutClose } from "../ui/FlyoutClose";
+import { PowerButtons } from "../ui/PowerButtons";
 import { useSlidingIndicator } from "../ui/motion/indicator";
 import type { InstalledApp } from "../types/lens";
 import { DockMatteFolderSvg } from "./DockIcons";
@@ -55,6 +56,7 @@ export function DockSearchDrawer({
   return (
           <div className={`dock-launcher-drawer ${dockSearchClosing ? "is-closing" : ""}`}>
             <FlyoutClose pinned label="Close search" onClose={closeInDockLauncher} />
+            <div className="dsd-topline">
             <div ref={filtersRef} className="pal-filter-bar dsd-filters" role="tablist" aria-label="What to list">
               <span ref={filterIndRef} className="dsd-filter-ind" aria-hidden />
               {(
@@ -91,6 +93,8 @@ export function DockSearchDrawer({
                   </button>
                 );
               })}
+            </div>
+            <PowerButtons where="Dock search" compact className="dsd-power" onDone={closeInDockLauncher} />
             </div>
 
             {showHomeGrid ? (
