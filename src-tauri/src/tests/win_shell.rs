@@ -59,3 +59,10 @@ fn boot_guard_run_parsing_env_expansion_and_shell_value() {
     assert_eq!(split_run_command(&v, &none), s("C:\\Apps\\Lens UI\\lens-ui.exe", "--shell"));
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn shell_mode_is_retired_and_can_never_be_enabled() {
+    assert!(!SHELL_MODE_AVAILABLE);
+    assert_eq!(enable_blocked_reason("C:\\Apps\\Lens\\lens-ui.exe"), SHELL_MODE_RETIRED);
+    assert!(!enable_blocked_reason("").is_empty());
+}

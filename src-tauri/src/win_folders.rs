@@ -460,10 +460,44 @@ fn run_attrib(args: &[&str]) {
 #[cfg(not(windows))]
 fn run_attrib(_args: &[&str]) {}
 
+/// Why a folder may not get a Lens icon (None when it may). Lens writes a desktop.ini and sets the
+/// folder's read-only bit, so it only does that inside your own profile: never the profile folder
+/// itself (Windows keeps NTUSER.DAT and the profile's own desktop.ini there), never AppData, and
+/// never a drive root or a system folder.
+pub fn folder_theme_refusal(folder_path: &str, profile: &str) -> Option<String> {
+    let norm = |p: &str| p.trim().replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    let path = norm(folder_path);
+    let profile = norm(profile);
+    if path.split('\\').any(|c| c == "..") {
+        return Some("Folder paths with \"..\" are not allowed.".into());
+    }
+    if profile.is_empty() {
+        return Some("Lens could not find your user folder, so it changed nothing.".into());
+    }
+    if path == profile {
+        return Some("Lens never changes your user folder itself. Pick a folder inside it, like Documents.".into());
+    }
+    let inside = path.len() > profile.len() + 1
+        && path.starts_with(&profile)
+        && path.as_bytes()[profile.len()] == b'\\';
+    if !inside {
+        return Some("Lens only styles folders inside your own user folder.".into());
+    }
+    let rest = &path[profile.len() + 1..];
+    if rest == "appdata" || rest.starts_with("appdata\\") {
+        return Some("Lens never changes folders inside AppData.".into());
+    }
+    None
+}
+
 /// Applies a Lens folder icon. An existing desktop.ini is never thrown away: its original bytes are
 /// backed up once to %APPDATA%\LensUI\folder-backups and only the icon line is changed, so Windows'
 /// own settings (localized names of Documents/Downloads/etc.) survive and revert is exact.
 pub fn apply_folder_theme(folder_path: &str, theme: &str, accent_hex: &str) -> Result<(), String> {
+    let profile = std::env::var("USERPROFILE").unwrap_or_default();
+    if let Some(why) = folder_theme_refusal(folder_path, &profile) {
+        return Err(why);
+    }
     let dir = Path::new(folder_path);
     if !dir.is_dir() {
         return Err("Target path is not an existing folder.".into());
