@@ -591,21 +591,22 @@ fn watch_first_setup(app: AppHandle) {
         }
         // Setup just finished: give it a moment to open what it opens next (Lens Apps).
         let since = *done_since.get_or_insert_with(Instant::now);
-        if since.elapsed() < Duration::from_millis(1500) {
+        if since.elapsed() < Duration::from_millis(3000) {
             continue;
         }
-        if browser_welcome_may_open(up("apps"), up("browser")) {
+        if browser_welcome_may_open(up("setup") || up("apps"), up("browser")) {
             open_browser_welcome(&app, "first setup finished");
             return;
         }
     }
 }
 
-/// Pure: the welcome waits while the Lens Apps window setup opened is on screen, and is not
+/// Pure: the welcome waits while the setup window or the Lens Apps window it opened is on
+/// screen (`first_run_windows_up`), and is not
 /// needed when Lens Browser is already open. (Settings may stay open after setup; the browser is
 /// its own window and opens beside it.)
-pub(crate) fn browser_welcome_may_open(apps_up: bool, browser_up: bool) -> bool {
-    !apps_up && !browser_up
+pub(crate) fn browser_welcome_may_open(first_run_windows_up: bool, browser_up: bool) -> bool {
+    !first_run_windows_up && !browser_up
 }
 
 #[cfg(test)]
