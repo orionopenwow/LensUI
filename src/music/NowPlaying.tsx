@@ -164,6 +164,16 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
   const translation = useLyricTranslation(lyrics, !!cfg?.lyricsTranslate, cfg?.lyricsTranslateTo ?? "");
   const translated = demoTranslation ?? translation.lines;
   const caps = sourceCaps(now?.sessionId ?? "", spotify);
+  // The heart shows whether this song is already in Liked Songs (it always started empty).
+  const likeUri = caps.like ? queue?.current?.uri ?? null : null;
+  useEffect(() => {
+    if (!likeUri || fixed) return;
+    let alive = true;
+    music.spotifyIsSaved(likeUri).then((v) => alive && setLiked(!!v)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [likeUri, fixed]);
   useEffect(() => {
     if (!caps.queue) return setQueue(null);
     music.spotifyQueue().then(setQueue).catch(() => setQueue(null));
@@ -372,7 +382,7 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
 
       <PlayerBar now={now} position={position} mode={mode} onMode={changeMode} volume={volume} setVolume={setVolume}
         showLyrics={showLyrics} setShowLyrics={setShowLyrics} showQueue={showQueue} setShowQueue={setShowQueue}
-        art={art} likeUri={caps.like ? queue?.current?.uri ?? null : null} liked={liked} setLiked={setLiked} onProblem={setProblem} onImmersive={openImmersive} />
+        art={art} likeUri={likeUri} liked={liked} setLiked={setLiked} onProblem={setProblem} onImmersive={openImmersive} />
     </div>
   );
 };

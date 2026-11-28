@@ -481,6 +481,18 @@ pub(crate) fn music_spotify_save(uri: String, saved: bool) -> Result<(), String>
     spotify::set_saved(&uri, saved)
 }
 
+/// Whether one Spotify item is in Liked Songs.
+#[tauri::command(async)]
+pub(crate) fn music_spotify_is_saved(uri: String) -> Result<bool, String> {
+    spotify::is_saved(&uri)
+}
+
+/// The track Spotify is playing and whether it's liked (null when nothing is playing).
+#[tauri::command(async)]
+pub(crate) fn music_spotify_current_like() -> Result<Option<spotify::CurrentLike>, String> {
+    spotify::current_like()
+}
+
 #[tauri::command(async)]
 pub(crate) fn music_spotify_more(artist_id: String) -> Result<Vec<spotify::TrackItem>, String> {
     spotify::artist_albums(&artist_id)
