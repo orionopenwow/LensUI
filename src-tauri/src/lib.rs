@@ -244,11 +244,11 @@ pub fn run() {
     }
 
     let initial_config = config::load_config_for_run();
-    // Shell Mode is a Tester mode experiment. An override left behind without Tester mode (an
-    // older Lens, a copied config) is removed before it can take over the next sign-in.
-    if !running_as_shell && !initial_config.tester.enabled && win_shell::get_shell_mode_status().enabled {
+    // Shell Mode is retired (win_shell::SHELL_MODE_RETIRED). An override left behind by an older
+    // Lens is removed at every start, Tester mode or not, before it can take over the next sign-in.
+    if !running_as_shell && win_shell::get_shell_mode_status().enabled {
         match win_shell::disable_shell_mode() {
-            Ok(_) => eprintln!("[Lens] Removed a Shell Mode override (Shell Mode needs Tester mode)."),
+            Ok(_) => eprintln!("[Lens] Removed a Shell Mode override left by an older Lens."),
             Err(e) => eprintln!("[Lens] Could not remove the Shell Mode override: {e}"),
         }
     }

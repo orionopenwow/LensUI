@@ -1,5 +1,10 @@
 # Lens — Shell Mode
 
+> **Removed (2026-11-28).** Shell Mode can no longer be turned on. It changed a setting Windows
+> reads during sign-in, which is too risky for Lens to touch. Lens removes a leftover override at
+> every start. If your sign-in is broken, run `Check-Windows-Sign-In.bat` or
+> `Restore-Windows-Shell.bat`. The rest of this page describes the old behaviour.
+
 Shell Mode makes Lens the Windows shell for **your user account**: at sign-in Windows starts
 Lens instead of Explorer's desktop and taskbar. It is off by default and never required.
 Without it, Lens runs as an overlay on top of Explorer, exactly as before.
