@@ -482,6 +482,53 @@ pub fn set_saved(uri: &str, saved: bool) -> Result<(), String> {
     }
 }
 
+/// The track Spotify is playing right now and whether it's in Liked Songs (the Dock pop-out's
+/// + / like button). `None` when nothing (or an ad) is playing.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentLike {
+    pub uri: String,
+    pub title: String,
+    pub liked: bool,
+}
+
+/// The playing item's uri and title from `/me/player/currently-playing`.
+pub fn parse_currently_playing(body: &str) -> Option<(String, String)> {
+    let v: serde_json::Value = serde_json::from_str(body).ok()?;
+    let item = v.get("item").filter(|i| !i.is_null())?;
+    let uri = item.get("uri")?.as_str()?.to_string();
+    valid_uri(&uri).then(|| (uri, item.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string()))
+}
+
+/// The first answer of `/me/library/contains` (a list of booleans, one per uri).
+pub fn parse_contains(body: &str) -> Option<bool> {
+    serde_json::from_str::<Vec<bool>>(body).ok()?.first().copied()
+}
+
+/// Whether one item is in the library (Feb 2026 `/me/library/contains`).
+pub fn is_saved(uri: &str) -> Result<bool, String> {
+    if !valid_uri(uri) {
+        return Err("That isn't a Spotify item.".into());
+    }
+    let r = api(reqwest::Method::GET, &format!("/me/library/contains?uris={}", super::lyrics::encode(uri)))?;
+    if !r.status().is_success() {
+        return Err("Spotify couldn't check your library.".into());
+    }
+    parse_contains(&r.text().unwrap_or_default()).ok_or_else(|| "Spotify sent an answer Lens couldn't read.".into())
+}
+
+pub fn current_like() -> Result<Option<CurrentLike>, String> {
+    let r = api(reqwest::Method::GET, "/me/player/currently-playing")?;
+    if r.status().as_u16() == 204 {
+        return Ok(None);
+    }
+    let Some((uri, title)) = parse_currently_playing(&r.text().unwrap_or_default()) else {
+        return Ok(None);
+    };
+    let liked = is_saved(&uri)?;
+    Ok(Some(CurrentLike { uri, title, liked }))
+}
+
 /// "More by": the artist's albums (artist top-tracks was removed for Development Mode apps).
 pub fn artist_albums(artist_id: &str) -> Result<Vec<TrackItem>, String> {
     if artist_id.is_empty() || !artist_id.chars().all(|c| c.is_ascii_alphanumeric()) {
@@ -629,6 +676,19 @@ mod tests {
         assert!(!valid_uri("spotify:track:../../x"));
         assert!(!valid_uri("https://evil"));
         assert!(!valid_uri("spotify:track:a:b"));
+    }
+
+    #[test]
+    fn reads_the_playing_track_and_its_liked_state() {
+        let body = r#"{"is_playing":true,"item":{"uri":"spotify:track:4uLU6hMCjMI75M1A2tKUQC","name":"Joyride"}}"#;
+        assert_eq!(parse_currently_playing(body), Some(("spotify:track:4uLU6hMCjMI75M1A2tKUQC".into(), "Joyride".into())));
+        // Ads and gaps: no item, or one without a usable uri.
+        assert_eq!(parse_currently_playing(r#"{"is_playing":true,"item":null}"#), None);
+        assert_eq!(parse_currently_playing(r#"{"item":{"uri":"spotify:ad:x y","name":"Ad"}}"#), None);
+        assert_eq!(parse_currently_playing("not json"), None);
+        assert_eq!(parse_contains("[true]"), Some(true));
+        assert_eq!(parse_contains("[false,true]"), Some(false));
+        assert_eq!(parse_contains("[]"), None);
     }
 
     #[test]

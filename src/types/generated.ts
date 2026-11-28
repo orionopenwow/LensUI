@@ -1110,6 +1110,17 @@ export interface CurrencyRates {
   source: string;
 }
 
+/**
+ * The track Spotify is playing right now and whether it's in Liked Songs (the Dock pop-out's
+ * + / like button). `None` when nothing (or an ad) is playing.
+ * Rust: `music::spotify::CurrentLike`
+ */
+export interface CurrentLike {
+  uri: string;
+  title: string;
+  liked: boolean;
+}
+
 /** Rust: `commands::cursors::CursorFxStatus` */
 export interface CursorFxStatus {
   settings: unknown;
@@ -5846,8 +5857,10 @@ export interface LensCommands {
   music_spicetify_preview: { args: { tokens: TokensIn }; returns: SpicetifyPreview };
   music_spotify_add: { args: { uri: string }; returns: null };
   music_spotify_begin: { args: { clientId: string }; returns: SpotifyBegin };
+  music_spotify_current_like: { args: Record<string, never>; returns: CurrentLike | null };
   music_spotify_disconnect: { args: Record<string, never>; returns: null };
   music_spotify_finish: { args: Record<string, never>; returns: null };
+  music_spotify_is_saved: { args: { uri: string }; returns: boolean };
   music_spotify_more: { args: { artistId: string }; returns: TrackItem[] };
   music_spotify_overlay_answer: { args: { yes: boolean }; returns: null };
   music_spotify_playlists: { args: Record<string, never>; returns: PlaylistItem[] };
