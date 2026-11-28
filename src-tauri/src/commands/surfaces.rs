@@ -692,6 +692,9 @@ pub(crate) fn open_surface(app: AppHandle, state: State<AppState>, label: String
         }
     }
     dismiss_other_surfaces(&app, &label);
+    if label == "setup" {
+        fit_setup_to_screen(&app);
+    }
     if label == "settings" {
         let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
@@ -701,6 +704,18 @@ pub(crate) fn open_surface(app: AppHandle, state: State<AppState>, label: String
     if label == "settings" {
         let _ = app.emit("lens://settings-open", true);
     }
+}
+
+/// Lens setup fills the work area of the monitor Lens lives on. It is sized here, not maximised:
+/// a maximised frameless window fed back into the work-area and window-placement watchers and
+/// overflowed the main thread's stack in CI (the failsafe scenarios).
+fn fit_setup_to_screen(app: &AppHandle) {
+    let Some(win) = app.get_webview_window("setup") else { return };
+    let mon = win.current_monitor().ok().flatten().or_else(|| app.primary_monitor().ok().flatten());
+    let Some(mon) = mon else { return };
+    let work = mon.work_area();
+    let _ = win.set_position(PhysicalPosition::new(work.position.x, work.position.y));
+    let _ = win.set_size(PhysicalSize::new(work.size.width, work.size.height));
 }
 
 #[tauri::command]
