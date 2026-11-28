@@ -50,6 +50,8 @@ const notes = [
 config.theme.preset = preset;
 // Community packs (cc-*): apply the whole pack, so the accent and surface match the gallery card.
 if (preset.startsWith("cc-") || preset.startsWith("living-")) config = applyThemePack(config, preset);
+// ?pack=1: apply any pack whole (accent, radius, icons), as picking it in Settings does.
+if (params.get("pack")) config = applyThemePack(config, preset);
 // ?look=1: the whole featured look (font, glass, Dock style and feel), as "Apply" does it.
 if (params.get("look") && isFeatured(preset)) config = applyFeaturedLook(config, preset);
 // ?shape=expressive|dotmatrix and ?dockStyle=islands: style-layer scenes (tools/parity/styles).

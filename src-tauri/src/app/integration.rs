@@ -149,7 +149,7 @@ pub(crate) fn on_config_saved(app: &AppHandle, prev: &LensConfig, next: &LensCon
             win_theme::read_windows_theme().accent_hex
         };
         // Light packs (tokens.css [data-scheme="light"]) get light pointers.
-        let dark = !matches!(next.theme.preset.as_str(), "alabaster-daylight" | "paper-minimal");
+        let dark = !matches!(next.theme.preset.as_str(), "alabaster-daylight" | "paper-minimal" | "lilac-dawn" | "lens-expressive-light");
         std::thread::spawn(move || {
             let _ = win_cursors::on_theme_changed(&accent, dark);
         });
