@@ -5711,6 +5711,25 @@
    "source": "src/components/MusicCard.tsx"
   },
   {
+   "id": "setting.music.musiccard.cover-spotify-with-lens-music",
+   "kind": "setting",
+   "title": "Cover Spotify with Lens Music",
+   "text": "Each time Spotify opens, Lens Music opens over its window. Spotify keeps playing underneath; Lens never changes Spotify itself.",
+   "path": [
+    "Settings",
+    "Music",
+    "Mini player",
+    "Cover Spotify with Lens Music"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "music",
+    "card": "MusicCard",
+    "label": "Cover Spotify with Lens Music"
+   },
+   "source": "src/components/MusicCard.tsx"
+  },
+  {
    "id": "setting.music.musiccard.theme-follows-the-music",
    "kind": "setting",
    "title": "Theme follows the music",
@@ -13176,6 +13195,23 @@
   {
    "id": "doc.music.21",
    "kind": "doc",
+   "title": "Lens Music: Cover Spotify with Lens Music",
+   "text": "The first time Spotify opens while Lens runs, Lens asks once in its Notification Overlay (bottom right): \"Use Lens Music\" or \"Not now\" ( src-tauri/src/music/spotify overlay.rs , a 1.5 s window-list watcher). Yes turns Music on, sets spotifyOverlay and opens the Now Playing window over Spotify's window; from then on it does so each time Spotify opens. The question is not asked again ( spotifyOfferDone ); with Do Not Disturb on it waits for a later opening. Settings → Music → \"Cover Spotify with Lens Music\" turns it on or off. Lens only reads where Spotify's window is; it never changes Spotify. With Music off, the Now Playing window says so (\"Lens Music is off\") with a \"Turn on Lens Music\" button instead of \"Nothing is playing\". The Dock pop-out's glow uses auto gain ( soundGlow.ts › autoGain ): each peak is shown relative to the recent loudest one, so the glow pulses fully at any volume; ",
+   "path": [
+    "Docs",
+    "Lens Music",
+    "Cover Spotify with Lens Music"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MUSIC.md",
+    "heading": "Cover Spotify with Lens Music"
+   },
+   "source": "docs/MUSIC.md"
+  },
+  {
+   "id": "doc.music.22",
+   "kind": "doc",
    "title": "Lens Music: Music setup and Tweaks",
    "text": "Until finished or skipped, Settings › Music opens with a three-step Set up Lens Music : where your music comes from (Windows media = Lens Music itself, Spotify, your .lrc folder), lyrics and scrobbling (LRCLIB, Last.fm), share and control (Discord; a phone remote is planned and nothing listens on the network today). Every choice is a normal switch; nothing is turned on for you. The advanced options sit in a collapsible Tweaks section grouped as Look, Sources, Lyrics, Immersive and Playground.",
    "path": [
@@ -13191,7 +13227,7 @@
    "source": "docs/MUSIC.md"
   },
   {
-   "id": "doc.music.22",
+   "id": "doc.music.23",
    "kind": "doc",
    "title": "Lens Music: Lens Remote (Tester mode preview)",
    "text": "Control the music from a phone on the same home network. Tester mode only for now (Settings › About & Testing › Tester mode), and off until you turn it on in Settings › Music › Lens Remote. Why a preview: it serves plain HTTP on the LAN and hasn't been tried on real networks yet. - music/remote.rs : a tiny HTTP server on this PC's private LAN address ( lan address() picks the route Windows would use; nothing is sent), port 43120 or a free one. Standard library only. The page ( / , /remote.css , /remote.js ) loads nothing from the web. - Pairing : Settings shows a QR code ( src/music/qr.ts , generated on this PC) for http://<address /pair?t=<one-time code (32 random bytes from the OS). Opening it swaps the code for an HttpOnly, SameSite=Strict session cookie tied to the phone's address; the code is then gone (\"Pair another phone\" makes a new one). At most 3 phones. - Who may connect : pri",
@@ -13208,7 +13244,7 @@
    "source": "docs/MUSIC.md"
   },
   {
-   "id": "doc.music.23",
+   "id": "doc.music.24",
    "kind": "doc",
    "title": "Lens Music: Equalizer (Equalizer APO bridge)",
    "text": "Lens has no audio engine and never processes sound, so it doesn't offer an equalizer of its own. Settings › Music › Equalizer works with Equalizer APO (GPL-2.0, by Jonas Thedering), a separate program you install: - Detected by its config\\config.txt under Program Files. If it isn't installed: Get it in Lens Apps (a link to its official page; Lens doesn't bundle or run it). - Presets (10 bands, 32 Hz – 16 kHz, a negative preamp equal to the biggest boost so nothing clips): Flat, More bass, Clear voices, More treble, Late night. Choosing one writes lens-music.txt beside config.txt and adds one marked Include: lens-music.txt line at the end of config.txt (once). The first time, a copy of config.txt is kept in %APPDATA%\\LensUI\\music\\eqapo-config.before-lens.txt for reference. - Off removes exactly the marked line and Lens's file; anything you changed in config.txt meanwhile stays. Remove all",
@@ -13225,7 +13261,7 @@
    "source": "docs/MUSIC.md"
   },
   {
-   "id": "doc.music.24",
+   "id": "doc.music.25",
    "kind": "doc",
    "title": "Lens Music: Credits",
    "text": "Equalizer presets run on Equalizer APO by Jonas Thedering (GPL-2.0), which Lens bridges to and never bundles. Immersive, the artwork-tinted pages, lyric translation, Discord presence and the setup/Tweaks pages were learned from Cider (cider.sh), a community Apple Music client, from its public site and behaviour only (clean-room; no code, assets or copy). See docs/features/music.md › 10.",
