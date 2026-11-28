@@ -308,3 +308,9 @@
 /* Immersive (only while Lens Music is on): opens Now Playing full screen on this monitor. */
 .dmc-imm { width: 28px; height: 28px; flex: 0 0 auto; align-self: flex-start; }
 .dmc-note { font-size: 11px; line-height: 1.35; color: var(--lens-fg-secondary); padding: 0 2px; }
+
+/* Spotify's + / like (only when Spotify plays): a plus in a ring, a filled check once liked. */
+.dmc-like { width: 28px; height: 28px; flex: 0 0 auto; color: var(--lens-fg-secondary); }
+.dmc-like:hover { color: var(--lens-fg); }
+.dmc-like.is-liked { color: var(--lens-accent-ui); }
+.dmc-like:disabled { opacity: 0.45; cursor: default; }

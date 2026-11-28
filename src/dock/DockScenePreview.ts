@@ -17,24 +17,66 @@ interface PreviewProps {
   height?: number;
   /** Draw a faint app window behind the dock. Off when the caller draws its own window on top. */
   showWindow?: boolean;
+  /** Show what the real Dock does on top of its shape: the music card with its sound glow over
+   *  the playing app, and the soft orange glow of an app asking for attention. On by default. */
+  features?: boolean;
 }
+
+/** The Dock's attention colour (DockSurface.css › --dock-attention). */
+const ATTENTION = "var(--lens-attention, #f7630c)";
 
 /**
  * A miniature screen with the dock drawn in the given style. Pure CSS shapes, so it follows the active
  * theme tokens (ink, border, elevated surface) automatically.
  */
-export const DockScenePreview: React.FC<PreviewProps> = ({ styleId, accent = "var(--lens-accent, #60a5fa)", alignment = "center", height = 64, showWindow = true }) => {
+export const DockScenePreview: React.FC<PreviewProps> = ({ styleId, accent = "var(--lens-accent, #60a5fa)", alignment = "center", height = 64, showWindow = true, features = true }) => {
   const id: DockStyleId = normalizeDockStyle(styleId);
   const ink = (a: number) => `rgb(var(--lens-ink) / ${a})`;
-  const icons = [accent, "#60a5fa", "#34d399", "#fbbf24", "#f472b6"];
-  const icon = (c: string, size: number, i: number, running = false) =>
+  const icons = [accent, "#60a5fa", "#1db954", "#fbbf24", "#f472b6"];
+  // The real Dock's extras, drawn small: icon 2 is playing music (its card and sound glow sit above
+  // it, as DockMusicCard does), icon 3 is asking for attention. The music card needs some height.
+  const showMusic = features && height >= 48;
+  const musicCard = () =>
     h(
       "span",
-      { key: i, style: { position: "relative", width: size, height: size, borderRadius: Math.max(2, size * 0.3), background: c, flexShrink: 0 } },
-      running
-        ? h("span", { style: { position: "absolute", left: "50%", bottom: -3, width: 3, height: 2, marginLeft: -1.5, borderRadius: 1, background: ink(0.75) } })
-        : null,
+      {
+        key: "music",
+        "data-preview-music": "",
+        style: {
+          position: "absolute", left: "50%", bottom: "calc(100% + 5px)", transform: "translateX(-50%)",
+          width: 34, height: 17, padding: 3, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 3,
+          borderRadius: 4, overflow: "hidden", isolation: "isolate",
+          background: "var(--lens-surface-solid, var(--lens-pack-elevated, #18181b))",
+          border: `1px solid ${ink(0.14)}`, boxShadow: "0 2px 6px rgb(0 0 0 / 0.25)",
+        },
+      },
+      // the sound glow along the Dock edge of the card
+      h("span", { style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 9, zIndex: -1, opacity: 0.7, background: "radial-gradient(62% 100% at 28% 100%, #f472b6, transparent 74%), radial-gradient(62% 100% at 74% 100%, #a78bfa, transparent 74%)" } }),
+      h("span", { style: { width: 9, height: 9, borderRadius: 2, flexShrink: 0, background: "linear-gradient(135deg, #f472b6, #a78bfa)" } }),
+      h("span", { style: { display: "flex", flexDirection: "column", gap: 2, flex: 1 } },
+        h("span", { style: { width: "90%", height: 2, borderRadius: 1, background: ink(0.75) } }),
+        h("span", { style: { width: "60%", height: 1.5, borderRadius: 1, background: ink(0.4) } })),
     );
+  const icon = (c: string, size: number, i: number, running = false) => {
+    const attention = features && i === 3;
+    const music = showMusic && i === 2;
+    return h(
+      "span",
+      {
+        key: i,
+        "data-preview-attention": attention ? "" : undefined,
+        style: {
+          position: "relative", width: size, height: size, borderRadius: Math.max(2, size * 0.3), background: c, flexShrink: 0,
+          // the Dock's attention look: a warm ring and a soft glow rising from the edge
+          boxShadow: attention ? `0 0 0 1px color-mix(in srgb, ${ATTENTION} 60%, transparent), 0 0 6px color-mix(in srgb, ${ATTENTION} 55%, transparent)` : undefined,
+        },
+      },
+      running || attention || music
+        ? h("span", { style: { position: "absolute", left: "50%", bottom: -3, width: attention ? 4 : 3, height: 2, marginLeft: attention ? -2 : -1.5, borderRadius: 1, background: attention ? ATTENTION : i === 0 ? accent : ink(0.75) } })
+        : null,
+      music ? musicCard() : null,
+    );
+  };
   const pill = (children: React.ReactNode[], extra: React.CSSProperties = {}) =>
     h(
       "div",
@@ -81,16 +123,24 @@ export const DockScenePreview: React.FC<PreviewProps> = ({ styleId, accent = "va
       );
       break;
     case "studio":
-      dock = h("div", { style: { position: "absolute", left: "50%", bottom: 4, transform: "translateX(-50%)" } },
-        pill([
-          ...icons.slice(0, 3).map((c, i) =>
-            h("span", { key: i, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } },
-              icon(c, 8, i), h("span", { style: { width: 9, height: 2, borderRadius: 1, background: ink(0.4) } }))),
-          h("span", { key: "div", style: { width: 1, height: 12, background: ink(0.18), margin: "0 2px" } }),
-          h("span", { key: "stat", style: { display: "flex", flexDirection: "column", gap: 2 } },
-            h("span", { style: { width: 14, height: 2, borderRadius: 1, background: ink(0.5) } }),
-            h("span", { style: { width: 10, height: 2, borderRadius: 1, background: accent } })),
-        ], { padding: "4px 7px", gap: 4 }));
+      // Full-width bar: apps on the left, then the clock and system icons on the right.
+      dock = h(
+        "div",
+        {
+          style: {
+            position: "absolute", left: 0, right: 0, bottom: 0, height: 13,
+            display: "flex", alignItems: "center", gap: 3, padding: "0 5px",
+            background: "var(--lens-pack-elevated, #18181b)", borderTop: `1px solid ${ink(0.14)}`,
+          },
+        },
+        h("span", { key: "start", style: { width: 7, height: 7, borderRadius: 2, border: `1.5px solid ${ink(0.6)}`, flexShrink: 0 } }),
+        ...icons.slice(0, 5).map((c, i) => icon(c, 7, i, i < 3)),
+        h("span", { key: "sp", style: { position: "absolute", right: 5, display: "flex", gap: 3, alignItems: "center" } },
+          ...tray(),
+          h("span", { key: "clk", style: { display: "flex", flexDirection: "column", gap: 1.5 } },
+            h("span", { style: { width: 10, height: 2, borderRadius: 1, background: ink(0.7) } }),
+            h("span", { style: { width: 10, height: 1.5, borderRadius: 1, background: ink(0.4) } }))),
+      );
       break;
     case "minimal":
       dock = h("div", { style: { position: "absolute", left: "50%", bottom: 6, transform: "translateX(-50%)", display: "flex", gap: 4 } },

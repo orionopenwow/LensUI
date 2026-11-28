@@ -167,6 +167,7 @@ pub const PACK_ALIASES: &[(&[&str], &str)] = &[
     (&["solarized matte", "solarized"], "solarized-matte"),
     (&["alabaster daylight", "alabaster", "daylight"], "alabaster-daylight"),
     (&["paper minimal", "paper"], "paper-minimal"),
+    (&["lilac dawn", "lilac"], "lilac-dawn"),
 ];
 
 /// Settings pages the engine recognises: (spoken names, page id). Ids starting with "ms-"

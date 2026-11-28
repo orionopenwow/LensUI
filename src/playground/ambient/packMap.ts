@@ -32,6 +32,7 @@ export const PACK_AMBIENT: Record<string, AmbientChoice> = {
   "solarized-matte": { scene: "plotter" },
   "alabaster-daylight": { scene: "paper" },
   "paper-minimal": { scene: "paper", params: { amount: 1.1 } },
+  "lilac-dawn": { scene: "breathe", params: { saturation: 0.45, speed: 0.8 } },
 
   // ---- Expressive / Dot Matrix (PR #32) ----
   "lens-expressive": { scene: "breathe", params: { saturation: 0.6 } },

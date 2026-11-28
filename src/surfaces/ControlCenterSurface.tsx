@@ -737,6 +737,7 @@ export const ControlCenterSurface: React.FC = () => {
                 setFolderThemeChoice(next.folderStyle?.theme ?? "accent");
               }}
               onOpenTab={(t) => setTab(t)}
+              hideHero={simpleCards}
             />
           )}
           {tab === "appearance" && (
