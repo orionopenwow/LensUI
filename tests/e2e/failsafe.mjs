@@ -68,8 +68,12 @@ function spawnLens(env = {}, args = []) {
   return { proc, logs };
 }
 
+/** The Lens started last, so a failed scenario can say how it ended and what it printed. */
+let lastStart = null;
+
 async function startLens(env = {}, timeoutMs = 60000, args = []) {
   const { proc, logs } = spawnLens(env, args);
+  lastStart = { proc, logs };
   const t0 = Date.now();
   let up = false;
   while (Date.now() - t0 < timeoutMs) {
@@ -623,6 +627,14 @@ try {
       await sc.run(problems);
     } catch (e) {
       problems.push(`threw: ${String(e && e.message ? e.message : e).slice(0, 1500)}`);
+    }
+    if (problems.length && lastStart) {
+      // How the last Lens ended and what it said last, plus any crash report it wrote.
+      const exit = lastStart.proc.exitCode ?? lastStart.proc.signalCode ?? "still running";
+      const tail = lastStart.logs.join("").split("\n").filter(Boolean).slice(-40);
+      const crashDir = join(DATA, "crashes");
+      const crashes = existsSync(crashDir) ? readdirSync(crashDir).map((f) => f + ":\n" + readFileSync(join(crashDir, f), "utf8").slice(0, 3000)) : [];
+      problems.push("last Lens exit: " + exit + "\n        " + tail.join("\n        ") + (crashes.length ? "\n      crash reports:\n" + crashes.join("\n") : ""));
     }
     if (lensProcessCount() > 0) killLens();
     await sleep(800);
