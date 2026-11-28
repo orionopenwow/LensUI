@@ -9,7 +9,7 @@ const FLYOUTS = [
   { surface: "quicksettings", size: [404, 580], hide: "quicksettings" },
   { surface: "widgets", size: [360, 680], hide: "widgets" },
   { surface: "launcher", size: [780, 640], hide: "launcher" },
-  { surface: "desktopfolder", size: [420, 640], open: async (p) => p.evaluate(() => document.querySelector(".df-tab")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }))) },
+  { surface: "desktopfolder", size: [420, 640], open: async (p) => p.evaluate(() => document.querySelector(".df-tab")?.dispatchEvent(new MouseEvent("click", { bubbles: true }))) },
   { surface: "nowplaying", size: [900, 600] },
 ];
 
