@@ -18,8 +18,17 @@ import {
   DEFAULT_DARK_LOOK,
   DEFAULT_LIGHT_LOOK,
   whatsNewSince,
+  pagesFor,
+  FULL_FIRST_RUN,
+  TOUR_PAGES,
+  WALLPAPER_CHOICES,
+  withWallpaperScene,
+  whatsNewView,
+  highlightKind,
+  quickSum,
   type SetupStatus,
 } from "../setup/flow";
+import { sceneById } from "../playground/registry";
 import { packById } from "../themes/packs";
 import { FEATURED_LOOKS } from "../themes/featured";
 import { sampleConfig } from "./fixtures";
@@ -184,5 +193,67 @@ describe("setup starts from the person's desktop colours", () => {
   it("is only a draft: applying no choices leaves the config untouched", () => {
     const cfg = sampleConfig();
     expect(applyChoices(cfg, NO_CHOICES, "")).toEqual(markSeen(cfg, ""));
+  });
+});
+
+describe("the first-run tour", () => {
+  test("the full tour shows every page; Quick setup keeps only the pages that choose something", () => {
+    const full = pagesFor("first", { tour: true, notes: 0, extras: 4 });
+    expect(full).toEqual([...FULL_FIRST_RUN]);
+    const quick = pagesFor("first", { tour: false, notes: 0, extras: 4 });
+    for (const p of TOUR_PAGES) expect(quick).not.toContain(p);
+    expect(quick).toEqual(["welcome", "dock", "colour", "wallpaper", "store", "widgets", "apps", "extras", "done"]);
+  });
+
+  test("after an update: What's new, new extras when there are any, then Done", () => {
+    expect(pagesFor("update", { tour: true, notes: 1, extras: 0 })).toEqual(["whatsnew", "done"]);
+    expect(pagesFor("update", { tour: true, notes: 1, extras: 2 })).toEqual(["whatsnew", "extras", "done"]);
+    expect(pagesFor("forced", { tour: true, notes: 0, extras: 0 })).toEqual(["done"]);
+  });
+
+  test("every live wallpaper on offer is a real Playground scene", () => {
+    for (const w of WALLPAPER_CHOICES) expect(sceneById(w.id)?.id).toBe(w.id);
+  });
+
+  test("picking a wallpaper changes only the scene switches, and only at Finish", () => {
+    const s = { enabled: false, scene: "", interactive: false, file: "C:/w.jpg", fps: 30 };
+    expect(withWallpaperScene(s, "ink", true)).toEqual({ ...s, enabled: true, scene: "ink", interactive: true });
+    // The wallpaper is not part of the Lens config: applyChoices leaves the config alone for it.
+    const base = sampleConfig();
+    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "aurora" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
+    expect(describeChoices({ extras: {}, wallpaper: "aurora" }, (x) => x, (x) => x)).toContain("Live wallpaper: Aurora");
+  });
+
+  test("the search demo does sums without eval, and ignores anything else", () => {
+    expect(quickSum("12*7")).toBe("84");
+    expect(quickSum("(2+3)*4 - 1")).toBe("19");
+    expect(quickSum("1/3")).toBe("0.333333");
+    expect(quickSum("wallpaper")).toBeNull();
+    expect(quickSum("12")).toBeNull();
+    expect(quickSum("2+(3")).toBeNull();
+  });
+});
+
+describe("What's new highlights", () => {
+  test("added items become cards with a picture word; the rest is kept by section", () => {
+    const v = whatsNewView([
+      { version: "0.5.0", date: "", sections: [{ title: "Added", items: ["Lens Music covers Spotify", "Sleep, Restart and Shut down in Search", "A new thing"] }, { title: "Fixed", items: ["Docks that forgot to hide"] }] },
+    ]);
+    expect(v.highlights.map((h) => h.kind)).toEqual(["music", "power", "spark"]);
+    expect(v.rest).toEqual([{ title: "Fixed", items: ["Docks that forgot to hide"] }]);
+    expect(v.total).toBe(4);
+  });
+
+  test("at most six cards; extra added items fold into the rest", () => {
+    const items = Array.from({ length: 8 }, (_, i) => `Thing ${i}`);
+    const v = whatsNewView([{ version: "1.0.0", date: "", sections: [{ title: "Added", items }] }]);
+    expect(v.highlights).toHaveLength(6);
+    expect(v.rest[0].items).toEqual(["Thing 6", "Thing 7"]);
+  });
+
+  test("the update path's own words pick the right picture", () => {
+    expect(highlightKind("Restart to update for Lens run from the source folder")).toBe("update");
+    expect(highlightKind("Lens Browser, rebuilt")).toBe("browser");
+    expect(highlightKind("Themes: 3 dark and 3 light")).toBe("theme");
   });
 });

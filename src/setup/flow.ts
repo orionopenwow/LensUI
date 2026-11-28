@@ -165,6 +165,9 @@ export interface SetupChoices {
   pinStore?: boolean;
   /** Turn on desktop widgets (magicWaves.desktopWidgets); undefined = keep. */
   widgets?: boolean;
+  /** Live wallpaper scene id (WALLPAPER_CHOICES); undefined = keep. Written to the wallpaper
+   *  settings by the setup window at Finish, not to the config (see withWallpaperScene). */
+  wallpaper?: string;
 }
 
 /** Every Magic flag off: the base when a config has no magicWaves yet (mirrors MAGIC_DEFAULTS). */
@@ -255,6 +258,7 @@ export function describeChoices(choices: SetupChoices, lookLabel: (id: string) =
     const v = choices.extras[e.id];
     if (v !== undefined) out.push(`${e.label}: ${v ? "on" : "off"}`);
   }
+  if (choices.wallpaper) out.push(`Live wallpaper: ${WALLPAPER_CHOICES.find((w) => w.id === choices.wallpaper)?.label ?? choices.wallpaper}`);
   if (choices.pinStore) out.push("Lens Apps on the Dock: on");
   if (choices.widgets !== undefined) out.push(`Desktop widgets: ${choices.widgets ? "on" : "off"}`);
   if (choices.pins?.length) out.push(`Pin to the Dock: ${choices.pins.map((p) => p.name).join(", ")}`);
@@ -337,4 +341,183 @@ export function suggestFromDesktop(d: DesktopColours, looks: { id: string; accen
   // Only take a coloured look when it is really close; otherwise the scheme's neutral default
   // with the desktop's accent on it is the better match.
   return { scheme, look: bestD <= 40 ? best : fallback, accent };
+}
+
+// ── Pages ─────────────────────────────────────────────────────────────────────────────────────
+// First launch is one sweep: set up (Dock, colours, wallpaper) and a hands-on tour of everything
+// else, where every page is something to try rather than read. "Quick setup" on Welcome keeps only
+// the pages that make choices. After an update: What's new, new extras, Done.
+
+export type SetupPage =
+  | "welcome"
+  | "whatsnew"
+  | "dock"
+  | "colour"
+  | "wallpaper"
+  | "topbar"
+  | "store"
+  | "widgets"
+  | "browser"
+  | "magic"
+  | "music"
+  | "apps"
+  | "ai"
+  | "extras"
+  | "done";
+
+/** Pages that only show and let you try (they change nothing); Quick setup leaves them out. */
+export const TOUR_PAGES: readonly SetupPage[] = ["topbar", "browser", "magic", "music", "ai"];
+
+export const FULL_FIRST_RUN: readonly SetupPage[] = [
+  "welcome",
+  "dock",
+  "colour",
+  "wallpaper",
+  "topbar",
+  "store",
+  "widgets",
+  "browser",
+  "magic",
+  "music",
+  "apps",
+  "ai",
+  "extras",
+  "done",
+];
+
+/** The pages to show, in order. */
+export function pagesFor(reason: SetupReason, opts: { tour: boolean; notes: number; extras: number }): SetupPage[] {
+  if (reason === "first") return FULL_FIRST_RUN.filter((p) => opts.tour || !TOUR_PAGES.includes(p));
+  const p: SetupPage[] = [];
+  if (opts.notes) p.push("whatsnew");
+  if (opts.extras) p.push("extras");
+  p.push("done");
+  return p;
+}
+
+// ── Live wallpaper ────────────────────────────────────────────────────────────────────────────
+// The wallpaper page shows Lens's live wallpapers running for real (Playground scenes, docs/
+// PLAYGROUND.md). They draw behind the desktop icons in Lens's own wallpaper window; the Windows
+// wallpaper itself is never changed, and turning the scene off in Settings brings it back.
+
+export interface WallpaperChoice {
+  /** Playground scene id. */
+  id: string;
+  label: string;
+  blurb: string;
+}
+
+/** The scenes offered here, calm and colourful first. All of them are in Settings › Appearance › Wallpaper. */
+export const WALLPAPER_CHOICES: readonly WallpaperChoice[] = [
+  { id: "aurora", label: "Aurora", blurb: "Slow ribbons of light in your colours." },
+  { id: "starfield", label: "Starfield", blurb: "Drift through deep space." },
+  { id: "constellation", label: "Constellation", blurb: "Stars that link up around your pointer." },
+  { id: "flow", label: "Flow", blurb: "Silky currents that follow the mouse." },
+  { id: "ink", label: "Ink", blurb: "Swirl colour with your pointer." },
+  { id: "rain", label: "Rain", blurb: "A quiet rainy window." },
+  { id: "sky-clock", label: "Sky clock", blurb: "The sky as it is right now, as a clock." },
+  { id: "ambient", label: "Theme glow", blurb: "A faint motion in your theme's colours." },
+];
+
+/** Minimal shape of the wallpaper settings this needs (src/surfaces/wallpaperTypes.ts). */
+export interface SceneSettingsLike {
+  enabled: boolean;
+  scene: string;
+  interactive: boolean;
+}
+
+/** The wallpaper settings with `scene` showing (pure; the rest of the settings stay as they are). */
+export function withWallpaperScene<T extends SceneSettingsLike>(s: T, scene: string, interactive: boolean): T {
+  return { ...s, enabled: true, scene, interactive };
+}
+
+// ── What's new highlights ─────────────────────────────────────────────────────────────────────
+// The update page leads with big cards for what was added, each with a picture word, and keeps
+// the rest (changed, fixed, security) one click away, so new things are what people notice.
+
+export type HighlightKind = "dock" | "music" | "browser" | "apps" | "theme" | "setup" | "widgets" | "search" | "power" | "magic" | "ai" | "desktop" | "update" | "spark";
+
+const KIND_WORDS: [HighlightKind, RegExp][] = [
+  ["music", /\b(music|spotify|song|lyrics|playing)\b/i],
+  ["browser", /\bbrowser\b/i],
+  ["apps", /\blens apps\b|\bapps?\b.*\b(store|get)\b/i],
+  ["setup", /\bsetup|onboarding|welcome\b/i],
+  ["theme", /\b(theme|look|colou?r|accent|wallpaper)s?\b/i],
+  ["widgets", /\bwidgets?\b/i],
+  ["update", /\bupdates?\b/i],
+  ["power", /\b(sleep|restart|shut ?down|power)\b/i],
+  ["search", /\bsearch\b/i],
+  ["magic", /\bmagic\b/i],
+  ["ai", /\b(ai|claude|agent|command)\b/i],
+  ["desktop", /\bdesktop\b/i],
+  ["dock", /\b(dock|taskbar|window)s?\b/i],
+];
+
+export function highlightKind(text: string): HighlightKind {
+  for (const [k, re] of KIND_WORDS) if (re.test(text)) return k;
+  return "spark";
+}
+
+export interface WhatsNewView {
+  /** Up to six added items, shown as cards. */
+  highlights: { text: string; kind: HighlightKind; version: string }[];
+  /** Everything else, by section, newest release first. */
+  rest: { title: string; items: string[] }[];
+  /** How many items the releases hold in all. */
+  total: number;
+}
+
+/** Splits release notes into highlight cards (Added) and the rest. */
+export function whatsNewView(releases: WhatsNewRelease[], maxHighlights = 6): WhatsNewView {
+  const highlights: WhatsNewView["highlights"] = [];
+  const rest = new Map<string, string[]>();
+  let total = 0;
+  for (const r of releases) {
+    for (const s of r.sections) {
+      total += s.items.length;
+      const added = /^(added|new)$/i.test(s.title.trim());
+      for (const it of s.items) {
+        if (added && highlights.length < maxHighlights) highlights.push({ text: it, kind: highlightKind(it), version: r.version });
+        else rest.set(s.title, [...(rest.get(s.title) ?? []), it]);
+      }
+    }
+  }
+  return { highlights, rest: [...rest].map(([title, items]) => ({ title, items })), total };
+}
+
+// ── Search demo ───────────────────────────────────────────────────────────────────────────────
+
+/** A tiny sum for the search demo ("12*3" → 36): numbers, + - * / and brackets, no eval. */
+export function quickSum(q: string): string | null {
+  if (!/^[\d\s+\-*/().]+$/.test(q) || !/\d\s*[+\-*/]\s*[\d(]/.test(q)) return null;
+  const toks = q.match(/\d+(?:\.\d+)?|[+\-*/()]/g) ?? [];
+  let i = 0;
+  const atom = (): number => {
+    const t = toks[i++];
+    if (t === "(") {
+      const v = expr();
+      if (toks[i++] !== ")") throw new Error("bracket");
+      return v;
+    }
+    if (t === "-") return -atom();
+    const n = Number(t);
+    if (!Number.isFinite(n)) throw new Error("number");
+    return n;
+  };
+  const term = (): number => {
+    let v = atom();
+    while (toks[i] === "*" || toks[i] === "/") v = toks[i++] === "*" ? v * atom() : v / atom();
+    return v;
+  };
+  const expr = (): number => {
+    let v = term();
+    while (toks[i] === "+" || toks[i] === "-") v = toks[i++] === "+" ? v + term() : v - term();
+    return v;
+  };
+  try {
+    const v = expr();
+    return i === toks.length && Number.isFinite(v) ? String(Math.round(v * 1e6) / 1e6) : null;
+  } catch {
+    return null;
+  }
 }
