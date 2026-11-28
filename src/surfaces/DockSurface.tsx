@@ -51,7 +51,7 @@ import { DockFindChip } from "../dock/DockFindChip";
 import { DockNotice } from "../dock/DockNotice";
 import { DockContextMenu } from "../dock/DockContextMenu";
 import { DockHoverCard, type DockCardMode } from "../dock/DockHoverCard";
-import { HOVER_CLOSE_MS, HOVER_INTENT_MS, HOVER_WARM_MS, activationTarget } from "../dock/hoverIntent";
+import { AIM_WINDOW_MS, HOVER_CLOSE_MS, activationTarget, aimingAtCard, hoverOpenDelay, type PointerSample } from "../dock/hoverIntent";
 import { FallbackAppIcon } from "../dock/DockIcons";
 import { DockSearchDrawer } from "../dock/DockSearchDrawer";
 import { openMagicForDockItem } from "../dock/LensMenuHost";
@@ -389,10 +389,25 @@ export const DockSurface: React.FC = () => {
   };
 
   // Hover intent (docs/DOCK_SMOOTHNESS.md › Frontend): a card opens when the pointer rests on an
-  // icon for HOVER_INTENT_MS, not on every icon it crosses. Sweeping along the Dock used to open
-  // and close a card, its native previews and the Dock's click region for each icon passed. Once a
-  // card is showing (or closed moments ago) the next one opens at once, like macOS tooltips.
+  // icon for a moment, not on every icon it crosses (src/dock/hoverIntent.ts). Sweeping along the
+  // Dock used to open and close a card, its native previews and the Dock's click region for each
+  // icon passed. A card closed moments ago lets the next open at once; while a card is open, the
+  // pointer must settle on another icon before the card switches, so the diagonal trip up to the
+  // open card across a neighbour's icon keeps the card you were reaching for.
   const hoverIntentRef = useRef<number | null>(null);
+  // Where the pointer has been lately, to tell "passing over an icon on the way up to the open
+  // card" from "resting on it" (aimingAtCard). A few samples, kept only while a card is open.
+  const pointerTrail = useRef<PointerSample[]>([]);
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const trail = pointerTrail.current;
+      const t = performance.now();
+      trail.push({ x: e.clientX, y: e.clientY, t });
+      while (trail.length > 2 && t - trail[0].t > AIM_WINDOW_MS * 2) trail.shift();
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
   const hoverShownRef = useRef<{ key: string | null; closedAt: number }>({ key: null, closedAt: 0 });
   hoverShownRef.current.key = hoverCard?.key ?? null;
   const cancelHoverIntent = () => {
@@ -432,12 +447,24 @@ export const DockSurface: React.FC = () => {
     cancelHoverIntent();
     // Already showing this icon's card: nothing to do (no state change, no IPC).
     if (hoverShownRef.current.key === key) return;
-    const warm = intended || hoverShownRef.current.key !== null || performance.now() - hoverShownRef.current.closedAt < HOVER_WARM_MS;
-    if (!warm) {
-      hoverIntentRef.current = window.setTimeout(() => {
+    const delay = hoverOpenDelay({
+      intended,
+      otherCardOpen: hoverShownRef.current.key !== null,
+      sinceClosedMs: performance.now() - hoverShownRef.current.closedAt,
+    });
+    if (delay > 0) {
+      const fire = () => {
         hoverIntentRef.current = null;
-        if (el.isConnected && el.matches(":hover")) openHoverCardForItem(el, key, title, isSpotify, windows, iconUrl, true);
-      }, HOVER_INTENT_MS);
+        if (!el.isConnected || !el.matches(":hover")) return;
+        // Still heading into the open card: it is passing over this icon, not stopping. Look again
+        // shortly; it opens once the pointer settles here or moves along the Dock.
+        if (hoverShownRef.current.key !== null && aimingAtCard(normalizeEdge((config?.dock as DockExtras | undefined)?.position), pointerTrail.current, performance.now())) {
+          hoverIntentRef.current = window.setTimeout(fire, 60);
+          return;
+        }
+        openHoverCardForItem(el, key, title, isSpotify, windows, iconUrl, true);
+      };
+      hoverIntentRef.current = window.setTimeout(fire, delay);
       return;
     }
     const r = el.getBoundingClientRect();
