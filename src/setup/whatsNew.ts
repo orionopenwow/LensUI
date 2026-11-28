@@ -28,7 +28,9 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         "title": "Fixed",
         "items": [
           "Dock window previews you can actually reach",
-          "Switching between an app's windows"
+          "Switching between an app's windows",
+          "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
+          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle"
         ]
       },
       {
@@ -46,7 +48,10 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Lens Apps opens after your first setup",
           "An optional Lens Apps icon on your desktop",
           "Installed Lens updates on every push to main",
-          "Restart to update for Lens run from the source folder"
+          "Restart to update for Lens run from the source folder",
+          "Lens Browser welcomes you",
+          "Lens Browser can be your default browser",
+          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup"
         ]
       }
     ]
