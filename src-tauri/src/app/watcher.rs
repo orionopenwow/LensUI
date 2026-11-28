@@ -684,7 +684,9 @@ pub(crate) fn spawn_watcher(
                     {
                         let phases = crate::app::surface_state::snapshot();
                         let up = |l: &str| phases.iter().any(|(k, v)| k == l && (v == "shown" || v == "showing"));
-                        crate::app::outside_click::want(palette_vis_now || up("launcher") || up("quicksettings") || up("settings"));
+                        // Only the small flyouts: Settings is often open as a window for a long time
+                        // (first-run setup runs in it), and docked Settings has its own rule below.
+                        crate::app::outside_click::want(palette_vis_now || up("launcher") || up("quicksettings"));
                     }
 
                     // Launcher: it closes itself on blur, but it only gets a blur if its page had

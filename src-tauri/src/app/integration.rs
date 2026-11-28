@@ -536,17 +536,24 @@ fn wire_browser_welcome(handle: &AppHandle) {
     let app = handle.clone();
     handle.listen_any(FIRST_RUN_DONE, move |_| open_browser_welcome(&app, "setup's hand-off"));
     let first_run = !handle.state::<AppState>().config.lock().unwrap_or_else(|e| e.into_inner()).onboarding_completed;
-    if first_run {
+    // Under automation (a build that opens a DevTools port for the E2E and failsafe tests) Lens
+    // never opens windows on its own: the tests drive every window themselves.
+    if first_run && !automated(handle) {
         let app = handle.clone();
         std::thread::spawn(move || watch_first_setup(app));
     }
+}
+
+/// A build that opens a DevTools port (the E2E and failsafe tests).
+fn automated(app: &AppHandle) -> bool {
+    app.config().app.windows.iter().any(|w| w.additional_browser_args.as_deref().is_some_and(|a| a.contains("remote-debugging-port")))
 }
 
 static WELCOME_OPENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Opens Lens Browser on its welcome, once per run, and only while it has never been set up.
 fn open_browser_welcome(app: &AppHandle, why: &str) {
-    if WELCOME_OPENED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+    if automated(app) || WELCOME_OPENED.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
     let app = app.clone();

@@ -60,11 +60,15 @@ function killLens() {
   } catch {}
 }
 
+// The output of the Lens started last, printed when a scenario fails (why did Lens go down?).
+let lastRun = null;
+
 function spawnLens(env = {}, args = []) {
   const logs = [];
   const proc = spawn(EXE, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: false, env: { ...process.env, ...env } });
   proc.stdout.on("data", (b) => logs.push(String(b)));
   proc.stderr.on("data", (b) => logs.push(String(b)));
+  lastRun = { proc, logs };
   return { proc, logs };
 }
 
@@ -627,6 +631,11 @@ try {
     if (lensProcessCount() > 0) killLens();
     await sleep(800);
     const ok = problems.length === 0;
+    if (!ok && lastRun) {
+      problems.push(`lens-ui exit code: ${lastRun.proc.exitCode}; last output:
+${lastRun.logs.join("").slice(-3000)}`);
+    }
+    lastRun = null;
     results.push({ id: sc.id, title: sc.title, ok, seconds: (Date.now() - t0) / 1000, problems });
     console.log(`${ok ? "ok  " : "FAIL"} ${sc.id}: ${sc.title}${ok ? "" : "\n      " + problems.join("\n      ")}`);
   }
