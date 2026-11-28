@@ -4,7 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOVER_CLOSE_MS, HOVER_INTENT_MS, HOVER_WARM_MS, activationTarget } from "../dock/hoverIntent";
+import { HOVER_CLOSE_MS, HOVER_INTENT_MS, HOVER_SWITCH_MS, HOVER_WARM_MS, activationTarget, aimingAtCard, hoverOpenDelay } from "../dock/hoverIntent";
 import { carouselTiles } from "../dock/carousel";
 import type { RunningWindow } from "../types/lens";
 
@@ -20,6 +20,41 @@ describe("hover timing", () => {
     const grace = Number(/PREVIEW_LEAVE_GRACE_MS: u64 = (\d+)/.exec(rust("win_previews.rs"))?.[1]);
     expect(HOVER_CLOSE_MS).toBe(grace);
     expect(HOVER_INTENT_MS).toBeLessThan(HOVER_WARM_MS);
+  });
+
+  test("crossing a neighbour's icon on the way up to an open card keeps that card (the video's bug)", () => {
+    // Chrome's card is open; the pointer crosses Spotify's icon heading into the card. The switch
+    // waits, and the crossing (well under the wait) never shows Spotify's card.
+    expect(hoverOpenDelay({ intended: false, otherCardOpen: true, sinceClosedMs: 0 })).toBe(HOVER_SWITCH_MS);
+    expect(HOVER_SWITCH_MS).toBeGreaterThanOrEqual(120);
+    // Resting on the other icon still switches, quickly.
+    expect(HOVER_SWITCH_MS).toBeLessThan(HOVER_CLOSE_MS);
+    // First card: the intent delay; a card closed moments ago: at once; keyboard: at once.
+    expect(hoverOpenDelay({ intended: false, otherCardOpen: false, sinceClosedMs: 10_000 })).toBe(HOVER_INTENT_MS);
+    expect(hoverOpenDelay({ intended: false, otherCardOpen: false, sinceClosedMs: 100 })).toBe(0);
+    expect(hoverOpenDelay({ intended: true, otherCardOpen: true, sinceClosedMs: 0 })).toBe(0);
+    // The Dock uses it, and only re-checks that the pointer is still on the icon when it fires.
+    const dock = src("surfaces/DockSurface.tsx");
+    expect(dock).toContain("hoverOpenDelay({");
+    expect(dock).toMatch(/otherCardOpen: hoverShownRef\.current\.key !== null/);
+  });
+
+  test("heading into the card is told apart from sliding along the Dock, on every edge", () => {
+    const t = (pts: [number, number][]) => pts.map(([x, y], i) => ({ x, y, t: 1000 + i * 20 }));
+    const now = 1000 + 3 * 20;
+    // Bottom Dock, up and to the right (the video): aiming at the card.
+    expect(aimingAtCard("bottom", t([[600, 490], [608, 486], [616, 482], [624, 478]]), now)).toBe(true);
+    // Sideways along the Dock with a little wobble: not aiming, so the card switches.
+    expect(aimingAtCard("bottom", t([[600, 490], [615, 489], [630, 490], [645, 489]]), now)).toBe(false);
+    // Resting: not aiming.
+    expect(aimingAtCard("bottom", t([[600, 490], [600, 490]]), now)).toBe(false);
+    // Old samples don't count.
+    expect(aimingAtCard("bottom", t([[600, 490], [600, 470]]), now + 500)).toBe(false);
+    // Other edges point into the screen their own way.
+    expect(aimingAtCard("top", t([[600, 10], [604, 20]]), 1020)).toBe(true);
+    expect(aimingAtCard("left", t([[10, 300], [22, 304]]), 1020)).toBe(true);
+    expect(aimingAtCard("right", t([[1900, 300], [1888, 296]]), 1020)).toBe(true);
+    expect(aimingAtCard("left", t([[22, 300], [10, 304]]), 1020)).toBe(false);
   });
 
   test("leaving the page (pointer onto a native picture, a fast flick) is a grace close, never instant", () => {

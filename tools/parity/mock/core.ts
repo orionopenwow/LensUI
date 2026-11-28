@@ -38,6 +38,8 @@ const base = {
 };
 // The hyper suite (tools/hyper) seeds a saved config before a reload, to check settings survive it.
 let config: any = JSON.parse(JSON.stringify(W.__lensSeedConfig ?? base));
+// ?livePreviews=1: the Dock's hover card shows window previews (the carousel with ?multi=1).
+if (params.get("livePreviews")) config.dock.livePreviews = true;
 const now = Date.now();
 const note = (id: string, title: string, body: string, appName: string, mins: number) => ({ id, title, body, appName, category: "system", tsMs: now - mins * 60000, source: "lens" });
 const notes = [
