@@ -13,9 +13,17 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
-    "version": "0.4.1",
+    "version": "0.5.0",
     "date": "2026-11-28",
     "sections": [
+      {
+        "title": "Security",
+        "items": [
+          "Shell Mode removed",
+          "Folder icons only inside your user folder",
+          "Check-Windows-Sign-In.bat"
+        ]
+      },
       {
         "title": "Fixed",
         "items": [
@@ -33,6 +41,10 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         "title": "Added",
         "items": [
+          "Lens Music says when it's off, and can cover Spotify",
+          "Setup is now full-screen slides",
+          "Lens Apps opens after your first setup",
+          "An optional Lens Apps icon on your desktop",
           "Installed Lens updates on every push to main",
           "Restart to update for Lens run from the source folder"
         ]

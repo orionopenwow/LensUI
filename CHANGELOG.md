@@ -7,6 +7,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
 ### Security
 - **Shell Mode removed.** It wrote the per-user Winlogon `Shell` value that Windows reads while it
   signs you in; a Lens that was slow, killed or crashing at that moment could leave you with no
@@ -36,6 +38,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   for a few seconds so you see it.
 
 ### Added
+- **Lens Music says when it's off, and can cover Spotify.** Now Playing with Music off says so and
+  offers Turn on Lens Music instead of "Nothing is playing". The Dock music card's glow pulses with
+  the music at any volume, and the first time Spotify opens Lens asks once whether to cover it with
+  Lens Music (Settings › Music has the switch).
 - **Setup is now full-screen slides.** It opens by itself on the first launch in its own window,
   with big animated slides: Welcome, Dock, Colours, Lens Apps, Widgets, Your apps, Extras and
   Done. The Lens Apps slide puts a Lens Apps button on your Dock and says where else to find it;
@@ -615,7 +621,8 @@ Lens build on Windows yet:
 
 - Initial import of Lens UI.
 
-[Unreleased]: https://github.com/orionopenwow/LensUI/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/orionopenwow/LensUI/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.5.0
 [0.4.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.4.0
 [0.3.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.3.0
 [0.1.0]: https://github.com/orionopenwow/LensUI/commit/ad52a44
