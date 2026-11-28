@@ -13,6 +13,50 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    "version": "0.5.0",
+    "date": "2026-11-28",
+    "sections": [
+      {
+        "title": "Security",
+        "items": [
+          "Shell Mode removed",
+          "Folder icons only inside your user folder",
+          "Check-Windows-Sign-In.bat"
+        ]
+      },
+      {
+        "title": "Fixed",
+        "items": [
+          "Dock window previews you can actually reach",
+          "Switching between an app's windows",
+          "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
+          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle"
+        ]
+      },
+      {
+        "title": "Changed",
+        "items": [
+          "Every window you can see in the preview card is live",
+          "Apps asking for attention glow, like on the Windows taskbar"
+        ]
+      },
+      {
+        "title": "Added",
+        "items": [
+          "Lens Music says when it's off, and can cover Spotify",
+          "Setup is now full-screen slides",
+          "Lens Apps opens after your first setup",
+          "An optional Lens Apps icon on your desktop",
+          "Installed Lens updates on every push to main",
+          "Restart to update for Lens run from the source folder",
+          "Lens Browser welcomes you",
+          "Lens Browser can be your default browser",
+          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-11-27",
     "sections": [

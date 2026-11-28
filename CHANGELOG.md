@@ -7,6 +7,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
 ### Security
 - **Shell Mode removed.** It wrote the per-user Winlogon `Shell` value that Windows reads while it
   signs you in; a Lens that was slow, killed or crashing at that moment could leave you with no
@@ -18,7 +20,32 @@ up and migrates `%APPDATA%\LensUI` where it can.
   NTUSER.DAT, non-default HKLM Shell/Userinit, low disk space and recent User Profile Service errors,
   and removes a Lens shell override. It never writes HKLM or the profile list.
 
+### Fixed
+- **Dock window previews you can actually reach.** Hovering an app with several windows showed
+  their previews, but the card faded the moment the pointer reached a live picture and a click on it
+  did nothing: the picture is a native window and it was taking the mouse. Previews are now
+  click-through, the card waits a moment before closing and bridges the gap to its icon on every
+  Dock edge, so you can hover, pick and click a window.
+- **Switching between an app's windows.** Clicking the icon of an app whose window is in front now
+  goes to its next window (as Alt+number did) instead of minimizing only that one.
+- **Clicking outside Search, Quick Settings or Settings on the Dock closes it.** Lens now counts
+  every click while one is open, so a quick click is never missed, and a click on an empty part of
+  the Top Bar (which goes to the app behind) counts as outside.
+- **The Top Bar's click-through halo is easier to see:** a soft ring around the see-through circle.
+
+### Changed
+- **Every window you can see in the preview card is live.** The windows peeking in beside the
+  current one are live pictures too, cut to what shows and dimmed. They are drawn by Windows itself:
+  nothing is captured or polled.
+- **Apps asking for attention glow, like on the Windows taskbar.** A soft glow in the attention
+  colour pulses a few times and then stays until you open the app, and an auto-hidden Dock comes out
+  for a few seconds so you see it.
+
 ### Added
+- **Lens Music says when it's off, and can cover Spotify.** Now Playing with Music off says so and
+  offers Turn on Lens Music instead of "Nothing is playing". The Dock music card's glow pulses with
+  the music at any volume, and the first time Spotify opens Lens asks once whether to cover it with
+  Lens Music (Settings › Music has the switch).
 - **Setup is now full-screen slides.** It opens by itself on the first launch in its own window,
   with big animated slides: Welcome, Dock, Colours, Lens Apps, Widgets, Your apps, Extras and
   Done. The Lens Apps slide puts a Lens Apps button on your Dock and says where else to find it;
@@ -46,12 +73,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Browser. Remove all Lens changes and the uninstaller take the registration out again.
 - **12 stock themes, new-tab backdrops and tab colours** in Lens Browser's Make it yours, and a
   theme pick in setup. The new tab shows the Lens orb.
-
-### Fixed
-- **Clicking outside Search, Quick Settings or Settings on the Dock closes it.** Lens now counts
-  every click while one is open, so a quick click is never missed, and a click on an empty part of
-  the Top Bar (which goes to the app behind) counts as outside.
-- **The Top Bar's click-through halo is easier to see:** a soft ring around the see-through circle.
 
 ## [0.4.0] - 2026-11-27
 
@@ -613,7 +634,8 @@ Lens build on Windows yet:
 
 - Initial import of Lens UI.
 
-[Unreleased]: https://github.com/orionopenwow/LensUI/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/orionopenwow/LensUI/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.5.0
 [0.4.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.4.0
 [0.3.0]: https://github.com/orionopenwow/LensUI/releases/tag/v0.3.0
 [0.1.0]: https://github.com/orionopenwow/LensUI/commit/ad52a44
