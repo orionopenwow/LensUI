@@ -114,6 +114,7 @@ export const PACK_SOURCES: { id: string; label: string; base: string; accent: st
   { id: "solarized-matte", label: "Solarized Matte", base: "#002B36", accent: "#2AA198" },
   { id: "alabaster-daylight", label: "Alabaster Daylight", base: "#EEEEF0", accent: "#2563EB", light: true },
   { id: "paper-minimal", label: "Paper Minimal", base: "#F5F1E8", accent: "#C2410C", light: true },
+  { id: "lilac-dawn", label: "Lilac Dawn", base: "#F1EEF7", accent: "#7C3AED", light: true },
 ];
 
 const PACK_MODES: ModeId[] = ["mesh", "smoke", "curtains", "beam", "edgeglow", "glass", "nebula", "sea", "bands"];

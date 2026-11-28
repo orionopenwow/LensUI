@@ -564,7 +564,9 @@
   gap: 4px 12px;
 }
 
-.tux-field > .tux-help {
+.tux-field > .tux-help,
+.tux-field > .tux-accent-demo,
+.tux-field > .tux-accent-note {
   grid-column: 2;
 }
 
@@ -636,6 +638,8 @@
 .tux-accent-sample {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   gap: 6px;
   padding: 8px;
   border-radius: 9px;
@@ -1163,7 +1167,9 @@
   .tux-field {
     grid-template-columns: 1fr;
   }
-  .tux-field > .tux-help {
+  .tux-field > .tux-help,
+  .tux-field > .tux-accent-demo,
+  .tux-field > .tux-accent-note {
     grid-column: 1;
   }
 }

@@ -176,7 +176,7 @@ pub const TILE_LAYOUTS: [&str; 5] = ["focus-stack", "split", "thirds", "grid", "
 
 /// Built-in theme packs (src/themes/packs.ts). Custom packs ("custom-…") are also accepted; the
 /// frontend rejects ids it does not know.
-pub const BUILTIN_PACKS: [&str; 18] = [
+pub const BUILTIN_PACKS: [&str; 19] = [
     "obsidian",
     "windows-mesh",
     "graphite",
@@ -195,6 +195,7 @@ pub const BUILTIN_PACKS: [&str; 18] = [
     "solarized-matte",
     "alabaster-daylight",
     "paper-minimal",
+    "lilac-dawn",
 ];
 
 fn is_read_only(tool: &str) -> bool {
