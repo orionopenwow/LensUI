@@ -14749,8 +14749,25 @@
   {
    "id": "doc.setup.2",
    "kind": "doc",
+   "title": "Lens setup: Layout",
+   "text": "Every page fills the screen. Skip setup is a quiet button top right; Back and Next sit in the bottom corners with one slim tab per page between them (the current one in rainbow, with its name; click any tab to jump). The space backdrop's stars lean a few pixels toward the pointer, and stay put under reduced motion.",
+   "path": [
+    "Docs",
+    "Lens setup",
+    "Layout"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SETUP.md",
+    "heading": "Layout"
+   },
+   "source": "docs/SETUP.md"
+  },
+  {
+   "id": "doc.setup.3",
+   "kind": "doc",
    "title": "Lens setup: Pages",
-   "text": "First launch is one sweep: the choices, plus a hands-on tour where every page is something to try ( src/setup/Tour.tsx , styles in src/setup/tour.css ). The tour pages change nothing on the PC: the power buttons, toggles, searches and AI plans on them only answer on the slide. Welcome offers The full tour (default) or Quick setup , which leaves out the tour pages ( TOUR PAGES , pagesFor in src/setup/flow.ts ). First launch / Run setup again Tour page? After an update --- --- --- Welcome: \"Lens is installed\", the rainbow orb, full tour or quick setup What's new in version : a rainbow banner, cards for what was Added ( whatsNewView ), the rest folded under \"Everything else\" Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) Extras added since the last setup that are still off (skipped when there are none) Colours: Dark / Light / Day & nig",
+   "text": "First launch is one sweep: the choices, plus a hands-on tour where every page is something to try ( src/setup/Tour.tsx , styles in src/setup/tour.css ). The tour pages change nothing on the PC: the power buttons, toggles, searches and AI plans on them only answer on the slide. Welcome offers The full tour (default) or Quick setup , which leaves out the tour pages ( TOUR PAGES , pagesFor in src/setup/flow.ts ). First launch / Run setup again Tour page? After an update --- --- --- Welcome: \"Lens is installed\", the Lens icon, full tour or quick setup What's new in version : a screen-wide rainbow banner, cards for what was Added ( whatsNewView ) with their details and a × to hide each, the rest folded under \"Everything else\" Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) Extras added since the last setup that are still off (skipped when",
    "path": [
     "Docs",
     "Lens setup",
@@ -14764,7 +14781,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.3",
+   "id": "doc.setup.4",
    "kind": "doc",
    "title": "Lens setup: Live wallpaper",
    "text": "The pick is not part of the Lens config. At Finish the setup reads the wallpaper settings and turns on the scene ( withWallpaperScene : enabled , scene , interactive ; everything else stays). It draws in Lens's own wallpaper window behind the icons; the Windows wallpaper is never changed, and Settings › Appearance › Wallpaper turns it off. A picked scene wins over the \"Animated backdrop\" extra (the same window). Skip writes nothing.",
@@ -14781,7 +14798,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.4",
+   "id": "doc.setup.5",
    "kind": "doc",
    "title": "Lens setup: Look and cost",
    "text": "The backdrop ( Cosmos ) is three star layers drawn once as box-shadows plus a nebula of gradients; only transform and opacity animate. The wallpaper page runs one live canvas (30 fps, preview quality, DPR 1); thumbnails are warmed up once and stay still. Everything stops under reduced motion (the Windows setting and Lens's own). The setup window itself is unchanged (not maximised, 8 MB stack on Windows).",
@@ -14798,7 +14815,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.5",
+   "id": "doc.setup.6",
    "kind": "doc",
    "title": "Lens setup: After the first setup",
    "text": "On the very first setup (the config has never been through setup), Lens Apps opens in its own window when setup closes, whether by Finish or Skip, so the free tools are the first thing people see. The switch on the Apps page turns that off. \"Run setup again\" leaves it off unless you turn it on. Other first-run welcomes wait their turn: lens://setup/first-run-done ( FIRST RUN DONE in src/apps/desktopIcon.ts , payload { via: \"setup-closed\" \"apps-closed\" } ) is emitted once, when the first setup closes with \"Open Lens Apps\" off, or when the Lens Apps window it opened is closed or hidden. The Lens Apps icon on the desktop is opt-in. Finish asks Rust to write one shortcut, Lens Apps.lnk ( src-tauri/src/desktop shortcut.rs ); Settings › Lens Apps turns it on and off later, and Remove all Lens changes (change registry row lens-apps-shortcut ) and the uninstaller remove it. It runs lens-ui.exe -",
@@ -14815,7 +14832,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.6",
+   "id": "doc.setup.7",
    "kind": "doc",
    "title": "Lens setup: Adding an extra",
    "text": "Add it to EXTRAS in src/setup/flow.ts with since set to the version it first ships in. People who update see it once on the extras page of that version's setup; new installs see every extra. Handle it in extraIsOn and applyChoices , and add a test.",
@@ -14832,7 +14849,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.7",
+   "id": "doc.setup.8",
    "kind": "doc",
    "title": "Lens setup: What's new",
    "text": "src/setup/whatsNew.ts is generated from CHANGELOG.md by node tools/setup/whats-new.mjs ( bun run gen:whatsnew ). src/ tests /setupFlow.test.ts fails when it is out of date. Each line is the first sentence of a changelog bullet, so write the bullets with a plain first sentence.",
@@ -14849,7 +14866,7 @@
    "source": "docs/SETUP.md"
   },
   {
-   "id": "doc.setup.8",
+   "id": "doc.setup.9",
    "kind": "doc",
    "title": "Lens setup: Checks",
    "text": "bun test src/ tests /setupFlow.test.ts : when the setup opens; Skip changes only the seen markers; Finish writes only the chosen keys; a look doesn't move the Dock. bun run parity:setup : screenshots every page of both flows in a dark and a light theme and fails on a page error or a page that doesn't render (CI: the Visual parity job). Rust: commands::setup flow tests when the setup is due.",

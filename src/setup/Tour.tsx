@@ -71,26 +71,55 @@ function starShadows(count: number, seed: number, size: number, field = 1600): s
 }
 const STARS = [starShadows(110, 7, 0), starShadows(46, 31, 0.6), starShadows(16, 97, 1.1)];
 
-/** Stars, a drifting rainbow nebula and the odd shooting star behind every slide. */
-export const Cosmos: React.FC = () => (
-  <div className="tour-cosmos" aria-hidden>
-    <div className="tour-nebula" />
-    {STARS.map((s, i) => (
-      <i key={i} className={`tour-stars tour-stars-${i}`} ref={(el) => el?.style.setProperty("--tour-stars", s)} />
-    ))}
-    <i className="tour-shoot" />
-    <i className="tour-shoot tour-shoot-2" />
-  </div>
-);
+/** Stars, a drifting rainbow nebula and the odd shooting star behind every slide.
+ *  The star layers lean a few pixels toward the pointer (nearer layers more), one rAF per move. */
+export const Cosmos: React.FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const apply = () => {
+      frame = 0;
+      el.style.setProperty("--px", x.toFixed(3));
+      el.style.setProperty("--py", y.toFixed(3));
+    };
+    const onMove = (e: PointerEvent) => {
+      x = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+      y = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <div className="tour-cosmos" aria-hidden ref={ref}>
+      <div className="tour-nebula" />
+      {STARS.map((s, i) => (
+        <span key={i} className={`tour-par tour-par-${i}`}>
+          <i className={`tour-stars tour-stars-${i}`} ref={(el) => el?.style.setProperty("--tour-stars", s)} />
+        </span>
+      ))}
+      <i className="tour-shoot" />
+      <i className="tour-shoot tour-shoot-2" />
+    </div>
+  );
+};
 
-/** The Lens orb with a turning rainbow ring around it. */
+/** The real Lens app icon (silver bezel around a rainbow nebula). */
+export const LENS_ICON_URL = new URL("./lens-icon.png", import.meta.url).href;
+
+/** The Lens app icon with a soft rainbow glow breathing behind it. */
 export const RainbowOrb: React.FC<{ size?: "big" | "small" }> = ({ size = "big" }) => (
   <div className={`tour-orb tour-orb-${size}`} aria-hidden>
-    <span className="tour-orb-ring" />
     <span className="tour-orb-glow" />
-    <span className="tour-orb-core">
-      <LensCloud />
-    </span>
+    <img className="tour-orb-icon" src={LENS_ICON_URL} alt="" draggable={false} />
+    <span className="tour-orb-glint" />
   </div>
 );
 

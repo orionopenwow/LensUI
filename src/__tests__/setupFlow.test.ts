@@ -1,6 +1,6 @@
 // Lens setup (docs/SETUP.md): when it opens, and that Skip and Finish write only what they say.
 import { describe, expect, it, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   applyChoices,
@@ -264,5 +264,27 @@ describe("the setup window brings its own styles", () => {
     expect(src).toContain('import "../surfaces/ControlCenterSurface.css";');
     const cc = readFileSync(join(import.meta.dir, "..", "surfaces", "ControlCenterSurface.css"), "utf8");
     for (const sel of [".wiz-top {", ".wiz-steps {", ".wiz-foot {", ".wiz-stage {"]) expect(cc).toContain(sel);
+  });
+});
+
+describe("setup chrome follows the full-screen layout", () => {
+  const wiz = readFileSync(join(import.meta.dir, "..", "components", "SetupWizard.tsx"), "utf8");
+  test("no doubled brand icon in the header; Skip stays reachable", () => {
+    expect(wiz).not.toContain("wiz-brand-orb");
+    expect(wiz).toContain("data-setup-skip");
+  });
+  test("Back and Next sit either end of the step tabs", () => {
+    const foot = wiz.slice(wiz.indexOf("<footer"));
+    const back = foot.indexOf("tour-back");
+    const tabs = foot.indexOf("tour-tabs");
+    const next = foot.indexOf("data-wiz-next");
+    expect(back).toBeGreaterThan(-1);
+    expect(back).toBeLessThan(tabs);
+    expect(tabs).toBeLessThan(next);
+  });
+  test("the orb is the real Lens app icon", () => {
+    const tour = readFileSync(join(import.meta.dir, "..", "setup", "Tour.tsx"), "utf8");
+    expect(tour).toContain('new URL("./lens-icon.png", import.meta.url)');
+    expect(statSync(join(import.meta.dir, "..", "setup", "lens-icon.png")).size).toBeGreaterThan(1000);
   });
 });

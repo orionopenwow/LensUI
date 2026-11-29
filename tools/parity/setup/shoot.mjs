@@ -22,7 +22,8 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
 const srv = createServer(async (q, r) => {
   const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/^([/\\])+/, "");
   try {
-    r.writeHead(200, { "content-type": T[extname(p)] || "application/octet-stream" }).end(await readFile(join(out, p)));
+    const body = await readFile(join(out, p));
+    r.writeHead(200, { "content-type": T[extname(p)] || "application/octet-stream" }).end(body);
   } catch {
     r.writeHead(404).end();
   }

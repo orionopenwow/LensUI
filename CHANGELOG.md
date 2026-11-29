@@ -12,6 +12,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   window never loaded its shared styles), so the slides sat in the top half of the screen. They now
   load with it; the footer stays at the bottom, type and demos grow on 1080p and larger screens, and
   What's new gets a big rainbow banner and cards with moving art that fill the screen.
+- **Setup's controls sit where you expect.** Back and Next sit at the bottom corners with the steps as
+  slim tabs between them (click one to jump there), Skip setup is a quiet button top right, and the
+  doubled Lens badge at the top is gone.
 
 ### Added
 - **A first-run tour you can try.** Setup now sweeps through everything Lens does, with working copies
@@ -22,12 +25,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Live wallpapers in setup.** Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or
   Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your
   Windows wallpaper is never changed.
-- **A What's new you'll notice.** After an update, setup opens on a rainbow banner with big cards for
-  what was added, and everything else folded underneath.
+- **A What's new you'll notice.** After an update, setup opens on a screen-wide rainbow banner with
+  big cards for what was added, each with a line or two on what it does and a small × to put it away,
+  and everything else folded underneath.
 
 ### Changed
-- **Setup wears Lens's space look.** Drifting stars, a rainbow nebula and a turning rainbow ring around
-  the Lens orb, all still under reduced motion.
+- **Setup wears Lens's space look.** The real Lens icon, drifting stars that lean a little toward your
+  mouse, and a rainbow nebula, all still under reduced motion.
 - **Recent files show real files and folders.** The Dock, launcher and palette recent lists no
   longer show Windows protocol shortcuts (`ms-screenclip---source=PrintScreen (428)`,
   `ms-gamingoverlay--…`), system, app-data or temp paths, download leftovers or shortcuts whose

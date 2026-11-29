@@ -12,15 +12,28 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = join(root, "src/setup/whatsNew.ts");
 
-/** First sentence of a bullet, markdown removed, short enough for one line in the setup. */
-function headline(text) {
-  const plain = text
+/** A bullet with its markdown removed. */
+function plainText(text) {
+  return text
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\\\\/g, "\\")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** What follows the first sentence, cut to about two lines for a What's new card ("" when none). */
+function detail(text) {
+  const rest = plainText(text).split(/(?<=[.;])\s/).slice(1).join(" ").trim();
+  if (rest.length <= 200) return rest;
+  const cut = rest.slice(0, 198);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "")}…`;
+}
+
+/** First sentence of a bullet, markdown removed, short enough for one line in the setup. */
+function headline(text) {
+  const plain = plainText(text);
   const lead = plain.split(/(?<=[.;])\s/)[0].replace(/[.;:]$/, "");
   if (lead.length <= 120) return lead;
   // Cut at a word boundary so the line never ends mid-word.
@@ -34,7 +47,10 @@ export function parseChangelog(md) {
   let section = null;
   let bullet = null;
   const flush = () => {
-    if (bullet && section) section.items.push(headline(bullet));
+    if (bullet && section) {
+      section.items.push(headline(bullet));
+      section.details.push(detail(bullet));
+    }
     bullet = null;
   };
   for (const line of md.replace(/\r\n/g, "\n").split("\n")) {
@@ -50,7 +66,7 @@ export function parseChangelog(md) {
     const h = /^### (.+)/.exec(line);
     if (h) {
       flush();
-      section = { title: h[1].trim(), items: [] };
+      section = { title: h[1].trim(), items: [], details: [] };
       // "Developer" entries (dev-only tools such as Mission Control) are not shown to people.
       if (section.title !== "Developer") rel.sections.push(section);
       continue;
@@ -74,6 +90,8 @@ export function render(releases) {
 export interface WhatsNewSection {
   title: string;
   items: string[];
+  /** For each item, the rest of its changelog bullet, about two lines ("" when there is none). */
+  details?: string[];
 }
 
 export interface WhatsNewRelease {

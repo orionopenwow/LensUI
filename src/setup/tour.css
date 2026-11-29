@@ -111,38 +111,44 @@
   height: 64px;
   margin: 0;
 }
-.tour-orb-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--tour-r1), var(--tour-r2), var(--tour-r3), var(--tour-r4), var(--tour-r5), var(--tour-r6), var(--tour-r1));
-  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62.5%, #000 66%, transparent 67.5%);
-  mask: radial-gradient(circle, transparent 61%, #000 62.5%, #000 66%, transparent 67.5%);
-  animation: tour-spin 9s linear infinite;
-  will-change: transform;
-}
 .tour-orb-glow {
   position: absolute;
-  inset: -18%;
+  inset: -16%;
   border-radius: 50%;
   background: conic-gradient(from 90deg, var(--tour-r1), var(--tour-r2), var(--tour-r3), var(--tour-r4), var(--tour-r5), var(--tour-r6), var(--tour-r1));
   filter: blur(34px);
-  opacity: 0.32;
+  opacity: 0.3;
   animation: tour-spin 14s linear infinite reverse;
   will-change: transform;
 }
 .tour-orb-small .tour-orb-glow {
-  inset: -6%;
-  filter: blur(12px);
-  opacity: 0.4;
+  inset: -8%;
+  filter: blur(16px);
+  opacity: 0.32;
 }
-.tour-orb-core {
+/* The real app icon: silver bezel, rainbow nebula. */
+.tour-orb-icon {
   position: relative;
-  width: 72%;
-  height: 72%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 18px 40px rgb(0 0 0 / 0.45));
+}
+:root[data-scheme="light"] .tour-orb-icon {
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.16));
+}
+/* A soft highlight sweeping round the bezel. */
+.tour-orb-glint {
+  position: absolute;
+  inset: 3%;
   border-radius: 50%;
-  --lc-bezel: 1.5px;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+  background: conic-gradient(from 0deg, transparent 0 80%, rgb(255 255 255 / 0.55) 88%, transparent 96%);
+  -webkit-mask: radial-gradient(circle, transparent 83%, #000 85%, #000 92%, transparent 94%);
+  mask: radial-gradient(circle, transparent 83%, #000 85%, #000 92%, transparent 94%);
+  mix-blend-mode: screen;
+  animation: tour-spin 7s linear infinite;
+  will-change: transform;
 }
 @keyframes tour-spin {
   to { transform: rotate(360deg); }
@@ -223,13 +229,6 @@
   color: var(--lens-fg-secondary);
 }
 
-/* ── Steps: many pages show numbers only, the current one keeps its label ───────────────── */
-.wiz-full .wiz-steps-many .wiz-step:not(.active) .wiz-step-label {
-  display: none;
-}
-.wiz-full .wiz-steps-many {
-  gap: 2px;
-}
 
 /* ── Shared demo pieces ─────────────────────────────────────────────────────────────────── */
 .tour-try {
@@ -1694,20 +1693,12 @@
     font-size: 17px;
     line-height: 26px;
   }
-  .wiz.wiz-full .wiz-step {
-    font-size: 14px;
-  }
-  .wiz.wiz-full .wiz-brand {
-    font-size: 16px;
-  }
-  .wiz.wiz-full .wiz-top .cc-btn-ghost,
-  .wiz.wiz-full .wiz-foot .cc-btn-ghost {
-    font-size: 14px;
-    padding: 8px 16px;
-  }
-  .wiz.wiz-full .wiz-next {
+  .wiz.wiz-full .tour-nav {
     font-size: 17px;
-    padding: 14px 26px;
+    padding: 12px 22px;
+  }
+  .wiz.wiz-full .tour-tab-label {
+    font-size: 12.5px;
   }
   .tour-orb-big {
     width: 200px;
@@ -1751,8 +1742,9 @@
   height: clamp(72px, 7vw, 120px);
 }
 .wiz.wiz-full .tour-new-hero .wiz-h2 {
-  font-size: clamp(40px, 4.4vw, 80px);
-  line-height: 1.02;
+  font-size: clamp(48px, 6vw, 120px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
 }
 .tour-new-badge {
   font-size: 13px;
@@ -1828,10 +1820,15 @@
   from { transform: translateY(-5px); }
   to { transform: translateY(5px); }
 }
-.tour-new-text {
+.tour-new-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: clamp(14px, 1.4vw, 22px);
+}
+.tour-new-text {
   font-size: clamp(15px, 1.05vw, 19px);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 .tour-new-live {
   position: absolute;
@@ -1932,12 +1929,6 @@
   animation: none !important;
 }
 
-.tour-new-hero .tour-orb-glow {
-  display: none;
-}
-.tour-new-hero .tour-orb-ring {
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--tour-r5) 55%, transparent));
-}
 
 /* Wallpaper thumbnails fill the height of the big preview. */
 .tour-wall-grid {
@@ -1948,6 +1939,279 @@
   aspect-ratio: auto;
   min-height: 92px;
 }
-:root[data-scheme="light"] .tour-orb-core {
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+
+/* ── Chrome: one quiet Skip top right; Back · step tabs · Next pinned to the bottom ──────── */
+.wiz.wiz-full > .tour-top {
+  position: absolute;
+  top: clamp(14px, 2.2vh, 26px);
+  right: clamp(16px, 2.2vw, 36px);
+  z-index: 3;
+  gap: 0;
+}
+.tour-skip-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid rgb(var(--lens-ink) / 0.1);
+  border-radius: 999px;
+  background: rgb(var(--lens-ink) / 0.04);
+  color: var(--lens-fg-secondary);
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity var(--lens-dur-fast) var(--lens-ease-out), background-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tour-skip-all:hover,
+.tour-skip-all:focus-visible {
+  opacity: 1;
+  background: rgb(var(--lens-ink) / 0.09);
+}
+.wiz.wiz-full > .tour-foot {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) minmax(0, 1fr) minmax(110px, auto);
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+  padding: 8px 0 0;
+  border-top: 0;
+  margin-top: auto;
+}
+.tour-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lens-fg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--lens-dur-fast) var(--lens-ease-out), border-color var(--lens-dur-fast) var(--lens-ease-out), opacity var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tour-back {
+  justify-self: start;
+  color: var(--lens-fg-secondary);
+}
+.tour-next {
+  justify-self: end;
+  border-color: rgb(var(--lens-ink) / 0.16);
+}
+.tour-nav:hover:not(:disabled) {
+  background: rgb(var(--lens-ink) / 0.07);
+  border-color: rgb(var(--lens-ink) / 0.22);
+}
+.wiz.wiz-full .tour-foot .tour-nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.tour-tabs-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tour-tabs {
+  display: flex;
+  width: 100%;
+  max-width: 980px;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-tab-item {
+  flex: 1;
+  min-width: 0;
+}
+.tour-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--lens-fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.tour-tab-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgb(var(--lens-ink) / 0.14);
+  transition: background-color var(--lens-dur-fast) var(--lens-ease-out), transform var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tour-tab:hover .tour-tab-bar {
+  background: rgb(var(--lens-ink) / 0.3);
+  transform: scaleY(1.5);
+}
+.tour-tab.is-done .tour-tab-bar {
+  background: rgb(var(--lens-ink) / 0.55);
+}
+.tour-tab.is-now .tour-tab-bar {
+  background: var(--tour-rainbow);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tour-r5) 50%, transparent);
+}
+.tour-tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tour-tab.is-now .tour-tab-label {
+  overflow: visible;
+  color: var(--lens-fg);
+  opacity: 1;
+}
+.tour-tab:hover .tour-tab-label {
+  overflow: visible;
+  opacity: 0.8;
+}
+.tour-tab:focus-visible {
+  outline: none;
+}
+.tour-tab:focus-visible .tour-tab-bar {
+  outline: 2px solid var(--lens-accent);
+  outline-offset: 3px;
+}
+.tour-skip-step {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lens-fg-secondary);
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.tour-skip-step:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+/* Headings get focus on every page change so screen readers announce them; no box around them. */
+.wiz-full .wiz-h1:focus,
+.wiz-full .wiz-h2:focus,
+.wiz-full h1:focus,
+.wiz-full h2:focus {
+  outline: none;
+}
+/* The stage starts under the floating Skip, so it gets the whole height. */
+.wiz.wiz-full {
+  padding-top: clamp(40px, 6vh, 64px);
+}
+
+/* ── Stars lean toward the pointer (nearer layers lean more) ─────────────────────────────── */
+.tour-par {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--lens-dur-slower) var(--lens-ease-out);
+  will-change: transform;
+}
+.tour-par-0 { transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -12px), 0); }
+.tour-par-1 { transform: translate3d(calc(var(--px, 0) * -28px), calc(var(--py, 0) * -28px), 0); }
+.tour-par-2 { transform: translate3d(calc(var(--px, 0) * -52px), calc(var(--py, 0) * -52px), 0); }
+@media (prefers-reduced-motion: reduce) {
+  .tour-par { transform: none; transition: none; }
+  .tour-orb-glint { display: none; }
+}
+:root[data-motion="reduce"] .tour-par { transform: none; transition: none; }
+:root[data-motion="reduce"] .tour-orb-glint { display: none; }
+
+/* ── What's new: screen-wide banner, cards with the full story and a quiet × ──────────────── */
+.wiz-full .tour-new {
+  max-width: none;
+}
+.tour-new-hero {
+  width: 100%;
+}
+.tour-new-hero > div:not(.tour-orb) {
+  flex: 1;
+  min-width: 0;
+}
+.wiz.wiz-full .tour-new-hero .wiz-sub {
+  max-width: none;
+}
+.tour-new-grid[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tour-new-grid[data-count="2"],
+.tour-new-grid[data-count="1"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tour-new-detail {
+  font-size: clamp(12.5px, 0.85vw, 15px);
+  line-height: 1.5;
+  color: var(--lens-fg-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tour-new-ver {
+  top: auto;
+  bottom: 12px;
+}
+.tour-new-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--lens-ink) / 0.08);
+  color: var(--lens-fg);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--lens-dur-fast) var(--lens-ease-out), background-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tour-new-x:hover,
+.tour-new-x:focus-visible {
+  opacity: 1;
+  background: rgb(var(--lens-ink) / 0.16);
+}
+.tour-new-caught {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lens-fg-secondary);
+}
+.tour-new-reshow {
+  padding: 6px 12px;
+  border: 1px solid rgb(var(--lens-ink) / 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lens-fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* Same height with or without "Skip this step", so the tabs never jump between pages. */
+.tour-tabs-wrap {
+  justify-content: flex-start;
+  min-height: 62px;
+}
+/* Room for the icon's glow inside the scrolling stage, so it never shows a hard edge. */
+.tour-new-hero .tour-orb {
+  margin-inline-start: 32px;
 }
