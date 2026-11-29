@@ -17,7 +17,7 @@ export const FEATURES = [
     bullets: [
       "Floating, Slim, Taskbar (a Windows 11-style bar), Studio, Minimal and Split, on any screen edge.",
       "Optional macOS-style magnification, bounce or jelly launch animations, app labels and a minimise pulse.",
-      "Search spreads out of the magnifier inside the dock. The dock never gets wider and your icons stay visible.",
+      "Search spreads out of the magnifier inside the dock, and your icons stay visible.",
     ],
     docs: ["docs/DOCK_STYLES.md"],
     lesson: "make-it-yours",
@@ -100,7 +100,7 @@ export const FEATURES = [
     clips: ["voice"],
     bullets: [
       "Windows, apps, workspaces, themes, volume, timers, the Shelf and questions, with confirm and undo.",
-      "Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. One-click setup of the speech model stays off until its download checksums are pinned.",
+      "Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.",
       "\"Hey Lens\" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.",
     ],
     docs: [],
@@ -115,7 +115,7 @@ export const FEATURES = [
     bullets: [
       "Spaces with their own profiles, vertical tabs that sleep when idle, reader view and picture-in-picture.",
       "YouTube transcripts with timestamps you can click, summarise or add to the Shelf.",
-      "Submit, book, send and delete always ask first. Passwords, payments and CAPTCHAs are never touched.",
+      "Submit, book, send and delete always ask first. Passwords, card numbers and CAPTCHAs are never touched, and paying is blocked unless you allow it for one task.",
     ],
     docs: [],
     lesson: "browser-and-approvals",
@@ -123,7 +123,7 @@ export const FEATURES = [
   {
     id: "ai",
     title: "AI helper & approvals",
-    lede: "Off until you turn it on. Local first, Claude when you choose, and nothing happens without your OK.",
+    lede: "Off until you turn it on. Local first, Claude when you choose, and anything risky waits for your OK.",
     status: "built",
     clips: ["ai-dock", "approvals"],
     bullets: [

@@ -8,6 +8,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
 - **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
   PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with
   what uses it and when, and a test fails the build when code adds a host that isn't listed.

@@ -37,16 +37,17 @@ anything that would change your PC asks first.
 
 ## Every way Lens uses the internet
 
-Lens only contacts the internet for something you turned on or pressed. The full, generated list
+Apart from the update check (on by default, and you can turn it off), Lens only contacts the
+internet for something you turned on or pressed. The full, generated list
 of every host in Lens's code is [docs/network.md](docs/network.md); a test fails the build if code
 adds a host that isn't listed there. In short:
 
 | What | Host | When | What is sent |
 |---|---|---|---|
-| Update check | `github.com` | At most once a day, once updates are set up | Your Lens version (standard request) |
+| Update check | `github.com` | Every hour on the "Every update to main" channel (the default during the beta), once a day on releases, every 30 minutes for a copy run from its source folder. Off in Settings › About & Testing › Updates | Your Lens version (standard request) |
 | Downloads you ask for | `github.com`, `objects.githubusercontent.com`, `huggingface.co` | Only after you press Download or Install; files are checked against pinned SHA-256 fingerprints | Nothing beyond the request |
 | Lens Apps | `api.github.com`, `raw.githubusercontent.com`, and winget | When you open Lens Apps or install/update an app | Which app |
-| Ad and tracker blocking in Lens Browser | `easylist.to` | Weekly while blocking is on (on by default) | Nothing beyond the request |
+| Ad and tracker blocking in Lens Browser | `easylist.to` | Weekly while blocking is on (on by default), once you've opened Lens Browser | Nothing beyond the request |
 | Websites you open in Lens Browser | the site, and its icon from the same site | When you open them | What any browser sends |
 | Magic Search | `html.duckduckgo.com`, `en.wikipedia.org` | Only when you run a Magic Search | The search text |
 | Synced lyrics | `lrclib.net` | While synced lyrics are on (off by default) | Song title, artist, album, length |

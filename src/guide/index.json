@@ -17049,6 +17049,39 @@
    "source": "docs/WINDOW_STYLING.md"
   },
   {
+   "id": "doc.claims.0",
+   "kind": "doc",
+   "title": "Claims register",
+   "text": "Every strong claim Lens makes about itself in the README, the privacy policy and the website (\"never\", \"nothing\", \"always\", \"no telemetry\"), and what makes it true. A claim with no proof is reworded or removed. src/ tests /claims.test.ts fails when one of those files gains such a sentence that isn't listed here, and checks the claims marked test directly. Before each release, re-read this list against the changelog (docs/RELEASING.md). The Claim column holds a fragment of the sentence, exactly as written; the lint matches on it. Claim Where Proof --- --- --- Lens sends nothing anywhere unless you turn something on README test networkInventory.test.ts : every host in shipped code is listed in tools/privacy/hosts.json with when it is contacted; the update check is named as the exception. always rest while battery saver is on README, site test src-tauri/src/tests/win wallpaper.rs ( pause re",
+   "path": [
+    "Docs",
+    "Claims register"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/claims.md",
+    "heading": "Claims register"
+   },
+   "source": "docs/claims.md"
+  },
+  {
+   "id": "doc.claims.1",
+   "kind": "doc",
+   "title": "Claims register: Fixed by this register (0.6)",
+   "text": "- \"One-click setup of the speech model stays off until its download checksums are pinned\": the checksums are pinned, so the README now says the download is checked against them. - \"Passwords, payments and CAPTCHAs are never touched\": paying can be switched to Ask first for one task, so it now says so. - \"nothing happens without your OK\" (AI): low-risk steps run without a card; now \"anything risky waits for your OK\". - \"The dock never gets wider\": no test backs it; reworded to what is shown. - \"Lens only contacts the internet for something you turned on or pressed\": the update check is on by default (hourly on the main channel), so the policy and README name it. - Four Command and voice actions reported success without doing anything; now wired and guarded by aiApplyBridge.test.ts .",
+   "path": [
+    "Docs",
+    "Claims register",
+    "Fixed by this register (0.6)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/claims.md",
+    "heading": "Fixed by this register (0.6)"
+   },
+   "source": "docs/claims.md"
+  },
+  {
    "id": "doc.network.0",
    "kind": "doc",
    "title": "Every network address in Lens",
