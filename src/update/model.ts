@@ -46,10 +46,24 @@ export function viewOf(s: UpdateStatus): UpdateView {
     case "downloading":
       return { pill: `Downloading${v}…`, action: "open", busy: true };
     case "installing":
-      return { pill: "Updating…", action: "none", busy: true };
+      return { pill: installingPill(s.message), action: "none", busy: true };
+    case "error":
+      // Only an update that was under way gets a pill; a failed background check stays quiet.
+      return s.newVersion ? { pill: "Update didn't finish", action: "open", busy: false } : { pill: null, action: "open", busy: false };
     default:
       return { pill: null, action: "open", busy: false };
   }
+}
+
+/** The short pill text for a running update (the full step is in the Updates card and tooltip).
+ *  A source build reports its steps (src-tauri/src/source_update.rs) while Lens keeps running. */
+export function installingPill(message: string): string {
+  const m = message.toLowerCase();
+  if (m.startsWith("getting") || m.startsWith("making room") || m.startsWith("moving")) return "Getting the update…";
+  if (m.startsWith("installing changed dependencies")) return "Installing dependencies…";
+  if (m.startsWith("building")) return "Building the update…";
+  if (m.includes("restarting")) return "Restarting…";
+  return "Updating…";
 }
 
 /** Every release; the in-app updater reads the newest one (`win_update::RELEASES_URL`). */

@@ -2,19 +2,48 @@
 //!
 //! Signed releases update through `win_update` and GitHub Releases. A build made from the source
 //! folder has no update key, so it follows `origin/main` instead: every 30 minutes (unless updates
-//! are "off") it fetches main and, when there are new commits, the same "Restart to update" pill
-//! appears in the Top Bar and in Settings › About & Testing › Updates. Restart puts the desktop
-//! back (as Quit does), and a small PowerShell helper waits for Lens to exit, runs
-//! `git pull --ff-only origin main`, rebuilds the same way the build was made, and starts Lens
-//! again. If the pull or the build fails, the helper starts the build you had and says why.
+//! are "off") it fetches main and, when there are new commits, the "Restart to update" pill
+//! appears in the Top Bar and in Settings › About & Testing › Updates.
 //!
-//! Only a fast-forward on the `main` branch is offered as "ready". On another branch, or when
-//! main has moved in a way that can't fast-forward, the status is "available" with what to do
-//! by hand. Nothing touches the folder until the person clicks Restart.
+//! Clicking it never opens a console window and never leaves Lens closed while work happens:
+//!
+//! 1. **Get the code** (Lens keeps running): fetch main, tidy the folder so a fast-forward can't
+//!    be refused, and move it to `origin/main`. Tidying never deletes anyone's work:
+//!    * files the build rewrites (`GENERATED`) and local edits that already match main are reset;
+//!    * any other edit to a tracked file goes into `git stash` (`git stash pop` brings it back);
+//!    * an untracked file that main now adds is moved to `.dev\update-backup\<time>\`;
+//!    * a folder on another branch is switched to main (that branch stays as it is), and commits
+//!      that would be left behind (a diverged main, a detached HEAD) are kept on a
+//!      `lens-backup/...` branch first.
+//! 2. **Build** (Lens keeps running): a dev build (`tauri dev`) rebuilds and reloads by itself.
+//!    A release build runs `tools\build\build-lens.ps1 -NoBundle -KeepRunning` hidden, with its
+//!    progress in the pill and the Updates card. Windows lets a running exe be renamed, so the
+//!    running Lens moves aside to `lens-ui.exe.old` and the new build is written next to it.
+//! 3. **Restart**: only once the new exe exists does Lens put the desktop back and start it.
+//!
+//! If anything fails, Lens says what happened in plain words, keeps running as it was, and the
+//! full output is in `build-logs\` (build) or the message itself (git).
 
 use crate::win_update::UpdateStatus;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Files the build rewrites (tools/changelog/gen.mjs). A local copy is never someone's work, and
+/// leaving it changed is what used to make the next `git pull` refuse.
+pub const GENERATED: &[&str] = &["src/tester/buildInfo.ts"];
+
+/// Written when main was pulled but the rebuild didn't finish, so "Restart to update" stays
+/// offered even though the folder is already up to date.
+const PENDING_MARKER: &str = ".dev/update-pending";
+
+static BUSY: AtomicBool = AtomicBool::new(false);
+
+/// True while an update runs (checks then leave git alone).
+pub fn busy() -> bool {
+    BUSY.load(Ordering::SeqCst)
+}
 
 /// The repository a source build lives in: `<repo>\src-tauri\target\<profile>\lens-ui.exe`.
 pub fn repo_root() -> Option<PathBuf> {
@@ -41,152 +70,552 @@ pub fn build_kind(exe: &Path) -> &'static str {
     if dir.as_deref() == Some("debug") { "dev" } else { "release" }
 }
 
-fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(repo).args(["-c", "core.fileMode=false"]).args(args);
-    // Never wait on a credential prompt nobody can see.
-    cmd.env("GIT_TERMINAL_PROMPT", "0");
+/// Every process the updater starts: no console window, ever.
+fn hidden(cmd: &mut Command) -> &mut Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let out = cmd.output().map_err(|e| format!("git isn't available: {e}"))?;
+    cmd
+}
+
+fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(repo).args(["-c", "core.fileMode=false"]).args(args);
+    // Never wait on a credential prompt nobody can see.
+    cmd.env("GIT_TERMINAL_PROMPT", "0").stdin(Stdio::null());
+    let out = hidden(&mut cmd).output().map_err(|e| format!("git isn't available ({e}). Install Git for Windows and try again."))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
     } else {
-        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        let err = if err.is_empty() { String::from_utf8_lossy(&out.stdout).trim().to_string() } else { err };
+        Err(format!("git {}: {}", args.first().copied().unwrap_or(""), git_error_summary(&err)))
     }
 }
 
+/// Pure (unit-tested): git's error, without hint lines and short enough for a status line.
+pub fn git_error_summary(stderr: &str) -> String {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("hint:") && !l.eq_ignore_ascii_case("aborting"))
+        .collect();
+    let text = lines.join(" ");
+    let text = text.trim_start_matches("error: ").trim_start_matches("fatal: ").to_string();
+    if text.chars().count() > 300 { format!("{}…", text.chars().take(300).collect::<String>()) } else if text.is_empty() { "it failed without saying why".into() } else { text }
+}
+
+fn git_ok(repo: &Path, args: &[&str]) -> bool {
+    git(repo, args).is_ok()
+}
+
+/// Paths from `git ... -z` output.
+fn z_paths(out: &str) -> Vec<String> {
+    out.split('\0').map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect()
+}
+
 /// What the folder looks like next to origin/main. Pure input to `status_for`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Behind {
+    /// Current branch, or "HEAD" when detached.
     pub branch: String,
     pub commits: u32,
+    /// HEAD is already part of origin/main (nothing would be left behind).
     pub fast_forward: bool,
     pub newest: String,
     pub subjects: Vec<String>,
+    /// Edited tracked files that updating sets aside in git stash.
+    pub local_edits: usize,
+    /// main was pulled earlier but its rebuild didn't finish.
+    pub rebuild_pending: bool,
 }
 
-/// Pure (unit-tested): the status a source build shows for what `check` found.
-pub fn status_for(b: &Behind) -> UpdateStatus {
-    let base = UpdateStatus {
+fn base_status() -> UpdateStatus {
+    UpdateStatus {
         state: "up-to-date".into(),
         current_version: env!("CARGO_PKG_VERSION").into(),
         new_version: None,
         notes: None,
         message: "This folder has everything on main.".into(),
-    };
+    }
+}
+
+/// Pure (unit-tested): the status a source build shows for what `check` found. Every case that
+/// has something new is "ready": Lens sorts out the branch and local edits itself, and the
+/// message says beforehand exactly what it will do.
+pub fn status_for(b: &Behind) -> UpdateStatus {
+    let base = base_status();
+    let version = format!("main {}", b.newest);
     if b.commits == 0 {
+        if b.rebuild_pending {
+            return UpdateStatus {
+                state: "ready".into(),
+                new_version: Some(version),
+                message: "This folder already has the latest main, but the last rebuild didn't finish. Restart to update builds it again while you keep working.".into(),
+                ..base
+            };
+        }
         return base;
     }
     let n = b.commits;
     let changes = if n == 1 { "1 new change".to_string() } else { format!("{n} new changes") };
     let notes = b.subjects.iter().map(|s| format!("- {s}")).collect::<Vec<_>>().join("\n");
-    let version = format!("main {}", b.newest);
-    if b.branch == "main" && b.fast_forward {
-        UpdateStatus {
-            state: "ready".into(),
-            new_version: Some(version),
-            notes: Some(notes),
-            message: format!(
-                "{changes} on main. Restart to update: Lens pulls them, rebuilds (a few minutes) and starts again."
-            ),
-            ..base
-        }
-    } else {
-        let why = if b.branch != "main" {
-            format!("this folder is on the branch \"{}\", not main", b.branch)
+    let mut message = format!("{changes} on main. Restart to update gets them and rebuilds while you keep working; Lens restarts only when the new build is ready.");
+    if b.branch == "HEAD" {
+        message.push_str(" This folder isn't on a branch: Lens switches it to main and keeps where it was on a backup branch.");
+    } else if b.branch != "main" {
+        message.push_str(&format!(" This folder is on the branch \"{}\": Lens switches it to main and leaves that branch as it is.", b.branch));
+    } else if !b.fast_forward {
+        message.push_str(" This folder's main has commits that aren't on GitHub: Lens keeps them on a backup branch.");
+    }
+    if b.local_edits > 0 {
+        let files = if b.local_edits == 1 { "1 edited file".to_string() } else { format!("{} edited files", b.local_edits) };
+        message.push_str(&format!(" Your {files} go into git stash (git stash pop brings them back)."));
+    }
+    UpdateStatus { state: "ready".into(), new_version: Some(version), notes: Some(notes), message, ..base }
+}
+
+// ------------------------------------------------------------------------------- local edits
+
+/// One locally changed tracked file, as `tidy` sees it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LocalEdit {
+    pub path: String,
+    /// The file on disk is byte-for-byte what origin/main has (updating changes nothing).
+    pub same_as_main: bool,
+    /// HEAD has the file, so it can be reset from there.
+    pub in_head: bool,
+}
+
+/// Pure (unit-tested): which local edits are reset (generated, or already what main has) and
+/// which are set aside in git stash because they are someone's work.
+pub fn sort_local_edits(edits: &[LocalEdit]) -> (Vec<String>, Vec<String>) {
+    let mut reset = Vec::new();
+    let mut stash = Vec::new();
+    for e in edits {
+        let generated = GENERATED.iter().any(|g| g.eq_ignore_ascii_case(&e.path));
+        if e.in_head && (generated || e.same_as_main) {
+            reset.push(e.path.clone());
         } else {
-            "this folder has commits that aren't on main".to_string()
-        };
-        UpdateStatus {
-            state: "available".into(),
-            new_version: Some(version),
-            notes: Some(notes),
-            message: format!("{changes} on main, but {why}. Update it by hand (git pull), then restart Lens."),
-            ..base
+            stash.push(e.path.clone());
         }
     }
+    (reset, stash)
 }
+
+fn local_edits(repo: &Path) -> Result<Vec<LocalEdit>, String> {
+    let changed = z_paths(&git(repo, &["diff", "--name-only", "-z", "HEAD"])?);
+    let mut out = Vec::new();
+    for path in changed {
+        let in_head = git_ok(repo, &["cat-file", "-e", &format!("HEAD:{path}")]);
+        let on_disk = repo.join(&path);
+        let same_as_main = on_disk.is_file()
+            && match (git(repo, &["hash-object", "--", &path]), git(repo, &["rev-parse", "--verify", "-q", &format!("origin/main:{path}")])) {
+                (Ok(a), Ok(b)) => a == b,
+                _ => false,
+            };
+        out.push(LocalEdit { path, same_as_main, in_head });
+    }
+    Ok(out)
+}
+
+/// Pure (unit-tested): the backup branch to create before main is moved, so no commit is ever
+/// left without a name. `head_on_main`: HEAD is part of origin/main. `main_on_origin`: the local
+/// main branch (if any) is part of origin/main.
+pub fn backup_branch(branch: &str, head_on_main: bool, main_exists: bool, main_on_origin: bool, stamp: &str) -> Option<(String, String)> {
+    if branch == "HEAD" && !head_on_main {
+        return Some((format!("lens-backup/detached-{stamp}"), "HEAD".into()));
+    }
+    if branch == "main" && !head_on_main {
+        return Some((format!("lens-backup/main-{stamp}"), "main".into()));
+    }
+    if branch != "main" && main_exists && !main_on_origin {
+        return Some((format!("lens-backup/main-{stamp}"), "main".into()));
+    }
+    None
+}
+
+/// `yyyymmdd-hhmmss` (UTC) for backup names.
+fn stamp() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    stamp_for(secs)
+}
+
+/// Pure (unit-tested): Unix seconds as `yyyymmdd-hhmmss` (UTC; days-to-civil, Howard Hinnant).
+pub fn stamp_for(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}{m:02}{d:02}-{:02}{:02}{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
+/// What tidying and moving to main did, for the final message.
+#[derive(Debug, Default)]
+struct Moved {
+    stashed: usize,
+    set_aside: Vec<String>,
+    backup: Option<String>,
+    switched_from: Option<String>,
+}
+
+/// Step 1: fetch, tidy and move the folder to origin/main. Never deletes anyone's work.
+fn get_code(repo: &Path, step: &dyn Fn(&str)) -> Result<Moved, String> {
+    step("Getting the latest changes from GitHub…");
+    git(repo, &["fetch", "--quiet", "origin", "main"]).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
+    let when = stamp();
+    let mut moved = Moved::default();
+
+    step("Making room for the new code…");
+    // Tracked edits: reset what is generated or already on main, stash the rest.
+    let (reset, stash) = sort_local_edits(&local_edits(repo)?);
+    if !reset.is_empty() {
+        let mut args = vec!["checkout", "HEAD", "--"];
+        args.extend(reset.iter().map(String::as_str));
+        git(repo, &args)?;
+    }
+    if !stash.is_empty() {
+        let msg = format!("Lens update {when}: your local edits");
+        let mut args = vec!["stash", "push", "--quiet", "-m", msg.as_str(), "--"];
+        args.extend(stash.iter().map(String::as_str));
+        git(repo, &args).map_err(|e| format!("Couldn't set your local edits aside, so nothing was changed ({e})."))?;
+        moved.stashed = stash.len();
+    }
+    // Untracked files main now adds would block the checkout: same content is removed (main
+    // brings it back), anything else moves to .dev\update-backup.
+    let added = z_paths(&git(repo, &["diff", "--name-only", "-z", "--diff-filter=A", "HEAD", "origin/main"])?);
+    for path in added {
+        let on_disk = repo.join(&path);
+        if !on_disk.is_file() || git_ok(repo, &["ls-files", "--error-unmatch", "--", &path]) {
+            continue;
+        }
+        let same = matches!(
+            (git(repo, &["hash-object", "--", &path]), git(repo, &["rev-parse", &format!("origin/main:{path}")])),
+            (Ok(a), Ok(b)) if a == b
+        );
+        if same {
+            let _ = std::fs::remove_file(&on_disk);
+        } else {
+            let dest = repo.join(".dev").join("update-backup").join(&when).join(&path);
+            if let Some(dir) = dest.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't make room for {path}: {e}"))?;
+            }
+            std::fs::rename(&on_disk, &dest).map_err(|e| format!("Couldn't move {path} out of the way: {e}"))?;
+            moved.set_aside.push(path);
+        }
+    }
+
+    step("Moving this folder to the latest main…");
+    let branch = git(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+    let head_on_main = git_ok(repo, &["merge-base", "--is-ancestor", "HEAD", "origin/main"]);
+    let main_exists = git_ok(repo, &["rev-parse", "--verify", "-q", "refs/heads/main"]);
+    let main_on_origin = main_exists && git_ok(repo, &["merge-base", "--is-ancestor", "refs/heads/main", "origin/main"]);
+    if let Some((name, from)) = backup_branch(&branch, head_on_main, main_exists, main_on_origin, &when) {
+        git(repo, &["branch", &name, &from])?;
+        moved.backup = Some(name);
+    }
+    if branch != "main" {
+        moved.switched_from = Some(branch);
+    }
+    git(repo, &["checkout", "--quiet", "-B", "main", "--track", "origin/main"])
+        .map_err(|e| format!("Couldn't move this folder to main ({e}). Your files are as they were before the update; anything set aside is in git stash or .dev\\update-backup."))?;
+    Ok(moved)
+}
+
+fn moved_note(m: &Moved) -> String {
+    let mut s = String::new();
+    if let Some(b) = &m.switched_from {
+        if b != "HEAD" {
+            s.push_str(&format!(" Switched from the branch \"{b}\" to main."));
+        }
+    }
+    if let Some(b) = &m.backup {
+        s.push_str(&format!(" Commits that weren't on main are kept on the branch \"{b}\"."));
+    }
+    if m.stashed > 0 {
+        s.push_str(&format!(" Your local edits ({} files) are in git stash; git stash pop brings them back.", m.stashed));
+    }
+    if !m.set_aside.is_empty() {
+        s.push_str(&format!(" {} untracked files main now has were moved to .dev\\update-backup.", m.set_aside.len()));
+    }
+    s
+}
+
+// ------------------------------------------------------------------------------------ check
 
 /// Fetches origin/main and compares. Blocking (runs git); call off the UI thread.
 pub fn check(repo: &Path) -> UpdateStatus {
-    let err = |m: String| UpdateStatus {
-        state: "error".into(),
-        current_version: env!("CARGO_PKG_VERSION").into(),
-        new_version: None,
-        notes: None,
-        message: m,
-    };
+    if busy() {
+        return UpdateStatus { state: "installing".into(), message: "Updating from main…".into(), ..base_status() };
+    }
+    let err = |m: String| UpdateStatus { state: "error".into(), message: m, ..base_status() };
     if let Err(e) = git(repo, &["fetch", "--quiet", "origin", "main"]) {
-        return err(format!("Couldn't reach GitHub to look for changes on main: {e}"));
+        return err(format!("Couldn't reach GitHub to look for changes on main ({e})."));
     }
     let read = || -> Result<Behind, String> {
         let commits = git(repo, &["rev-list", "--count", "HEAD..origin/main"])?.parse::<u32>().unwrap_or(0);
         let branch = git(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
-        let fast_forward = git(repo, &["merge-base", "--is-ancestor", "HEAD", "origin/main"]).is_ok();
+        let fast_forward = git_ok(repo, &["merge-base", "--is-ancestor", "HEAD", "origin/main"]);
         let newest = git(repo, &["rev-parse", "--short", "origin/main"])?;
-        let subjects = git(repo, &["log", "--format=%s", "-n", "20", "HEAD..origin/main"])?
-            .lines()
-            .map(str::to_string)
-            .collect();
-        Ok(Behind { branch, commits, fast_forward, newest, subjects })
+        let subjects = git(repo, &["log", "--format=%s", "-n", "20", "HEAD..origin/main"])?.lines().map(str::to_string).collect();
+        let local_edits = if commits > 0 { sort_local_edits(&local_edits(repo)?).1.len() } else { 0 };
+        let exe = std::env::current_exe().unwrap_or_default();
+        let rebuild_pending = build_kind(&exe) == "release" && repo.join(PENDING_MARKER).exists();
+        Ok(Behind { branch, commits, fast_forward, newest, subjects, local_edits, rebuild_pending })
     };
     match read() {
         Ok(b) => status_for(&b),
-        Err(e) => err(format!("Couldn't compare this folder with main: {e}")),
+        Err(e) => err(format!("Couldn't compare this folder with main ({e}).")),
     }
 }
 
-/// The helper that runs after Lens exits. Kept as a file in %TEMP% so it outlives Lens.
-const HELPER: &str = r#"param([string]$Repo, [int]$LensPid, [string]$Kind, [string]$Exe)
-$Host.UI.RawUI.WindowTitle = 'Lens - updating from main'
-Write-Host '[Lens] Updating from main. This window closes when Lens is back.' -ForegroundColor Cyan
+// ------------------------------------------------------------------------------------ build
+
+/// The running exe and every hard link cargo keeps of it (`deps\lens_ui-<hash>.exe`) move aside
+/// to `*.old`, so the build can write new ones while this Lens keeps running.
+fn move_running_exe_aside(exe: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    let mut moved = Vec::new();
+    let mut targets = vec![exe.to_path_buf()];
+    if let Some(deps) = exe.parent().map(|p| p.join("deps")) {
+        if let Ok(rd) = std::fs::read_dir(&deps) {
+            for e in rd.flatten() {
+                let name = e.file_name().to_string_lossy().to_lowercase();
+                if name.starts_with("lens_ui") && name.ends_with(".exe") {
+                    targets.push(e.path());
+                }
+            }
+        }
+    }
+    for from in targets {
+        let to = PathBuf::from(format!("{}.old", from.display()));
+        let _ = std::fs::remove_file(&to);
+        if let Err(e) = std::fs::rename(&from, &to) {
+            put_back(&moved);
+            return Err(format!("Couldn't move the running Lens aside for the new build ({e})."));
+        }
+        moved.push((from, to));
+    }
+    Ok(moved)
+}
+
+fn put_back(moved: &[(PathBuf, PathBuf)]) {
+    for (from, to) in moved {
+        if !from.exists() {
+            let _ = std::fs::rename(to, from);
+        }
+    }
+}
+
+/// Deletes the `*.old` exes a previous update left (run at start, once the old Lens is gone).
+pub fn cleanup_after_update() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let Some(dir) = exe.parent() else { return };
+    for d in [dir.to_path_buf(), dir.join("deps")] {
+        if let Ok(rd) = std::fs::read_dir(&d) {
+            for e in rd.flatten() {
+                let name = e.file_name().to_string_lossy().to_lowercase();
+                if name.ends_with(".exe.old") {
+                    let _ = std::fs::remove_file(e.path());
+                }
+            }
+        }
+    }
+}
+
+/// Pure (unit-tested): the progress line worth showing for one line of build-lens.ps1 output.
+pub fn build_progress(line: &str) -> Option<String> {
+    let l = line.trim();
+    if let Some(head) = l.strip_prefix("[Lens] ") {
+        let head = head.trim();
+        if head.starts_with("Checking what the build needs") {
+            return Some("Building the new Lens: checking the tools it needs…".into());
+        }
+        if head.starts_with("Installing JavaScript dependencies") {
+            return Some("Building the new Lens: installing dependencies…".into());
+        }
+        if head.starts_with("Compiling Lens") {
+            return Some("Building the new Lens: compiling (a few minutes; keep working)…".into());
+        }
+        return None;
+    }
+    l.starts_with("still ").then(|| format!("Building the new Lens: {l}…"))
+}
+
+/// Pure (unit-tested): the plain-words reason build-lens.ps1 printed after "The build stopped",
+/// and the path of its full log.
+pub fn build_failure(lines: &[String]) -> (String, Option<String>) {
+    let log = lines.iter().rev().find_map(|l| l.trim().strip_prefix("Full log:").map(|p| p.trim().to_string()));
+    let start = lines.iter().position(|l| l.contains("The build stopped")).map(|i| i + 1);
+    let why = match start {
+        Some(i) => lines[i..]
+            .iter()
+            .map(|l| l.trim())
+            .filter(|l| !l.is_empty())
+            .take_while(|l| !l.starts_with("Full log:"))
+            .take(2)
+            .collect::<Vec<_>>()
+            .join(" "),
+        None => lines.iter().rev().map(|l| l.trim()).find(|l| l.starts_with("NEED")).map(|l| format!("The build needs something installed: {}", l.trim_start_matches("NEED").trim())).unwrap_or_default(),
+    };
+    (why, log)
+}
+
+/// Step 2 for a release build: build-lens.ps1, hidden, its progress reported as it goes.
+fn build_release(repo: &Path, exe: &Path, step: &dyn Fn(&str)) -> Result<(), String> {
+    step("Building the new Lens (a few minutes; keep working)…");
+    let moved = move_running_exe_aside(exe)?;
+    let script = repo.join("tools").join("build").join("build-lens.ps1");
+    let mut cmd = Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&script)
+        .args(["-NoBundle", "-KeepRunning"])
+        .current_dir(repo)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = match hidden(&mut cmd).spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            put_back(&moved);
+            return Err(format!("Couldn't start the build ({e})."));
+        }
+    };
+    let mut tail: Vec<String> = Vec::new();
+    if let Some(out) = child.stdout.take() {
+        for line in BufReader::new(out).lines().map_while(Result::ok) {
+            if let Some(p) = build_progress(&line) {
+                step(&p);
+            }
+            tail.push(line);
+            if tail.len() > 200 {
+                tail.remove(0);
+            }
+        }
+    }
+    let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+    // The build regenerates these; leave the folder clean for the next update.
+    let mut args = vec!["checkout", "HEAD", "--"];
+    args.extend(GENERATED.iter().copied());
+    let _ = git(repo, &args);
+    if ok && exe.exists() {
+        return Ok(());
+    }
+    put_back(&moved);
+    let (why, log) = build_failure(&tail);
+    let mut msg = "The new build didn't finish, so you're still on the Lens you had.".to_string();
+    if !why.is_empty() {
+        msg.push(' ');
+        msg.push_str(&why);
+    }
+    if let Some(l) = log {
+        msg.push_str(&format!(" Full log: {l}"));
+    }
+    msg.push_str(" Restart to update tries again.");
+    Err(msg)
+}
+
+/// Waits for this Lens to exit, then starts the new build. Hidden; outlives Lens.
+const RELAUNCH: &str = r#"param([int]$LensPid, [string]$Exe)
 Wait-Process -Id $LensPid -Timeout 60 -ErrorAction SilentlyContinue
-Set-Location $Repo
-$env:GIT_TERMINAL_PROMPT = '0'
-git -c core.fileMode=false pull --ff-only origin main
-$pulled = ($LASTEXITCODE -eq 0)
-if (-not $pulled) { Write-Host '[Lens] git pull failed (see above). Starting the Lens you had.' -ForegroundColor Yellow; Start-Sleep -Seconds 5 }
-if ($Kind -eq 'dev') {
-  # Launch-Lens-UI.bat installs changed dependencies, starts the dev server and Lens.
-  Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'Launch-Lens-UI.bat' -WorkingDirectory $Repo
-  exit 0
-}
-if ($pulled) {
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools\build\build-lens.ps1')
-  if ($LASTEXITCODE -ne 0) { Write-Host '[Lens] The build failed (see above). Starting the Lens you had.' -ForegroundColor Yellow; Start-Sleep -Seconds 8 }
-}
 Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe)
 "#;
 
-/// "Restart to update" for a source build: start the helper, give the desktop back, exit.
-pub fn restart(app: &tauri::AppHandle, repo: &Path) -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let script = std::env::temp_dir().join("lens-update-from-main.ps1");
-    std::fs::write(&script, HELPER).map_err(|e| format!("Couldn't write the update helper: {e}"))?;
+fn relaunch_after_exit(exe: &Path) -> Result<(), String> {
+    let script = std::env::temp_dir().join("lens-relaunch.ps1");
+    std::fs::write(&script, RELAUNCH).map_err(|e| format!("Couldn't prepare the restart ({e})."))?;
     let mut cmd = Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
         .arg(&script)
-        .arg("-Repo")
-        .arg(repo)
         .arg("-LensPid")
         .arg(std::process::id().to_string())
-        .arg("-Kind")
-        .arg(build_kind(&exe))
         .arg("-Exe")
-        .arg(&exe)
-        .current_dir(repo);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE: the person sees the pull and build
+        .arg(exe)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    hidden(&mut cmd).spawn().map(|_| ()).map_err(|e| format!("Couldn't start the new Lens ({e})."))
+}
+
+/// A dev build's dependencies, installed when bun.lock changed (as Launch-Lens-UI.bat does).
+fn install_dev_dependencies(repo: &Path, step: &dyn Fn(&str)) -> Result<(), String> {
+    let lock = std::fs::read(repo.join("bun.lock")).unwrap_or_default();
+    let installed = std::fs::read(repo.join(".dev").join("bun.lock.installed")).ok();
+    if installed.as_deref() == Some(lock.as_slice()) && repo.join("node_modules").exists() {
+        return Ok(());
     }
-    cmd.spawn().map_err(|e| format!("Couldn't start the update helper: {e}"))?;
-    crate::commands::power::restore_before_exit(app);
-    app.exit(0);
+    step("Installing changed dependencies…");
+    let mut cmd = Command::new("cmd.exe");
+    cmd.args(["/d", "/c", "bun install"]).current_dir(repo).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    let out = hidden(&mut cmd).output().map_err(|e| format!("Couldn't run bun install ({e})."))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("bun install failed: {}", git_error_summary(&err)));
+    }
+    let _ = std::fs::create_dir_all(repo.join(".dev"));
+    let _ = std::fs::write(repo.join(".dev").join("bun.lock.installed"), lock);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------------- restart
+
+/// "Restart to update" for a source build. Starts the work in the background and returns at once;
+/// `publish` receives each step ("installing"), the final error, or (dev builds) the result.
+/// A release build restarts into the new exe when it is ready.
+pub fn start_update(app: &tauri::AppHandle, repo: &Path, version: Option<String>, publish: impl Fn(UpdateStatus) + Send + 'static) -> Result<String, String> {
+    if BUSY.swap(true, Ordering::SeqCst) {
+        return Err("Lens is already updating.".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| {
+        BUSY.store(false, Ordering::SeqCst);
+        e.to_string()
+    })?;
+    let app = app.clone();
+    let repo = repo.to_path_buf();
+    std::thread::spawn(move || {
+        let status = |state: &str, message: String| UpdateStatus { state: state.into(), new_version: version.clone(), message, ..base_status() };
+        let step = |m: &str| publish(status("installing", m.to_string()));
+        let result = (|| -> Result<Option<String>, String> {
+            let moved = get_code(&repo, &step)?;
+            let note = moved_note(&moved);
+            if build_kind(&exe) == "dev" {
+                install_dev_dependencies(&repo, &step)?;
+                return Ok(Some(format!("Updated to the latest main. The dev build rebuilds and reloads by itself.{note}")));
+            }
+            let newest = git(&repo, &["rev-parse", "--short", "HEAD"]).unwrap_or_default();
+            let _ = std::fs::create_dir_all(repo.join(".dev"));
+            let _ = std::fs::write(repo.join(PENDING_MARKER), &newest);
+            build_release(&repo, &exe, &step)?;
+            let _ = std::fs::remove_file(repo.join(PENDING_MARKER));
+            step(&format!("The new Lens is built. Restarting…{note}"));
+            relaunch_after_exit(&exe)?;
+            Ok(None)
+        })();
+        match result {
+            Ok(Some(done)) => {
+                BUSY.store(false, Ordering::SeqCst);
+                publish(UpdateStatus { new_version: None, ..status("up-to-date", done) });
+            }
+            Ok(None) => {
+                crate::tester::log("info", "update", "Source update built; restarting into it");
+                crate::commands::power::restore_before_exit(&app);
+                app.exit(0);
+            }
+            Err(e) => {
+                BUSY.store(false, Ordering::SeqCst);
+                crate::tester::log("error", "update", &e);
+                publish(status("error", e));
+            }
+        }
+    });
     Ok("Updating from main…".into())
 }
 
@@ -195,7 +624,7 @@ mod tests {
     use super::*;
 
     fn behind(branch: &str, commits: u32, ff: bool) -> Behind {
-        Behind { branch: branch.into(), commits, fast_forward: ff, newest: "abc1234".into(), subjects: vec!["Fix the Dock".into(), "Add a theme".into()] }
+        Behind { branch: branch.into(), commits, fast_forward: ff, newest: "abc1234".into(), subjects: vec!["Fix the Dock".into(), "Add a theme".into()], ..Default::default() }
     }
 
     #[test]
@@ -211,17 +640,144 @@ mod tests {
         assert_eq!(st.state, "ready", "the Top Bar pill says Restart to update");
         assert_eq!(st.new_version.as_deref(), Some("main abc1234"));
         assert!(st.message.contains("2 new changes"));
+        assert!(st.message.contains("keep working"));
         assert_eq!(st.notes.as_deref(), Some("- Fix the Dock\n- Add a theme"));
     }
 
     #[test]
-    fn another_branch_or_diverged_is_only_available() {
+    fn another_branch_diverged_or_edited_is_still_ready_and_says_what_happens() {
         let st = status_for(&behind("feature/x", 3, true));
-        assert_eq!(st.state, "available");
-        assert!(st.message.contains("feature/x"));
+        assert_eq!(st.state, "ready");
+        assert!(st.message.contains("\"feature/x\"") && st.message.contains("switches it to main"));
         let st = status_for(&behind("main", 1, false));
-        assert_eq!(st.state, "available");
-        assert!(st.message.contains("aren't on main"));
+        assert_eq!(st.state, "ready");
+        assert!(st.message.contains("backup branch"));
+        let st = status_for(&behind("HEAD", 1, false));
+        assert!(st.message.contains("isn't on a branch"));
+        let st = status_for(&Behind { local_edits: 2, ..behind("main", 1, true) });
+        assert!(st.message.contains("2 edited files") && st.message.contains("git stash pop"));
+    }
+
+    #[test]
+    fn an_unfinished_rebuild_is_offered_again() {
+        let st = status_for(&Behind { rebuild_pending: true, ..behind("main", 0, true) });
+        assert_eq!(st.state, "ready");
+        assert!(st.message.contains("didn't finish"));
+    }
+
+    #[test]
+    fn generated_and_identical_edits_are_reset_the_rest_stashed() {
+        let e = |path: &str, same: bool, in_head: bool| LocalEdit { path: path.into(), same_as_main: same, in_head };
+        let (reset, stash) = sort_local_edits(&[
+            e("src/tester/buildInfo.ts", false, true),
+            e("tools/build/build-lens.ps1", true, true),
+            e("src/dock/Dock.tsx", false, true),
+            e("src/new.ts", true, false),
+        ]);
+        assert_eq!(reset, vec!["src/tester/buildInfo.ts", "tools/build/build-lens.ps1"]);
+        assert_eq!(stash, vec!["src/dock/Dock.tsx", "src/new.ts"], "someone's work is never reset");
+    }
+
+    #[test]
+    fn commits_that_would_be_left_behind_get_a_backup_branch() {
+        assert_eq!(backup_branch("main", true, true, true, "t"), None, "a plain fast-forward");
+        assert_eq!(backup_branch("feature/x", false, true, true, "t"), None, "the branch itself keeps its commits");
+        assert_eq!(backup_branch("main", false, true, false, "t"), Some(("lens-backup/main-t".into(), "main".into())));
+        assert_eq!(backup_branch("feature/x", true, true, false, "t"), Some(("lens-backup/main-t".into(), "main".into())));
+        assert_eq!(backup_branch("HEAD", false, true, true, "t"), Some(("lens-backup/detached-t".into(), "HEAD".into())));
+        assert_eq!(backup_branch("feature/x", true, false, false, "t"), None, "no local main to keep");
+    }
+
+    #[test]
+    fn git_errors_read_as_one_line() {
+        let raw = "error: Your local changes to the following files would be overwritten by merge:\n\ttools/build/build-lens.ps1\nPlease commit your changes or stash them before you merge.\nAborting\nhint: x";
+        let s = git_error_summary(raw);
+        assert!(s.starts_with("Your local changes"));
+        assert!(s.contains("tools/build/build-lens.ps1") && !s.contains("Aborting") && !s.contains("hint"));
+        assert_eq!(git_error_summary(""), "it failed without saying why");
+    }
+
+    #[test]
+    fn build_output_becomes_progress_and_plain_failures() {
+        assert!(build_progress("[Lens] Compiling Lens (no installer)").unwrap().contains("compiling"));
+        assert!(build_progress("  still linking (4 min so far, compiler using 2.1 GB)").unwrap().contains("still linking"));
+        assert_eq!(build_progress("    Compiling serde v1.0"), None);
+        let lines: Vec<String> = [
+            "[Lens] The build stopped. What went wrong:",
+            "  The compiler ran out of memory during the final compile or link.",
+            "  Fix: Close other apps and run: Build-Lens-UI.bat -LowMemory",
+            "",
+            "  error: could not compile",
+            "  Full log: C:\\LensUI\\build-logs\\build-1.log",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let (why, log) = build_failure(&lines);
+        assert!(why.starts_with("The compiler ran out of memory") && why.contains("Fix:"));
+        assert!(!why.contains("could not compile"));
+        assert_eq!(log.as_deref(), Some("C:\\LensUI\\build-logs\\build-1.log"));
+    }
+
+    #[test]
+    fn backup_names_carry_the_time() {
+        assert_eq!(stamp_for(0), "19700101-000000");
+        assert_eq!(stamp_for(1_795_833_184), "20261128-023304");
+    }
+
+    fn sh(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git").arg("-C").arg(dir).args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"]).args(args).output().expect("git");
+        assert!(out.status.success(), "git {:?}: {}", args, String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    /// The folder Campton had: a build-dirtied generated file, a hand-copied fix that main now has,
+    /// a real edit, an untracked file main adds, and an old branch. The update gets to main with
+    /// nothing lost.
+    #[test]
+    fn a_messy_folder_reaches_main_without_losing_anything() {
+        if Command::new("git").arg("--version").output().is_err() {
+            return;
+        }
+        let root = std::env::temp_dir().join(format!("lens-upd-{}-{}", std::process::id(), stamp()));
+        let origin = root.join("origin");
+        let clone = root.join("clone");
+        std::fs::create_dir_all(&origin).unwrap();
+        sh(&origin, &["init", "-q", "-b", "main"]);
+        std::fs::create_dir_all(origin.join("src/tester")).unwrap();
+        std::fs::write(origin.join("src/tester/buildInfo.ts"), "placeholder\n").unwrap();
+        std::fs::write(origin.join("build.ps1"), "old\n").unwrap();
+        std::fs::write(origin.join("dock.ts"), "dock\n").unwrap();
+        sh(&origin, &["add", "."]);
+        sh(&origin, &["commit", "-q", "-m", "one"]);
+        sh(&root, &["clone", "-q", origin.to_str().unwrap(), clone.to_str().unwrap()]);
+        sh(&clone, &["checkout", "-q", "-b", "old-branch"]);
+        // main moves on
+        std::fs::write(origin.join("build.ps1"), "fixed\n").unwrap();
+        std::fs::write(origin.join("added.js"), "from main\n").unwrap();
+        std::fs::write(origin.join("added2.js"), "same\n").unwrap();
+        sh(&origin, &["add", "."]);
+        sh(&origin, &["commit", "-q", "-m", "two"]);
+        // the local mess
+        std::fs::write(clone.join("src/tester/buildInfo.ts"), "generated by a build\n").unwrap();
+        std::fs::write(clone.join("build.ps1"), "fixed\n").unwrap();
+        std::fs::write(clone.join("dock.ts"), "my edit\n").unwrap();
+        std::fs::write(clone.join("added.js"), "mine\n").unwrap();
+        std::fs::write(clone.join("added2.js"), "same\n").unwrap();
+
+        let moved = get_code(&clone, &|_| {}).expect("update");
+        assert_eq!(sh(&clone, &["rev-parse", "--abbrev-ref", "HEAD"]), "main");
+        assert_eq!(sh(&clone, &["rev-parse", "HEAD"]), sh(&origin, &["rev-parse", "HEAD"]));
+        assert_eq!(moved.stashed, 1, "only the real edit is stashed");
+        assert!(sh(&clone, &["stash", "show", "--name-only", "stash@{0}"]).contains("dock.ts"));
+        assert_eq!(moved.set_aside, vec!["added.js".to_string()]);
+        let backup = std::fs::read_dir(clone.join(".dev/update-backup")).unwrap().next().unwrap().unwrap().path();
+        assert_eq!(std::fs::read_to_string(backup.join("added.js")).unwrap(), "mine\n");
+        assert_eq!(moved.switched_from.as_deref(), Some("old-branch"));
+        assert!(sh(&clone, &["branch", "--list", "old-branch"]).contains("old-branch"), "the old branch stays");
+        sh(&clone, &["stash", "pop", "-q"]);
+        assert_eq!(std::fs::read_to_string(clone.join("dock.ts")).unwrap(), "my edit\n");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -21,13 +21,19 @@
                        smallest exe, slowest build, most memory.
 .PARAMETER LowMemory   Fewer parallel jobs and lighter optimisation. Picked automatically on PCs
                        with less than 12 GB of RAM.
+.PARAMETER NoBundle    Only build lens-ui.exe, no installer (faster). Lens's own "Restart to update"
+                       uses this.
+.PARAMETER KeepRunning Don't close a Lens running from this folder's build. Only for a caller that has
+                       already moved the running exe aside (src-tauri/src/source_update.rs).
 #>
 [CmdletBinding()]
 param(
     [switch]$CheckOnly,
     [switch]$Msi,
     [switch]$Full,
-    [switch]$LowMemory
+    [switch]$LowMemory,
+    [switch]$NoBundle,
+    [switch]$KeepRunning
 )
 
 $ErrorActionPreference = 'Stop'
@@ -130,7 +136,7 @@ Head 'Building Lens'
 # step fails. Ask before closing it; an installed Lens elsewhere doesn't get in the way.
 $target = Join-Path $Root 'src-tauri\target'
 $running = @(Get-Process -Name 'lens-ui' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) })
-if ($running.Count) {
+if ($running.Count -and -not $KeepRunning) {
     Say "Lens is running from this folder's build ($($running[0].Path)). It has to close so the new build can replace it." 'Yellow'
     $answer = if ([Environment]::UserInteractive -and -not $env:CI) { Read-Host '  Close it now? (Y/N)' } else { 'Y' }
     if ($answer -notmatch '^[Yy]') { Say 'Close Lens and run the build again.' 'Yellow'; exit 3 }
@@ -163,9 +169,14 @@ $log = Join-Path $logDir ("build-{0}.log" -f (Get-Date -Format 'yyyyMMdd-HHmmss'
 Say "Full log: $log"
 
 $bundles = if ($Msi) { 'nsis,msi' } else { 'nsis' }
+$compile = if ($NoBundle) {
+    @{ name = 'Compiling Lens (no installer)'; cmd = 'bun run tauri build --no-bundle' }
+} else {
+    @{ name = "Compiling Lens and building the installer ($bundles)"; cmd = "bun run tauri build --bundles $bundles" }
+}
 $steps = @(
     @{ name = 'Installing JavaScript dependencies'; cmd = 'bun install --frozen-lockfile || bun install' },
-    @{ name = "Compiling Lens and building the installer ($bundles)"; cmd = "bun run tauri build --bundles $bundles" }
+    $compile
 )
 
 $started = Get-Date
