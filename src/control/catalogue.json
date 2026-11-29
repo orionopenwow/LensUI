@@ -575,9 +575,9 @@
     {
       "capability": "destructive",
       "category": "Internal",
-      "default": 4,
+      "default": 5,
       "description": "Sets the config version option under Internal.",
-      "example": "{\"args\":{\"changes\":{\"configVersion\":5}},\"tool\":\"lens_set\"}",
+      "example": "{\"args\":{\"changes\":{\"configVersion\":6}},\"tool\":\"lens_set\"}",
       "label": "Config version",
       "path": "configVersion",
       "reversible": true,
@@ -1496,9 +1496,9 @@
     {
       "capability": "change_settings",
       "category": "Behaviour",
-      "default": "primary",
+      "default": "cursor",
       "description": "Sets the target monitor option under Behaviour.",
-      "example": "{\"args\":{\"changes\":{\"func.targetMonitor\":\"primary\"}},\"tool\":\"lens_set\"}",
+      "example": "{\"args\":{\"changes\":{\"func.targetMonitor\":\"cursor\"}},\"tool\":\"lens_set\"}",
       "label": "Target monitor",
       "path": "func.targetMonitor",
       "reversible": true,

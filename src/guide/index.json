@@ -4976,7 +4976,7 @@
    "id": "card.ai.browsercard",
    "kind": "card",
    "title": "Lens Browser",
-   "text": "Spaces, vertical tabs, the Lens right-click menu, YouTube transcripts, and an agent that always asks before it submits. It keeps its own sign-ins, separate from your main browser, and nothing syncs. Lens Browser · Sleep tabs after · Tabs awake at most · Search with · Lens blocks ads and trackers · Site icons · Lens right-click menu on pages · Lens buttons on pages. Browser. Settings › AI & Command › Lens Browser",
+   "text": "Spaces, vertical tabs, the Lens right-click menu, YouTube transcripts, and an agent that always asks before it submits. It keeps its own sign-ins, separate from your main browser, and nothing syncs. Lens Browser · Sleep tabs after · Tabs awake at most · Search with · Lens blocks ads and trackers · Site icons · Lens right-click menu on pages · Hold right-click for Magic. Browser. Settings › AI & Command › Lens Browser",
    "path": [
     "Settings",
     "AI & Command",
@@ -5107,6 +5107,26 @@
     "tab": "ai",
     "card": "BrowserCard",
     "label": "Lens right-click menu on pages",
+    "section": "browser"
+   },
+   "source": "src/components/BrowserCard.tsx"
+  },
+  {
+   "id": "setting.ai.browsercard.hold-right-click-for-magic",
+   "kind": "setting",
+   "title": "Hold right-click for Magic",
+   "text": "Hold the right button on a page, then drag over anything: Lens reads what's there and offers what fits (copy, summarise, screenshot, record, Shelf…). Let go without dragging for the thing under the pointer. A quick right-click is unchanged. The hold time is Magic Mouse's.",
+   "path": [
+    "Settings",
+    "AI & Command",
+    "Lens Browser",
+    "Hold right-click for Magic"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "ai",
+    "card": "BrowserCard",
+    "label": "Hold right-click for Magic",
     "section": "browser"
    },
    "source": "src/components/BrowserCard.tsx"

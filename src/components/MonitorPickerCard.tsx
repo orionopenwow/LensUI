@@ -27,7 +27,8 @@ interface Props {
 export const MonitorPickerCard: React.FC<Props> = ({ config, onUpdateConfig, showPerMonitorBars = false }) => {
   const func = config.func as LensConfig["func"] & MonitorFunc;
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
-  const target = (func.targetMonitor ?? "primary").trim() || "primary";
+  // "Every display" ("cursor") is the default; an empty value means it too.
+  const target = (func.targetMonitor ?? "cursor").trim() || "cursor";
 
   useEffect(() => {
     invoke<MonitorInfo[]>("list_monitors_cmd")

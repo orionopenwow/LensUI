@@ -464,6 +464,457 @@
     const first = root.querySelector("button");
     first && first.focus();
   }
+  // ---- Magic snip: hold the right button, then drag over anything (magic_snip.js) ----
+  // Hold and let go = Magic on the thing under the pointer; hold and drag = an area. A quick
+  // right-click is untouched. The flyout's choice goes to Lens through the same queue as the
+  // menu; Lens runs it through the shared safety check. Nothing is captured here: screenshots
+  // and recordings are taken by Lens after the flyout and the highlight are gone.
+  const MS = W.LensMagicSnip || null;
+  // The Magic Mouse pointer frames, rendered by Lens (cursor_art.rs) and put here at injection.
+  const MAGIC_CURSORS = [] /*__LENS_MAGIC_CURSORS__*/;
+  const MAGIC_FALLBACK = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f73d3d"/><stop offset=".35" stop-color="#f8c432"/><stop offset=".6" stop-color="#28ed6c"/><stop offset=".8" stop-color="#34baf9"/><stop offset="1" stop-color="#805cfc"/></linearGradient></defs><path d="M2 2 L11 6 L7 7 L6 11 Z" fill="#fafafa" stroke="#0b0b0e" stroke-width="1"/><circle cx="18" cy="18" r="10.5" fill="#0b0b0e" stroke="#fafafa" stroke-width="1"/><circle cx="18" cy="18" r="7" fill="url(#g)"/></svg>') + '") 2 2, crosshair';
+  let magicOn = true;
+  let magicHoldMs = 400;
+  let magicAi = true;
+  let magicTranscripts = true;
+  let gs = MS ? MS.IDLE : null;
+  let holdTimer = 0;
+  let swallowUntil = 0;
+  let deferredMenu = null;
+  let magicHost = null;
+  let magicRoot = null;
+  let cursorTimer = 0;
+  let magicArea = null;
+  let magicFocus = 0;
+  const magicStats = { holds: 0, grabs: 0, clicks: 0, last: "", senseMs: 0 };
+  let magicSet = null;
+
+  const IC = {
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+    "file-text": '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',
+    code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v4M17 17h4"/>',
+    languages: '<path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    message: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+    bug: '<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 20v-9M4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+    record: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
+    pin: '<path d="M12 17v5M9 10.8V5h6v5.8l2 2.2v2H7v-2z"/>',
+    scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 9h10M7 13h10M7 17h6"/>',
+    shelf: '<path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h3M14 13h3M7 16h10"/>',
+    pip: '<rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1"/>',
+    volume: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  };
+  const icon = (n) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || IC.sparkles}</svg>`;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const reduceMotion = () => { try { return W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
+  const ours = (el) => !!el && (el === magicHost || el === menuHost);
+
+  function magicClose() {
+    if (cursorTimer) { clearInterval(cursorTimer); cursorTimer = 0; }
+    if (magicHost) { magicHost.remove(); magicHost = null; magicRoot = null; }
+    magicArea = null;
+  }
+  function magicCancel() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    if (MS && gs && gs.phase !== "idle") gs = MS.step(gs, { type: "cancel" })[0];
+    magicClose();
+  }
+  /** Armed: the Magic pointer over the page, the dimmer, and the hint. */
+  function magicArm() {
+    closeMenu();
+    magicClose();
+    swallowUntil = Date.now() + 60000;
+    magicHost = D.createElement("lens-magic");
+    magicRoot = magicHost.attachShadow({ mode: "closed" });
+    const frames = MAGIC_CURSORS.length ? MAGIC_CURSORS : [MAGIC_FALLBACK];
+    magicRoot.innerHTML = `<style>
+      :host{all:initial}
+      .ov{position:fixed;inset:0;z-index:2147483646;cursor:${frames[0]};background:rgba(0,0,0,.06)}
+      .ov.has{background:transparent}
+      .r{position:fixed;display:none;border:1.5px solid #fafafa;outline:1px solid rgba(9,9,11,.55);border-radius:4px;background:rgba(250,250,250,.08);box-shadow:0 0 0 100vmax rgba(9,9,11,.28);pointer-events:none}
+      .hint{position:fixed;left:50%;top:12px;transform:translateX(-50%);padding:5px 12px;border-radius:999px;background:#09090b;color:#fafafa;border:1px solid rgba(255,255,255,.14);font:12px/18px "Segoe UI Variable Text","Segoe UI",Arial,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+      .f{position:fixed;z-index:2147483647;width:252px;padding:6px;border-radius:12px;background:#09090b;color:#fafafa;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.45);font:13px/20px "Segoe UI Variable Text","Segoe UI",Arial,system-ui,sans-serif;cursor:default}
+      .hd{display:flex;align-items:center;gap:8px;padding:4px 8px 2px}
+      .orb{width:12px;height:12px;border-radius:50%;flex:none;background:conic-gradient(#f73d3d,#f8c432,#28ed6c,#34baf9,#805cfc,#f54ae2,#f73d3d);box-shadow:0 0 0 2px #09090b,0 0 0 3px rgba(255,255,255,.25)}
+      .k{font-weight:600;font-size:12px;letter-spacing:.01em}
+      .sn{padding:0 8px 6px 28px;font-size:11px;line-height:16px;opacity:.62;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .note{margin:0 4px 6px;padding:4px 8px;border-radius:6px;background:rgba(248,196,50,.12);color:#f8d77a;font-size:11px;line-height:16px}
+      button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:5px 8px;border-radius:7px;cursor:default}
+      button:hover,button:focus-visible,button.on{background:rgba(255,255,255,.09)}
+      button svg{flex:none;opacity:.9}
+      .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .kb{font:11px/16px ui-monospace,Consolas,monospace;opacity:.45;min-width:10px;text-align:right}
+      .g{font:10px/14px ui-monospace,Consolas,monospace;opacity:.45;text-transform:uppercase;letter-spacing:.06em}
+      hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:4px 2px}
+      .more{opacity:.7}
+      @media (prefers-color-scheme: light){.f,.hint{background:#fafafa;color:#09090b;border-color:rgba(9,9,11,.14)} button:hover,button:focus-visible,button.on{background:rgba(9,9,11,.07)} .orb{box-shadow:0 0 0 2px #fafafa,0 0 0 3px rgba(9,9,11,.2)} hr{border-top-color:rgba(9,9,11,.1)} .note{color:#7a5a00}}
+    </style><div class="ov" part="overlay"></div><div class="r"></div><div class="hint">Drag over anything \u00b7 let go for what's under the pointer \u00b7 Esc cancels</div>`;
+    D.documentElement.appendChild(magicHost);
+    const ov = magicRoot.querySelector(".ov");
+    ov.addEventListener("contextmenu", (e) => e.preventDefault());
+    ov.addEventListener("pointerdown", (e) => { if (magicArea && e.button === 0) { e.preventDefault(); magicClose(); swallowUntil = 0; } });
+    if (frames.length > 1 && !reduceMotion()) {
+      let i = 0;
+      cursorTimer = setInterval(() => { i = (i + 1) % frames.length; if (magicRoot) magicRoot.querySelector(".ov").style.cursor = frames[i]; }, 167);
+    }
+  }
+  function magicDraw(r) {
+    if (!magicRoot || !r) return;
+    const el = magicRoot.querySelector(".r");
+    el.style.display = "block";
+    el.style.left = `${r.x}px`; el.style.top = `${r.y}px`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`;
+    magicRoot.querySelector(".ov").classList.add("has");
+    const hint = magicRoot.querySelector(".hint");
+    if (hint) hint.remove();
+  }
+
+  // What's under the pointer for "hold and let go": the media first, then a code block, table,
+  // link or paragraph; the area is that element's box on screen.
+  function pickAt(x, y) {
+    const stack = (D.elementsFromPoint ? D.elementsFromPoint(x, y) : []).filter((e) => !ours(e) && e !== D.documentElement && e !== D.body);
+    const media = stack.find((e) => /^(VIDEO|IMG|CANVAS)$/.test(e.tagName) || (e.tagName === "IFRAME" && /youtube\.com\/embed|player\.vimeo/.test(e.src || "")));
+    const top = stack[0];
+    const el = media || (top && top.closest && top.closest("pre,table,[role=table],a[href],figure,blockquote,li,p,h1,h2,h3,h4,h5,h6,td,th,dd,dt,svg,article")) || top;
+    const view = { x: 0, y: 0, w: innerWidth, h: innerHeight };
+    if (el) {
+      const b = el.getBoundingClientRect();
+      const r = { x: Math.max(0, b.left), y: Math.max(0, b.top), w: 0, h: 0 };
+      r.w = Math.min(view.w, b.right) - r.x; r.h = Math.min(view.h, b.bottom) - r.y;
+      if (r.w >= 8 && r.h >= 8 && r.w * r.h < view.w * view.h * 0.9) return r;
+    }
+    return { x: Math.max(0, x - 160), y: Math.max(0, y - 100), w: Math.min(320, view.w), h: Math.min(200, view.h) };
+  }
+
+  /** Measures what is inside `area` (viewport CSS px). Only what a person can see counts. */
+  function senseArea(area) {
+    const a = { x: area.x, y: area.y, w: Math.max(1, area.w), h: Math.max(1, area.h) };
+    const toR = (b) => ({ x: b.left, y: b.top, w: b.width, h: b.height });
+    const hits = (b) => b.width > 0 && b.height > 0 && b.right > a.x && b.left < a.x + a.w && b.bottom > a.y && b.top < a.y + a.h;
+    const centerIn = (b) => { const cx = b.left + b.width / 2, cy = b.top + b.height / 2; return cx >= a.x && cx <= a.x + a.w && cy >= a.y && cy <= a.y + a.h; };
+    const shown = new Map();
+    const isShown = (el) => {
+      if (shown.has(el)) return shown.get(el);
+      const cs = getComputedStyle(el);
+      const ok = cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05 && parseFloat(cs.fontSize || "12") >= 4;
+      shown.set(el, ok);
+      return ok;
+    };
+    const boxes = new Map();
+    const boxOf = (el) => { let b = boxes.get(el); if (!b) { b = el.getBoundingClientRect(); boxes.set(el, b); } return b; };
+    const BLOCK = "p,div,li,h1,h2,h3,h4,h5,h6,td,th,pre,blockquote,section,article,tr,dd,dt,figcaption,header,footer,main,aside,nav,ul,ol,table,label";
+    let text = "";
+    let linkChars = 0;
+    let codeChars = 0;
+    let codeText = "";
+    let codeLang = "";
+    let lastBlock = null;
+    let lastCodeBlock = null;
+    const langs = new Map();
+    const rng = D.createRange();
+    const walker = D.createTreeWalker(D.body || D.documentElement, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TEXTAREA|OPTION|SELECT)$/.test(p.tagName)) return NodeFilter.FILTER_REJECT;
+        return n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    let n;
+    let visited = 0;
+    while ((n = walker.nextNode()) && text.length < TEXT_CAP / 10 && visited < 30000) {
+      visited++;
+      const p = n.parentElement;
+      if (!hits(boxOf(p)) || !isShown(p)) continue;
+      rng.selectNodeContents(n);
+      const rects = [...rng.getClientRects()].filter((b) => b.width > 0);
+      if (!rects.some(hits)) continue;
+      const inCode = p.closest("pre,code");
+      const raw = n.textContent;
+      let part;
+      if (rects.every(centerIn)) part = raw;
+      else {
+        // Partly inside: keep the words whose box centre is in the area.
+        const out = [];
+        const re = /\S+/g;
+        let m;
+        let count = 0;
+        let lastEnd = -1;
+        while ((m = re.exec(raw)) && count++ < 4000) {
+          rng.setStart(n, m.index);
+          rng.setEnd(n, m.index + m[0].length);
+          const wb = rng.getBoundingClientRect();
+          if (wb.width > 0 && centerIn(wb)) {
+            out.push((lastEnd >= 0 && inCode ? raw.slice(lastEnd, m.index) : out.length ? " " : "") + m[0]);
+            lastEnd = m.index + m[0].length;
+          }
+        }
+        part = out.join("");
+      }
+      if (!part.trim()) continue;
+      const block = p.closest(BLOCK);
+      const sep = text && block !== lastBlock ? "\n" : text && !/\s$/.test(text) && !/^\s/.test(part) ? " " : "";
+      lastBlock = block;
+      const piece = inCode ? part : part.replace(/\s+/g, " ");
+      text += sep + piece;
+      if (p.closest("a[href]")) linkChars += piece.trim().length;
+      if (inCode) {
+        const cb = inCode.closest("pre") || inCode;
+        codeText += (codeText && cb !== lastCodeBlock && !codeText.endsWith("\n") ? "\n" : "") + part;
+        lastCodeBlock = cb;
+        codeChars += part.trim().length;
+        if (!codeLang) {
+          const cls = `${cb.className || ""} ${(cb.querySelector && cb.querySelector("code") || {}).className || ""} ${inCode.className || ""}`;
+          const m2 = /(?:language|lang|highlight-source)-([a-z0-9+#]+)/i.exec(cls) || /\bhljs ([a-z0-9]+)/i.exec(cls);
+          if (m2) codeLang = m2[1].toLowerCase();
+        }
+      }
+      const lg = (p.closest("[lang]") || D.documentElement).getAttribute("lang") || "";
+      langs.set(lg, (langs.get(lg) || 0) + piece.length);
+    }
+    text = clip(text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(), 20000);
+    let lang = "";
+    let most = 0;
+    for (const [k, v] of langs) if (v > most) { most = v; lang = k; }
+
+    const links = [...D.querySelectorAll("a[href]")]
+      .filter((el) => { const b = boxOf(el); return hits(b) && centerIn(b) && isShown(el); })
+      .slice(0, 200)
+      .map((el) => ({ href: String(el.href).slice(0, 2048), text: clip(clean(el.innerText || el.getAttribute("aria-label") || ""), 200) }))
+      .filter((l) => l.href && !/^javascript:/i.test(l.href));
+
+    const images = [...D.querySelectorAll("img,canvas,svg,[role=img]")]
+      .filter((el) => { const b = boxOf(el); return b.width >= 24 && b.height >= 24 && hits(b) && isShown(el) && !(el.closest("svg") && el.tagName !== "svg" && el.closest("svg") !== el); })
+      .slice(0, 60)
+      .map((el) => {
+        const o = MS.overlap(a, toR(boxOf(el)));
+        const fig = el.closest("figure");
+        const cap = fig && fig.querySelector("figcaption");
+        return {
+          tag: el.tagName.toLowerCase(),
+          src: el.tagName === "IMG" ? String(el.currentSrc || el.src || "").slice(0, 2048) : "",
+          alt: clip(clean(el.getAttribute("alt") || el.getAttribute("aria-label") || (cap && cap.textContent) || ""), 300),
+          w: Math.round(boxOf(el).width), h: Math.round(boxOf(el).height),
+          cover: Math.round(o.cover * 100) / 100, seen: Math.round(o.seen * 100) / 100,
+        };
+      })
+      .filter((im) => im.seen >= 0.3 || im.cover >= 0.1);
+
+    const ytPage = /(^|\.)youtube\.com$/.test(location.hostname) && location.pathname === "/watch";
+    const videos = [...D.querySelectorAll("video,iframe")]
+      .filter((el) => (el.tagName === "VIDEO" || /youtube\.com\/embed|youtube-nocookie\.com\/embed|player\.vimeo\.com/.test(el.src || "")) && hits(boxOf(el)) && isShown(el))
+      .slice(0, 6)
+      .map((el) => {
+        const o = MS.overlap(a, toR(boxOf(el)));
+        const isV = el.tagName === "VIDEO";
+        return {
+          tag: el.tagName.toLowerCase(),
+          src: isV ? String(el.currentSrc || el.src || "").slice(0, 2048) : String(el.src).slice(0, 2048),
+          youtube: isV ? ytPage : /youtube/.test(el.src),
+          captions: isV ? !!(el.textTracks && el.textTracks.length) : false,
+          time: isV ? Math.round(el.currentTime || 0) : 0,
+          duration: isV && isFinite(el.duration) ? Math.round(el.duration) : 0,
+          pipBlocked: isV ? !!el.disablePictureInPicture : true,
+          cover: Math.round(o.cover * 100) / 100, seen: Math.round(o.seen * 100) / 100,
+        };
+      })
+      .filter((v) => v.cover >= 0.05 || v.seen >= 0.3);
+
+    const tables = [...D.querySelectorAll("table,[role=table],[role=grid]")]
+      .filter((el) => hits(boxOf(el)) && isShown(el) && !el.parentElement.closest("table"))
+      .slice(0, 4)
+      .map((el) => {
+        const rows = [...el.querySelectorAll("tr,[role=row]")].filter((tr) => tr.closest("table,[role=table],[role=grid]") === el && hits(boxOf(tr))).slice(0, 200);
+        const cells = rows
+          .map((tr) => [...tr.querySelectorAll("th,td,[role=cell],[role=gridcell],[role=columnheader]")].filter((c) => { const b = boxOf(c); return hits(b) && centerIn(b); }).slice(0, 30).map((c) => clip(clean(c.innerText), 400)))
+          .filter((r) => r.length);
+        const chars = cells.reduce((s, r) => s + r.join("").length, 0);
+        return { rows: cells.length, cols: cells.reduce((m, r) => Math.max(m, r.length), 0), chars, cells };
+      })
+      .filter((t) => t.rows);
+
+    const password = [...D.querySelectorAll('input[type="password"]')].some((el) => hits(boxOf(el)) && isShown(el));
+    return {
+      text, words: MS.countWords(text), chars: text.length, lang, links, linkChars,
+      images, videos, tables, password,
+      code: codeChars ? { chars: codeChars, lang: codeLang, text: clip(codeText.replace(/^\n+|\s+$/g, ""), 20000) } : null,
+    };
+  }
+
+  function magicShow(area, how) {
+    if (!MS) return;
+    if (!magicHost) magicArm();
+    magicArea = area;
+    magicDraw(area);
+    const t0 = performance.now();
+    const sense = senseArea(area);
+    magicStats.senseMs = Math.round(performance.now() - t0);
+    const set = MS.actionsFor(sense, { ai: magicAi, transcripts: magicTranscripts, userLang: navigator.language || "en" });
+    magicSet = { kind: set.kind, label: set.label, rows: set.rows.map((r) => r.id), more: set.more.map((r) => r.id), labels: set.rows.map((r) => r.label), password: !!sense.password, words: sense.words };
+    magicStats.last = `${how}:${set.kind}`;
+    const snippet = set.kind === "link" ? (sense.links[0] || {}).href || ""
+      : set.kind === "image" ? (sense.images.slice().sort((x, y) => y.cover - x.cover)[0] || {}).alt || ""
+      : set.kind === "video" ? D.title
+      : set.kind === "code" && sense.code ? sense.code.text.split("\n").find((l) => l.trim()) || ""
+      : sense.text.replace(/\s+/g, " ");
+    const row = (r, i) => `<button role="menuitem" data-id="${r.id}" data-i="${i}">${icon(r.icon)}<span class="l">${esc(r.label)}</span><span class="kb">${r.key}</span></button>`;
+    const f = D.createElement("div");
+    f.className = "f";
+    f.setAttribute("role", "menu");
+    f.setAttribute("aria-label", `Lens Magic: ${set.label}`);
+    f.innerHTML = `<div class="hd"><span class="orb"></span><span class="k">${esc(set.label)}</span></div>${snippet ? `<div class="sn">${esc(clip(snippet, 140))}</div>` : ""}${sense.password ? '<div class="note">A password field is in this area. Lens left it out.</div>' : ""}${set.rows.map(row).join("")}${set.more.length ? `<hr><button class="more" data-more="1">${icon("sparkles")}<span class="l">More (${set.more.length})</span><span class="kb">\u2026</span></button><div class="mr" hidden>${set.more.map((r, i) => row(r, set.rows.length + i)).join("")}</div>` : ""}`;
+    magicRoot.appendChild(f);
+    const pos = MS.flyoutPosition(area, { w: 252, h: f.offsetHeight || 320 }, { w: innerWidth, h: innerHeight });
+    f.style.left = `${pos.x}px`;
+    f.style.top = `${pos.y}px`;
+    const all = () => [...f.querySelectorAll("button[data-id]")].filter((b) => !b.closest("[hidden]"));
+    magicFocus = 0;
+    const focus = (i) => { const bs = all(); if (!bs.length) return; magicFocus = (i + bs.length) % bs.length; bs.forEach((b, j) => b.classList.toggle("on", j === magicFocus)); bs[magicFocus].focus({ preventScroll: true }); };
+    const runId = (id) => {
+      const area0 = magicArea;
+      magicClose();
+      swallowUntil = 0;
+      const vid = sense.videos[0];
+      const img = sense.images.slice().sort((x, y) => y.cover - x.cover)[0];
+      const tab = sense.tables.slice().sort((x, y) => y.chars - x.chars)[0];
+      events.push({
+        action: "magic:" + id,
+        selection: sense.code && (id === "copy_code" || id === "explain_code" || id === "review_code") ? sense.code.text : sense.text,
+        linkUrl: (sense.links[0] || {}).href || "",
+        imageUrl: (img && img.src) || "",
+        hasVideo: !!vid,
+        isYouTube: !!(vid && vid.youtube),
+        url: location.href,
+        title: D.title,
+        videoTime: vid ? vid.time : null,
+        at: Date.now(),
+        magic: {
+          kind: set.kind, label: set.label,
+          rect: { x: Math.round(area0.x), y: Math.round(area0.y), w: Math.round(area0.w), h: Math.round(area0.h) },
+          dpr: W.devicePixelRatio || 1, vw: innerWidth, vh: innerHeight,
+          lang: sense.lang, words: sense.words,
+          code: sense.code ? { lang: sense.code.lang, text: sense.code.text } : null,
+          table: tab ? tab.cells : null,
+          links: sense.links.slice(0, 100),
+          image: img ? { src: img.src, alt: img.alt } : null,
+          video: vid ? { src: vid.src, time: vid.time, youtube: vid.youtube } : null,
+        },
+      });
+      if (events.length > 20) events.shift();
+      if (id === "pip") { const v = D.querySelector("video"); v && v.requestPictureInPicture && v.requestPictureInPicture().catch(() => {}); }
+    };
+    f.addEventListener("click", (ev) => {
+      const b = ev.target.closest && ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.more) { const m = f.querySelector(".mr"); m.hidden = !m.hidden; b.remove(); const pos2 = MS.flyoutPosition(area, { w: 252, h: f.offsetHeight }, { w: innerWidth, h: innerHeight }); f.style.top = `${pos2.y}px`; return; }
+      if (b.dataset.id) runId(b.dataset.id);
+    });
+    f.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); magicClose(); swallowUntil = 0; return; }
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); focus(magicFocus + (ev.key === "ArrowDown" ? 1 : -1)); return; }
+      if (ev.key === "Enter") { ev.preventDefault(); const b = all()[magicFocus]; b && runId(b.dataset.id); return; }
+      const hit = /^[1-9]$/.test(ev.key) && set.rows.find((r) => r.key === ev.key);
+      if (hit) { ev.preventDefault(); runId(hit.id); }
+    });
+    focus(0);
+  }
+
+  // Pointer wiring. Registered before the Lens menu's listener so a swallowed menu never opens.
+  const magicStep = (ev) => {
+    const r = MS.step(gs, ev, { holdMs: magicHoldMs });
+    gs = r[0];
+    return r[1];
+  };
+  addEventListener("pointerdown", (e) => {
+    if (!MS || !magicOn) return;
+    if (e.button === 2 && ours(e.target) && magicHost) {
+      // Right-click on the open flyout or the dimmed page: close Magic, eat that menu.
+      magicClose();
+      swallowUntil = Date.now() + 1500;
+      return;
+    }
+    if (e.button === 2 && !e.shiftKey && !ours(e.target)) {
+      if (magicArea) magicClose();
+      if (holdTimer) clearTimeout(holdTimer);
+      gs = MS.IDLE;
+      deferredMenu = null;
+      magicStep({ type: "down", button: "right", x: e.clientX, y: e.clientY, t: e.timeStamp });
+      const t0 = e.timeStamp;
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        const res = magicStep({ type: "tick", t: t0 + magicHoldMs });
+        if (res.kind === "armed") magicArm();
+      }, magicHoldMs);
+    } else if (gs && gs.phase !== "idle" && e.button === 0) {
+      magicCancel();
+    }
+  }, true);
+  addEventListener("pointermove", (e) => {
+    if (!MS || !gs || gs.phase === "idle" || gs.phase === "passthrough") return;
+    const res = magicStep({ type: "move", x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (res.kind === "passthrough") {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+      if (deferredMenu) { const d = deferredMenu; deferredMenu = null; if (menuEnabled) openMenu(d); }
+      return;
+    }
+    if (res.kind === "armed") magicArm();
+    if (gs.phase === "grabbing") { e.preventDefault(); magicDraw(gs.rect); }
+  }, true);
+  addEventListener("pointerup", (e) => {
+    // The menu that Windows sends right after this release belongs to the gesture: eat it, but
+    // never hold on to a swallow longer than that.
+    if (e.button === 2 && swallowUntil > Date.now()) swallowUntil = Date.now() + 400;
+    if (!MS || !gs || gs.phase === "idle" || e.button !== 2) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    const res = magicStep({ type: "up", x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (res.kind === "click") {
+      magicStats.clicks++;
+      // Platforms that send the menu on press (not Windows) had it held back: open it now.
+      if (deferredMenu) { const d = deferredMenu; deferredMenu = null; if (menuEnabled) openMenu(d); }
+      return;
+    }
+    if (res.kind === "hold") {
+      magicStats.holds++;
+      e.preventDefault();
+      swallowUntil = Date.now() + 400;
+      magicShow(pickAt(res.x, res.y), "hold");
+    } else if (res.kind === "grab") {
+      magicStats.grabs++;
+      e.preventDefault();
+      swallowUntil = Date.now() + 400;
+      magicShow(res.rect, "grab");
+    }
+  }, true);
+  addEventListener("contextmenu", (e) => {
+    if (!MS || !magicOn || e.shiftKey) return;
+    if (Date.now() < swallowUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      swallowUntil = 0;
+      return;
+    }
+    // Menu sent on press (Linux, macOS) while a hold may still start: hold it until we know.
+    if (gs && gs.phase === "pressed" && menuEnabled) {
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      deferredMenu = { clientX: e.clientX, clientY: e.clientY, target: e.target };
+    }
+  }, true);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && (magicHost || (gs && gs.phase !== "idle"))) magicCancel(); }, true);
+  addEventListener("blur", () => { if (gs && gs.phase !== "idle" && gs.phase !== "passthrough") magicCancel(); });
+  addEventListener("scroll", () => { if (magicArea) magicClose(); }, { passive: true });
+
   addEventListener("contextmenu", (e) => {
     if (!menuEnabled || e.shiftKey) return;
     const t = e.target;
@@ -516,7 +967,18 @@
     },
     pip: () => { const v = D.querySelector("video"); if (!v || !v.requestPictureInPicture) return { ok: false }; v.requestPictureInPicture().catch(() => {}); return { ok: true }; },
     find: (c) => find(c.text, c.back),
-    menu: (c) => { menuEnabled = !!c.on; aiItems = c.ai !== false; transcriptItems = c.transcripts !== false; if (!menuEnabled) closeMenu(); return { ok: true }; },
+    menu: (c) => {
+      menuEnabled = !!c.on; aiItems = c.ai !== false; transcriptItems = c.transcripts !== false; if (!menuEnabled) closeMenu();
+      if (typeof c.magic === "boolean") { magicOn = c.magic; if (!magicOn) magicCancel(); }
+      if (c.holdMs) magicHoldMs = Math.max(200, Math.min(1200, Number(c.holdMs) || 400));
+      magicAi = c.ai !== false; magicTranscripts = c.transcripts !== false;
+      return { ok: true };
+    },
+    // What the flyout shows right now (Lens's E2E and the parity check; the flyout's shadow root is closed).
+    magicStatus: () => {
+      const ov = magicRoot && magicRoot.querySelector(".ov");
+      return { on: magicOn && !!MS, holdMs: magicHoldMs, phase: gs ? gs.phase : "off", armed: !!magicHost, open: !!magicArea, cursor: ov ? getComputedStyle(ov).cursor : "", area: magicArea, flyout: magicArea ? magicSet : null, ...magicStats };
+    },
     scrollTo: (c) => { W.scrollTo(0, Number(c.y) || 0); return { ok: true }; },
     back: () => { history.back(); return { ok: true }; },
     forward: () => { history.forward(); return { ok: true }; },

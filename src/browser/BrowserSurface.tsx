@@ -42,6 +42,11 @@ import { TranscriptPanel, type TranscriptSeed } from "./TranscriptPanel";
 import "./Browser.css";
 import { oops, quiet } from "./oops";
 import { toastBus } from "../ui/toastBus";
+import { magicCapture } from "./api";
+import { askSummary, gateFor, isMagicEvent, planFor, type MagicEvent, type MagicPlan } from "./magicSnip";
+import { safetyCheck } from "../agentsafe/contract";
+import { snipAnalyze, snipExport } from "../snip/api";
+import { ApprovalCard, requestForProposal, type ApprovalRequest } from "../approval";
 
 type Panel = "ask" | "transcript" | "downloads" | "history" | "bookmarks" | "notes" | "customise" | "import" | "ai" | null;
 
@@ -179,6 +184,8 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   const [quick, setQuick] = useState<QuickAsk | null>(null);
   const [awaiting, setAwaiting] = useState(initial?.agent?.pending ? 1 : 0);
   const [toast, setToast] = useState<string | null>(null);
+  // Magic snip: a choice the shared safety check wants the person to OK first.
+  const [magicAsk, setMagicAsk] = useState<{ request: ApprovalRequest; run: () => Promise<void> } | null>(null);
   const [downloads, setDownloads] = useState<Dl[]>(initial?.view.downloads ?? []);
   const [recent, setRecent] = useState<HistoryEntry[]>(initial?.history ?? []);
   const [nav, setNav] = useState<NavState>({ ...IDLE_NAV, ...(initial?.nav ?? {}) });
@@ -410,7 +417,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   // First open (or "Run setup again" in Settings): the setup covers the frame until Done or Skip.
   const [setupDismissed, setSetupDismissed] = useState(false);
   const setupOpen = !setupDismissed && (live ? !!view && view.state.settings.setupSeen === false : !!initial?.setup);
-  const overlay = setupOpen || !!dragTab || stripPop || rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
+  const overlay = !!magicAsk || setupOpen || !!dragTab || stripPop || rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
   useEffect(() => {
     if (live) void setOverlay(overlay).catch(quiet);
   }, [overlay, live]);
@@ -530,7 +537,9 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           void historyNav("forward").catch(oops("go forward"));
           break;
         case "esc":
-          if (reader) setReader(null);
+          window.speechSynthesis?.cancel();
+          if (magicAsk) setMagicAsk(null);
+          else if (reader) setReader(null);
           else if (startOpen && tab) setStartOpen(false);
           else if (nav.loading) void historyNav("stop").then(() => setNav((n) => ({ ...n, loading: false }))).catch(oops("stop loading"));
           break;
@@ -585,12 +594,93 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         }
       }
     },
-    [tab, apply, aiOn, s, startOpen, nav.loading, zoomTo, reload, reader]
+    [tab, apply, aiOn, s, startOpen, nav.loading, zoomTo, reload, reader, magicAsk]
+  );
+
+  // Magic snip (hold the right button on a page, drag over anything): run the person's choice.
+  const execMagic = useCallback(
+    async (ev: MagicEvent, plan: MagicPlan) => {
+      switch (plan.type) {
+        case "copy":
+          await navigator.clipboard.writeText(plan.text);
+          return flash(plan.toast);
+        case "ai":
+          if (!aiOn) return flash("Turn on the AI helper to use this");
+          setPanel("ask");
+          setQuick({ prompt: plan.prompt, selection: plan.selection, url: ev.url, title: ev.title, page: plan.page });
+          return;
+        case "capture": {
+          const info = await magicCapture(ev.magic.rect, ev.magic.dpr, plan.mode);
+          if (plan.mode !== "capture" || !info) return plan.toast ? flash(plan.toast) : undefined;
+          if (plan.then === "ocr") {
+            const a = await snipAnalyze(info.id);
+            const text = a.ocr?.text?.trim() ?? "";
+            if (!text) return flash(a.error || "No text found in this area");
+            await navigator.clipboard.writeText(text);
+            return flash(plan.toast ?? "Copied the text");
+          }
+          const action = plan.then === "copy" || plan.then === "pin" || plan.then === "save" || plan.then === "shelf" ? plan.then : "copy";
+          const r = await snipExport({ id: info.id, png: info.png, action, title: ev.title, tags: action === "shelf" ? ["magic", ev.magic.kind] : undefined });
+          return flash(r.ok ? plan.toast ?? r.message : r.message);
+        }
+        case "shelf":
+          await shelfAdd(plan.item);
+          return flash(plan.toast);
+        case "open": {
+          const r = await navigate(plan.url, true);
+          if (r.view) setView(r.view);
+          return;
+        }
+        case "glance":
+          return void openGlance(plan.url);
+        case "panel":
+          if (aiOn && ai.transcripts) setPanel("transcript");
+          else flash("Turn on transcripts in the AI helper settings");
+          return;
+        case "speak": {
+          const synth = window.speechSynthesis;
+          if (!synth) return flash("Read aloud isn't available here");
+          synth.cancel();
+          const u = new SpeechSynthesisUtterance(plan.text);
+          if (ev.magic.lang) u.lang = ev.magic.lang;
+          synth.speak(u);
+          return flash("Reading aloud. Press Esc in Lens Browser to stop.");
+        }
+        case "page":
+        case "none":
+          return flash(plan.toast);
+      }
+    },
+    [aiOn, ai.transcripts, openGlance]
+  );
+
+  const runMagic = useCallback(
+    async (ev: MagicEvent) => {
+      const id = ev.action.slice("magic:".length);
+      const plan = planFor(id, ev, { userLang: navigator.language || "en", searchUrl: s?.settings.searchUrl ?? "" });
+      const run = () => execMagic(ev, plan).catch((e) => flash(String(e)));
+      // Every choice passes the shared safety check first. If the check can't run, nothing runs.
+      let verdict: Awaited<ReturnType<typeof safetyCheck>>;
+      try {
+        verdict = await safetyCheck(gateFor(id, ev, plan));
+      } catch (e) {
+        return flash(`Lens couldn't check this step, so it didn't run (${String(e)})`);
+      }
+      if (verdict.verdict === "block") return flash(verdict.reasons[0]?.detail || "Lens stopped this step");
+      if (verdict.verdict === "ask") {
+        const request = requestForProposal({ call_id: `magic-${ev.at}-${id}`, tool: "magic_snip", summary: askSummary(id, ev, plan), risk: "low", safety: verdict.reasons });
+        setMagicAsk({ request: { ...request, source: "Magic snip", preview: { ...request.preview, holdToConfirm: verdict.holdToConfirm } }, run });
+        return;
+      }
+      await run();
+    },
+    [execMagic, s?.settings.searchUrl]
   );
 
   const onMenu = useCallback(
     async (ev: MenuEvent) => {
       if (ev.action === "key") return combo((ev as MenuEvent & { key: string }).key);
+      if (isMagicEvent(ev)) return runMagic(ev);
       if (ev.action === "glance") return void openGlance(ev.linkUrl);
       if (ev.action.startsWith("mark:")) {
         // In-page Lens marks (docs/IN_PAGE_LENS.md). Copies happen in the page; these need Lens.
@@ -649,7 +739,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           return;
       }
     },
-    [combo, openGlance, aiOn, ai.transcripts]
+    [combo, openGlance, aiOn, ai.transcripts, runMagic]
   );
 
   // Collect Lens right-click choices and shortcuts from the active page. Repeated failures from a
@@ -1206,6 +1296,21 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
       ) : null}
 
       {toastP.mounted ? <div className="lb-toast" role="status" ref={toastP.ref}>{toastP.value}</div> : null}
+      {magicAsk ? (
+        <div className="lb-magic-ask" role="dialog" aria-label="Magic snip needs your OK">
+          <ApprovalCard
+            request={magicAsk.request}
+            compact
+            onApprove={async () => {
+              const go = magicAsk.run;
+              setMagicAsk(null);
+              await go();
+              return true;
+            }}
+            onDeny={() => setMagicAsk(null)}
+          />
+        </div>
+      ) : null}
       {setupOpen ? (
         <BrowserSetup
           settings={s.settings}

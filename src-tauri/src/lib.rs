@@ -477,6 +477,7 @@ pub fn run() {
             commands::browser::browser_captions,
             commands::browser::browser_seek,
             commands::browser::browser_pip,
+            commands::browser::browser_magic_capture,
             commands::browser::browser_download_reveal,
             commands::browser::browser_import_detect,
             commands::browser::browser_import_preview,

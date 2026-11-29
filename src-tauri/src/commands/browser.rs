@@ -731,6 +731,65 @@ pub async fn browser_pip() -> Result<bool, String> {
     .await
 }
 
+/// An area of the page in the page's own CSS pixels (from the Magic snip flyout).
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq)]
+pub struct PageRect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// Turns a page area into screen pixels: the page's top-left on screen (`origin`, physical px),
+/// its size (`view`, physical px) and the page's `devicePixelRatio` (display scale × page zoom).
+/// The result never leaves the page's own box, whatever the page reports, so a page can't make
+/// Lens capture another window. `None` when nothing of it is on the page.
+pub fn magic_screen_rect(origin: (i32, i32), view: (u32, u32), r: PageRect, dpr: f64) -> Option<crate::snip::geom::Rect> {
+    let dpr = if dpr.is_finite() && dpr > 0.1 && dpr < 16.0 { dpr } else { 1.0 };
+    if ![r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let (vw, vh) = (view.0 as f64, view.1 as f64);
+    let x0 = (r.x * dpr).floor().clamp(0.0, vw);
+    let y0 = (r.y * dpr).floor().clamp(0.0, vh);
+    let x1 = ((r.x + r.w.max(0.0)) * dpr).ceil().clamp(0.0, vw);
+    let y1 = ((r.y + r.h.max(0.0)) * dpr).ceil().clamp(0.0, vh);
+    let (w, h) = ((x1 - x0) as i32, (y1 - y0) as i32);
+    if w < 2 || h < 2 {
+        return None;
+    }
+    Some(crate::snip::geom::Rect::new(origin.0 + x0 as i32, origin.1 + y0 as i32, w, h))
+}
+
+/// Magic snip (hold the right button on a page, drag over anything): hands the area to Snip.
+/// `action`: "studio" opens the Snip studio with it (annotate, copy, OCR, save, pin, Shelf),
+/// "record" starts a region recording with Snip's own stop bar, "capture" returns the picture
+/// for one action Lens runs itself (copy, Shelf, pin, OCR). Only ever runs for a choice the
+/// person made in the flyout, after the flyout and its highlight are gone.
+#[tauri::command]
+pub async fn browser_magic_capture(app: AppHandle, rect: PageRect, dpr: f64, action: String) -> Result<Option<crate::commands::snip::SnipInfo>, String> {
+    blocking(move || {
+        let (_, view) = host::view_for(None)?;
+        let window = rt().window.clone().ok_or("Lens Browser isn't open.")?;
+        let inner = window.inner_position().map_err(|e| e.to_string())?;
+        let pos = view.position().map_err(|e| e.to_string())?;
+        let size = view.size().map_err(|e| e.to_string())?;
+        let screen = magic_screen_rect((inner.x + pos.x, inner.y + pos.y), (size.width, size.height), rect, dpr).ok_or("That area isn't on the page any more.")?;
+        let title = window.title().unwrap_or_default();
+        let source = Some(("Lens Browser".to_string(), title));
+        // The page just removed its highlight; give it a frame to repaint before the capture.
+        std::thread::sleep(Duration::from_millis(80));
+        let _ = crate::tester::log("info", "browser", &format!("magic snip {action} {}x{}", screen.w, screen.h));
+        match action.as_str() {
+            "studio" => crate::commands::snip::capture_into_studio(&app, screen, source).map(|_| None),
+            "record" => crate::commands::snip::snip_record_start(app.clone(), screen).map(|_| None),
+            "capture" => crate::commands::snip::capture_region(screen, source).map(Some),
+            other => Err(format!("Unknown Magic snip action \"{other}\"")),
+        }
+    })
+    .await
+}
+
 /// Shows a finished download in File Explorer (selected). Never runs the file.
 #[tauri::command]
 pub fn browser_download_reveal(id: u64) -> Result<(), String> {

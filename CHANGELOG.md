@@ -54,6 +54,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
   Windows without their own message area (Top Bar, Command) send the error to Lens notifications.
   A new check stops silent error handlers from being added.
+- **Magic snip in Lens Browser: hold right-click, drag over anything.** Hold the right mouse button
+  on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the
+  thing under the pointer). Lens reads what's there and offers what fits in one flyout: text gets
+  Copy, Summarise, Explain and Translate (moved up for another language); code gets Copy code,
+  Explain and Check for bugs; a table copies as CSV or Markdown; a picture gets Copy, Save, Ask and
+  Find similar; a video gets Record this clip, Grab this frame and Transcript; links open, preview
+  or copy. Screenshot, record, pin and Shelf use Snip on that exact area. A quick right-click is
+  unchanged. Every choice goes through the shared safety check, AI choices use your chosen AI
+  helper, and a password field in the area is left out. Settings › Lens Browser › Hold right-click
+  for Magic (on by default; the hold time is Magic Mouse's).
 
 ## [0.5.0] - 2026-11-28
 

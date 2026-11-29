@@ -619,6 +619,16 @@
   box-shadow: var(--lens-shadow-panel);
 }
 
+/* Magic snip: the shared approval card, centred while the page steps aside. */
+.lb-magic-ask {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+  z-index: 40;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lb-hold-fill { transition: none; }
 }
