@@ -6,14 +6,18 @@ _Drafted 2026-11-29, while 0.5.0 is being published. For review: nothing here is
 
 0.5.0 added a lot of surface (full-screen setup, Lens Browser welcome, update channels, live
 previews). 0.6.0 makes that dependable on a stranger's PC (easy install, correct multi-monitor
-behaviour, a quiet CI, open PRs landed or closed) and adds three new ways to control Lens:
+behaviour, a quiet CI, open PRs landed or closed) and adds new ways to control Lens:
 **hold the maximise button for a window-size flyout**, **voice you can turn on in a minute** with
-your own Lens commands, and **camera gestures** as a preview.
+your own Lens commands, **camera gestures** as a preview, and the **browser desktop-wide**
+as the one hub (Lens Apps moves inside it, Places shortcuts to docs, mail and messages, a free
+PDF editor with your chosen AI, and connecting Claude in one click), so Lens feels like one app,
+not a row of separate programs.
 
-Deep plans for the three new features:
+Deep plans for the new features:
 - [window-size-flyout.md](window-size-flyout.md)
 - [voice-setup.md](voice-setup.md)
 - [camera-gestures.md](camera-gestures.md)
+- [desktop-browser.md](desktop-browser.md)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -26,6 +30,7 @@ Deep plans for the three new features:
 | M5 | **`Cargo.lock` refreshed, CI builds `--locked`** (B-153) | Needs one `cargo update -w` on Windows. Add `cargo audit` while there. |
 | M6 | **Hold to size** (flyout phase 1) | Press and hold (or right-click) the green dot: layouts grid (halves, thirds, quarters, centred, almost maximised), exact sizes (720p/900p/1080p/custom), move to another monitor, Restore; plus a hotkey. A plain click still maximises. [Plan](window-size-flyout.md). |
 | M7 | **Turn on voice in a minute** (voice phase 1) | Voice works today but needs `whisper-server.exe` and a model picked by hand. Pin the verified downloads (also unblocks Transcription), add a one-minute Turn on voice flow (download, mic test, how to start talking, try three commands), give Voice its own Settings page and a clear mic state on the Dock. [Plan](voice-setup.md). |
+| M8 | **Connect Claude in one click** | Today it takes three steps in different places. One card (setup, Settings, Places) detects Claude Desktop and Claude Code, turns on Lens's MCP server, writes the config or runs `claude mcp add` for you, shows a live "connected" check, and offers three permission presets (Look only, Ask before changes, Trusted with undo). [Plan](desktop-browser.md#3-connect-claude-to-lens-in-one-click). |
 
 ## Should (planned, can slip to 0.6.x)
 
@@ -38,6 +43,9 @@ Deep plans for the three new features:
 | S5 | **Click-through end-to-end test** | Top Bar click-through never worked on a real PC before PR 172 and no test caught it. Add one e2e scenario that clicks an empty part of the bar and checks the app behind gets it. |
 | S6 | **Lens commands page** (voice phase 2) | Everything you can say, grouped and searchable with Try buttons; your own phrases with a test box and clash warnings; then your own commands (a phrase that runs a recipe, e.g. "work mode") that also work typed in Command. |
 | S7 | **Camera gestures, preview** (gestures phase 1) | Off by default, local only (MediaPipe hand landmarks in a hidden WebView, no frames leave memory), camera on only while media plays or a key is held, always-visible Top Bar dot. Raise a hand to wake, swipe for desktops, pinch for play/pause, fist to pause. [Plan](camera-gestures.md). |
+| S8 | **Places** | A Top Bar / Dock / Command menu that gets you to Documents (recent, pinned, search), Mail (your web mail space or mail app, unread count, compose with selection), Messages, PDFs and your own pins. [Plan](desktop-browser.md#1-places-your-docs-mail-and-messages-one-step-away). |
+| S9 | **Lens PDF** (phase 1) | Free PDF editor: view, mark up, fill forms, sign, reorder/rotate/combine/split, safe save with backups, and Ask/Summarise/Explain/Translate with your chosen AI (local by default), OCR for scans, and "Make Lens your PDF app". Built on PDF.js and pdf-lib. [Plan](desktop-browser.md#2-lens-pdf-a-free-pdf-editor-with-your-ai). |
+| S10 | **Lens Browser is the hub** | Lens Apps (the store) moves into the browser as `lens://apps`, with PDF, Messages and Notes as built-in tabs in a Lens sidebar section. Every Lens Apps entry point opens the tab, setup ends with one window instead of two, and "Open in its own window" keeps a pop-out for those who want it. [Plan](desktop-browser.md#4-one-hub-lens-apps-and-friends-inside-lens-browser). |
 
 ## Could (only if the above is done)
 
@@ -45,6 +53,8 @@ Deep plans for the three new features:
 - **Docs tidy:** retire `SHELL_MODE.md` and `Restore-Windows-Shell.bat` wording now Shell Mode is gone; refresh `ROADMAP.md` / `NEXT_STEPS.md`, which still describe early-November waves.
 - **Flyout phase 2:** draw-your-own grid, Fill the rest with other windows, Keep on top, Opacity.
 - **Gestures phase 2:** pinch for volume, point to talk, thumbs up/down on approval cards.
+- **More for Claude:** MCP tools for your chosen folders, PDFs, Shelf, Notes and Matrix messages; MCP resources and prompts; a one-click `Lens.mcpb` Claude Desktop extension.
+- **Lens PDF phase 2:** fill this form for me (with approval), true redaction, compare versions.
 - **Ideas backlog picks** from the daily research PR (#47): Lens MCP tools for Shelf / clipboard / pins behind approval, agent progress on the Dock.
 - **Real screen recordings** for the site in place of UI-preview clips.
 
@@ -65,5 +75,5 @@ headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
 1. M5 and M3 first (they make every other PR's CI trustworthy).
 2. M4: merge #174, decide B-154 and merge #151, merge #148.
 3. M2, M6 and S5 together (all need Campton's 3-monitor PC at 100 % and 175 %).
-4. M7 (needs one pinning run on Windows), then S6.
-5. M1 (needs a signing account, the only paid item), then S1–S4 and S7.
+4. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
+5. M1 (needs a signing account, the only paid item), then S1–S4, S10 (the hub first, so PDF lands as a tab), S8, S9 and S7.
