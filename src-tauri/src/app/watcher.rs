@@ -1144,6 +1144,12 @@ pub(crate) fn spawn_watcher(
                                 })
                                 .unwrap_or(false)
                         };
+                        // A revealed Dock stays while the pointer is anywhere along its edge, not
+                        // only over the pill (DockZones::keep).
+                        let cursor_in_keep = match edge_zones {
+                            Some(z) => cursor.map(|(cx, cy)| z.keep.contains(cx, cy)).unwrap_or(false),
+                            None => cursor_in_mon_x && cursor.map(|(_, cy)| cy >= pill_top - (18.0 * scale) as i32 && cy <= mon_bottom + 2).unwrap_or(false),
+                        };
                         let cursor_at_bottom_edge = if let Some(z) = edge_zones {
                             cursor.map(|(cx, cy)| z.reveal.contains(cx, cy)).unwrap_or(false)
                         } else {
@@ -1365,7 +1371,7 @@ pub(crate) fn spawn_watcher(
                             dock_edge_since = None;
                             dock_leave_since = None;
                         } else if dock_visible {
-                            if cursor_over_pill {
+                            if cursor_over_pill || cursor_in_keep {
                                 dock_leave_since = None;
                             } else {
                                 let since = *dock_leave_since.get_or_insert_with(Instant::now);
