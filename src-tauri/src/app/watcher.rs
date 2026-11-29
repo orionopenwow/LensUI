@@ -196,7 +196,7 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 crate::app::place::set_click_through(&topbar, !shown);
                 let _ = topbar.unminimize();
                 crate::app::place::show_window(&topbar);
-                let _ = app.emit("lens://topbar-visible", shown);
+                let _ = app.emit_to("topbar", "lens://topbar-visible", shown);
             } else {
                 crate::app::place::hide_window(&topbar);
             }
@@ -538,6 +538,9 @@ pub(crate) fn spawn_watcher(
         // closes Dock menus, an app that was already in front (always the case for hover cards,
         // which never take focus) does not.
         let mut menu_foreground: Option<isize> = None;
+        // "Top Bar on every monitor": each extra bar hides and reveals on its own monitor.
+        let mut extra_bars: std::collections::HashMap<String, ExtraBarState> = std::collections::HashMap::new();
+        let mut extra_bars_restated_at = Instant::now();
         let mut settings_unfocused_since: Option<Instant> = None;
         let mut search_idle_since: Option<Instant> = None;
         // Whether the Top Bar currently lets clicks through (None until first decided).
@@ -986,12 +989,12 @@ pub(crate) fn spawn_watcher(
                                     let _ = topbar_win.set_ignore_cursor_events(false);
                                     let _ = topbar_win.unminimize();
                                     let _ = topbar_win.show();
-                                    let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                                 } else {
                                     // A hidden bar must never take clicks: retried once, and the
                                     // ~2 s restatement below applies it again if Windows refused.
                                     crate::app::place::set_click_through(&topbar_win, true);
-                                    let _ = watcher_handle.emit("lens://topbar-visible", false);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", false);
                                 }
                             } else if topbar_visible
                                 && (!topbar_win.is_visible().unwrap_or(true)
@@ -1000,7 +1003,7 @@ pub(crate) fn spawn_watcher(
                                 let _ = topbar_win.set_ignore_cursor_events(false);
                                 let _ = topbar_win.unminimize();
                                 let _ = topbar_win.show();
-                                let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                         } else if topbar_restated_at.elapsed() >= Duration::from_millis(2000) {
                             // Every 2 s, restate the current state to the bar only, so a page
                             // that missed an event (it reloaded, an emit was dropped) cannot stay
@@ -1060,6 +1063,46 @@ pub(crate) fn spawn_watcher(
                         } else {
                             topbar_through = None;
                             topbar_halo_sent = None;
+                            }
+                        }
+                    }
+
+                    // --- EXTRA TOP BARS ("Top Bar on every monitor") ---
+                    // Each follows the Top Bar's auto-hide on its own monitor: revealed by the
+                    // pointer at that monitor's top edge, hidden again when it leaves, held back
+                    // only by windows on that monitor. They used to take the main bar's state, so
+                    // touching the top of one screen brought the bars out on every screen, and a
+                    // hidden one still took clicks.
+                    if cfg.func.per_monitor_bars {
+                        let restate = extra_bars_restated_at.elapsed() >= Duration::from_millis(2000);
+                        if restate {
+                            extra_bars_restated_at = Instant::now();
+                        }
+                        let bar_h = ((cfg.top_bar.height as f64) * scale) as i32
+                            + if cfg.top_bar.floating { (10.0 * scale) as i32 } else { 0 };
+                        for (label, win) in watcher_handle.webview_windows() {
+                            if !label.starts_with("topbar-") {
+                                continue;
+                            }
+                            let (Ok(p), Ok(sz)) = (win.outer_position(), win.outer_size()) else { continue };
+                            let (l, t, r) = (p.x, p.y, p.x + sz.width as i32);
+                            let in_x = cursor.map(|(cx, _)| cx >= l && cx < r).unwrap_or(false);
+                            let at_edge = in_x && cursor.map(|(_, cy)| cy <= t + 4 && cy >= t - 4).unwrap_or(false);
+                            let inside = in_x && cursor.map(|(_, cy)| cy >= t && cy <= t + bar_h + 10).unwrap_or(false);
+                            let covered = cfg.top_bar.auto_hide != "never"
+                                && cfg.top_bar.auto_hide != "always"
+                                && pass_overlaps(&mut pass_rects, (l, t, r, t + bar_h));
+                            let st = extra_bars
+                                .entry(label.clone())
+                                .or_insert(ExtraBarState { visible: true, edge_since: None, leave_since: None });
+                            let was = st.visible;
+                            let vis = cfg.top_bar.enabled
+                                && extra_bar_step(st, &cfg.top_bar.auto_hide, covered, inside, at_edge, cfg.top_bar.reveal_delay_ms, cfg.top_bar.hide_delay_ms, Instant::now());
+                            st.visible = vis;
+                            if vis != was || restate {
+                                // Hidden bars never take clicks.
+                                crate::app::place::set_click_through(&win, !vis);
+                                let _ = watcher_handle.emit_to(label.as_str(), "lens://topbar-visible", vis);
                             }
                         }
                     }
@@ -1727,6 +1770,53 @@ pub(crate) fn foreground_is_other_app() -> bool {
     }
 }
 
+/// Auto-hide state of one extra Top Bar ("Top Bar on every monitor").
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ExtraBarState {
+    pub visible: bool,
+    pub edge_since: Option<std::time::Instant>,
+    pub leave_since: Option<std::time::Instant>,
+}
+
+/// Pure: one auto-hide step for an extra Top Bar, the same rules as the main bar on its own
+/// monitor. `covered`: a window overlaps the bar ("overlap"/Smart Dodge); `inside`: the pointer is
+/// on the bar; `at_edge`: the pointer is at that monitor's top edge. Returns whether it shows.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extra_bar_step(st: &mut ExtraBarState, auto_hide: &str, covered: bool, inside: bool, at_edge: bool, reveal_ms: u64, hide_ms: u64, now: std::time::Instant) -> bool {
+    let hide_when_idle = match auto_hide {
+        "never" => false,
+        "always" => true,
+        _ => covered,
+    };
+    if !hide_when_idle {
+        st.edge_since = None;
+        st.leave_since = None;
+        return true;
+    }
+    if st.visible {
+        if inside {
+            st.leave_since = None;
+            return true;
+        }
+        let since = *st.leave_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= hide_ms {
+            st.leave_since = None;
+            return false;
+        }
+        return true;
+    }
+    if at_edge {
+        let since = *st.edge_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= reveal_ms {
+            st.edge_since = None;
+            return true;
+        }
+        return false;
+    }
+    st.edge_since = None;
+    false
+}
+
 /// Pure: remembers the window in front when the menu flag turns on and says whether a different
 /// one is in front now. Forgets it when the menu closes.
 pub(crate) fn foreground_changed_since_open(menu_open: bool, at_open: &mut Option<isize>, fg_now: isize) -> bool {
@@ -1819,6 +1909,35 @@ mod hide_robustness_tests {
         let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_pill: true, ..Default::default() };
         let g = dock_guard_at(on_dock, &mut since, &mut s_since, Instant::now());
         assert!(!g.clear_stale_menu && g.blocks_hide);
+    }
+
+    #[test]
+    fn extra_top_bars_hide_and_reveal_on_their_own_monitor() {
+        let t0 = Instant::now();
+        let ms = |n: u64| t0 + Duration::from_millis(n);
+        let mut st = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        // "always": the pointer elsewhere hides it after the hide delay, not before.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(0));
+        assert!(st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(400));
+        assert!(!st.visible, "hidden once the pointer has been away for the hide delay");
+        // The pointer at another monitor's top edge (not this bar's): stays hidden.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(900));
+        assert!(!st.visible);
+        // At this monitor's top edge for the reveal delay: shows.
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1000));
+        assert!(!st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1110));
+        assert!(st.visible);
+        // "overlap": nothing covering it, it stays; covered, it hides like "always".
+        let mut o = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut o, "overlap", false, false, false, 100, 350, ms(0)));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(10));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(400));
+        assert!(!o.visible);
+        // "never": always shown.
+        let mut n = ExtraBarState { visible: false, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut n, "never", true, false, false, 100, 350, ms(0)));
     }
 
     #[test]
