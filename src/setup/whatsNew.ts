@@ -3,6 +3,8 @@
 export interface WhatsNewSection {
   title: string;
   items: string[];
+  /** For each item, the rest of its changelog bullet, about two lines ("" when there is none). */
+  details?: string[];
 }
 
 export interface WhatsNewRelease {
@@ -22,6 +24,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Shell Mode removed",
           "Folder icons only inside your user folder",
           "Check-Windows-Sign-In.bat"
+        ],
+        "details": [
+          "It wrote the per-user Winlogon Shell value that Windows reads while it signs you in; a Lens that was slow, killed or crashing at that moment could leave you with no desktop. Lens can no longer turn…",
+          "Lens refuses to write a desktop.ini or set the read-only bit on your profile folder itself, anything in AppData, drive roots or system folders.",
+          "Reports a temporary profile, a .bak profile-list entry, a missing NTUSER.DAT, non-default HKLM Shell/Userinit, low disk space and recent User Profile Service errors, and removes a Lens shell…"
         ]
       },
       {
@@ -32,7 +39,18 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Switching between an app's windows",
           "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
           "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle",
-          "Dock previews stay put on the way up"
+          "Dock previews stay put on the way up",
+          "Setup fills the screen again",
+          "Setup's controls sit where you expect"
+        ],
+        "details": [
+          "Hovering an app with several windows showed their previews, but the card faded the moment the pointer reached a live picture and a click on it did nothing: the picture is a native window and it was…",
+          "Clicking the icon of an app whose window is in front now goes to its next window (as Alt+number did) instead of minimizing only that one.",
+          "Lens now counts every click while one is open, so a quick click is never missed, and a click on an empty part of the Top Bar (which goes to the app behind) counts as outside.",
+          "",
+          "Moving from an icon up to its open preview card no longer swaps the card for the neighbouring app's when the pointer crosses that icon; sliding along the Dock still switches.",
+          "The step list, Back and Next were unstyled on a real PC (the setup window never loaded its shared styles), so the slides sat in the top half of the screen. They now load with it; the footer stays…",
+          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…"
         ]
       },
       {
@@ -46,6 +64,16 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Cleaner window titles",
           "Themes: three dark and three light recommended, including the new Lilac Dawn",
           "The Desktop tab no longer hides your desktop icons when Lens starts"
+        ],
+        "details": [
+          "The windows peeking in beside the current one are live pictures too, cut to what shows and dimmed. They are drawn by Windows itself: nothing is captured or polled.",
+          "A soft glow in the attention colour pulses a few times and then stays until you open the app, and an auto-hidden Dock comes out for a few seconds so you see it.",
+          "Restart and Shut down are never forced, so apps with unsaved work can still ask first, and Sleep no longer turns into hibernate on PCs where hibernation is on.",
+          "The real Lens icon, drifting stars that lean a little toward your mouse, and a rainbow nebula, all still under reduced motion.",
+          "The Dock, launcher and palette recent lists no longer show Windows protocol shortcuts (ms-screenclip---source=PrintScreen (428), ms-gamingoverlay--…), system, app-data or temp paths, download…",
+          "Recent window rows drop browser and profile suffixes, notification counters and raw links, and cut long titles at a word with a closing quote; long file names keep their extension visible.",
+          "Appearance (and Simple mode) opens on a Current theme card, Dock style previews show the real music card and glows, and light themes no longer lose the Quick settings icon.",
+          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…"
         ]
       },
       {
@@ -65,6 +93,22 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Live wallpapers in setup",
           "A What's new you'll notice",
           "Like Spotify songs from the Dock"
+        ],
+        "details": [
+          "Now Playing with Music off says so and offers Turn on Lens Music instead of \"Nothing is playing\". The Dock music card's glow pulses with the music at any volume, and the first time Spotify opens…",
+          "It opens by itself on the first launch in its own window, with big animated slides: Welcome, Dock, Colours, Lens Apps, Widgets, Your apps, Extras and Done. The Lens Apps slide puts a Lens Apps…",
+          "The free tools are the first thing you see once setup closes; turn that off on the Apps page.",
+          "Off until you turn it on, in setup or in Settings › Lens Apps (which also gains an Open window button). It opens Lens Apps, starting Lens first if it isn't running, and Remove all Lens changes and…",
+          "A new update channel, Every update to main (the default during the beta), checks hourly for a signed build of the latest main and shows Restart to update; Releases only keeps to published releases.…",
+          "A build made from a clone of the repository checks origin/main every 30 minutes; when main has new commits the Top Bar pill and Settings › Updates say Restart to update, which pulls, rebuilds and…",
+          "After your first Lens setup (and the Lens Apps window it opens), Lens Browser opens on a new welcome: make it your default browser, take a five-slide tour, bring bookmarks and tabs from another…",
+          "Make it your default registers it with Windows (your account only) and opens Default apps on it; links from other apps then open in Lens Browser. Remove all Lens changes and the uninstaller take…",
+          "The new tab shows the Lens orb.",
+          "A quiet row of power buttons now sits in the top bar Search panel, the Dock's search panel and the Quick Settings flyout. Restart and Shut down ask for a second click within 4 seconds, so a stray…",
+          "Setup now sweeps through everything Lens does, with working copies on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick Settings and power, the calendar and…",
+          "Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your Windows wallpaper is never changed.",
+          "After an update, setup opens on a screen-wide rainbow banner with big cards for what was added, each with a line or two on what it does and a small × to put it away, and everything else folded…",
+          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked."
         ]
       }
     ]
@@ -79,6 +123,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Download and install, no building needed",
           "Uninstall puts Windows back",
           "Building from source is faster and explains itself"
+        ],
+        "details": [
+          "The installer is on GitHub Releases: a per-user install with no admin prompt, a new dark Lens look on its pages, and WebView2 fetched when missing.",
+          "Uninstalling from Settings › Apps first undoes every change Lens made (taskbar, desktop icons, start-with-Windows, shell mode, folder icons and the rest of Remove all Lens changes) and logs it to…",
+          "The final lens-ui step (530/532) no longer optimises and links Lens three times. Build-Lens-UI.bat checks every prerequisite and names the fix, prints progress during the long compile, keeps a full…"
         ]
       },
       {
@@ -124,6 +173,48 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Small touches on the Dock: a newly pinned app drops into place and settles",
           "Desktop widgets (preview, off by default)",
           "The Dock's music pop-out, redone (hover Spotify in the Dock)"
+        ],
+        "details": [
+          "An app with a newer version shows \"Update available\" with a one-click Update. A new Update apps automatically switch in Settings › Apps (off by default) lets each check also update the apps Lens…",
+          "Lens Browser keeps the Lens logo).",
+          "Send links to a space by site (\"github.com goes to Code\"), by the app they came from (\"links from Slack go to Work\") or by words in the address. Arc's Air Traffic Control rules come over with an…",
+          "lens-ui.exe --cli browse read, browse click 12, computer windows… talk to the running Lens (MCP on), one client per terminal, through Lens's grants, approval card and page checks; sign-ins stay in…",
+          "",
+          "Settings › Lens Browser › Privacy shows this session's requests.",
+          "Pick an accent colour and Lens now shows it on the things that are on or selected: switches, the mark under a running app (the focused one in full), keyboard focus rings, sliders and meters…",
+          "Lens Browser, Lens Music, Cleaner, Lens Apps (and the apps it opens: Notes, Timer, Calculator…) and Snip now show your accent the same way Settings does: on switches, selected chips and tabs, the…",
+          "Every button, tab and row in Lens Browser uses the shared weighted press (light for rows and tabs, heavier for the main actions); Cleaner, Lens Apps and the Dock's music card no longer sink twice…",
+          "Dock icons, the system area and the Dock's menu use the same weighted press as Settings; Settings and Quick settings grow out of the Dock button that opened them; the highlight in the Dock's search…",
+          "Make it yours › Tab position: Vertical (the sidebar) or Horizontal, with five styles drawn by Lens: Curved, Joined, Compact (one row, icon tabs), Dynamic (address bar, then tabs; the previous…",
+          "Bring your bookmarks and tabs (with a count first), pick how tabs look, choose ad blocking and a search engine (listed alphabetically, none recommended), and turn the AI panel on or off. Nothing…",
+          "Scripts, images and frames from ad and tracker hosts are filtered with EasyList and EasyPrivacy (downloaded weekly from easylist.to, credited in THIRD_PARTY_NOTICES) on top of Lens's own short…",
+          "Drag a tab onto the page to open it beside the current one, or press Ctrl+Shift+S; Ctrl+Shift+X swaps sides; drag the divider (or use the arrow keys on it) to resize. Click into either page to work…",
+          "Lens fetches each site's icon once, from that site, and keeps it on this PC; the frame only ever sees a checked image. Letter icons when there is none, or with Settings › Lens Browser › Site icons…",
+          "Arc spaces keep their colour and emoji, nested folders, split views and the favourites row; Air Traffic Control rules are found and counted. Zen workspaces, essentials, folders and splits come over…",
+          "Big artwork, its colours drifting slowly behind it as soft gradients, and big synced lyrics with the line being sung bright. Open it from Now Playing (or F11 there), the Dock music card, or by…",
+          "The window is matte now (no blurred copy of the cover, no glass panels).",
+          "−0.5 s / +0.5 s (or [ / ]) when a song's lyrics run early or late; Lens remembers it for that song.",
+          "Settings › Music › Synced lyrics › Offer translations. Lens AI translates the lyric lines: your local model when one is running, otherwise the AI you chose, under its privacy mode (\"Ask each time\"…",
+          "Through the Discord app on this PC only; Lens itself sends nothing over the internet. Needs your own Discord application ID; Private listening hides it.",
+          "Lens has no audio engine of its own, so Settings › Music › Equalizer works with Equalizer APO (free, by Jonas Thedering): pick Flat, More bass, Clear voices, More treble or Late night and Lens…",
+          "Control the music from your phone on the same home network after scanning a one-time code. Off by default, home network only, stops by itself after 10 minutes without use, with a \"Remote on\" pill…",
+          "A short three-step setup at the top of Settings › Music (skip it any time) and a Tweaks section that groups the advanced options.",
+          "Buttons, tiles, chips, switches and rows in Settings, setup, Quick settings and Search now press like a well-made key: they sink the moment you press (mouse, touch or Space/Enter), stay visibly…",
+          "Quick settings and Search grow out of the Top Bar button that opened them and shrink back into it when they close; Settings pages and setup steps slide in the direction you're going. The windows…",
+          "Turn it on in Settings › AI & Command › Selection bar. Select text anywhere and a small matte bar appears just below it: Cut, Copy and Paste (only when they'd work, sent to the app you're in, which…",
+          "A second view next to Discover lists everything from the catalogue that's on this PC, with the installed version, what an update would bring (\"4.5.1 → 4.5.3\"), who made each app and its licence.…",
+          "Every app page now has a \"Credits and licence\" section: who made it, where the source is, and what the licence means for you in one or two sentences (permissive, copyleft, network copyleft, weak…",
+          "Previous / next, dots and the arrow keys, with a line saying which project each image comes from. It moves on by itself only until you take over, never while the window is hidden, and not at all…",
+          "A small bell at the end of an unticked to-do offers \"In an hour\", \"This evening\" and \"Tomorrow morning\" and sets a Lens Timer reminder named after the to-do. It rings whether or not Notes or Timer…",
+          "",
+          "In the studio, press L (or the new Select text tool) and the words Windows OCR found become selectable on the image: drag across them, double-click a line, or use the arrow keys with Shift. Copy…",
+          "A snip is really deleted five seconds after Remove; a Shelf item can be put back for six.",
+          "",
+          "With a Dock icon focused (Tab from search, or after a click) the arrow keys along the Dock move between icons, Home and End jump to the ends, and typing finds an app by name: the others step back…",
+          "Opening an app, switching or closing a window, or opening Settings from the Dock used to fail without a word; a short line now appears beside the Dock (\"Couldn't open Spotify.\") and goes by itself.",
+          "badge counts roll when they change; the search panel's rows arrive in order. All still with reduced motion.",
+          "Widgets pinned on the desktop in a snapping grid, above the wallpaper and below every app window: an analog clock and a world clock, today's list from the Lens calendar (tick items off in place)…",
+          "Bigger artwork with the title, artist and a small live level meter; elapsed time, a seek bar you can click, drag or move with the arrow keys, and the length; Up next, previous, play/pause, next and…"
         ]
       },
       {
@@ -168,6 +259,47 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Lens's window buttons could be drawn over anti-cheat games",
           "Apps on the window-button exclusion list still got buttons",
           "Window button styles did nothing outside Lens's own windows"
+        ],
+        "details": [
+          "it puts your own accent back (B-140).",
+          "",
+          "",
+          "",
+          "If Lens's window watcher was held up for a couple of seconds (most often right after start-up), an auto-hidden Top Bar could stay on screen until the pointer touched the top edge; it now hides as…",
+          "It used to stay open behind your apps until you opened and closed it again.",
+          "A Lens Timer alarm set for 07:00 rang at 06:00 or 08:00 after daylight saving started or ended, or after a move to another time zone. Alarms now follow the PC's local time. A timer or alarm that…",
+          "The timer thread used to tick and notify every Lens window once a second for as long as any alarm was switched on.",
+          "ThumbDesk and other portable releases had no Remove in the ⋯ menu. Failed removals, \"Undo Lens setup\", Open and Show in folder now say when they didn't work, and Retry on a failed update retries…",
+          "\"Update apps Lens installed automatically\" and \"Check for updates\" were saved but never read. The card now says how updates really work.",
+          "Opening an app's page moves focus to it, Esc goes back from anywhere on the page, and focus returns to the card you came from.",
+          "Core apps (Monitor, Startup & Uninstall, Timer, Calculator, Color, Notes, Power, Network, Clipboard), Lens Cleaner, Feeds, Messages and their Settings cards now say when something you asked for…",
+          "Copy text, Shelf, Paste to Claude, Ask and Translate now use only the words still inside the crop (and inside a freeform outline).",
+          "The crop is an outline while you edit and is applied when you copy, save or share.",
+          "",
+          "",
+          "",
+          "They are said where you are, or written to the log with what was being done.",
+          "",
+          "Lens Browser for browser windows). Snip opens in window mode with that window under the pointer, so one click takes it.",
+          "A window Lens couldn't name (an app running as administrator) could sit on any pinned app with \"app\" in its name, such as WhatsApp, and one window could show on two pins (Notepad on both Notepad…",
+          "It is placed from its real size now.",
+          "They change the size you see, on every style.",
+          "The bar tells Lens where its buttons are; a report Lens refused was remembered as sent and never tried again.",
+          "It now closes once the app has been asked to open, and stays with the reason when that fails.",
+          "It and the Dock's clock now wake on the minute, and not while hidden.",
+          "Menu rows are in sentence case and say what they do (\"Run as administrator\", \"Open file location\", \"Add divider after\", \"Close all 3 windows\"), the menu is a real menu for screen readers, and its…",
+          "It's dimmed now, not dead, so you can set corners up first; only \"Try it\" needs the feature on.",
+          "They now stay put, keep keyboard focus, and say why when Windows refuses.",
+          "A refused save, a page action or a Windows setting that didn't change now says so in the toast or next to the control.",
+          "All 87 packs now keep body text at 4.5:1 and hints, icons and the accent at 3:1 on surfaces and cards. Lighter dark packs (Catppuccin, One Dark, Monokai and others) get brighter secondary text, and…",
+          "Moving a window onto a monitor with other scaling makes Windows resize it on the way, so the Dock (and the extra Top Bars) could end up the wrong size, with the Dock pushed off the screen. Every…",
+          "",
+          "",
+          "",
+          "Closing a pop-out, the Dock's click-through and its \"menu closed\" report are tried again, and what failed is logged.",
+          "The engine that draws them kept its own list of four names; the shared list has 42. It now uses the shared list, as do tiling, Alt+drag, the keyboard hook and pointer effects, and a test fails the…",
+          "The list is now honoured, and has a home: Settings › Windows & Keys › Window styling › Apps and window buttons, where protected apps show a locked \"Protected\" badge.",
+          "Soft, Small dots and Pills are now drawn over other apps too."
         ]
       },
       {
@@ -181,6 +313,16 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Snip's shortcut is Ctrl+Alt+X (was Ctrl+Shift+S, which is Save As in most apps)",
           "The Updates card says so when updates can't run",
           "Lens no longer changes Windows' accent colour on its own"
+        ],
+        "details": [
+          "49 of 53 catalogue licences are now read from each project's own repository (the ArtCraft apps are MIT OR Apache-2.0; Blender and Kdenlive GPL-3.0; OBS, VLC GPL-2.0-or-later; Zed GPL-3.0-or-later…",
+          "Monitor, Timer, Notes, Calculator, Color, Power, Network, Clipboard, Startup, Feeds and Messages (in the Dock, Search, Command and their title bars), and Lens's apps on the website, now share one…",
+          "Every button declares a press weight for the new press system, small controls have 32 px targets, Lens Cleaner uses the shared motion timings, and Lens Apps draws only with theme colours (the…",
+          "Settings controls also got consistent hover, pressed and disabled states.",
+          "Lens Command's results and Magic's \"what to act on\" changes are announced.",
+          "If you never changed it, it moves once; a shortcut you chose is kept. Snip's settings warn when a shortcut would break a common app shortcut, and the shortcuts sheet shows the one Snip really has.",
+          "A build without an update key (releases aren't signed yet, or a development build) shows why and a button to the Releases page instead of a \"Check now\" that could never find anything.",
+          "Picking a Lens accent used to write it into Windows' accent (title bars, Start, the taskbar) as well. That's now a separate \"Also use this accent in Windows\" option under Appearance, off by…"
         ]
       },
       {
@@ -203,6 +345,25 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Magic previews (off by default): the groundwork for the Magic Dashboard, Magic Mouse, the Magic button, Shelf to…",
           "ThumbDesk in Lens: the controller companion from the makers of Lens (use the whole PC from an Xbox or PlayStation…",
           "Lens Apps supports portable apps (\"portable\": true): kept in Lens's apps folder, removed by deleting that folder"
+        ],
+        "details": [
+          "Hold the left button, then drag, to grab part of the screen and copy it, copy its text, save it, put it on the Shelf or ask Claude about it (Claude asks before anything leaves your PC). Hold and…",
+          "One floating pill: the Launcher first, your apps, then the tray, a notification bell with a count and a two-line clock (the time, and \"Thu 26 Nov\" below it). Pick it in Settings › Dock & Bar or in…",
+          "Pointing at an app with two or more windows shows them as a carousel: the current window large in the middle with its title and a close button, its neighbours peeking in, and dots below. Scroll…",
+          "A short dash under an app with one window, three small dots under one with several.",
+          "",
+          "Apps pinned to the Dock show a small pin; right-click to pin or unpin.",
+          "The see-through ring that shows where clicks pass through the Top Bar can be turned off, and it is never drawn while Windows' transparency effects are off.",
+          "",
+          "what it never touches; the keys that always reach Windows; Safe Mode; holding Shift at sign-in to skip Lens; and buttons to Report a problem and Remove all.",
+          "apps with tabs or tools there keep their buttons on the right.",
+          "After Command changes a setting, the card says where to find it (\"Settings › Dock & Bar › Dock style\") with a \"Show me\" link.",
+          "Ctrl+Esc always opens Windows Start, Win+key shortcuts are untouched, and if Lens doesn't answer within 300 ms Windows Start opens instead. With Shelf to Notes on, \"Make a note\" in the Shelf saves…",
+          "Each one shows the sites it will fetch from and asks before it's added; Sources lists every approved site with Remove and a switch that stops all widget fetching. Lens does the fetching (https…",
+          "Nothing is fetched from the network. Learned ordering stays off unless you turn it on, and can be forgotten. See docs/DASHBOARD.md.",
+          "Nothing changes unless you turn one on in Settings › About & Testing › Magic (preview), which only appears in Tester mode. See docs/plans/MAGIC_WAVES.md.",
+          "Lens keeps it as a verified portable program in its own apps folder and only reads its status.",
+          ""
         ]
       },
       {
@@ -214,6 +375,14 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Lens Browser sidebar, simpler: open tabs come first in quiet Today / Earlier sections (or by site, or one list)",
           "Make it yours › Sidebar: full or icons only, left or right, width, grouping, and whether chats, now playing and…",
           "Lens row in the sidebar: Tidy (also Ctrl+Shift+K), Close duplicates and Group by site now show what they will change…"
+        ],
+        "details": [
+          "Applying a theme or featured look no longer changes the Dock's style, size, motion or position; the look's font and shape style come along only when \"Also use the look's font and shape\" is ticked.…",
+          "With the Taskbar style they open like the Windows 11 Start menu and Search: above the bar with Windows' gap, centred or at the start side, not fused to the bar.",
+          "",
+          "pinned tabs and favourite bookmarks are icon tiles; folders sit at the bottom, one line each; chats fold away; sleep, audio and pin show on hover. Find a tab with Ctrl+Shift+A.",
+          "",
+          "Summarise asks about your open tabs."
         ]
       },
       {
@@ -226,6 +395,15 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "The File Explorer \"Lens ›\" menu (off until you add it in Settings › Connections) now also appears inside folders and…",
           "Restart to update: when a Lens update is available or downloaded, the Top Bar shows a pill and you get one notification",
           "Report a problem: Settings › About & Testing, the tray menu, /report in Command and the card a crashed window shows"
+        ],
+        "details": [
+          "Nothing changes until Finish, and Skip keeps everything as it is. Run it again from Settings › About & Testing or by typing \"setup\" in Command (docs/SETUP.md).",
+          "",
+          "Dock app and Shelf item menus end with a \"Lens ›\" row with the Lens logo. Hover it, click it or press → to pan the menu into the Magic actions for that item; ← or Esc pans back. Picking one runs it…",
+          "",
+          "Existing installs see Update… to add the new places.",
+          "\"Get it ready\" mode downloads (and verifies) in the background; nothing installs until you choose Restart to update, which puts the desktop back, installs and starts Lens again. What's new is shown…",
+          "Choose what to attach (versions, recent log, latest crash report, self-test, which features are on), see exactly what will be shared with user names, e-mail addresses and keys removed, then open a…"
         ]
       }
     ]
@@ -246,6 +424,17 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Settings Simple / Advanced with grouped Quick settings",
           "Magic right-click menu from dock apps (Alt+right-click or \"Magic menu\"), Shelf items and notifications",
           "In-page Lens buttons next to videos, posts and media in the browser extension"
+        ],
+        "details": [
+          "a new tab page; item-by-item import from your old browser that you can undo; tabs that come back after a restart; the AI beside the page with every step shown; video transcripts you can search.",
+          "No answer means no.",
+          "a dead browser engine process is detected and its window reloaded; a Lens that crashes twice at start offers Safe Mode; damaged settings lose only the damaged values.",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
         ]
       },
       {
@@ -260,6 +449,17 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Start with Windows is now off for new installs (existing settings are kept)",
           "The Windhawk window-styling mod is only installed when you click \"Install in Windhawk\", and it now skips every game…",
           "\"Remove all Lens changes\" with \"delete data\" keeps the Lens data folder when any undo step failed, so the backups…"
+        ],
+        "details": [
+          "The install folder, %APPDATA%\\LensUI and the app ID are unchanged, so settings carry over.",
+          "",
+          "",
+          "Settings switches tabs with fewer stalls.",
+          "",
+          "",
+          "",
+          "",
+          ""
         ]
       },
       {
@@ -270,6 +470,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A development build that could start at sign-in and cover the desktop",
           "\"Remove all Lens changes\" now also removes the presence pause hotkey (Ctrl+Alt+Pause), the Claude Desktop entry and…",
           "Accessibility: named switches and icon buttons, keyboard focus in the dock menu"
+        ],
+        "details": [
+          "clicking outside an open dock area now closes it.",
+          "buttons that stayed lit after a press.",
+          "",
+          "",
+          ""
         ]
       },
       {
@@ -279,6 +486,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A first keypress in Command right after it opens may still be lost in rare cases (B-12c)",
           "One-click transcription setup stays off until its download checksums are pinned (B-07)",
           "Installers are not Authenticode-signed, so SmartScreen warns on first run"
+        ],
+        "details": [
+          "",
+          "",
+          "",
+          ""
         ]
       }
     ]

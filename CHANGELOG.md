@@ -42,6 +42,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Dock previews stay put on the way up.** Moving from an icon up to its open preview card no
   longer swaps the card for the neighbouring app's when the pointer crosses that icon; sliding
   along the Dock still switches.
+- **Setup fills the screen again.** The step list, Back and Next were unstyled on a real PC (the setup
+  window never loaded its shared styles), so the slides sat in the top half of the screen. They now
+  load with it; the footer stays at the bottom, type and demos grow on 1080p and larger screens, and
+  What's new gets a big rainbow banner and cards with moving art that fill the screen.
+- **Setup's controls sit where you expect.** Back and Next sit at the bottom corners with the steps as
+  slim tabs between them (the current one a white line; click one to jump there), Skip setup is a
+  quiet button top right, and the doubled Lens badge at the top is gone. The buttons are frosted
+  glass, the What's new title is embossed and lifts under the mouse, and the Magic Mouse pad is a
+  little Notes window to grab from, with a first hint and a finish.
 
 ### Changed
 - **Every window you can see in the preview card is live.** The windows peeking in beside the
@@ -54,8 +63,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   (`LockWorkStation`, `SetSuspendState`, `ExitWindowsEx`) instead of starting `shutdown.exe` or
   `rundll32`. Restart and Shut down are never forced, so apps with unsaved work can still ask
   first, and Sleep no longer turns into hibernate on PCs where hibernation is on.
-- **Setup wears Lens's space look.** Drifting stars, a rainbow nebula and a turning rainbow ring around
-  the Lens orb, all still under reduced motion.
+- **Setup wears Lens's space look.** The real Lens icon, drifting stars that lean a little toward your
+  mouse, and a rainbow nebula, all still under reduced motion.
 - **Recent files show real files and folders.** The Dock, launcher and palette recent lists no
   longer show Windows protocol shortcuts (`ms-screenclip---source=PrintScreen (428)`,
   `ms-gamingoverlay--…`), system, app-data or temp paths, download leftovers or shortcuts whose
@@ -116,8 +125,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Live wallpapers in setup.** Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or
   Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your
   Windows wallpaper is never changed.
-- **A What's new you'll notice.** After an update, setup opens on a rainbow banner with big cards for
-  what was added, and everything else folded underneath.
+- **A What's new you'll notice.** After an update, setup opens on a screen-wide rainbow banner with
+  big cards for what was added, each with a line or two on what it does and a small × to put it away,
+  and everything else folded underneath.
 - **Like Spotify songs from the Dock.** The music pop-out shows a + beside the song when Spotify is
   playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether
   a song is already liked.

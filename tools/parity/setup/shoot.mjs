@@ -22,7 +22,8 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
 const srv = createServer(async (q, r) => {
   const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/^([/\\])+/, "");
   try {
-    r.writeHead(200, { "content-type": T[extname(p)] || "application/octet-stream" }).end(await readFile(join(out, p)));
+    const body = await readFile(join(out, p));
+    r.writeHead(200, { "content-type": T[extname(p)] || "application/octet-stream" }).end(body);
   } catch {
     r.writeHead(404).end();
   }
@@ -43,6 +44,9 @@ for (const preset of PRESETS) {
     for (let i = 0; i < expected.length; i++) {
       const page = await pg.locator(".wiz").getAttribute("data-setup-page").catch(() => null);
       seen.push(page);
+      // Full screen: the footer (Back / progress / Next) sits at the bottom of the window.
+      const foot = await pg.locator(".wiz-foot").boundingBox().catch(() => null);
+      if (!foot || foot.y + foot.height < 800 - 60) errors.push(`footer not at the bottom on ${page} (${foot ? Math.round(foot.y + foot.height) : "missing"})`);
       await pg.waitForTimeout(350);
       await pg.screenshot({ path: join(shots, `${preset}-${flow}-${i + 1}-${page}.png`) });
       if (i < expected.length - 1) await pg.locator("[data-wiz-next]").click();
