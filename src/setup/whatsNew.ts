@@ -30,14 +30,21 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
           "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
-          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle"
+          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle",
+          "Dock previews stay put on the way up"
         ]
       },
       {
         "title": "Changed",
         "items": [
           "Every window you can see in the preview card is live",
-          "Apps asking for attention glow, like on the Windows taskbar"
+          "Apps asking for attention glow, like on the Windows taskbar",
+          "Power actions (Launcher, Search, Quick Settings, Account card) now call Windows directly (LockWorkStation…",
+          "Setup wears Lens's space look",
+          "Recent files show real files and folders",
+          "Cleaner window titles",
+          "Themes: three dark and three light recommended, including the new Lilac Dawn",
+          "The Desktop tab no longer hides your desktop icons when Lens starts"
         ]
       },
       {
@@ -51,7 +58,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Restart to update for Lens run from the source folder",
           "Lens Browser welcomes you",
           "Lens Browser can be your default browser",
-          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup"
+          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup",
+          "Sleep, Restart and Shut down in Search and Quick Settings",
+          "A first-run tour you can try",
+          "Live wallpapers in setup",
+          "A What's new you'll notice",
+          "Like Spotify songs from the Dock"
         ]
       }
     ]
