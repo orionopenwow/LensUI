@@ -2289,7 +2289,7 @@
    "id": "card.system.windowappscard",
    "kind": "card",
    "title": "Apps and window buttons",
-   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
+   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Hold the green button for sizes · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
    "path": [
     "Settings",
     "Windows & Keys",
@@ -2321,6 +2321,26 @@
     "tab": "system",
     "card": "WindowAppsCard",
     "label": "Buttons on the"
+   },
+   "source": "src/components/WindowAppsCard.tsx"
+  },
+  {
+   "id": "setting.system.windowappscard.hold-the-green-button-for-sizes",
+   "kind": "setting",
+   "title": "Hold the green button for sizes",
+   "text": "Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes like 1920 × 1080, and moving it to another monitor. A plain click still maximises. Preview: new in 0.6.",
+   "path": [
+    "Settings",
+    "Windows & Keys",
+    "Window styling",
+    "Apps and window buttons",
+    "Hold the green button for sizes"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "system",
+    "card": "WindowAppsCard",
+    "label": "Hold the green button for sizes"
    },
    "source": "src/components/WindowAppsCard.tsx"
   },

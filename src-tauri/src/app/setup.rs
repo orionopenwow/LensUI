@@ -295,6 +295,8 @@ pub(crate) fn run_setup(
     // The Dock, Top Bar and desktop tab exist from tauri.conf.json; watch them from the start, so
     // nothing later in setup can keep them from being guarded (B-31).
     crate::app::loadguard::start(&handle);
+    // Hold to size: the caption engine opens the size flyout through this handle.
+    crate::commands::size_flyout::init(&handle);
 
     // Windows marked "create": false in tauri.conf.json: build them now unless on-demand windows
     // are enabled. They are built on a background thread, one after the other, never inside

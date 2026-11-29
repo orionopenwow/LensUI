@@ -7,6 +7,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Added
+- **Connect Claude in one click.** Settings › AI & Command › Connect Claude has one button each
+  for Claude Desktop and Claude Code. It turns on Connections from AI apps, adds Lens to Claude
+  Desktop's config (the same backed-up edit as before) or runs `claude mcp add` for Claude Code,
+  and then shows whether Claude is connected and when it last used Lens. **What Claude may do**
+  offers three presets: Look only, Ask before changes (the default) and Trusted with undo.
+- **Hold to size (preview, off by default).** Turn on Settings › Windows › Hold the green button
+  for sizes. Then press and hold (or right-click) a window's green button to get halves, thirds,
+  two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
+  moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
+
 ### Security
 - **Voice goes through the shared safety check.** Every step a spoken command would run is now
   asked of the same check that MCP clients and the assistant use. Anything it refuses is refused

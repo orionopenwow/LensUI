@@ -21,7 +21,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, TrackMouseEvent, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, ReleaseCapture, SetCapture, TrackMouseEvent, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, GetAncestor,
     GetMessageW, GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GW_HWNDPREV, GW_OWNER, HWND_MESSAGE, HWND_TOP, HWND_TOPMOST, IDC_ARROW, IDC_HAND, MSG,
     OBJID_WINDOW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, SWP_NOACTIVATE,
     SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER,
+    WINEVENT_SKIPOWNPROCESS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, GetCursorPos, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER,
     WM_USER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_EX_TOPMOST, WS_POPUP,
 };
@@ -87,6 +87,11 @@ const RESIZE_QUIET_MS: u64 = 260;
 /// native maximise button does on Windows 11.
 const SNAP_HOVER_MS: u32 = 650;
 const SNAP_TIMER_ID: usize = 7;
+/// Hold to size (docs/plans/window-size-flyout.md): holding the green dot this long opens the
+/// size flyout instead of maximising.
+const HOLD_TIMER_ID: usize = 8;
+/// `windowControls.holdToSize`: off by default until it has passed a real PC.
+static HOLD_ENABLED: AtomicBool = AtomicBool::new(false);
 
 /// Asks the window what is at a screen point (`WM_NCHITTEST`), giving up at once if it is hung.
 unsafe fn nc_hit(hwnd: HWND, x: i32, y: i32) -> u32 {
@@ -149,12 +154,45 @@ thread_local! {
     static LEFT_FREE: RefCell<HashMap<isize, (i32, i32, u32, bool)>> = RefCell::new(HashMap::new());
     /// The patches that hide native buttons (they take no clicks and show no buttons).
     static COVERS: RefCell<HashSet<isize>> = RefCell::new(HashSet::new());
+    /// A press on the green dot that may become a hold, per overlay.
+    static PRESSES: RefCell<HashMap<isize, crate::size_flyout::Press>> = RefCell::new(HashMap::new());
+}
+
+/// Is the overlay-client x over the green (maximise) dot of `slot`?
+fn on_green(slot: &CaptionSlot, x: i32) -> bool {
+    if x < 0 || x >= slot.w {
+        return false;
+    }
+    slot_buttons(ORDER.load(Ordering::Relaxed))[paint::slot_at_side(slot.w, x, slot.side)] == 0
+}
+
+/// Opens the size flyout for the window behind `overlay`, at the pointer.
+unsafe fn open_size_flyout(overlay: HWND) {
+    let Some(key) = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(overlay.0 as isize)).copied()) else { return };
+    let mut pt = POINT::default();
+    let _ = GetCursorPos(&mut pt);
+    crate::commands::size_flyout::request(key, pt.x, pt.y);
+}
+
+/// Windows' own snap layouts (Win+Z) for `hwnd`, which must be in front first.
+pub fn open_windows_snap(hwnd: isize) {
+    unsafe {
+        crate::win_windows::focus_window(hwnd);
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        if GetForegroundWindow().0 as isize == hwnd {
+            keybd_event(VK_LWIN_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
+            keybd_event(VK_Z_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
+            keybd_event(VK_Z_CODE, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(VK_LWIN_CODE, 0, KEYEVENTF_KEYUP, 0);
+        }
+    }
 }
 
 /// Everything the engine takes from settings: `windowControls` (on/off, order, style, side and
 /// the per-app exclusion list) and the theme's corner radius.
 pub fn set_caption_engine_config(controls: &crate::config::WindowControlsConfig, border_radius: u32) {
     ENGINE_ENABLED.store(controls.enabled, Ordering::SeqCst);
+    HOLD_ENABLED.store(controls.hold_to_size, Ordering::SeqCst);
     ORDER.store(order_code(&controls.order), Ordering::SeqCst);
     STYLE.store(style_code(&controls.style), Ordering::SeqCst);
     SIDE.store(side_code(&controls.position), Ordering::SeqCst);
@@ -1050,9 +1088,16 @@ unsafe fn caption_wnd_proc_guarded(
                     let prev = HOVER_SLOT.with(|h| h.borrow_mut().insert(hwnd.0 as isize, si));
                     if prev != Some(si) {
                         let _ = KillTimer(hwnd, SNAP_TIMER_ID);
-                        if slot_buttons(ORDER.load(Ordering::Relaxed))[si] == 0 {
+                        // With Hold to size on, the flyout replaces the hover (Windows' snap
+                        // layouts are one row inside it).
+                        if slot_buttons(ORDER.load(Ordering::Relaxed))[si] == 0 && !HOLD_ENABLED.load(Ordering::Relaxed) {
                             let _ = SetTimer(hwnd, SNAP_TIMER_ID, SNAP_HOVER_MS, None);
                         }
+                    }
+                    let my = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                    let moved = PRESSES.with(|p| p.borrow().get(&(hwnd.0 as isize)).is_some_and(|pr| !pr.consumed && pr.moved_away(mx, my)));
+                    if moved {
+                        let _ = KillTimer(hwnd, HOLD_TIMER_ID);
                     }
                 }
                 let mut need_paint = None;
@@ -1095,6 +1140,45 @@ unsafe fn caption_wnd_proc_guarded(
             }
             LRESULT(0)
         }
+        WM_LBUTTONDOWN => {
+            if HOLD_ENABLED.load(Ordering::Relaxed) {
+                let x = (lparam.0 & 0xFFFF) as i16 as i32;
+                let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
+                let slot = target_key.and_then(|k| SLOTS.with(|s| s.borrow().get(&k).copied()));
+                if slot.is_some_and(|sl| on_green(&sl, x)) {
+                    PRESSES.with(|p| p.borrow_mut().insert(hwnd.0 as isize, crate::size_flyout::Press::new(x, y)));
+                    let _ = SetCapture(hwnd);
+                    let _ = SetTimer(hwnd, HOLD_TIMER_ID, crate::size_flyout::HOLD_MS, None);
+                }
+            }
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == HOLD_TIMER_ID => {
+            let _ = KillTimer(hwnd, HOLD_TIMER_ID);
+            let fire = PRESSES.with(|p| match p.borrow_mut().get_mut(&(hwnd.0 as isize)) {
+                Some(pr) if !pr.consumed => {
+                    pr.consumed = true;
+                    true
+                }
+                _ => false,
+            });
+            if fire {
+                open_size_flyout(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_RBUTTONUP => {
+            if HOLD_ENABLED.load(Ordering::Relaxed) {
+                let x = (lparam.0 & 0xFFFF) as i16 as i32;
+                let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
+                let slot = target_key.and_then(|k| SLOTS.with(|s| s.borrow().get(&k).copied()));
+                if slot.is_some_and(|sl| on_green(&sl, x)) {
+                    open_size_flyout(hwnd);
+                }
+            }
+            LRESULT(0)
+        }
         WM_MOUSELEAVE => {
             let _ = KillTimer(hwnd, SNAP_TIMER_ID);
             HOVER_SLOT.with(|h| h.borrow_mut().remove(&(hwnd.0 as isize)));
@@ -1119,8 +1203,18 @@ unsafe fn caption_wnd_proc_guarded(
         WM_LBUTTONUP => {
             let click_x = (lparam.0 & 0xFFFF) as i16 as i32;
             let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
+            // Hold to size: a press that opened the flyout (or ended off the dot) does nothing.
+            let press = PRESSES.with(|p| p.borrow_mut().remove(&(hwnd.0 as isize)));
+            if press.is_some() {
+                let _ = KillTimer(hwnd, HOLD_TIMER_ID);
+                let _ = ReleaseCapture();
+            }
             if let Some(key) = target_key {
                 let slot_opt = SLOTS.with(|s| s.borrow().get(&key).copied());
+                let release = slot_opt.map(|sl| crate::size_flyout::release(press, click_x, sl.w));
+                if press.is_some() && release != Some(crate::size_flyout::Release::Click) {
+                    return LRESULT(0);
+                }
                 if let Some(slot) = slot_opt {
                     let target = HWND(key as *mut _);
                     let red_first: u8 = ORDER.load(Ordering::Relaxed);

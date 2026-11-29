@@ -2,6 +2,7 @@ mod agent_cli;
 mod ai;
 mod config;
 mod report;
+mod size_flyout;
 mod voice;
 #[cfg(windows)]
 mod ffi;
@@ -832,6 +833,10 @@ pub fn run() {
             commands::bridge::mcp_uninstall_claude_desktop,
             commands::bridge::claude_code_command,
             commands::bridge::claude_connect_status,
+            commands::size_flyout::size_flyout_last,
+            commands::size_flyout::size_flyout_hide,
+            commands::size_flyout::size_flyout_open_active,
+            commands::size_flyout::size_flyout_apply,
             commands::bridge::claude_code_connect,
             commands::bridge::control_grants_preset,
             commands::media::transcribe_settings_get,

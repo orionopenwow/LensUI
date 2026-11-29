@@ -257,6 +257,10 @@ pub struct WindowControlsConfig {
     #[serde(default = "default_frame_style")]
     pub frame_style: String, // "accent-glow" | "obsidian-hairline" | "neon" | "none"
     pub excluded_processes: Vec<String>,
+    /// Hold (or right-click) the green dot for the size flyout (0.6, off until it has passed a
+    /// real PC; docs/plans/window-size-flyout.md).
+    #[serde(default)]
+    pub hold_to_size: bool,
 }
 
 fn default_true() -> bool {
@@ -557,6 +561,7 @@ impl Default for LensConfig {
                     "StartMenuExperienceHost.exe".into(),
                     "lens-ui.exe".into(),
                 ],
+                hold_to_size: false,
             },
             icon_style: IconStyleConfig::default(),
             folder_style: FolderStyleConfig::default(),
