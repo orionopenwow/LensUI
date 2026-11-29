@@ -2,12 +2,18 @@
 
 _Drafted 2026-11-29, while 0.5.0 is being published. For review: nothing here is committed to yet._
 
-## Theme: "installs cleanly, works on every screen"
+## Theme: "easy to install, easy to control"
 
 0.5.0 added a lot of surface (full-screen setup, Lens Browser welcome, update channels, live
-previews). 0.6.0 should add little that is new and make what exists dependable on a stranger's
-PC: easy install, correct multi-monitor behaviour, a quiet CI, and the half-finished PRs either
-landed or closed. Big new features wait for 0.7.
+previews). 0.6.0 makes that dependable on a stranger's PC (easy install, correct multi-monitor
+behaviour, a quiet CI, open PRs landed or closed) and adds three new ways to control Lens:
+**hold the maximise button for a window-size flyout**, **voice you can turn on in a minute** with
+your own Lens commands, and **camera gestures** as a preview.
+
+Deep plans for the three new features:
+- [window-size-flyout.md](window-size-flyout.md)
+- [voice-setup.md](voice-setup.md)
+- [camera-gestures.md](camera-gestures.md)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -18,6 +24,8 @@ landed or closed. Big new features wait for 0.7.
 | M3 | **Failsafe stays green with first-run windows** | The failsafe chaos suite (kill-switch, crash-loop, registry-denied) lost the Lens process when setup or the Browser welcome auto-opened at start-up. Confirm the root cause behind "no DevTools port" in crash-loop and keep 10/10 with setup pending. A start-up crash is what broke a real Windows profile once, so this is not a flake. |
 | M4 | **Land or close the open PRs** | #174 (Dock hover cards closing; root cause found from a real log), #151 (Dock quick wins; decide the Ctrl+Alt+D vs Magnifier clash, B-154), #148 (Settings Recently changed + Undo), #156 (widget flyout, see S1). Nothing older than a release stays open. |
 | M5 | **`Cargo.lock` refreshed, CI builds `--locked`** (B-153) | Needs one `cargo update -w` on Windows. Add `cargo audit` while there. |
+| M6 | **Hold to size** (flyout phase 1) | Press and hold (or right-click) the green dot: layouts grid (halves, thirds, quarters, centred, almost maximised), exact sizes (720p/900p/1080p/custom), move to another monitor, Restore; plus a hotkey. A plain click still maximises. [Plan](window-size-flyout.md). |
+| M7 | **Turn on voice in a minute** (voice phase 1) | Voice works today but needs `whisper-server.exe` and a model picked by hand. Pin the verified downloads (also unblocks Transcription), add a one-minute Turn on voice flow (download, mic test, how to start talking, try three commands), give Voice its own Settings page and a clear mic state on the Dock. [Plan](voice-setup.md). |
 
 ## Should (planned, can slip to 0.6.x)
 
@@ -28,11 +36,15 @@ landed or closed. Big new features wait for 0.7.
 | S3 | **Show Lens Apps and widgets during setup** | The Lens Apps and Widgets slides should show the real things live, not just describe them, and leave them where the user put them. |
 | S4 | **CI flakes to zero known** | Theme-switch timing (perf p95 is runner variance: measure over more runs or relax to a median), dock-search e2e, selection-bar and magic-start. Goal: a red check always means a real bug. |
 | S5 | **Click-through end-to-end test** | Top Bar click-through never worked on a real PC before PR 172 and no test caught it. Add one e2e scenario that clicks an empty part of the bar and checks the app behind gets it. |
+| S6 | **Lens commands page** (voice phase 2) | Everything you can say, grouped and searchable with Try buttons; your own phrases with a test box and clash warnings; then your own commands (a phrase that runs a recipe, e.g. "work mode") that also work typed in Command. |
+| S7 | **Camera gestures, preview** (gestures phase 1) | Off by default, local only (MediaPipe hand landmarks in a hidden WebView, no frames leave memory), camera on only while media plays or a key is held, always-visible Top Bar dot. Raise a hand to wake, swipe for desktops, pinch for play/pause, fist to pause. [Plan](camera-gestures.md). |
 
 ## Could (only if the above is done)
 
 - **"Next wallpaper" in the Top Bar** and the wallpaper folder picker dialog (left from #148).
 - **Docs tidy:** retire `SHELL_MODE.md` and `Restore-Windows-Shell.bat` wording now Shell Mode is gone; refresh `ROADMAP.md` / `NEXT_STEPS.md`, which still describe early-November waves.
+- **Flyout phase 2:** draw-your-own grid, Fill the rest with other windows, Keep on top, Opacity.
+- **Gestures phase 2:** pinch for volume, point to talk, thumbs up/down on approval cards.
 - **Ideas backlog picks** from the daily research PR (#47): Lens MCP tools for Shelf / clipboard / pins behind approval, agent progress on the Dock.
 - **Real screen recordings** for the site in place of UI-preview clips.
 
@@ -43,7 +55,7 @@ marketplace, Microsoft Store listing, Linux/macOS.
 
 ## Suggested next step after 0.6: 0.7 "first strangers"
 
-With install and multi-monitor solid, 0.7 is the first release meant for people who didn't build
+With install, multi-monitor and the new controls solid, 0.7 is the first release meant for people who didn't build
 it: Microsoft Store and Scoop listings, an opt-in crash/problem report from the Tester Hub, a
 10-PC real-hardware pass (Windows 10 22H2 and 11 24H2/25H2, 100–200 % scaling), and then one
 headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
@@ -52,5 +64,6 @@ headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
 
 1. M5 and M3 first (they make every other PR's CI trustworthy).
 2. M4: merge #174, decide B-154 and merge #151, merge #148.
-3. M2 and S5 together (both need Campton's 3-monitor PC).
-4. M1 (needs a signing account, the only paid item), then S1–S4.
+3. M2, M6 and S5 together (all need Campton's 3-monitor PC at 100 % and 175 %).
+4. M7 (needs one pinning run on Windows), then S6.
+5. M1 (needs a signing account, the only paid item), then S1–S4 and S7.
