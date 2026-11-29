@@ -52,6 +52,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
 - **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
 - **Errors you can see.** Buttons that failed without a word (open a folder, switch to a window,
   approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
