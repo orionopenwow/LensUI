@@ -590,11 +590,14 @@ export const TryMagicMouse: React.FC = () => {
     { id: "hold", t: "Hold, then let go", d: "Hold still for a moment: the Magic menu opens where you are." },
     { id: "grab", t: "Hold, then drag", d: "Draw a box around anything to copy its text, save it or ask about it." },
   ];
+  const nextId = steps.find((s) => !done.has(s.id))?.id;
+  const allDone = !nextId;
+  const touched = done.size > 0 || phase !== "idle" || show.kind !== "hint";
   return (
     <div className="tour-magic">
       <ol className="tour-magic-steps">
         {steps.map((s) => (
-          <li key={s.id} className={done.has(s.id) ? "is-done" : ""}>
+          <li key={s.id} className={done.has(s.id) ? "is-done" : s.id === nextId ? "is-next" : ""}>
             <span className="tour-magic-check" aria-hidden>
               {done.has(s.id) ? <Check size={12} strokeWidth={3} /> : null}
             </span>
@@ -634,12 +637,35 @@ export const TryMagicMouse: React.FC = () => {
           feed({ type: "cancel" });
         }}
       >
-        <div className="tour-pad-text" aria-hidden>
-          <p className="tour-pad-sample">
-            Grab this line. Lens can copy the words in any box you draw, even from a picture or a video.
-          </p>
-          <div className="tour-pad-pic" />
+        <div className="tour-pad-window" aria-hidden>
+          <div className="tour-pad-bar">
+            <i />
+            <i />
+            <i />
+            <span>Notes</span>
+          </div>
+          <div className="tour-pad-body">
+            <div className="tour-pad-copy">
+              <p className="tour-pad-title">Weekend plans</p>
+              <p className="tour-pad-sample">Grab this line. Lens can copy the words in any box you draw, even from a picture or a video.</p>
+              <p className="tour-pad-faint">Hike at 9 · Coffee after · Call Sam about Sunday</p>
+            </div>
+            <div className="tour-pad-pic" />
+          </div>
         </div>
+        {!touched && (
+          <div className="tour-pad-hint" aria-hidden>
+            <span className="tour-pad-mouse">
+              <MousePointer2 size={20} />
+            </span>
+            Press and hold anywhere
+          </div>
+        )}
+        {allDone && show.kind !== "grab" && show.kind !== "menu" && (
+          <div className="tour-pad-done" aria-hidden>
+            <Check size={14} strokeWidth={3} /> All three. You've got it.
+          </div>
+        )}
         {origin && (phase === "pressed" || phase === "armed") && (
           <span className={`tour-halo ${phase === "armed" ? "is-armed" : ""}`} ref={(el) => placeAt(el, origin.x, origin.y)} aria-hidden>
             <i />

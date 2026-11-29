@@ -30,7 +30,7 @@ config switches as Settings, so **Remove all Lens changes** undoes it.
 ## Layout
 
 Every page fills the screen. **Skip setup** is a quiet button top right; **Back** and **Next** sit in
-the bottom corners with one slim tab per page between them (the current one in rainbow, with its
+the bottom corners with one slim tab per page between them (the current one a white line, with its
 name; click any tab to jump). The space backdrop's stars lean a few pixels toward the pointer, and
 stay put under reduced motion.
 

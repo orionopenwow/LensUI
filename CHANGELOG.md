@@ -13,8 +13,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   load with it; the footer stays at the bottom, type and demos grow on 1080p and larger screens, and
   What's new gets a big rainbow banner and cards with moving art that fill the screen.
 - **Setup's controls sit where you expect.** Back and Next sit at the bottom corners with the steps as
-  slim tabs between them (click one to jump there), Skip setup is a quiet button top right, and the
-  doubled Lens badge at the top is gone.
+  slim tabs between them (the current one a white line; click one to jump there), Skip setup is a
+  quiet button top right, and the doubled Lens badge at the top is gone. The buttons are frosted
+  glass, the What's new title is embossed and lifts under the mouse, and the Magic Mouse pad is a
+  little Notes window to grab from, with a first hint and a finish.
 
 ### Added
 - **A first-run tour you can try.** Setup now sweeps through everything Lens does, with working copies
