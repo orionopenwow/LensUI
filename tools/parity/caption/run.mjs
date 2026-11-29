@@ -125,6 +125,44 @@ if (!ctl.every((d) => d > TOLERANCE)) {
   process.exit(1);
 }
 
+// App scenes: the engine's whole read pipeline over title bars with app content right beside the
+// caption buttons (the reported olive box: a green pill there coloured the overlay's whole
+// background). Each opens active with the overlay hidden (read under it, calibrate), then
+// deactivates with the overlay showing (follow); some also gain hover content in a strip.
+// [name, base_h, active, inactive, gradient, elements] — elements as in cli.rs, 96-DPI px.
+const APPS = [
+  ["dark-app-green-pill", 31, "181D25", "1F242C", 0, "2:90:7:23:3A4E1A"],
+  ["editor-toolbar-icons", 31, "1F1F1F", "2A2A2A", 0, "4:16:8:16:3C3C3C,30:16:8:16:3C3C3C,56:16:8:16:3C3C3C,4:16:8:16:505050:hover"],
+  ["light-search-box", 31, "F3F3F3", "FAFAFA", 0, "8:240:5:21:FFFFFF"],
+  ["account-picture", 31, "202020", "2B2B2B", 0, "6:24:4:23:0078D4"],
+  ["light-title-text", 31, "FFFFFF", "F3F3F3", 0, "3:2:10:11:1A1A1A,9:2:10:11:1A1A1A,15:2:10:11:1A1A1A,22:2:10:11:1A1A1A,30:2:10:11:1A1A1A"],
+  ["browser-new-tab-button", 38, "202124", "35363A", 0, "4:28:6:26:3C4043"],
+  ["accent-title-bar", 31, "0078D4", "F3F3F3", 0, "6:60:9:13:FFFFFF"],
+  ["mica-with-avatar", 31, "202020", "2C2C2C", 1, "6:24:4:23:C239B3"],
+  ["plain-dark", 31, "202020", "2B2B2B", 0, "-"],
+  ["plain-light", 31, "FFFFFF", "F3F3F3", 0, "-"],
+];
+const appCases = [];
+for (const [app, baseH, active, inactive, gradient, els] of APPS) {
+  for (const dpi of [96, 144, 192]) {
+    for (const mode of ["old", "new"]) {
+      const name = `app_${app}_${dpi}_${mode}`;
+      appCases.push({ name, app, dpi, mode, args: ["app", join(shots, `${name}.ppm`), dpi, baseH, active, inactive, gradient, mode, els] });
+    }
+  }
+}
+const appRes = execFileSync(cli, { input: appCases.map((c) => c.args.join(" ")).join("\n") + "\n" }).toString().trim().split("\n");
+appCases.forEach((c, i) => {
+  [c.delta, c.n] = appRes[i].split(" ").map(Number);
+});
+const appFails = appCases.filter((c) => c.mode === "new" && (!(c.delta <= TOLERANCE) || c.n === 0));
+// The check must be able to fail: the old single-strip read over the reported title bar.
+const appControl = appCases.find((c) => c.name === "app_dark-app-green-pill_96_old");
+if (!(appControl.delta > TOLERANCE)) {
+  console.log(`[parity:caption] FAIL: the app check did not catch the old single-strip read (difference ${appControl.delta})`);
+  process.exit(1);
+}
+
 // 3. Run them all in one process.
 const res = execFileSync(cli, { input: cases.map((c) => c.args.join(" ")).join("\n") + "\n", maxBuffer: 64 << 20 }).toString().trim().split("\n");
 let failed = 0;
@@ -177,6 +215,17 @@ function ppmToPng(path) {
 }
 if (WRITE_SHOTS) {
   for (const c of cases) ppmToPng(c.args[0]);
+  for (const c of appCases) ppmToPng(c.args[1]);
+  const rowsHtml = APPS.flatMap(([app]) =>
+    [96, 144, 192].map((dpi) => {
+      const cell = (mode) => {
+        const c = appCases.find((x) => x.app === app && x.dpi === dpi && x.mode === mode);
+        return `<figure class="${c.delta > TOLERANCE ? "bad" : ""}"><img src="shots/${c.name}.png"><figcaption>${mode === "old" ? "before" : "after"} · Δ${c.delta}</figcaption></figure>`;
+      };
+      return `<div class="row"><div class="lbl">${app} · ${dpi} DPI</div>${cell("old")}${cell("new")}</div>`;
+    }),
+  ).join("");
+  writeFileSync(join(out, "apps.html"), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Window buttons on app title bars</title></head><body style="margin:0;background:#777;color:#111;font:12px system-ui"><p style="padding:8px;margin:0">Top of each cell: the app's title bar (inactive, native buttons). Bottom: Lens's overlay as painted. Red outline: does not blend.</p>${rowsHtml}<style>.row{display:grid;grid-template-columns:180px 1fr 1fr;gap:8px;padding:4px 8px;align-items:center}figure{margin:0}img{width:100%;display:block;image-rendering:pixelated}figure.bad{outline:3px solid red}</style></body></html>`);
   for (const dpi of DPIS) {
     const cells = cases
       .filter((c) => c.dpi === dpi && !c.hovered)
@@ -186,10 +235,14 @@ if (WRITE_SHOTS) {
   }
 } else {
   for (const c of cases) rmSync(c.args[0], { force: true });
+  for (const c of appCases) rmSync(c.args[1], { force: true });
 }
+failed += appFails.length;
+for (const c of appFails) fails.push(`${c.name}: max channel difference ${c.delta} (pixels checked ${c.n})`);
 
 const summary = { cases: cases.length, failed, pixels, tolerance: TOLERANCE, bars: BARS.length, modes: MODES.map((m) => m[0]), orders: ORDERS.map((o) => o[1]), styles: STYLES.map((s) => s[1]), sides: SIDES.map((s) => s[1]), dpis: DPIS, worst: Math.max(...cases.map((c) => c.delta)) };
 writeFileSync(join(out, "report.json"), JSON.stringify({ ...summary, fails }, null, 2));
+console.log(`[parity:caption] ${APPS.length} app title bars × 3 scales through the whole read pipeline: worst difference ${Math.max(...appCases.filter((c) => c.mode === "new").map((c) => c.delta))} (the old single-strip read: ${Math.max(...appCases.filter((c) => c.mode === "old").map((c) => c.delta))})`);
 console.log(`[parity:caption] ${cases.length} cases (${BARS.length} title bars × active/inactive × ${MODES.length} window modes × 3 orders × ${DPIS.length} scales, plus ${STYLES.length} styles × ${SIDES.length} sides, hover on a subset), ${pixels} pixels checked, worst difference ${summary.worst}, tolerance ${TOLERANCE}; the old single-colour overlay differs by ${ctl.join(" and ")} on the controls`);
 if (failed) {
   console.log(fails.slice(0, 30).join("\n"));
