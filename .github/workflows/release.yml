@@ -122,11 +122,15 @@ jobs:
           $nsis = Get-ChildItem "$bundle/nsis/*.exe" | Select-Object -First 1
           $msi  = Get-ChildItem "$bundle/msi/*.msi"  | Select-Object -First 1
           if (-not $nsis -or -not $msi) { throw "Installer missing (nsis=$nsis msi=$msi)." }
+          # GitHub stores an uploaded "Lens UI_0.5.0_x64-setup.exe" as "Lens.UI_0.5.0_x64-setup.exe"
+          # (spaces become dots), so a URL built from the original name 404s (v0.5.0's latest.json
+          # did). Copy every file under the name GitHub will serve and build the URL from that.
+          $served = { param($n) $n -replace ' ', '.' }
           foreach ($f in @($nsis, $msi)) {
-            Copy-Item $f.FullName release/
+            Copy-Item $f.FullName (Join-Path release (& $served $f.Name))
             if ($env:LENS_SIGNED -ne '1') { continue }
             if (-not (Test-Path "$($f.FullName).sig")) { throw "No updater signature for $($f.Name)." }
-            Copy-Item "$($f.FullName).sig" release/
+            Copy-Item "$($f.FullName).sig" (Join-Path release (& $served "$($f.Name).sig"))
           }
           if ($env:LENS_SIGNED -ne '1') {
             Get-FileHash release/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
@@ -136,7 +140,8 @@ jobs:
           }
           # The updater installs the NSIS build (passive mode); the MSI is offered for IT deployment.
           $sig = (Get-Content "$($nsis.FullName).sig" -Raw).Trim()
-          $name = [uri]::EscapeDataString($nsis.Name)
+          $name = [uri]::EscapeDataString((& $served $nsis.Name))
+          if ($name -match '%') { throw "Installer name '$name' still needs escaping; GitHub may rename it." }
           $notes = "See CHANGELOG.md for $env:TAG."
           $latest = [ordered]@{
             version   = $version
