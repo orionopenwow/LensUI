@@ -215,7 +215,9 @@ pub struct FuncConfig {
     /// Clipboard history (text only, memory only). OFF by default.
     #[serde(default)]
     pub clipboard_history: bool,
-    /// Which monitor the bars live on: "primary" / "" or a monitor id like \\.\DISPLAY2.
+    /// Which monitor the bars live on: "cursor" (Every display, the default: they come to the
+    /// display the pointer is pushed into), "primary" (Main display) or a monitor id like
+    /// \\.\DISPLAY2. Empty counts as "cursor".
     #[serde(default)]
     pub target_monitor: String,
     /// Create Control Center, Palette, Widgets, Quick Settings, Launcher and Overview only when first
@@ -536,7 +538,7 @@ impl Default for LensConfig {
                 dock_number_hotkeys: false,
                 tiling_hotkeys: false,
                 clipboard_history: false,
-                target_monitor: "primary".into(),
+                target_monitor: "cursor".into(),
                 lazy_windows: false,
                 win_key_launcher: false,
                 alt_tab_overview: false,

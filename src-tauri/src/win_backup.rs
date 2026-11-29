@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Bump when a migration step is added to `MIGRATIONS`.
-pub const CURRENT_CONFIG_VERSION: u32 = 4;
+pub const CURRENT_CONFIG_VERSION: u32 = 5;
 pub const BACKUP_FORMAT: u32 = 1;
 pub const BACKUP_EXT: &str = "lensbackup";
 const MAX_BACKUP_BYTES: usize = 16 * 1024 * 1024;
@@ -30,7 +30,7 @@ type Step = fn(&mut Map<String, Value>);
 
 /// MIGRATIONS[i] upgrades version (i + 1) to (i + 2). Configs written before versioning existed
 /// have no `configVersion` and count as version 1.
-const MIGRATIONS: &[Step] = &[migrate_v1_to_v2, migrate_v2_to_v3, migrate_v3_to_v4];
+const MIGRATIONS: &[Step] = &[migrate_v1_to_v2, migrate_v2_to_v3, migrate_v3_to_v4, migrate_v4_to_v5];
 
 /// v1 -> v2: introduce `configVersion`; clamp values to the ranges AGENTS.md guarantees
 /// (opacity 40–100 %, roundness 0–20 px); repair an invalid accent; "" monitor -> "primary".
@@ -78,6 +78,19 @@ fn migrate_v2_to_v3(cfg: &mut Map<String, Value>) {
 /// only flag; the old one is folded into it (off if either was off) and dropped.
 fn migrate_v3_to_v4(cfg: &mut Map<String, Value>) {
     fold_legacy_top_bar_flag(cfg);
+}
+
+/// v4 -> v5: the Dock and Top Bar come to whichever display the pointer is pushed into ("Every
+/// display", `cursor`) by default. Every saved config has "primary" (or "") without anyone having
+/// chosen it, so it moves to the new default once; a specific display stays, and choosing "Main
+/// display" again afterwards sticks.
+fn migrate_v4_to_v5(cfg: &mut Map<String, Value>) {
+    if let Some(Value::Object(func)) = cfg.get_mut("func") {
+        let t = func.get("targetMonitor").and_then(Value::as_str).map(str::trim).unwrap_or("");
+        if t.is_empty() || t.eq_ignore_ascii_case("primary") {
+            func.insert("targetMonitor".into(), json!("cursor"));
+        }
+    }
 }
 
 /// Folds a `dock.showTopBar` left in a document into `topBar.enabled` and removes it. Runs on
