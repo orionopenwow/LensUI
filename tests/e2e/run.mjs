@@ -675,7 +675,17 @@ const SCENARIOS = [
 
       // 1. Into the middle: follows the cursor, lands where dropped (no side within reach).
       let [cx, cy] = centre(r0);
-      const top = under(cx, cy);
+      // The runner's own console windows can sit over the left side; minimize any non-Lens
+      // window on top of the tab (it isn't ours) and look again.
+      const minimizeAt = (x, y) =>
+        ps(`Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); public struct POINT { public int X, Y; }'; $p=New-Object W.M+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.M]::GetAncestor([W.M]::WindowFromPoint($p),2); [W.M]::ShowWindow($h,6) | Out-Null`);
+      let top = under(cx, cy);
+      for (let i = 0; i < 4 && top !== "Lens Desktop Folder" && !top.startsWith("Lens"); i++) {
+        console.log(`note  desktop-tab-drag: minimizing "${top}" over the tab`);
+        minimizeAt(cx, cy);
+        await sleep(600);
+        top = under(cx, cy);
+      }
       if (top !== "Lens Desktop Folder") throw new Error(`something covers the tab at ${cx},${cy}: "${top}"`);
       const mx = Math.round(r0.sx + r0.sw / 2);
       const my = Math.round(r0.sy + r0.sh * 0.35);
