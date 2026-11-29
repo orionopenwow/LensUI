@@ -68,7 +68,7 @@ Spanish.
 | F1 | **Near-zero idle CPU** | Audit every timer and poll across Lens (the browser ones are in browser-audit-0.6.md), replace polls with events where possible, and add an idle-CPU check to the perf rig. | M |
 | F2 | **Crash-safe settings** | Every settings file written via temp file + rename with a last-good copy, and a repair on start if a file is unreadable. Check which stores already do this; finish the rest. | **QW** |
 | F3 | **Keyboard-first Settings** | Settings search already exists; add Ctrl+F to focus it, arrows through results, and Enter to jump to and highlight the control. | **QW** |
-| F4 | **More languages** | Lens has English, German and Spanish. Add French, Portuguese (Brazil), Italian, Japanese, Simplified Chinese and Korean using the extraction tooling in `src/i18n/EXTRACTION.md`, with a language badge in the search box when the input language differs. | M |
+| F4 | **More languages** | Lens has English, German and Spanish, but only about 134 strings are extracted, so first finish extraction (gaps-0.6.md G9). Then add French, Portuguese (Brazil), Italian, Japanese, Simplified Chinese and Korean using the extraction tooling in `src/i18n/EXTRACTION.md`, with a language badge in the search box when the input language differs. | M |
 | F5 | **Faster startup, smaller updates** | Measure Lens's own cold start and updater download size; delta updates are 0.7. | measure only |
 
 ## Order for 0.6
