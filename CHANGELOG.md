@@ -22,6 +22,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ### Changed
 - **Setup wears Lens's space look.** Drifting stars, a rainbow nebula and a turning rainbow ring around
   the Lens orb, all still under reduced motion.
+- **Recent files show real files and folders.** The Dock, launcher and palette recent lists no
+  longer show Windows protocol shortcuts (`ms-screenclip---source=PrintScreen (428)`,
+  `ms-gamingoverlay--…`), system, app-data or temp paths, download leftovers or shortcuts whose
+  target is gone. Recent shortcuts are resolved to what they point at, repeats merge, a burst of
+  screenshots folds into one Screenshots row, and rows rank by recency plus how often you went
+  there, favouring files and named or project folders. Read only: Recent items are never changed.
+- **Cleaner window titles.** Recent window rows drop browser and profile suffixes, notification
+  counters and raw links, and cut long titles at a word with a closing quote; long file names keep
+  their extension visible.
 
 ## [0.5.0] - 2026-11-28
 
