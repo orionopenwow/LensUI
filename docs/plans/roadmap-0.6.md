@@ -19,6 +19,7 @@ Deep plans for the new features:
 - [camera-gestures.md](camera-gestures.md)
 - [desktop-browser.md](desktop-browser.md)
 - [browser-audit-0.6.md](browser-audit-0.6.md)
+- [search-0.6.md](search-0.6.md)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -32,6 +33,7 @@ Deep plans for the new features:
 | M6 | **Hold to size** (flyout phase 1) | Press and hold (or right-click) the green dot: layouts grid (halves, thirds, quarters, centred, almost maximised), exact sizes (720p/900p/1080p/custom), move to another monitor, Restore; plus a hotkey. A plain click still maximises. [Plan](window-size-flyout.md). |
 | M7 | **Turn on voice in a minute** (voice phase 1) | Voice works today but needs `whisper-server.exe` and a model picked by hand. Pin the verified downloads (also unblocks Transcription), add a one-minute Turn on voice flow (download, mic test, how to start talking, try three commands), give Voice its own Settings page and a clear mic state on the Dock. [Plan](voice-setup.md). |
 | M8 | **Connect Claude in one click** | Today it takes three steps in different places. One card (setup, Settings, Places) detects Claude Desktop and Claude Code, turns on Lens's MCP server, writes the config or runs `claude mcp add` for you, shows a live "connected" check, and offers three permission presets (Look only, Ask before changes, Trusted with undo). [Plan](desktop-browser.md#3-connect-claude-to-lens-in-one-click). |
+| M9 | **Search quick wins** | One PR series of small, safe search upgrades every search box gets: Tab to complete, filter chips (Apps, Windows, Files, Settings, file kinds), search settings by meaning (synonym table), richer instant answers (dates, time zones), pin/hide results, a useful empty state (pinned apps, chips, pick up where you left off), browse all settings/apps, a selection-aware quick menu, "Set a hotkey" on any app, numbered actions on results, crash-safe settings files, keyboard-first Settings. [Plan](search-0.6.md). |
 
 ## Should (planned, can slip to 0.6.x)
 
@@ -49,6 +51,7 @@ Deep plans for the new features:
 | S10 | **Lens Browser is the hub** | Lens Apps (the store) moves into the browser as `lens://apps`, with PDF, Messages and Notes as built-in tabs in a Lens sidebar section. Every Lens Apps entry point opens the tab, setup ends with one window instead of two, and "Open in its own window" keeps a pop-out for those who want it. [Plan](desktop-browser.md#4-one-hub-lens-apps-and-friends-inside-lens-browser). |
 | S11 | **Browser layout: functions left, Lens right** | The left pane holds spaces, tabs, a Lens section (Apps, PDFs, Messages, Notes, Places) and the Library (History, Bookmarks, Downloads). A top-right **Lens** button with the Lens orb opens a right-side pane that is only for AI: Ask, agent runs, transcripts and approvals (the orb billows while working and shows a badge when an approval waits). [Plan](browser-audit-0.6.md#1-the-new-layout-functions-on-the-left-lens-on-the-right). |
 | S12 | **Browser speed pass** | Lazy-load panels, replace the frame's 300–600 ms polling with WebView2 events (instant shortcuts), trim hidden tabs' memory and wake recent tabs instantly, pre-warm so opening feels instant, real sub-resource ad/tracker blocking, and release-build plus real-PC benchmarks with budgets (≤ 200 MB one tab, tab switch ≤ 16 ms). [Plan](browser-audit-0.6.md#2-speed-and-weight-audit). |
+| S13 | **Search, bigger pieces** | Preview pane with file previews, browser tabs (Lens Browser, Chrome, Edge) in results without an extension, a much faster live-updating file index, automations from templates (snippets, keyword sites, scripts, layouts; shared with voice commands), then filter conditions (`size>10MB`, `modified:today`), screen search, near-zero idle CPU and six more languages. [Plan](search-0.6.md). |
 
 ## Could (only if the above is done)
 
@@ -79,5 +82,6 @@ headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
 1. M5 and M3 first (they make every other PR's CI trustworthy).
 2. M4: merge #174, decide B-154 and merge #151, merge #148.
 3. M2, M6 and S5 together (all need Campton's 3-monitor PC at 100 % and 175 %).
-4. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
-5. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9 and S7.
+4. M9 (search quick wins, independent of everything else, so it can run in parallel from day one).
+5. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
+6. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9, S13 and S7.
