@@ -248,6 +248,18 @@ pub(crate) fn dock_step(
 /// Same timings as the main Dock (watcher.rs).
 pub(crate) const REVEAL_MS: u128 = 80;
 pub(crate) const LEAVE_MS: u128 = 420;
+/// How long a Dock stays after the pointer went to another display: the Docks on the screens you
+/// left close by themselves a little later, not the moment you reach another screen's Dock.
+pub(crate) const LEAVE_AWAY_MS: u128 = 1200;
+
+/// Pure: the hide delay for a Dock, by whether the pointer is still on its display.
+pub(crate) fn leave_ms(pointer_on_its_display: bool) -> u128 {
+    if pointer_on_its_display {
+        LEAVE_MS
+    } else {
+        LEAVE_AWAY_MS
+    }
+}
 
 /// Pure: is (cx, cy) inside the flyout reported in CSS px inside a window at `win` (physical),
 /// padded a little?
@@ -332,12 +344,16 @@ pub(crate) fn tick(
                     .unwrap_or(false),
                 _ => false,
             };
-        let vis = dock_step(st.visible, should_hide, over_pill || in_keep, at_edge, &mut st.edge_since, &mut st.leave_since, now, REVEAL_MS, LEAVE_MS);
+        let pointer_here = cursor.map(|(x, y)| x >= monr.0 && x < monr.2 && y >= monr.1 && y < monr.3).unwrap_or(false);
+        let vis = dock_step(st.visible, should_hide, over_pill || in_keep, at_edge, &mut st.edge_since, &mut st.leave_since, now, REVEAL_MS, leave_ms(pointer_here));
         let restate = st.restated_at.elapsed() >= Duration::from_millis(2000);
         if vis != st.visible || restate {
             st.restated_at = now;
             if !vis {
-                win_previews::hide_previews();
+                #[cfg(windows)]
+                if let Ok(h) = win.hwnd() {
+                    win_previews::hide_previews_of(h.0 as isize);
+                }
             }
             let _ = app.emit_to(label.as_str(), "lens://dock-visible", vis);
         }
@@ -414,6 +430,18 @@ mod tests {
         assert!(dock_step(false, true, false, true, &mut e, &mut l, ms(1000 + REVEAL_MS as u64), REVEAL_MS, LEAVE_MS));
         // Nothing asks it to hide: always shown.
         assert!(dock_step(false, false, false, false, &mut e, &mut l, ms(0), REVEAL_MS, LEAVE_MS));
+    }
+
+    #[test]
+    fn docks_on_screens_you_left_close_by_themselves_later() {
+        assert_eq!(leave_ms(true), LEAVE_MS);
+        assert!(leave_ms(false) > LEAVE_MS * 2);
+        // Pointer on another display: still shown just after the usual delay, gone after the longer one.
+        let t0 = Instant::now();
+        let (mut e, mut l) = (None, None);
+        assert!(dock_step(true, true, false, false, &mut e, &mut l, t0, REVEAL_MS, leave_ms(false)));
+        assert!(dock_step(true, true, false, false, &mut e, &mut l, t0 + Duration::from_millis(LEAVE_MS as u64 + 50), REVEAL_MS, leave_ms(false)));
+        assert!(!dock_step(true, true, false, false, &mut e, &mut l, t0 + Duration::from_millis(LEAVE_AWAY_MS as u64), REVEAL_MS, leave_ms(false)));
     }
 
     #[test]

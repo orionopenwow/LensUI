@@ -1337,7 +1337,10 @@ pub(crate) fn spawn_watcher(
                                 dock_leave_since = None;
                             } else {
                                 let since = *dock_leave_since.get_or_insert_with(Instant::now);
-                                if since.elapsed().as_millis() as u64 >= 420 {
+                                // On another display (a Dock on every display), it closes by
+                                // itself a little later instead of the moment you get there.
+                                let here = cursor.map(|(cx, cy)| cx >= mon_left && cx < mon_right && cy >= mon_top && cy < mon_bottom).unwrap_or(true);
+                                if since.elapsed().as_millis() >= crate::app::extra_docks::leave_ms(here) {
                                     next_dock_vis = false;
                                     dock_leave_since = None;
                                 }
@@ -1357,7 +1360,10 @@ pub(crate) fn spawn_watcher(
                             dock_visible = next_dock_vis;
                             if !dock_visible {
                                 // A hidden Dock has no hover card: its live previews go with it.
-                                win_previews::hide_previews();
+                                #[cfg(windows)]
+                                if let Ok(h) = dock_win.hwnd() {
+                                    win_previews::hide_previews_of(h.0 as isize);
+                                }
                             }
                             let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         } else if tick % 30 == 0 && cfg.dock.auto_hide != "never" {

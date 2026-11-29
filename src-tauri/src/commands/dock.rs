@@ -305,6 +305,11 @@ pub(crate) async fn dock_preview_show_cmd(
 }
 
 #[tauri::command]
-pub(crate) fn dock_preview_hide_cmd() {
-    win_previews::hide_previews();
+pub(crate) fn dock_preview_hide_cmd(webview_window: tauri::WebviewWindow) {
+    // Only the previews this window showed (a Dock on another display may have its own up).
+    #[cfg(windows)]
+    let owner = webview_window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    #[cfg(not(windows))]
+    let owner = { let _ = &webview_window; 0isize };
+    win_previews::hide_previews_of(owner);
 }
