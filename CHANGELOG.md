@@ -92,7 +92,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   through it to an icon underneath, and watch items fly out of the tab when the drawer opens.
 - **"Every display" is the new name for "Follow the pointer", and the default.** Push the pointer into
   the bottom (or top) edge of any display and the Dock and Top Bar come there. Existing setups switch
-  to it once; you can pick Main display or a fixed one in Settings.
+  to it once unless you picked a specific display; Main display is still in Settings.
 
 ### Added
 - **Lens Music says when it's off, and can cover Spotify.** Now Playing with Music off says so and

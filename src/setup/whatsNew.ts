@@ -82,7 +82,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Recent window rows drop browser and profile suffixes, notification counters and raw links, and cut long titles at a word with a closing quote; long file names keep their extension visible.",
           "Appearance (and Simple mode) opens on a Current theme card, Dock style previews show the real music card and glows, and light themes no longer lose the Quick settings icon.",
           "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…",
-          "Push the pointer into the bottom (or top) edge of any display and the Dock and Top Bar come there. Existing setups switch to it once; you can pick Main display or a fixed one in Settings."
+          "Push the pointer into the bottom (or top) edge of any display and the Dock and Top Bar come there. Existing setups switch to it once unless you picked a specific display; Main display is still in…"
         ]
       },
       {
