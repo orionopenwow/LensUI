@@ -115,10 +115,56 @@ pub(crate) fn hide_window(win: &WebviewWindow) -> bool {
 
 /// Makes `win` let clicks through (`ignore`) or take them. False when Windows refused twice: the
 /// caller must not remember the new state, so its next pass applies it again.
+///
+/// On Windows this sets the window's extended style itself instead of calling Tauri's
+/// `set_ignore_cursor_events`. That call rewrites the whole style and then calls
+/// `ShowWindow(SW_SHOW)`, which activates the window: every time the pointer crossed the Top Bar
+/// or the Dock's edge, Lens took the focus from the app the person was using, and an open Dock
+/// search closed itself (B-146). Only `WS_EX_TRANSPARENT` (and `WS_EX_LAYERED`, which it needs)
+/// change here; nothing is shown, moved or activated. Every Lens window whose click-through is
+/// toggled must come through here, so the style has one owner.
 pub(crate) fn set_click_through(win: &WebviewWindow, ignore: bool) -> bool {
     retry_once(win, if ignore { "click-through on" } else { "click-through off" }, || {
-        win.set_ignore_cursor_events(ignore)
+        apply_click_through(win, ignore)
     })
+}
+
+/// The extended style for a window that should (`ignore`) or shouldn't let clicks through. Clicks
+/// pass only with both `WS_EX_LAYERED` and `WS_EX_TRANSPARENT`; `WS_EX_LAYERED` is left on when
+/// clicks are taken again, so the window is never re-layered (no repaint, no flash). Pure.
+pub(crate) fn click_through_style(ex: u32, ignore: bool) -> u32 {
+    const WS_EX_TRANSPARENT: u32 = 0x0000_0020;
+    const WS_EX_LAYERED: u32 = 0x0008_0000;
+    if ignore {
+        ex | WS_EX_LAYERED | WS_EX_TRANSPARENT
+    } else {
+        ex & !WS_EX_TRANSPARENT
+    }
+}
+
+#[cfg(windows)]
+fn apply_click_through(win: &WebviewWindow, ignore: bool) -> tauri::Result<()> {
+    use windows::Win32::Foundation::{GetLastError, SetLastError, HWND, WIN32_ERROR};
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE};
+    let raw = win.hwnd()?;
+    let hwnd = HWND(raw.0 as *mut _);
+    unsafe {
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let want = click_through_style(ex, ignore);
+        if want != ex {
+            SetLastError(WIN32_ERROR(0));
+            let prev = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, want as isize);
+            if prev == 0 && GetLastError() != WIN32_ERROR(0) {
+                return Err(tauri::Error::Io(std::io::Error::last_os_error()));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn apply_click_through(win: &WebviewWindow, ignore: bool) -> tauri::Result<()> {
+    win.set_ignore_cursor_events(ignore)
 }
 
 /// A call that keeps failing is retried on every watcher pass; its log line is written at most
@@ -228,5 +274,15 @@ mod tests {
     fn an_unknown_current_state_counts_as_changed() {
         assert_eq!(plan(None, None, (0, 0), (1, 1)), Placement::Both);
         assert_eq!(plan(None, Some((1, 1)), (0, 0), (1, 1)), Placement::MoveOnly);
+    }
+
+    #[test]
+    fn click_through_changes_only_the_two_bits_and_keeps_the_layer() {
+        let topmost = 0x0000_0008;
+        let on = click_through_style(topmost, true);
+        assert_eq!(on, topmost | 0x20 | 0x8_0000);
+        let off = click_through_style(on, false);
+        assert_eq!(off, topmost | 0x8_0000, "transparent off, layered kept, nothing else touched");
+        assert_eq!(click_through_style(off, true), on);
     }
 }

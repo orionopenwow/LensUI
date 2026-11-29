@@ -222,7 +222,7 @@ fn hide(app: &AppHandle, label: &'static str) {
         return;
     };
     if !bounded(WINDOW_CALL_LIMIT, move || {
-        let _ = win.set_ignore_cursor_events(true);
+        crate::app::place::set_click_through(&win, true);
         let _ = win.hide();
     }) {
         eprintln!("[Lens UI] Hiding the {label} window is taking long; the load guard carries on.");
@@ -348,7 +348,7 @@ fn retry(app: &AppHandle, label: &'static str, original: Option<&tauri::Url>) ->
 fn shown_again(app: &AppHandle, label: &'static str) -> bool {
     set_failed(label, false);
     if let Some(win) = app.get_webview_window(label) {
-        let _ = win.set_ignore_cursor_events(false);
+        crate::app::place::set_click_through(&win, false);
     }
     show_now(app);
     eprintln!("[Lens UI] The {label} page loaded after a retry.");

@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createHitReporter, dropContained, sameRects, type HitRect } from "../topbar/clickThrough";
+import { collectHitRects, createHitReporter, dropContained, HIT_SELECTOR, sameRects, type HitRect } from "../topbar/clickThrough";
 
 describe("Top Bar click-through", () => {
   test("controls inside a larger control are folded into it", () => {
@@ -90,5 +90,33 @@ describe("B-108: a report Lens Core refused is sent again", () => {
     await flush();
     expect(push(wider)).toBe(false);
     expect(push(rects)).toBe(true);
+  });
+});
+
+describe("B-145: the revealed bar passes clicks on its empty parts", () => {
+  const hook = readFileSync(join(import.meta.dir, "../topbar/clickThrough.ts"), "utf8");
+
+  test("the hook waits for the bar element instead of looking once", () => {
+    // The Top Bar renders nothing until its settings arrive; a hook keyed on the ref object ran
+    // once with no element and never reported a control, so the whole bar kept every click.
+    expect(hook).not.toMatch(/\}, \[barRef\]\);/);
+    expect(hook).toContain("if (barRef.current !== bar) setBar(barRef.current);");
+    expect(hook).toMatch(/\}, \[bar\]\);/);
+  });
+
+  test("rects are read where the bar rests, not where its slide has it", () => {
+    expect(hook).toContain("collectHitRects(bar, HIT_SELECTOR, transformShift(bar))");
+    expect(hook).toContain('addEventListener("transitionend", schedule)');
+  });
+
+  test("a slid shift moves every rect back to the resting spot", () => {
+    const root = {
+      querySelectorAll: () => [{ getBoundingClientRect: () => ({ left: 10, top: -30, width: 24, height: 22 }) }],
+    } as unknown as ParentNode;
+    expect(collectHitRects(root, "button", [0, -35])).toEqual([[10, 5, 24, 22]]);
+  });
+
+  test("the search bubble's click area is a control", () => {
+    expect(HIT_SELECTOR).toContain("[data-opens]");
   });
 });

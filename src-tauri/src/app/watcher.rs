@@ -522,7 +522,6 @@ pub(crate) fn spawn_watcher(
         let mut dock_visible = true;
         let mut dock_edge_since: Option<Instant> = None;
         let mut dock_leave_since: Option<Instant> = None;
-        let mut dock_ignoring_cursor = false;
         // Dock window depth follows the measured pill; resized only when the Dock is idle (B-15).
         let watcher_started = Instant::now();
         let mut dock_sizer = win_previews::DockSizer::default();
@@ -537,7 +536,6 @@ pub(crate) fn spawn_watcher(
         let mut settings_unfocused_since: Option<Instant> = None;
         let mut search_idle_since: Option<Instant> = None;
         // Whether the Top Bar currently lets clicks through (None until first decided).
-        let mut topbar_through: Option<bool> = None;
         let mut topbar_halo_sent: Option<(i32, i32, bool)> = None;
         // Re-apply the Top Bar's state on the next pass even if it did not change (after a stall).
         let mut topbar_force_apply = false;
@@ -568,8 +566,7 @@ pub(crate) fn spawn_watcher(
             watcher_beat();
             if STALL_OPENED.swap(false, std::sync::atomic::Ordering::SeqCst) {
                 // The supervisor made the Dock and Top Bar click-through while this thread was
-                // stuck: start from that state so the next pass re-applies the real one.
-                dock_ignoring_cursor = true;
+                // stuck; the next pass re-applies the real one (click-through is applied every pass).
                 // The bar's shown state lives in the shared flag (read each pass). It used to be
                 // flipped here "so the next pass sees a change", but the next pass reads the
                 // flipped value as its starting point: a shown bar became "hidden" to the watcher
@@ -577,7 +574,6 @@ pub(crate) fn spawn_watcher(
                 // restatement (a start-up stall left the bar up in CI, topbar-hides-idle). Keep
                 // the flag true to the page and re-apply it on the next pass instead.
                 topbar_force_apply = true;
-                topbar_through = None;
                 topbar_halo_sent = None;
             }
             // Sampled once per pass: the "pressed since last check" bit is consumed by the read.
@@ -979,7 +975,7 @@ pub(crate) fn spawn_watcher(
                                     std::sync::atomic::Ordering::Relaxed,
                                 );
                                 if topbar_visible {
-                                    let _ = topbar_win.set_ignore_cursor_events(false);
+                                    crate::app::place::set_click_through(&topbar_win, false);
                                     let _ = topbar_win.unminimize();
                                     let _ = topbar_win.show();
                                     let _ = watcher_handle.emit("lens://topbar-visible", true);
@@ -993,7 +989,7 @@ pub(crate) fn spawn_watcher(
                                 && (!topbar_win.is_visible().unwrap_or(true)
                                     || topbar_win.is_minimized().unwrap_or(false))
                             {
-                                let _ = topbar_win.set_ignore_cursor_events(false);
+                                crate::app::place::set_click_through(&topbar_win, false);
                                 let _ = topbar_win.unminimize();
                                 let _ = topbar_win.show();
                                 let _ = watcher_handle.emit("lens://topbar-visible", true);
@@ -1003,9 +999,8 @@ pub(crate) fn spawn_watcher(
                             // drawn while Lens has it hidden, or the reverse.
                             topbar_restated_at = Instant::now();
                             if !topbar_visible {
-                                let _ = topbar_win.set_ignore_cursor_events(true);
+                                crate::app::place::set_click_through(&topbar_win, true);
                             }
-                            topbar_through = None; // re-applied just below
                             let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", topbar_visible);
                         }
 
@@ -1029,13 +1024,10 @@ pub(crate) fn spawn_watcher(
                                 // moment the pointer arrives still reaches the app behind.
                                 _ => !crate::app::topbar_hit::rects().is_empty(),
                             };
-                            if topbar_through != Some(through) {
-                                // Remembered only once applied, so a refused change is tried again
-                                // on the next pass instead of being taken as done (B-18).
-                                if crate::app::place::set_click_through(&topbar_win, through) {
-                                    topbar_through = Some(through);
-                                }
-                            }
+                            // Applied every pass (it reads the real style and writes only on a
+                            // change), so a refused change or a style rewritten behind the
+                            // watcher's back is put right at once (B-18, B-146).
+                            crate::app::place::set_click_through(&topbar_win, through);
                             // No halo when it is switched off or Windows' transparency effects
                             // are off (`last_theme` is re-read every ~2 s above).
                             let halo = crate::app::topbar_hit::halo_for(
@@ -1054,7 +1046,6 @@ pub(crate) fn spawn_watcher(
                                 );
                             }
                         } else {
-                            topbar_through = None;
                             topbar_halo_sent = None;
                             }
                         }
@@ -1409,14 +1400,11 @@ pub(crate) fn spawn_watcher(
 
                         // Click-through everywhere except over the visible dock pill (or when context menu/search/hover card is open)
                         let want_ignore = !menu_open && (!dock_visible || !cursor_over_pill);
-                        if want_ignore != dock_ignoring_cursor {
-                            // Remembered only once applied: a refused change (the window was busy
-                            // being rebuilt or moved) used to be taken as done, leaving a hidden
-                            // Dock that took clicks or a shown one that let them through (B-18).
-                            if crate::app::place::set_click_through(&dock_win, want_ignore) {
-                                dock_ignoring_cursor = want_ignore;
-                            }
-                        }
+                        // Applied every pass: `set_click_through` reads the window's real style
+                        // and only writes when it differs, so a style something else rewrote (a
+                        // show after a hide) is put right on the next pass instead of being
+                        // trusted from memory (B-18, B-146).
+                        crate::app::place::set_click_through(&dock_win, want_ignore);
                     }
 
                     // --- LEFT-EDGE DESKTOP CONDENSER TAB: ONLY VISIBLE WHEN DESKTOP WALLPAPER IS EXPOSED AT THAT AREA ---
@@ -1525,7 +1513,7 @@ fn spawn_stall_supervisor(app: AppHandle) {
                 opened_for = beat;
                 for label in ["dock", "topbar"] {
                     if let Some(w) = app.get_webview_window(label) {
-                        let _ = w.set_ignore_cursor_events(true);
+                        crate::app::place::set_click_through(&w, true);
                     }
                 }
                 STALL_OPENED.store(true, std::sync::atomic::Ordering::SeqCst);
