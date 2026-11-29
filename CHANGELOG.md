@@ -8,6 +8,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
+  (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
+  to try. No file picking needed.
 - **Connect Claude in one click.** Settings › AI & Command › Connect Claude has one button each
   for Claude Desktop and Claude Code. It turns on Connections from AI apps, adds Lens to Claude
   Desktop's config (the same backed-up edit as before) or runs `claude mcp add` for Claude Code,

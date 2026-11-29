@@ -25,6 +25,7 @@ import {
   type VoiceStatus,
 } from "../voice/contract";
 import { filterCommands } from "../voice/hudState";
+import { VoiceSetup } from "./VoiceSetup";
 import "./VoiceCard.css";
 import { fillStyle } from "../ui/motion";
 
@@ -71,6 +72,7 @@ export function VoiceCard({ initialStatus }: VoiceCardProps) {
   const [tryResult, setTryResult] = useState<string>("");
   const [wakeExplainer, setWakeExplainer] = useState(false);
   const [draft, setDraft] = useState({ phrase: "", means: "" });
+  const [setupOpen, setSetupOpen] = useState(false);
   const saveTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -139,8 +141,21 @@ export function VoiceCard({ initialStatus }: VoiceCardProps) {
           </>
         }
       >
-        <Toggle on={cfg.enabled} label="Voice control" onChange={(v) => save({ enabled: v })} />
+        <Toggle on={cfg.enabled} label="Voice control" onChange={(v) => (v && !engineSet ? setSetupOpen(true) : save({ enabled: v }))} />
       </Row>
+
+      {setupOpen ? (
+        <VoiceSetup cfg={cfg} level={level} save={save} onStatus={(s) => { setStatus(s); setCfg(s.config); }} onClose={() => setSetupOpen(false)} />
+      ) : (
+        !engineSet && (
+          <div className="lvc-note">
+            Voice needs a speech engine on this PC.{" "}
+            <button type="button" className="cc-btn" onClick={() => setSetupOpen(true)}>
+              Turn on voice
+            </button>
+          </div>
+        )
+      )}
 
       {status?.hotkey_error && <div className="lvc-note warn">{status.hotkey_error}</div>}
       {status?.mic_error && <div className="lvc-note warn">{status.mic_error}</div>}

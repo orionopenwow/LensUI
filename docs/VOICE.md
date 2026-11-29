@@ -2,6 +2,17 @@
 
 "Lens, minimise this." Voice is **off by default** and local only: speech is recognised on the PC by whisper.cpp, audio is never written to disk or sent anywhere, and Lens has no cloud speech option. Research and the architecture choice are in [VOICE_RESEARCH.md](VOICE_RESEARCH.md).
 
+## Setting up
+
+Settings › Voice shows **Turn on voice** until a speech engine is set (turning the switch on opens it too). It:
+
+1. Looks for whisper.cpp and a ggml model in Lens's own tools folder (`%APPDATA%\LensUI\tools\whisper`) and `whisper-server.exe` on PATH (`voice_setup_find`, `voice/whisper.rs::find_installed`).
+2. If anything is missing, shows what it will download (whisper.cpp 1.7.6 and the base model, about 150 MB, each checked against a pinned SHA-256 in `media/setup.rs`) and downloads only after you press **Download and set up**.
+3. Saves the found paths (`voice_setup_use_found`), runs the microphone level test, asks how you start a command (hold key, or also the wake phrase), and only then turns voice on.
+4. Suggests three commands to try (“open Notepad”, “close Notepad”, “show all windows”), with a typed fallback.
+
+**I'll choose files myself** closes it and leaves the manual path fields below.
+
 ## How it works
 
 | Piece | Where | Tested |

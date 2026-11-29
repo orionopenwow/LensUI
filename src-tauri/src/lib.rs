@@ -798,6 +798,8 @@ pub fn run() {
             commands::ai::ai_intent,
             commands::ai::ai_run_intent,
             commands::ai::ai_usage_log,
+            commands::voice::voice_setup_find,
+            commands::voice::voice_setup_use_found,
             commands::voice::voice_status,
             commands::voice::voice_set_config,
             commands::voice::voice_ptt,
