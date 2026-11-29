@@ -130,6 +130,10 @@ jobs:
         if: always()
         run: node tools/robust/flyout-close.mjs
 
+      - name: Desktop tab survives open / Condense / close cycles and drags
+        if: always()
+        run: node tools/robust/desktop-tab.mjs
+
       - name: Accessibility (axe-core)
         if: always()
         run: node tools/a11y/run.mjs

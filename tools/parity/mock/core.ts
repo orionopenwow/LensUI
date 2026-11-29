@@ -394,6 +394,26 @@ export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {
 export function convertFileSrc(p: string) { return p; }
 export function isTauri() { return false; }
 
+// The Desktop tab suite (tools/robust/desktop-tab.mjs, ?dfitems=1): sample desktop items, the
+// icons start shown, and the drawer answers with where its tab sits (the fly-out origin). Without
+// the flag nothing changes, so the goldens stay as they are.
+if (params.get("dfitems") === "1") {
+  let hidden = false;
+  const items = Array.from({ length: 14 }, (_, i) => {
+    const kind = i % 3;
+    const name = kind === 0 ? `Project ${i + 1}` : kind === 1 ? `notes-${i + 1}.md` : `App ${i + 1}.lnk`;
+    return { name, path: `C:\\Users\\u\\Desktop\\${name}`, isDir: kind === 0, ext: kind === 1 ? "md" : kind === 2 ? "lnk" : "", isShortcut: kind === 2 };
+  });
+  Object.assign(handlers, {
+    list_desktop_items_cmd: () => items,
+    get_desktop_icons_hidden_cmd: () => hidden,
+    set_desktop_icons_hidden_cmd: (a: any) => (hidden = !!a?.hide),
+    set_desktop_folder_expanded_cmd: (a: any) => (a?.expanded ? [42, 230] : [42, 34]),
+    desktop_folder_layout_cmd: () => ({ edge: "left" }),
+    desktop_folder_drag_cmd: (a: any) => (a?.phase === "end" ? { edge: "left" } : null),
+  });
+}
+
 // Lens Music for the Now Playing window and Immersive (tools/visual/run.mjs, ?music=1): Music on, a
 // playing sample track with generated artwork and original placeholder lyrics. Without the flag the
 // music commands answer null as before, so other surfaces' goldens are unchanged.
