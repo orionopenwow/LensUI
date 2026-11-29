@@ -5631,7 +5631,7 @@ export interface LensCommands {
   delete_theme_file_cmd: { args: { name: string }; returns: null };
   delete_workflow_macro_cmd: { args: { id: string }; returns: WorkflowMacro[] };
   desktop_folder_bring_back_cmd: { args: Record<string, never>; returns: null };
-  desktop_folder_drag_cmd: { args: { phase: string }; returns: DesktopFolderLayout | null };
+  desktop_folder_drag_cmd: { args: { phase: string; grabX: number | null; grabY: number | null }; returns: DesktopFolderLayout | null };
   desktop_folder_layout_cmd: { args: Record<string, never>; returns: DesktopFolderLayout };
   desktop_widgets_available: { args: Record<string, never>; returns: boolean };
   desktop_widgets_edit: { args: { on: boolean | null }; returns: boolean };

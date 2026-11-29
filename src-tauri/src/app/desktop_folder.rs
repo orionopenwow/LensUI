@@ -241,7 +241,9 @@ fn collapsed_size(win: &WebviewWindow, scale: f64) -> bool {
 }
 
 /// One step of a drag from the page: "start", "move", "end" or "cancel".
-pub(crate) fn drag(app: &AppHandle, phase: &str) -> Option<DesktopFolderLayout> {
+/// `grab` is where the press landed inside the tab (CSS px), so the tab keeps that point under
+/// the cursor even when the cursor has travelled on by the time "start" arrives.
+pub(crate) fn drag(app: &AppHandle, phase: &str, grab: Option<(f64, f64)>) -> Option<DesktopFolderLayout> {
     let win = app.get_webview_window("desktopfolder")?;
     match phase {
         "start" => {
@@ -250,10 +252,19 @@ pub(crate) fn drag(app: &AppHandle, phase: &str) -> Option<DesktopFolderLayout> 
             if !collapsed_size(&win, scale) {
                 return None;
             }
-            let cursor = crate::win_traffic::get_cursor_pos()?;
-            let p = win.outer_position().ok()?;
+            let grab = match grab {
+                Some((gx, gy)) => (
+                    ((gx * scale).round() as i32).clamp(0, (TAB_W * scale) as i32),
+                    ((gy * scale).round() as i32).clamp(0, (TAB_H * scale) as i32),
+                ),
+                None => {
+                    let cursor = crate::win_traffic::get_cursor_pos()?;
+                    let p = win.outer_position().ok()?;
+                    (cursor.0 - p.x, cursor.1 - p.y)
+                }
+            };
             SETTLE_GEN.fetch_add(1, Ordering::SeqCst);
-            *DRAG.lock().unwrap_or_else(|e| e.into_inner()) = Some(Drag { grab: (cursor.0 - p.x, cursor.1 - p.y), last_ms: now_ms() });
+            *DRAG.lock().unwrap_or_else(|e| e.into_inner()) = Some(Drag { grab, last_ms: now_ms() });
             None
         }
         "move" => {

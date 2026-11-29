@@ -231,7 +231,7 @@ export const DesktopFolderSurface: React.FC = () => {
   // while the button is held the page asks the backend to follow the OS cursor once per frame
   // (pointer capture keeps the events coming if the pointer outruns the window); on release the
   // backend snaps the tab to a side, saves the spot and glides it there.
-  const pressRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const pressRef = useRef<{ x: number; y: number; gx: number; gy: number; id: number } | null>(null);
   const draggedRef = useRef(false);
   const dragFrameRef = useRef(0);
   const [dragging, setDragging] = useState(false);
@@ -251,7 +251,8 @@ export const DesktopFolderSurface: React.FC = () => {
   useEffect(() => () => stopFollowing(), []);
   const onTabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
-    pressRef.current = { x: e.screenX, y: e.screenY, id: e.pointerId };
+    // Where the press landed inside the tab, so the tab stays under the same spot of the cursor.
+    pressRef.current = { x: e.screenX, y: e.screenY, gx: e.clientX, gy: e.clientY, id: e.pointerId };
     draggedRef.current = false;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -269,7 +270,7 @@ export const DesktopFolderSurface: React.FC = () => {
     if (!p || Math.hypot(e.screenX - p.x, e.screenY - p.y) < DRAG_SLOP) return;
     draggedRef.current = true;
     setDragging(true);
-    void invoke("desktop_folder_drag_cmd", { phase: "start" }).catch(() => {});
+    void invoke("desktop_folder_drag_cmd", { phase: "start", grabX: p.gx, grabY: p.gy }).catch(() => {});
     const follow = () => {
       void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(() => {});
       dragFrameRef.current = window.requestAnimationFrame(follow);
