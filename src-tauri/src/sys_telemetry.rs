@@ -1,4 +1,5 @@
 use serde::Serialize;
+use crate::recent_rank;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -230,129 +231,179 @@ fn format_size_bytes(bytes: u64) -> String {
     }
 }
 
+/// How many Recent shortcuts are looked at, newest first. Resolving one costs a COM call.
+const RECENT_SHORTCUTS_SCANNED: usize = 200;
+/// How many rows the recent lists get.
+const RECENT_ROWS: usize = 36;
+
+fn age_of(meta: &fs::Metadata, now: std::time::SystemTime) -> u64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| now.duration_since(t).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(999_999_999)
+}
+
+/// Whether a folder looks like a code or work project (worth ranking like a named folder).
+fn looks_like_project(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    [".git", "package.json", "Cargo.toml", "pyproject.toml", "go.mod", "CMakeLists.txt"]
+        .iter()
+        .any(|m| p.join(m).exists())
+}
+
+/// A Recent shortcut's real target, if it points at a file-system path (protocol links and shell
+/// pages have none). Read only: the shortcut is loaded, never resolved or rewritten.
+#[cfg(windows)]
+fn recent_shortcut_target(lnk: &std::path::Path) -> Option<String> {
+    crate::win_windows::resolve_lnk_icon_and_target(&lnk.to_string_lossy()).1
+}
+
+#[cfg(not(windows))]
+fn recent_shortcut_target(_lnk: &std::path::Path) -> Option<String> {
+    None
+}
+
+/// Every hint of what the user touched lately: the newest entries in their own folders, and
+/// Windows Recent shortcuts resolved to the files and folders they point at.
+fn gather_recent_signals(base: &std::path::Path, now: std::time::SystemTime) -> Vec<recent_rank::Signal> {
+    use recent_rank::{Signal, SignalSource};
+    let mut signals = Vec::new();
+
+    let scan_dirs = [
+        base.join("Desktop"),
+        base.join("Downloads"),
+        base.join("Documents"),
+        base.join("Pictures"),
+        base.join("Pictures").join("Screenshots"),
+        base.join("Videos").join("Captures"),
+        base.join("OneDrive").join("Desktop"),
+        base.join("OneDrive").join("Documents"),
+        base.join("OneDrive").join("Pictures").join("Screenshots"),
+    ];
+    for dir in scan_dirs {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            signals.push(Signal {
+                path: entry.path().to_string_lossy().to_string(),
+                is_dir: meta.is_dir(),
+                age_secs: age_of(&meta, now),
+                source: SignalSource::FolderScan,
+            });
+        }
+    }
+
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        let recent_dir = PathBuf::from(appdata).join("Microsoft\\Windows\\Recent");
+        let mut shortcuts: Vec<(u64, PathBuf)> = fs::read_dir(&recent_dir)
+            .map(|rd| {
+                rd.flatten()
+                    .filter_map(|e| {
+                        let path = e.path();
+                        let is_lnk = path
+                            .extension()
+                            .and_then(|x| x.to_str())
+                            .is_some_and(|x| x.eq_ignore_ascii_case("lnk"));
+                        let stem = path.file_stem()?.to_str()?;
+                        if !is_lnk || recent_rank::is_protocol_shortcut_name(stem) {
+                            return None;
+                        }
+                        let meta = e.metadata().ok()?;
+                        meta.is_file().then(|| (age_of(&meta, now), path))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        shortcuts.sort_by_key(|(age, _)| *age);
+        shortcuts.truncate(RECENT_SHORTCUTS_SCANNED);
+
+        #[cfg(windows)]
+        let com_init = unsafe {
+            use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok()
+        };
+        for (age_secs, lnk) in shortcuts {
+            let Some(target) = recent_shortcut_target(&lnk) else {
+                continue;
+            };
+            if recent_rank::is_noise_path(&target, false) && recent_rank::is_noise_path(&target, true) {
+                continue;
+            }
+            // Network paths are not touched (a sleeping NAS would stall the list); a local target
+            // that no longer exists is dropped.
+            let is_dir = if target.starts_with("\\\\") {
+                recent_rank::file_name(&target).rsplit_once('.').is_none()
+            } else {
+                match fs::metadata(&target) {
+                    Ok(m) => m.is_dir(),
+                    Err(_) => continue,
+                }
+            };
+            signals.push(Signal { path: target, is_dir, age_secs, source: SignalSource::RecentShortcut });
+        }
+        #[cfg(windows)]
+        if com_init {
+            unsafe { windows::Win32::System::Com::CoUninitialize() };
+        }
+    }
+    signals
+}
+
 pub fn collect_launcher_home_data() -> LauncherHomeData {
-    let mut recent_with_time: Vec<(u64, RecentFileItem)> = Vec::new();
     let now = std::time::SystemTime::now();
     let user_profile = std::env::var("USERPROFILE").unwrap_or_else(|_| "C:\\Users\\Public".into());
     let base = PathBuf::from(&user_profile);
 
-    // 1. Scan real files and folders from Desktop, Downloads, Documents, Pictures so user sees actual file sizes & folder locations
-    for (folder_label, dir_path) in [
-        ("Desktop", base.join("Desktop")),
-        ("Downloads", base.join("Downloads")),
-        ("Documents", base.join("Documents")),
-        ("Pictures", base.join("Pictures")),
-    ] {
-        if let Ok(entries) = fs::read_dir(&dir_path) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
-                    continue;
-                };
-                if fname.starts_with('.') || fname.eq_ignore_ascii_case("desktop.ini") {
-                    continue;
-                }
-                let Ok(meta) = entry.metadata() else {
-                    continue;
-                };
-                let is_dir = meta.is_dir();
-                let age_secs = meta
-                    .modified()
-                    .ok()
-                    .and_then(|t| now.duration_since(t).ok())
-                    .map(|d| d.as_secs())
-                    .unwrap_or(999_999);
-                let ext = if is_dir {
-                    "folder".to_string()
-                } else {
-                    path.extension()
-                        .and_then(|e| e.to_str())
-                        .unwrap_or("")
-                        .to_lowercase()
-                };
-                let size_label = if is_dir {
-                    "Folder".into()
-                } else {
-                    format_size_bytes(meta.len())
-                };
-                recent_with_time.push((
-                    age_secs,
-                    RecentFileItem {
-                        name: fname.to_string(),
-                        path: path.to_string_lossy().to_string(),
-                        ext,
-                        age_label: format_age_secs(age_secs),
-                        size_label,
-                        folder_name: folder_label.to_string(),
-                        is_dir,
-                    },
-                ));
-            }
-        }
-    }
-
-    // 2. Also include Windows Recent shortcuts
-    if let Ok(appdata) = std::env::var("APPDATA") {
-        let recent_dir = PathBuf::from(appdata).join("Microsoft\\Windows\\Recent");
-        if let Ok(entries) = fs::read_dir(&recent_dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if !path.is_file() {
-                    continue;
-                }
-                let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
-                    continue;
-                };
-                if !ext.eq_ignore_ascii_case("lnk") {
-                    continue;
-                }
-                let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-                    continue;
-                };
-                if stem.starts_with('.') || stem.len() < 2 {
-                    continue;
-                }
-                let age_secs = entry
-                    .metadata()
-                    .ok()
-                    .and_then(|m| m.modified().ok())
-                    .and_then(|t| now.duration_since(t).ok())
-                    .map(|d| d.as_secs())
-                    .unwrap_or(999_999);
-
-                let inner_ext = std::path::Path::new(stem)
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or("")
-                    .to_lowercase();
-
-                recent_with_time.push((
-                    age_secs,
-                    RecentFileItem {
-                        name: stem.to_string(),
-                        path: path.to_string_lossy().to_string(),
-                        ext: inner_ext.clone(),
-                        age_label: format_age_secs(age_secs),
-                        size_label: if inner_ext.is_empty() {
-                            "Folder".into()
-                        } else {
-                            inner_ext.to_uppercase()
-                        },
-                        folder_name: "Recent".into(),
-                        is_dir: inner_ext.is_empty(),
-                    },
-                ));
-            }
-        }
-    }
-
-    recent_with_time.sort_by_key(|(age, _)| *age);
-    let mut seen_names = std::collections::HashSet::new();
-    let recent_files = recent_with_time
+    // The Quick folders card shows these; the recent list shows what is inside them instead.
+    let roots: Vec<String> = ["Desktop", "Downloads", "Documents", "Pictures"]
+        .iter()
+        .map(|n| base.join(n).to_string_lossy().to_string())
+        .collect();
+    let ranked = recent_rank::rank(
+        gather_recent_signals(&base, now),
+        &roots,
+        &looks_like_project,
+        RECENT_ROWS,
+    );
+    let recent_files: Vec<RecentFileItem> = ranked
         .into_iter()
-        .filter(|(_, item)| seen_names.insert(item.name.to_lowercase()))
-        .take(36)
-        .map(|(_, item)| item)
+        .map(|r| {
+            let name = recent_rank::file_name(&r.path).to_string();
+            let folder_name = recent_rank::parent_path(&r.path)
+                .map(|p| recent_rank::file_name(p).to_string())
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| "Recent".into());
+            let (ext, size_label) = if r.is_dir {
+                // A folder that gathered several recent items says so ("Folder · 12 recent").
+                let label = if r.hits >= 3 { format!("Folder · {} recent", r.hits) } else { "Folder".to_string() };
+                ("folder".to_string(), label)
+            } else {
+                let ext = name
+                    .rsplit_once('.')
+                    .map(|(_, e)| e.to_lowercase())
+                    .unwrap_or_default();
+                let size = fs::metadata(&r.path)
+                    .ok()
+                    .filter(|_| !r.path.starts_with("\\\\"))
+                    .map(|m| format_size_bytes(m.len()))
+                    .unwrap_or_else(|| if ext.is_empty() { "File".into() } else { ext.to_uppercase() });
+                (ext, size)
+            };
+            RecentFileItem {
+                name,
+                path: r.path,
+                ext,
+                age_label: format_age_secs(r.age_secs),
+                size_label,
+                folder_name,
+                is_dir: r.is_dir,
+            }
+        })
         .collect();
 
     let count_dir = |p: &PathBuf| -> usize {

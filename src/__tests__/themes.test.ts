@@ -70,10 +70,11 @@ describe("theme packs", () => {
     }
     expect(looks.size).toBe(packs.THEME_PACKS.length);
   });
-  test("exactly six recommended packs, including at least one light pack", () => {
+  test("exactly six recommended packs: three dark, then three light", () => {
     const rec = packs.recommendedPacks();
     expect(rec.length).toBe(6);
-    expect(rec.some((p) => p.scheme === "light")).toBe(true);
+    expect(rec.map((p) => p.scheme === "light")).toEqual([false, false, false, true, true, true]);
+    expect(rec.map((p) => p.id)).toEqual(["obsidian", "windows-mesh", "catppuccin-mocha", "alabaster-daylight", "paper-minimal", "lilac-dawn"]);
   });
   test("applying any pack or featured look never changes the Dock", async () => {
     const { applyFeaturedLook } = await import("../themes/featured");

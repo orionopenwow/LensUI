@@ -5,13 +5,12 @@
 import React, { useCallback, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { LensConfig, WindowsThemeInfo } from "../../types/lens";
-import { applyThemePack, packById } from "../../themes/packs";
 import { applyFeaturedLook, featuredPacks } from "../../themes/featured";
 import { chooseTheme } from "../../themes/choiceUndo";
 import { SwitcherCard } from "../../wallpapers/SwitcherCard";
 import { matchLookPointer } from "../../themes/featuredPointer";
-import { readSchedule } from "../../themes/schedule";
 import { PackCard } from "../../components/ThemeGallery";
+import { CurrentThemeHero } from "../../themeux/ThemeTab";
 import { useStylePick } from "../../dock/useStylePick";
 import { DOCK_STYLES, DockScenePreview, dockAlignmentOf } from "../../dock/styles";
 import { DEFAULT_AI_CONFIG } from "../../ai/contract";
@@ -20,8 +19,6 @@ import { useStartupBlock } from "../../hooks/useStartupBlock";
 import type { PageId } from "../registry";
 import "./simple.css";
 
-const ACCENTS_DARK = ["#FAFAFA", "#60A5FA", "#818CF8", "#C084FC", "#F472B6", "#F87171", "#FB923C", "#34D399"];
-const ACCENTS_LIGHT = ["#18181B", "#2563EB", "#4F46E5", "#9333EA", "#DB2777", "#DC2626", "#C2410C", "#047857"];
 
 const ORDERS = [
   { id: "yellow-green-red", label: "Yellow · Green · Red", dots: ["y", "g", "r"] },
@@ -59,29 +56,9 @@ const Card: React.FC<{ title: string; desc?: string; wide?: boolean; children: R
 );
 
 const Appearance: React.FC<SimpleProps> = ({ config, winTheme, onApplyConfig, updateConfig, onMore }) => {
-  const pack = packById(config.theme.preset);
-  const light = pack?.scheme === "light";
-  const schedule = readSchedule(config);
-  const appearance = schedule.enabled ? "auto" : light ? "light" : "dark";
   const packs = featuredPacks();
   // The config before the last theme click: one press on Undo puts the whole look back.
   const [undo, setUndo] = useState<LensConfig | null>(null);
-  const swatches = light ? ACCENTS_LIGHT : ACCENTS_DARK;
-
-  const setAppearance = (next: "light" | "dark" | "auto") => {
-    const current = config.theme.preset;
-    const isLight = (id: string) => packById(id)?.scheme === "light";
-    const dayPack = isLight(current) ? current : isLight(schedule.dayPack) ? schedule.dayPack : "alabaster-daylight";
-    const nightPack = !isLight(current) && packById(current) ? current : !isLight(schedule.nightPack) ? schedule.nightPack : "obsidian";
-    onApplyConfig(
-      chooseTheme(config, (c) => {
-        let out: LensConfig = { ...c, themeSchedule: { ...schedule, dayPack, nightPack, enabled: next === "auto" } };
-        if (next === "light" && !isLight(current)) out = applyThemePack(out, dayPack);
-        if (next === "dark" && isLight(current)) out = applyThemePack(out, nightPack);
-        return out;
-      }),
-    );
-  };
 
   // One function for the life of the page, so the memoised theme cards skip unrelated re-renders.
   const applyRef = useRef<(id: string) => void>(() => {});
@@ -94,6 +71,11 @@ const Appearance: React.FC<SimpleProps> = ({ config, winTheme, onApplyConfig, up
 
   return (
     <div className="ss-grid">
+      {/* The same Current theme card that opens the full Appearance page: preview, Dark / Light /
+          Auto, accent colour and strength, glass and roundness. */}
+      <div className="ss-hero">
+        <CurrentThemeHero config={config} winTheme={winTheme} updateConfig={updateConfig} onApplyPack={onApplyConfig} />
+      </div>
       <Card title="Theme" desc="Twelve whole looks: colours, Dock, corners, font, backdrop and motion change together." wide>
         <div className="ss-packs" role="radiogroup" aria-label="Theme">
           {packs.map((p) => (
@@ -128,38 +110,6 @@ const Appearance: React.FC<SimpleProps> = ({ config, winTheme, onApplyConfig, up
           )}
         </div>
       </Card>
-      <Card title="Light or dark" desc={appearance === "auto" ? "Follows sunrise and sunset." : "Switches between your light and dark themes."}>
-        <Segmented
-          label="Light or dark"
-          value={appearance}
-          options={[
-            { id: "light", label: "Light" },
-            { id: "dark", label: "Dark" },
-            { id: "auto", label: "Auto" },
-          ]}
-          onChange={setAppearance}
-        />
-      </Card>
-      <Card title="Accent" desc="The colour of highlights, toggles and focus.">
-        <div className="ss-swatches" role="radiogroup" aria-label="Accent colour">
-          {swatches.map((hex) => {
-            const on = config.theme.accentMode === "custom" && config.theme.customAccent.toUpperCase() === hex;
-            return (
-              <button data-weight="light"
-                key={hex}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={`Accent ${hex}`}
-                className={`ss-swatch ${on ? "on" : ""}`}
-                data-hex={hex}
-                ref={(el) => el?.style.setProperty("--sw", hex)}
-                onClick={() => updateConfig({ ...config, theme: { ...config.theme, accentMode: "custom", customAccent: hex } })}
-              />
-            );
-          })}
-        </div>
-      </Card>
       <Card title="Wallpaper" desc="Pick from your own pictures, or let Lens change it for you." wide>
         <SwitcherCard simple />
       </Card>
@@ -178,7 +128,7 @@ const Dock: React.FC<SimpleProps> = ({ config, accent, updateConfig }) => {
   const alignment = dockAlignmentOf(config);
   const dock = config.dock;
   const setDock = (patch: Partial<LensConfig["dock"]>) => updateConfig({ ...config, dock: { ...dock, ...patch } });
-  const styles = DOCK_STYLES.slice(0, 6);
+  const styles = DOCK_STYLES;
   return (
     <div className="ss-grid">
       <Card title="Dock style" desc="Each one is the real Dock, shown small." wide>

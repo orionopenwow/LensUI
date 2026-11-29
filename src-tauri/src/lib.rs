@@ -5,6 +5,7 @@ mod report;
 mod voice;
 #[cfg(windows)]
 mod ffi;
+mod recent_rank;
 mod sys_telemetry;
 mod caption_paint;
 mod caption_rules;
@@ -947,6 +948,8 @@ pub fn run() {
             commands::music::music_spotify_add,
             commands::music::music_spotify_playlists,
             commands::music::music_spotify_save,
+            commands::music::music_spotify_is_saved,
+            commands::music::music_spotify_current_like,
             commands::music::music_spotify_more,
             commands::music::music_lastfm_status,
             commands::music::music_lastfm_begin,

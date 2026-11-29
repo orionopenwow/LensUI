@@ -34,6 +34,7 @@ export const music = {
   spotifyAdd: (uri: string) => invoke<void>("music_spotify_add", { uri }),
   spotifyPlaylists: () => invoke<PlaylistItem[]>("music_spotify_playlists"),
   spotifySave: (uri: string, saved: boolean) => invoke<void>("music_spotify_save", { uri, saved }),
+  spotifyIsSaved: (uri: string) => invoke<boolean>("music_spotify_is_saved", { uri }),
   spotifyMore: (artistId: string) => invoke<TrackItem[]>("music_spotify_more", { artistId }),
   lastfmStatus: () => invoke<LastfmStatus>("music_lastfm_status"),
   lastfmBegin: (apiKey: string, secret: string) => invoke<string>("music_lastfm_begin", { apiKey, secret }),

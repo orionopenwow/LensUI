@@ -4,6 +4,7 @@
 // `focus` are the Dock's own actions.
 import type { InstalledApp, RunningWindow } from "../types/lens";
 import type { DockFilterTab, LauncherHomeData } from "./model";
+import { cleanWindowTitle, shortenFileName } from "./titles";
 
 /** A row on the home grid's "Recent files and windows" card. */
 export interface DockHomeRow {
@@ -44,7 +45,7 @@ export function homeRows(s: DockSearchSources): DockHomeRow[] {
   return [
     ...s.windows.slice(0, 3).map((w) => ({
       id: `rr-w-${w.hwnd}`,
-      title: w.title || appName(w),
+      title: cleanWindowTitle(w.title, appName(w)) || appName(w),
       sub: `${appName(w)} · Window`,
       badge: w.isFocused ? "Active" : "Open",
       iconUrl: w.iconDataUrl as string | null | undefined,
@@ -53,7 +54,7 @@ export function homeRows(s: DockSearchSources): DockHomeRow[] {
     })),
     ...s.home.recentFiles.slice(0, 12).map((rf) => ({
       id: `rr-f-${rf.path}`,
-      title: rf.name,
+      title: rf.isDir ? rf.name : shortenFileName(rf.name),
       sub: `${rf.folderName || "Recent"} · ${rf.sizeLabel || (rf.ext ? rf.ext.toUpperCase() : "File")}`,
       badge: rf.ageLabel,
       iconUrl: null as string | null | undefined,
@@ -68,7 +69,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
   return [
     ...s.windows.map((w) => ({
       id: `sw-${w.hwnd}`,
-      title: w.title,
+      title: cleanWindowTitle(w.title, appName(w), 96) || appName(w),
       subtitle: `${appName(w)} · Window`,
       badge: w.isFocused ? "Active" : "Open",
       kind: "recent" as const,
