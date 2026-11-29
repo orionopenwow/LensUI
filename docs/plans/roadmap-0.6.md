@@ -18,6 +18,7 @@ Deep plans for the new features:
 - [voice-setup.md](voice-setup.md)
 - [camera-gestures.md](camera-gestures.md)
 - [desktop-browser.md](desktop-browser.md)
+- [browser-audit-0.6.md](browser-audit-0.6.md)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -46,6 +47,8 @@ Deep plans for the new features:
 | S8 | **Places** | A Top Bar / Dock / Command menu that gets you to Documents (recent, pinned, search), Mail (your web mail space or mail app, unread count, compose with selection), Messages, PDFs and your own pins. [Plan](desktop-browser.md#1-places-your-docs-mail-and-messages-one-step-away). |
 | S9 | **Lens PDF** (phase 1) | Free PDF editor: view, mark up, fill forms, sign, reorder/rotate/combine/split, safe save with backups, and Ask/Summarise/Explain/Translate with your chosen AI (local by default), OCR for scans, and "Make Lens your PDF app". Built on PDF.js and pdf-lib. [Plan](desktop-browser.md#2-lens-pdf-a-free-pdf-editor-with-your-ai). |
 | S10 | **Lens Browser is the hub** | Lens Apps (the store) moves into the browser as `lens://apps`, with PDF, Messages and Notes as built-in tabs in a Lens sidebar section. Every Lens Apps entry point opens the tab, setup ends with one window instead of two, and "Open in its own window" keeps a pop-out for those who want it. [Plan](desktop-browser.md#4-one-hub-lens-apps-and-friends-inside-lens-browser). |
+| S11 | **Browser layout: functions left, Lens right** | The left pane holds spaces, tabs, a Lens section (Apps, PDFs, Messages, Notes, Places) and the Library (History, Bookmarks, Downloads). A top-right **Lens** button with the Lens orb opens a right-side pane that is only for AI: Ask, agent runs, transcripts and approvals (the orb billows while working and shows a badge when an approval waits). [Plan](browser-audit-0.6.md#1-the-new-layout-functions-on-the-left-lens-on-the-right). |
+| S12 | **Browser speed pass** | Lazy-load panels, replace the frame's 300–600 ms polling with WebView2 events (instant shortcuts), trim hidden tabs' memory and wake recent tabs instantly, pre-warm so opening feels instant, real sub-resource ad/tracker blocking, and release-build plus real-PC benchmarks with budgets (≤ 200 MB one tab, tab switch ≤ 16 ms). [Plan](browser-audit-0.6.md#2-speed-and-weight-audit). |
 
 ## Could (only if the above is done)
 
@@ -53,6 +56,7 @@ Deep plans for the new features:
 - **Docs tidy:** retire `SHELL_MODE.md` and `Restore-Windows-Shell.bat` wording now Shell Mode is gone; refresh `ROADMAP.md` / `NEXT_STEPS.md`, which still describe early-November waves.
 - **Flyout phase 2:** draw-your-own grid, Fill the rest with other windows, Keep on top, Opacity.
 - **Gestures phase 2:** pinch for volume, point to talk, thumbs up/down on approval cards.
+- **Requested browser features:** password managers with Windows Hello, Peek for links from other apps, split view beyond two, curated extensions (needs a yes), keymap editor, page archive, define/translate ([list](browser-audit-0.6.md#3-requested-features-what-exists-and-what-to-add)).
 - **More for Claude:** MCP tools for your chosen folders, PDFs, Shelf, Notes and Matrix messages; MCP resources and prompts; a one-click `Lens.mcpb` Claude Desktop extension.
 - **Lens PDF phase 2:** fill this form for me (with approval), true redaction, compare versions.
 - **Ideas backlog picks** from the daily research PR (#47): Lens MCP tools for Shelf / clipboard / pins behind approval, agent progress on the Dock.
@@ -76,4 +80,4 @@ headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
 2. M4: merge #174, decide B-154 and merge #151, merge #148.
 3. M2, M6 and S5 together (all need Campton's 3-monitor PC at 100 % and 175 %).
 4. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
-5. M1 (needs a signing account, the only paid item), then S1–S4, S10 (the hub first, so PDF lands as a tab), S8, S9 and S7.
+5. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9 and S7.
