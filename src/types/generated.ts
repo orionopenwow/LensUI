@@ -1604,7 +1604,11 @@ export interface FuncConfig {
   tilingHotkeys: boolean;
   /** Clipboard history (text only, memory only). OFF by default. */
   clipboardHistory: boolean;
-  /** Which monitor the bars live on: "primary" / "" or a monitor id like \\.\DISPLAY2. */
+  /**
+   * Which monitor the bars live on: "cursor" (Every display, the default: they come to the
+   * display the pointer is pushed into), "primary" (Main display) or a monitor id like
+   * \\.\DISPLAY2. Empty counts as "cursor".
+   */
   targetMonitor: string;
   /**
    * Create Control Center, Palette, Widgets, Quick Settings, Launcher and Overview only when first
