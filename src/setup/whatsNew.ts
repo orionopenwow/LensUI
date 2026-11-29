@@ -101,7 +101,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A first-run tour you can try",
           "Live wallpapers in setup",
           "A What's new you'll notice",
-          "Like Spotify songs from the Dock"
+          "Like Spotify songs from the Dock",
+          "Magic snip in Lens Browser: hold right-click, drag over anything"
         ],
         "details": [
           "Now Playing with Music off says so and offers Turn on Lens Music instead of \"Nothing is playing\". The Dock music card's glow pulses with the music at any volume, and the first time Spotify opens…",
@@ -117,7 +118,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Setup now sweeps through everything Lens does, with working copies on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick Settings and power, the calendar and…",
           "Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your Windows wallpaper is never changed.",
           "After an update, setup opens on a screen-wide rainbow banner with big cards for what was added, each with a line or two on what it does and a small × to put it away, and everything else folded…",
-          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked."
+          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked.",
+          "Hold the right mouse button on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the thing under the pointer). Lens reads what's there and offers what fits in…"
         ]
       }
     ]
