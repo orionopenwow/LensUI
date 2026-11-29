@@ -34,6 +34,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         "title": "Fixed",
         "items": [
+          "Window buttons on other apps no longer pick up a wrong-coloured box or glitch",
           "Updating a source folder is quiet and shows its progress",
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
@@ -47,6 +48,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Extra Top Bars on other monitors hide and reveal on their own monitor, instead of all appearing when you touch the…"
         ],
         "details": [
+          "The coloured dots read their background from a strip of title bar beside them, and where an app put a button, pill, search box, account picture or tab there, the whole box took that element's…",
           "It used to close Lens, open a PowerShell window and run git pull, which failed (with git's reason hidden) whenever the folder had a local edit, a file the build rewrites, or was on another branch.…",
           "Hovering an app with several windows showed their previews, but the card faded the moment the pointer reached a live picture and a click on it did nothing: the picture is a native window and it was…",
           "Clicking the icon of an app whose window is in front now goes to its next window (as Alt+number did) instead of minimizing only that one.",
@@ -101,7 +103,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A first-run tour you can try",
           "Live wallpapers in setup",
           "A What's new you'll notice",
-          "Like Spotify songs from the Dock"
+          "Like Spotify songs from the Dock",
+          "Magic snip in Lens Browser: hold right-click, drag over anything"
         ],
         "details": [
           "Now Playing with Music off says so and offers Turn on Lens Music instead of \"Nothing is playing\". The Dock music card's glow pulses with the music at any volume, and the first time Spotify opens…",
@@ -117,7 +120,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Setup now sweeps through everything Lens does, with working copies on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick Settings and power, the calendar and…",
           "Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your Windows wallpaper is never changed.",
           "After an update, setup opens on a screen-wide rainbow banner with big cards for what was added, each with a line or two on what it does and a small × to put it away, and everything else folded…",
-          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked."
+          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked.",
+          "Hold the right mouse button on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the thing under the pointer). Lens reads what's there and offers what fits in…"
         ]
       }
     ]

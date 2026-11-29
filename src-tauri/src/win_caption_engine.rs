@@ -83,6 +83,15 @@ const VK_Z_CODE: u8 = 0x5A;
 /// stays hidden until this long after the last size change, then reappears once its caption
 /// colour has settled — so it never trails a window that is still animating or being dragged.
 const RESIZE_QUIET_MS: u64 = 260;
+/// How long after hiding an overlay the screen is trusted not to show it any more (a few frames).
+const HIDDEN_SETTLE_MS: u64 = 60;
+/// Events from other apps arrive in bursts (a window being dragged, an app laying out its
+/// children); they ask for one sync this long after the first, not one sync each.
+const COALESCE_MS: u32 = 16;
+const SYNC_TIMER_ID: usize = 3;
+const EVENT_OBJECT_CLOAKED: u32 = 0x8017;
+const EVENT_OBJECT_UNCLOAKED: u32 = 0x8018;
+static SYNC_PENDING: AtomicBool = AtomicBool::new(false);
 /// Hovering the green (maximise) dot this long opens Windows' snap layouts (Win+Z), the way the
 /// native maximise button does on Windows 11.
 const SNAP_HOVER_MS: u32 = 650;
@@ -134,6 +143,12 @@ struct CaptionSlot {
     side: u8,
     /// On the left only: the patch over the native buttons at the right end (null otherwise).
     cover: HWND,
+    /// Plain title bar added on the outer side to cover native buttons wider than the standard
+    /// three (`caption_paint::pad_for`); `w` includes it.
+    pad: i32,
+    /// When the overlay was last hidden. The screen keeps showing it for a frame or so after
+    /// that, so the area under it only counts as the truth once this is a little in the past.
+    hidden_ms: u64,
 }
 
 thread_local! {
@@ -156,6 +171,9 @@ thread_local! {
     static COVERS: RefCell<HashSet<isize>> = RefCell::new(HashSet::new());
     /// A press on the green dot that may become a hold, per overlay.
     static PRESSES: RefCell<HashMap<isize, crate::size_flyout::Press>> = RefCell::new(HashMap::new());
+    /// Per window and overlay row: which candidate strip beside the overlay shows the title bar's
+    /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden.
+    static CALIB: RefCell<HashMap<isize, Vec<Option<u8>>>> = RefCell::new(HashMap::new());
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -265,25 +283,21 @@ unsafe fn is_cloaked(hwnd: HWND) -> bool {
         && cloaked != 0
 }
 
-/// Reads the title bar's colour row by row from a thin strip just left of where the overlay sits
-/// (`caption_paint::sample_strip`), one screen capture per read. A row only counts where
-/// `WindowFromPoint` confirms the pixel belongs to `target_hwnd`, so a window stacked in front
-/// (or another overlay) never decides the colour. Returns 0x00RRGGBB per overlay row.
-unsafe fn sample_title_rows(target_hwnd: HWND, ov_x: i32, ov_y: i32, w: i32, h: i32, fallback: u32, side: u8) -> Vec<u32> {
-    let (gap, cols) = paint::sample_strip(w);
-    // On the left the title bar continues to the overlay's right.
-    let sx = if side == SIDE_LEFT { ov_x + w + gap } else { ov_x - gap - cols };
-    let rows = h.max(1);
+/// One screen capture of a rectangle, as 0x00RRGGBB pixels row by row (`None` if it failed).
+unsafe fn capture(x: i32, y: i32, w: i32, h: i32) -> Option<Vec<u32>> {
+    if w <= 0 || h <= 0 {
+        return None;
+    }
     let screen_dc = GetDC(None);
     if screen_dc.is_invalid() {
-        return vec![fallback; rows as usize];
+        return None;
     }
     let mem_dc = CreateCompatibleDC(screen_dc);
     let bmi = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: cols,
-            biHeight: -rows,
+            biWidth: w,
+            biHeight: -h,
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,
@@ -292,13 +306,13 @@ unsafe fn sample_title_rows(target_hwnd: HWND, ov_x: i32, ov_y: i32, w: i32, h: 
         ..Default::default()
     };
     let mut bits_ptr: *mut core::ffi::c_void = std::ptr::null_mut();
-    let mut block: Vec<u32> = Vec::new();
+    let mut block = None;
     if let Ok(hbmp) = CreateDIBSection(mem_dc, &bmi, DIB_RGB_COLORS, &mut bits_ptr, None, 0) {
         if !bits_ptr.is_null() {
             let old = SelectObject(mem_dc, hbmp);
-            if BitBlt(mem_dc, 0, 0, cols, rows, screen_dc, sx, ov_y, SRCCOPY).is_ok() {
+            if BitBlt(mem_dc, 0, 0, w, h, screen_dc, x, y, SRCCOPY).is_ok() {
                 // 32-bit DIB pixels are B, G, R, X bytes: as a little-endian u32 that is 0x00RRGGBB.
-                block = std::slice::from_raw_parts(bits_ptr as *const u32, (cols * rows) as usize).to_vec();
+                block = Some(std::slice::from_raw_parts(bits_ptr as *const u32, (w * h) as usize).iter().map(|c| c & 0x00FF_FFFF).collect());
             }
             SelectObject(mem_dc, old);
         }
@@ -306,15 +320,81 @@ unsafe fn sample_title_rows(target_hwnd: HWND, ov_x: i32, ov_y: i32, w: i32, h: 
     }
     let _ = DeleteDC(mem_dc);
     let _ = ReleaseDC(None, screen_dc);
+    block
+}
 
-    let mid = sx + cols / 2;
-    let owned: Vec<bool> = (0..rows)
-        .map(|y| {
-            let hit = WindowFromPoint(POINT { x: mid, y: ov_y + y });
-            !hit.0.is_null() && (hit == target_hwnd || GetAncestor(hit, GA_ROOT) == target_hwnd)
-        })
-        .collect();
-    paint::row_backgrounds(&block, cols as usize, rows as usize, &owned, fallback)
+/// Whether the screen pixel belongs to `target` (not a window stacked in front, not an overlay).
+unsafe fn owns(target: HWND, x: i32, y: i32) -> bool {
+    let hit = WindowFromPoint(POINT { x, y });
+    !hit.0.is_null() && (hit == target || GetAncestor(hit, GA_ROOT) == target)
+}
+
+/// Reads the title bar's colour for each overlay row (see "Calibrated colour sampling" in
+/// `caption_paint`). One screen capture covers the candidate strips beside the overlay and, while
+/// the overlay is hidden, the area under it. `hidden`: the overlay is not on screen, so the area
+/// under it shows the native buttons on the title bar's own colour; that read is the truth for
+/// every row and recalibrates which strip to follow. Otherwise the calibrated strips are followed.
+#[allow(clippy::too_many_arguments)]
+unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32, prev: &[u32], fallback: u32, hidden: bool) -> Vec<u32> {
+    let (w, h, pad, side) = (target.cap_w, target.cap_h.max(1), target.pad, target.side);
+    let base_w = w - pad;
+    let (_, cols) = paint::sample_strip(base_w);
+    // Title bar beside the overlay on its outer side (on the left, the cover owns the right end).
+    let room = if side == SIDE_LEFT { (target.rect.right - w) - (ov_x + w) } else { ov_x - target.rect.left };
+    let strips = paint::candidate_strips(base_w, room);
+    let far = strips.last().map(|d| d + cols).unwrap_or(0);
+    // The captured block, in screen x.
+    let (bx0, bx1) = if side == SIDE_LEFT {
+        (if hidden { ov_x } else { ov_x + w }, ov_x + w + far)
+    } else {
+        (ov_x - far, if hidden { ov_x + w } else { ov_x })
+    };
+    if !hidden && strips.is_empty() {
+        // No title bar beside the overlay to read: keep the colours of the last hidden read.
+        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
+    }
+    let bw = bx1 - bx0;
+    let Some(block) = capture(bx0, ov_y, bw, h) else {
+        return vec![fallback; h as usize];
+    };
+    let bwu = bw as usize;
+    // Strip i's first screen column.
+    let strip_x = |i: usize| -> i32 {
+        let d = strips[i];
+        if side == SIDE_LEFT { ov_x + w + d } else { ov_x - d - cols }
+    };
+    let mut owned_cache: HashMap<(usize, usize), bool> = HashMap::new();
+    let mut strip = |y: usize, i: usize| -> Option<u32> {
+        if i >= strips.len() {
+            return None;
+        }
+        let sx = strip_x(i);
+        let mine = *owned_cache.entry((y, i)).or_insert_with(|| owns(target.hwnd, sx + cols / 2, ov_y + y as i32));
+        if !mine {
+            return None;
+        }
+        paint::row_median(&block, bwu, y, (sx - bx0) as usize, cols as usize)
+    };
+
+    if hidden {
+        let ox = (ov_x - bx0) as usize;
+        let mid = ov_x + w / 2;
+        let truth: Vec<Option<u32>> = (0..h as usize)
+            .map(|y| if owns(target.hwnd, mid, ov_y + y as i32) { paint::row_median(&block, bwu, y, ox, w as usize) } else { None })
+            .collect();
+        let map = paint::calibrate(&truth, strips.len(), &mut strip);
+        CALIB.with(|c| c.borrow_mut().insert(key, map));
+        return paint::fill_rows(&truth, fallback);
+    }
+
+    let mut map = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
+    if map.len() != h as usize || prev.len() != h as usize {
+        // Calibrated for another size: keep the colours until the next hidden read.
+        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
+    }
+    let rows = paint::follow(prev, &mut map, &mut strip);
+    CALIB.with(|c| c.borrow_mut().insert(key, map));
+    rows
 }
 
 /// Median of the row colours (for the slot's summary colour and the fallback of the next read).
@@ -328,16 +408,16 @@ fn median_rgb(rows: &[u32]) -> u32 {
 /// Paints the overlay from `caption_paint::render`: every non-button pixel is the title bar's own
 /// colour on that row, so it blends by construction (tested in caption_paint).
 #[allow(clippy::too_many_arguments)]
-unsafe fn paint_layered_caption(hwnd: HWND, dst_x: i32, dst_y: i32, w: i32, h: i32, rows: &[u32], hovered: bool, order: u8, style: u8, side: u8) {
-    let corner_r = (CORNER_RADIUS_PX.load(Ordering::Relaxed) as f32) * paint::scale_for(w);
-    let src = paint::render_with(w, h, rows, hovered, order, corner_r, style, side);
+unsafe fn paint_layered_caption(hwnd: HWND, dst_x: i32, dst_y: i32, w: i32, pad: i32, h: i32, rows: &[u32], hovered: bool, order: u8, style: u8, side: u8) {
+    let corner_r = (CORNER_RADIUS_PX.load(Ordering::Relaxed) as f32) * paint::scale_for(w - pad);
+    let src = paint::render_padded(w - pad, pad, h, rows, hovered, order, corner_r, style, side);
     blit_layered(hwnd, dst_x, dst_y, w, h, &src);
 }
 
 /// Paints the patch that hides the native buttons while Lens's own sit on the left.
-unsafe fn paint_layered_cover(hwnd: HWND, dst_x: i32, dst_y: i32, w: i32, h: i32, rows: &[u32]) {
-    let corner_r = (CORNER_RADIUS_PX.load(Ordering::Relaxed) as f32) * paint::scale_for(w);
-    let src = paint::render_cover(w, h, rows, corner_r);
+unsafe fn paint_layered_cover(hwnd: HWND, dst_x: i32, dst_y: i32, w: i32, pad: i32, h: i32, rows: &[u32]) {
+    let corner_r = (CORNER_RADIUS_PX.load(Ordering::Relaxed) as f32) * paint::scale_for(w - pad);
+    let src = paint::render_cover_padded(w - pad, pad, h, rows, corner_r);
     blit_layered(hwnd, dst_x, dst_y, w, h, &src);
 }
 
@@ -402,6 +482,8 @@ struct EnumTarget {
     cap_h: i32,
     is_topmost: bool,
     side: u8,
+    /// Part of `cap_w` that is padding over extra-wide native buttons.
+    pad: i32,
 }
 
 unsafe extern "system" fn enum_targets_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -510,12 +592,17 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
             BASE_H
         }
     };
-    let (cap_w, mut cap_h) = paint::overlay_size(dpi, base_h);
+    let (base_w, mut cap_h) = paint::overlay_size(dpi, base_h);
     // The window's own answer wins: cover the native buttons' full height, in physical pixels,
-    // so no strip of them is left under the dots (tall tab captions, maximised windows).
+    // so no strip of them is left under the dots (tall tab captions, maximised windows), and
+    // their full width: buttons wider than the standard three get plain title bar added on the
+    // outer side, so no sliver of a native button shows beside the dots. The dots keep the
+    // window's scale either way.
     if let Some((_, ph)) = probed {
         cap_h = ph;
     }
+    let pad = paint::pad_for(base_w, probed.map(|(pw, _)| pw));
+    let cap_w = base_w + pad;
     let is_topmost = (ex & WS_EX_TOPMOST.0) != 0;
 
     // Buttons on the left only where the title bar's left end is plain caption (asked once per
@@ -546,6 +633,7 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
         cap_h,
         is_topmost,
         side,
+        pad,
     });
     BOOL(1)
 }
@@ -627,6 +715,7 @@ unsafe fn clear_all_slots() {
             ROWS.with(|r| r.borrow_mut().clear());
             PROBES.with(|p| p.borrow_mut().clear());
             LEFT_FREE.with(|p| p.borrow_mut().clear());
+            CALIB.with(|p| p.borrow_mut().clear());
         });
     });
 }
@@ -663,6 +752,7 @@ unsafe fn fast_move_single_slot(hwnd: HWND) -> bool {
         // a moment re-measures and shows it again.
         if slot.shown {
             hide_slot(&slot);
+            slot.hidden_ms = now_ms();
         }
         slot.shown = false;
         slot.quiet_until_ms = now_ms() + RESIZE_QUIET_MS;
@@ -753,6 +843,7 @@ unsafe fn sync_all_windows(mode: Resample) {
                 ROWS.with(|r| r.borrow_mut().remove(&key));
                 PROBES.with(|p| p.borrow_mut().remove(&key));
                 LEFT_FREE.with(|p| p.borrow_mut().remove(&key));
+                CALIB.with(|p| p.borrow_mut().remove(&key));
             }
         });
     });
@@ -801,6 +892,8 @@ unsafe fn sync_all_windows(mode: Resample) {
             style,
             side: target.side,
             cover,
+            pad: target.pad,
+            hidden_ms: now.saturating_sub(HIDDEN_SETTLE_MS),
         };
         let new_cover = || {
             if target.side == SIDE_LEFT {
@@ -857,16 +950,21 @@ unsafe fn sync_all_windows(mode: Resample) {
             slot.settle_until_ms = slot.settle_until_ms.max(now + settle_ms);
         }
         let is_new_slot = slot.x == i32::MIN;
-        let size_changed = is_new_slot || slot.w != target.cap_w || slot.h != target.cap_h;
+        let size_changed = is_new_slot || slot.w != target.cap_w || slot.h != target.cap_h || slot.pad != target.pad;
+        // Hidden (new, or after a size change) for long enough that the screen no longer shows
+        // it: the area under the overlay is readable.
+        let hidden = !slot.shown && now >= slot.hidden_ms + HIDDEN_SETTLE_MS;
         let read_now = is_new_slot
             || size_changed
+            || hidden
             || matches!(mode, Resample::All { .. })
             || now < slot.settle_until_ms
             || rr_key == Some(key);
 
         let old_rows = ROWS.with(|r| r.borrow().get(&key).cloned());
         let rows = if read_now {
-            sample_title_rows(target.hwnd, x, y, target.cap_w, target.cap_h, slot.bg_rgb, target.side)
+            let prev = old_rows.clone().unwrap_or_default();
+            read_title_rows(key, target, x, y, &prev, slot.bg_rgb, hidden)
         } else {
             old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize])
         };
@@ -897,6 +995,7 @@ unsafe fn sync_all_windows(mode: Resample) {
         slot.y = y;
         slot.w = target.cap_w;
         slot.h = target.cap_h;
+        slot.pad = target.pad;
         slot.bg_rgb = median_rgb(&rows);
         slot.order = order;
         slot.style = style;
@@ -910,9 +1009,9 @@ unsafe fn sync_all_windows(mode: Resample) {
 
         // Only re-render bitmap when size or visual properties changed — NEVER on mere (x, y) movement!
         if size_changed || visual_changed || becomes_visible {
-            paint_layered_caption(slot.overlay, x, y, target.cap_w, target.cap_h, &rows, slot.hovered, order, style, slot.side);
+            paint_layered_caption(slot.overlay, x, y, target.cap_w, target.pad, target.cap_h, &rows, slot.hovered, order, style, slot.side);
             if has_cover {
-                paint_layered_cover(slot.cover, right_x, y, target.cap_w, target.cap_h, &rows);
+                paint_layered_cover(slot.cover, right_x, y, target.cap_w, target.pad, target.cap_h, &rows);
             }
         }
 
@@ -984,23 +1083,57 @@ unsafe fn win_event_cb_guarded(
     if id_object != OBJID_WINDOW.0 || hwnd.0.is_null() {
         return;
     }
-    if event == EVENT_SYSTEM_MINIMIZESTART {
-        // Hide before the minimise animation starts, so the dots never fly down with it.
-        if let Some(slot) = SLOTS.with(|s| s.borrow().get(&(hwnd.0 as isize)).copied()) {
-            hide_slot(&slot);
-        }
+    let key = hwnd.0 as isize;
+    let tracked = SLOTS.with(|s| s.borrow().get(&key).copied());
+    // Only top-level windows get overlays. Child windows (an app laying out its panes, a browser
+    // resizing its views) send location, show and hide events by the hundred; each used to run a
+    // full sync, and the backlog made the dots trail and tear.
+    if tracked.is_none() && GetAncestor(hwnd, GA_ROOT) != hwnd {
+        return;
     }
-    if event == EVENT_OBJECT_LOCATIONCHANGE {
-        // 0.015ms zero-lag drag path for tracked windows; falls back to full sync only if untracked/minimized
-        if fast_move_single_slot(hwnd) {
+    match event {
+        EVENT_SYSTEM_MINIMIZESTART | EVENT_OBJECT_HIDE | EVENT_OBJECT_DESTROY | EVENT_OBJECT_CLOAKED => {
+            // Hide at once: before the minimise animation starts (so the dots never fly down
+            // with it), and the moment a window is hidden, closed or moved to another virtual
+            // desktop (so no dots are left floating where it was).
+            if let Some(slot) = tracked {
+                hide_slot(&slot);
+                SLOTS.with(|s| {
+                    if let Some(sl) = s.borrow_mut().get_mut(&key) {
+                        sl.shown = false;
+                        sl.hidden_ms = now_ms();
+                    }
+                });
+            }
+            request_sync();
             return;
         }
+        EVENT_OBJECT_LOCATIONCHANGE => {
+            // Zero-lag drag path for tracked windows; anything else waits for a coalesced sync.
+            if fast_move_single_slot(hwnd) {
+                return;
+            }
+        }
+        // Activation fades the caption between its active and inactive colours, and a move or
+        // resize can change what is painted there: re-read every window and keep re-reading
+        // while it settles. These are rare, so they run at once.
+        EVENT_SYSTEM_FOREGROUND | EVENT_SYSTEM_MOVESIZEEND => {
+            sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_EVENT_MS });
+            return;
+        }
+        _ => {}
     }
-    // Activation fades the caption between its active and inactive colours, and a move or resize
-    // can change what is painted there: re-read every window and keep re-reading while it settles.
-    if event == EVENT_SYSTEM_FOREGROUND || event == EVENT_SYSTEM_MOVESIZEEND {
-        sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_EVENT_MS });
-    } else {
+    request_sync();
+}
+
+/// Asks for one sync shortly, however many events ask before it runs.
+unsafe fn request_sync() {
+    if SYNC_PENDING.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let mgr = HWND(MANAGER_HWND.load(Ordering::Relaxed) as *mut _);
+    if mgr.0.is_null() || SetTimer(mgr, SYNC_TIMER_ID, COALESCE_MS, None) == 0 {
+        SYNC_PENDING.store(false, Ordering::Relaxed);
         sync_all_windows(Resample::Settling);
     }
 }
@@ -1033,6 +1166,10 @@ unsafe fn manager_wnd_proc_guarded(
                 let _ = KillTimer(hwnd, 2);
                 // Some window just changed size: re-measure and re-read every caption.
                 sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_EVENT_MS });
+            } else if wparam.0 == SYNC_TIMER_ID {
+                let _ = KillTimer(hwnd, SYNC_TIMER_ID);
+                SYNC_PENDING.store(false, Ordering::Relaxed);
+                sync_all_windows(Resample::Settling);
             } else {
                 sync_all_windows(Resample::Settling);
             }
@@ -1084,7 +1221,7 @@ unsafe fn caption_wnd_proc_guarded(
                 // Snap layouts: arm a timer while the pointer rests on the green (maximise) dot.
                 if let Some(slot) = SLOTS.with(|s| s.borrow().get(&key).copied()) {
                     let mx = (lparam.0 & 0xFFFF) as i16 as i32;
-                    let si = paint::slot_at_side(slot.w, mx, slot.side);
+                    let si = paint::slot_at_padded(slot.w, slot.pad, mx, slot.side);
                     let prev = HOVER_SLOT.with(|h| h.borrow_mut().insert(hwnd.0 as isize, si));
                     if prev != Some(si) {
                         let _ = KillTimer(hwnd, SNAP_TIMER_ID);
@@ -1118,7 +1255,7 @@ unsafe fn caption_wnd_proc_guarded(
                     };
                     let _ = TrackMouseEvent(&mut tme);
                     let rows = rows_of(key, slot.h, slot.bg_rgb);
-                    paint_layered_caption(hwnd, slot.x, slot.y, slot.w, slot.h, &rows, true, slot.order, slot.style, slot.side);
+                    paint_layered_caption(hwnd, slot.x, slot.y, slot.w, slot.pad, slot.h, &rows, true, slot.order, slot.style, slot.side);
                 }
             }
             LRESULT(0)
@@ -1195,7 +1332,7 @@ unsafe fn caption_wnd_proc_guarded(
                 });
                 if let Some(slot) = need_paint {
                     let rows = rows_of(key, slot.h, slot.bg_rgb);
-                    paint_layered_caption(hwnd, slot.x, slot.y, slot.w, slot.h, &rows, false, slot.order, slot.style, slot.side);
+                    paint_layered_caption(hwnd, slot.x, slot.y, slot.w, slot.pad, slot.h, &rows, false, slot.order, slot.style, slot.side);
                 }
             }
             LRESULT(0)
@@ -1218,7 +1355,7 @@ unsafe fn caption_wnd_proc_guarded(
                 if let Some(slot) = slot_opt {
                     let target = HWND(key as *mut _);
                     let red_first: u8 = ORDER.load(Ordering::Relaxed);
-                    let slot_i = paint::slot_at_side(slot.w, click_x, slot.side);
+                    let slot_i = paint::slot_at_padded(slot.w, slot.pad, click_x, slot.side);
                     let action = match slot_buttons(red_first)[slot_i] {
                         0 => "maximize",
                         1 => "minimize",
@@ -1314,10 +1451,17 @@ pub fn start_caption_engine() {
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         );
 
-        let _ = EVENT_SYSTEM_MOVESIZEEND;
-        let _ = EVENT_SYSTEM_MINIMIZESTART;
+        // Windows moved to another virtual desktop (or cloaked by their app) hide at once.
+        let hook_cloak = SetWinEventHook(
+            EVENT_OBJECT_CLOAKED,
+            EVENT_OBJECT_UNCLOAKED,
+            None,
+            Some(win_event_cb),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
         let _ = EVENT_OBJECT_SHOW;
-        let _ = EVENT_OBJECT_HIDE;
 
         SetTimer(mgr_hwnd, 1, 220, None);
         sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_CONFIG_MS });
@@ -1333,6 +1477,9 @@ pub fn start_caption_engine() {
         }
         if !hook_obj.is_invalid() {
             let _ = UnhookWinEvent(hook_obj);
+        }
+        if !hook_cloak.is_invalid() {
+            let _ = UnhookWinEvent(hook_cloak);
         }
         clear_all_slots();
     });

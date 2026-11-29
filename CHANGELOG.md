@@ -59,16 +59,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
   Windows without their own message area (Top Bar, Command) send the error to Lens notifications.
   A new check stops silent error handlers from being added.
-- **Magic snip in Lens Browser: hold right-click, drag over anything.** Hold the right mouse button
-  on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the
-  thing under the pointer). Lens reads what's there and offers what fits in one flyout: text gets
-  Copy, Summarise, Explain and Translate (moved up for another language); code gets Copy code,
-  Explain and Check for bugs; a table copies as CSV or Markdown; a picture gets Copy, Save, Ask and
-  Find similar; a video gets Record this clip, Grab this frame and Transcript; links open, preview
-  or copy. Screenshot, record, pin and Shelf use Snip on that exact area. A quick right-click is
-  unchanged. Every choice goes through the shared safety check, AI choices use your chosen AI
-  helper, and a password field in the area is left out. Settings › Lens Browser › Hold right-click
-  for Magic (on by default; the hold time is Magic Mouse's).
 
 ## [0.5.0] - 2026-11-28
 
@@ -84,6 +74,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and removes a Lens shell override. It never writes HKLM or the profile list.
 
 ### Fixed
+- **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
+  dots read their background from a strip of title bar beside them, and where an app put a button,
+  pill, search box, account picture or tab there, the whole box took that element's colour (an
+  olive box on a dark title bar). The overlay now reads the title bar under itself while hidden
+  (new windows, after every maximise, snap or resize), learns which strips beside it are plain
+  title bar row by row, and only follows those; content appearing in a strip later is ignored.
+  Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
+  the dots keep the window's scale, child-window event storms no longer make the dots trail, and
+  the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
 - **Updating a source folder is quiet and shows its progress.** It used to close Lens, open a
   PowerShell window and run `git pull`, which failed (with git's reason hidden) whenever the folder
   had a local edit, a file the build rewrites, or was on another branch. Now the Top Bar says
@@ -207,6 +206,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Like Spotify songs from the Dock.** The music pop-out shows a + beside the song when Spotify is
   playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether
   a song is already liked.
+- **Magic snip in Lens Browser: hold right-click, drag over anything.** Hold the right mouse button
+  on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the
+  thing under the pointer). Lens reads what's there and offers what fits in one flyout: text gets
+  Copy, Summarise, Explain and Translate (moved up for another language); code gets Copy code,
+  Explain and Check for bugs; a table copies as CSV or Markdown; a picture gets Copy, Save, Ask and
+  Find similar; a video gets Record this clip, Grab this frame and Transcript; links open, preview
+  or copy. Screenshot, record, pin and Shelf use Snip on that exact area. A quick right-click is
+  unchanged. Every choice goes through the shared safety check, AI choices use your chosen AI
+  helper, and a password field in the area is left out. Settings › Lens Browser › Hold right-click
+  for Magic (on by default; the hold time is Magic Mouse's).
 
 ## [0.4.0] - 2026-11-27
 
