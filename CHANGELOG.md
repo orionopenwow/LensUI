@@ -8,6 +8,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
+  PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with
+  what uses it and when, and a test fails the build when code adds a host that isn't listed.
 - **Search quick wins.** Every search box understands filter chips (`Files: budget`,
   `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
   everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
