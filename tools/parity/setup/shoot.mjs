@@ -13,7 +13,10 @@ await mkdir(shots, { recursive: true });
 const { chromium } = await import("playwright");
 
 const PRESETS = (process.env.PARITY_PRESETS || "obsidian,alabaster-daylight").split(",");
-const FLOWS = { first: ["welcome", "dock", "colour", "store", "widgets", "apps", "extras", "done"], update: ["whatsnew", "extras", "done"] };
+const FLOWS = {
+  first: ["welcome", "dock", "colour", "wallpaper", "topbar", "store", "widgets", "browser", "magic", "music", "apps", "ai", "extras", "done"],
+  update: ["whatsnew", "done"],
+};
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
 
 const srv = createServer(async (q, r) => {

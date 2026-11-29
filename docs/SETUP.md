@@ -29,16 +29,44 @@ config switches as Settings, so **Remove all Lens changes** undoes it.
 
 ## Pages
 
-| First launch / Run setup again | After an update |
-|---|---|
-| Welcome (the Lens orb and what's coming) | What's new in *version* (from `CHANGELOG.md`) |
-| Dock: Floating, Slim, Taskbar, Split, Unified, and the screen edge | Extras added since the last setup that are still off (skipped when there are none) |
-| Colours: Dark / Light / Day & night, the featured looks, the accent | Done |
-| Lens Apps: where it lives. On the Dock (a `lens-surface:apps` pin, on by default on the first setup), on the desktop (off), open it when setup finishes (on by default on the first setup), always in Settings | |
-| Widgets: put desktop widgets on (`magicWaves.desktopWidgets`, on by default on the first setup) and where they live | |
-| Your apps: tick Lens's own apps to pin them to the Dock | |
-| Optional extras (all off), plus where to set up Windhawk styling and voice transcription | |
-| Done: what Finish will change, and where everything lives (Open buttons for Lens Apps and Lens Browser) | |
+First launch is one sweep: the choices, plus a hands-on tour where every page is something to try
+(`src/setup/Tour.tsx`, styles in `src/setup/tour.css`). The tour pages change nothing on the PC: the
+power buttons, toggles, searches and AI plans on them only answer on the slide. Welcome offers
+**The full tour** (default) or **Quick setup**, which leaves out the tour pages (`TOUR_PAGES`,
+`pagesFor` in `src/setup/flow.ts`).
+
+| First launch / Run setup again | Tour page? | After an update |
+|---|---|---|
+| Welcome: "Lens is installed", the rainbow orb, full tour or quick setup | | What's new in *version*: a rainbow banner, cards for what was **Added** (`whatsNewView`), the rest folded under "Everything else" |
+| Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) | | Extras added since the last setup that are still off (skipped when there are none) |
+| Colours: Dark / Light / Day & night, the featured looks, the accent | | Done |
+| Wallpaper: live previews of Playground scenes (`WALLPAPER_CHOICES`); the picked or hovered one runs big, the rest are still frames. Pointer scenes get a "ghost" pointer until you move yours over them | | |
+| Top Bar: Search (with sums), Quick Settings with Sleep / Restart / Shut down / Lock, the calendar, the Desktop tab | yes | |
+| Lens Apps: on the Dock (on by default on the first setup), on the desktop (off), open it when setup finishes | | |
+| Widgets: put desktop widgets on (`magicWaves.desktopWidgets`, on by default on the first setup) | | |
+| Lens Browser: spaces, vertical tabs, reader view, transcripts, the agent's stop rule, and "Open Lens Browser now" | yes | |
+| Magic Mouse: a practice pad driven by the real gesture rules (`src/magic/mouse/gesture.ts`): click, hold and let go, hold and drag | yes | |
+| Lens Music: a player with lyrics, like, and "Theme follows the music" | yes | |
+| Your apps: tick Lens's own apps to pin them to the Dock | | |
+| AI: Command with example asks and their plans; off by default, local by default | yes | |
+| Optional extras (all off), plus where to set up Windhawk styling and voice transcription | | |
+| Done: what Finish will change, and where everything lives | | |
+
+### Live wallpaper
+
+The pick is not part of the Lens config. At Finish the setup reads the wallpaper settings and turns on
+the scene (`withWallpaperScene`: `enabled`, `scene`, `interactive`; everything else stays). It draws
+in Lens's own wallpaper window behind the icons; the Windows wallpaper is never changed, and
+Settings › Appearance › Wallpaper turns it off. A picked scene wins over the "Animated backdrop"
+extra (the same window). Skip writes nothing.
+
+### Look and cost
+
+The backdrop (`Cosmos`) is three star layers drawn once as box-shadows plus a nebula of gradients;
+only `transform` and `opacity` animate. The wallpaper page runs one live canvas (30 fps, preview
+quality, DPR 1); thumbnails are warmed up once and stay still. Everything stops under reduced motion
+(the Windows setting and Lens's own). The setup window itself is unchanged (not maximised, 8 MB
+stack on Windows).
 
 ## After the first setup
 
