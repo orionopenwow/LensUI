@@ -27,6 +27,13 @@ settings writer. It writes only what you picked (`applyChoices` in `src/setup/fl
 Anything that touches Windows (Start with Windows, hiding the taskbar) goes through the same
 config switches as Settings, so **Remove all Lens changes** undoes it.
 
+## Layout
+
+Every page fills the screen. **Skip setup** is a quiet button top right; **Back** and **Next** sit in
+the bottom corners with one slim tab per page between them (the current one a white line, with its
+name; click any tab to jump). The space backdrop's stars lean a few pixels toward the pointer, and
+stay put under reduced motion.
+
 ## Pages
 
 First launch is one sweep: the choices, plus a hands-on tour where every page is something to try
@@ -37,7 +44,7 @@ power buttons, toggles, searches and AI plans on them only answer on the slide. 
 
 | First launch / Run setup again | Tour page? | After an update |
 |---|---|---|
-| Welcome: "Lens is installed", the rainbow orb, full tour or quick setup | | What's new in *version*: a rainbow banner, cards for what was **Added** (`whatsNewView`), the rest folded under "Everything else" |
+| Welcome: "Lens is installed", the Lens icon, full tour or quick setup | | What's new in *version*: a screen-wide rainbow banner, cards for what was **Added** (`whatsNewView`) with their details and a × to hide each, the rest folded under "Everything else" |
 | Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) | | Extras added since the last setup that are still off (skipped when there are none) |
 | Colours: Dark / Light / Day & night, the featured looks, the accent | | Done |
 | Wallpaper: live previews of Playground scenes (`WALLPAPER_CHOICES`); the picked or hovered one runs big, the rest are still frames. Pointer scenes get a "ghost" pointer until you move yours over them | | |

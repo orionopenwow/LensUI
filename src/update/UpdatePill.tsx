@@ -25,7 +25,7 @@ export const UpdatePill: React.FC = () => {
       type="button"
       className={`lu-pill ${view.action === "restart" ? "is-ready" : ""}`}
       data-guide-id="topbar.update"
-      aria-label={view.action === "restart" ? `Lens ${status.newVersion ?? ""} is ready. Restart to update.` : label}
+      aria-label={view.action === "restart" ? `Lens ${status.newVersion ?? ""} is ready. Restart to update.` : view.busy || status.state === "error" ? status.message || label : label}
       aria-busy={view.busy || undefined}
       disabled={view.action === "none"}
       onClick={onClick}
