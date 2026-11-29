@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   Monitor,
+  MousePointer2,
   Music2,
   Palette,
   PanelBottom,
@@ -23,6 +24,7 @@ import {
   Shield,
   Sparkles,
   Terminal,
+  WandSparkles,
 } from "lucide-react";
 import { LensConfig, WindowsThemeInfo } from "../types/lens";
 import { packById } from "../themes/packs";
@@ -46,7 +48,11 @@ import {
   FIND_LATER,
   looksFor,
   NO_CHOICES,
+  pagesFor,
   STORE_PIN,
+  WALLPAPER_CHOICES,
+  withWallpaperScene,
+  type SetupPage,
   suggestFromDesktop,
   whatsNewSince,
   type ColourScheme,
@@ -54,6 +60,10 @@ import {
   type SetupChoices,
   type SetupReason,
 } from "../setup/flow";
+import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryDock, TryMagicMouse, TryMusic, TryTopBar, WallpaperStage } from "../setup/Tour";
+import { WhatsNewPage } from "../setup/WhatsNewPage";
+import { sceneById } from "../playground/registry";
+import type { WallpaperState } from "../surfaces/wallpaperTypes";
 import "../setup/setup.css";
 
 interface SetupWizardProps {
@@ -71,14 +81,20 @@ interface SetupWizardProps {
   onFinish: () => void;
 }
 
-type Page = "welcome" | "whatsnew" | "dock" | "colour" | "store" | "widgets" | "apps" | "extras" | "done";
+type Page = SetupPage;
 
 const PAGE_LABEL: Record<Page, string> = {
   welcome: "Welcome",
   whatsnew: "What's new",
   dock: "Dock",
   colour: "Colours",
+  wallpaper: "Wallpaper",
+  topbar: "Top Bar",
   store: "Lens Apps",
+  browser: "Browser",
+  magic: "Magic Mouse",
+  music: "Music",
+  ai: "AI",
   widgets: "Widgets",
   apps: "Your apps",
   extras: "Extras",
@@ -199,14 +215,12 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const isUpdate = reason !== "first";
   const notes = useMemo(() => (isUpdate ? whatsNewSince(reason === "forced" ? "" : seenVersion, version || "999") : []), [isUpdate, reason, seenVersion, version]);
   const extras = useMemo(() => extrasFor(reason, seenVersion, baseRef.current), [reason, seenVersion]);
-  const pages: Page[] = useMemo(() => {
-    if (!isUpdate) return ["welcome", "dock", "colour", "store", "widgets", "apps", "extras", "done"];
-    const p: Page[] = [];
-    if (notes.length) p.push("whatsnew");
-    if (extras.length) p.push("extras");
-    p.push("done");
-    return p;
-  }, [isUpdate, notes.length, extras.length]);
+  // The full tour by default; "Quick setup" on Welcome keeps only the pages that make choices.
+  const [tour, setTour] = useState(true);
+  const pages: Page[] = useMemo(
+    () => pagesFor(isUpdate ? "update" : "first", { tour, notes: notes.length, extras: extras.length }),
+    [isUpdate, tour, notes.length, extras.length],
+  );
   const [index, setIndex] = useState(0);
   const page = pages[Math.min(index, pages.length - 1)];
   const last = pages.length - 1;
@@ -268,7 +282,14 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   /** Writes the choices (only those) and closes. */
   const finish = () => {
     onUpdateConfig({ ...applyChoices(config, choices, version || config.setupSeenVersion || "") });
-    if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
+    // The live wallpaper goes to Lens's wallpaper settings (the Windows wallpaper is never changed).
+    // A picked scene wins over the "Animated backdrop" extra, which is the same window.
+    if (choices.wallpaper) {
+      const scene = choices.wallpaper;
+      invoke<WallpaperState>("get_wallpaper_state_cmd")
+        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene, !!sceneById(scene)?.interactive) }))
+        .catch((e) => toast.error(`Couldn't turn on the live wallpaper. ${String(e)}`));
+    } else if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
     if (desktopIcon && !iconAlreadyOn) setDesktopIcon(true).catch((e) => toast.error(`Couldn't put Lens Apps on the desktop. ${String(e)}`));
     onFinish();
     afterClose();
@@ -286,6 +307,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
       if (page === "apps") return { ...c, pins: undefined };
       if (page === "store") return { ...c, pinStore: undefined };
       if (page === "widgets") return { ...c, widgets: undefined };
+      if (page === "wallpaper") return { ...c, wallpaper: undefined };
       return c;
     });
     if (page === "store") {
@@ -323,7 +345,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     ),
     ...(desktopIcon && !iconAlreadyOn ? ["Lens Apps icon on the desktop: on"] : []),
   ];
-  const nextLabel = page === "welcome" ? "Let's go" : index === last ? "Finish" : "Next";
+  const nextLabel = page === "welcome" ? (tour ? "Start the tour" : "Let's go") : index === last ? "Finish" : "Next";
   const heading = (text: string, big = false) => (
     <h1 id="wiz-heading" ref={headingRef} tabIndex={-1} className={big ? "wiz-h1" : "wiz-h2"}>
       {text}
@@ -336,6 +358,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
 
   return (
     <div className="wiz wiz-full" role="dialog" aria-modal="true" aria-labelledby="wiz-heading" onKeyDown={onKeyDown} data-setup-page={page} ref={wizRef}>
+      <Cosmos />
       <div className="wiz-aurora" aria-hidden />
       <header className="wiz-top">
         <div className="wiz-brand" aria-hidden>
@@ -344,7 +367,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           </span>
           <span>Lens setup</span>
         </div>
-        <ol className="wiz-steps" aria-label="Setup steps">
+        <ol className={`wiz-steps ${pages.length > 9 ? "wiz-steps-many" : ""}`} aria-label="Setup steps">
           {pages.map((p, i) => (
             <li key={p}>
               <button
@@ -367,59 +390,55 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
 
       <div className="wiz-stage" ref={stageRef}>
         {page === "welcome" && (
-          <div className="wiz-slide wiz-hello">
-            <div className="wiz-hello-orb" aria-hidden>
-              <span className="wiz-hello-ring" />
-              <span className="wiz-hello-ring wiz-hello-ring-2" />
-              <span className="wiz-hello-core">
-                <LensCloud />
-              </span>
+          <div className="wiz-slide wiz-hello tour-hello">
+            <RainbowOrb />
+            <div className="tour-installed">
+              <Check size={13} strokeWidth={3} aria-hidden /> Lens {version ? `${version} ` : ""}is installed
             </div>
             {heading("Welcome to Lens", true)}
             <p className="wiz-lead">
-              A few quick slides and Windows is yours: a Dock you like, your colours, free apps and widgets. Nothing changes until you press Finish.
+              Let's make Windows yours. Pick a Dock, your colours and a live wallpaper, then try everything Lens can do, right here on the slides. Nothing changes until you press Finish.
             </p>
+            <div className="tour-path" role="radiogroup" aria-label="How much to see">
+              <button data-weight="medium" type="button" role="radio" aria-checked={tour} className={`tour-path-btn ${tour ? "is-on" : ""}`} onClick={() => setTour(true)}>
+                <span className="tour-path-title">
+                  <Sparkles size={15} aria-hidden /> The full tour
+                </span>
+                <span className="tour-path-desc">Set up, then try the Top Bar, Browser, Magic Mouse, Music and AI. About 3 minutes.</span>
+              </button>
+              <button data-weight="medium" type="button" role="radio" aria-checked={!tour} className={`tour-path-btn ${!tour ? "is-on" : ""}`} onClick={() => setTour(false)}>
+                <span className="tour-path-title">
+                  <ArrowRight size={15} aria-hidden /> Quick setup
+                </span>
+                <span className="tour-path-desc">Just the choices: Dock, colours, wallpaper, apps. About a minute.</span>
+              </button>
+            </div>
             <ul className="wiz-chips" aria-label="What's next">
               {[
-                { Icon: PanelBottom, t: "Pick a Dock" },
-                { Icon: Palette, t: "Choose colours" },
-                { Icon: LayoutGrid, t: "Get free apps" },
-                { Icon: Sparkles, t: "Add widgets" },
-              ].map(({ Icon, t }, i) => (
-                <li key={t} className="wiz-chip" data-i={i}>
-                  <Icon size={16} aria-hidden />
-                  {t}
-                </li>
-              ))}
+                { Icon: PanelBottom, t: "Dock" },
+                { Icon: Palette, t: "Themes" },
+                { Icon: ImageIcon, t: "Live wallpapers" },
+                { Icon: Monitor, t: "Top Bar & Search" },
+                { Icon: LayoutGrid, t: "Lens Apps" },
+                { Icon: Sparkles, t: "Widgets" },
+                { Icon: Compass, t: "Lens Browser" },
+                { Icon: MousePointer2, t: "Magic Mouse" },
+                { Icon: Music2, t: "Lens Music" },
+                { Icon: WandSparkles, t: "AI, if you want it" },
+              ]
+                .filter((_, i) => tour || [0, 1, 2, 4, 5].includes(i))
+                .map(({ Icon, t }, i) => (
+                  <li key={t} className="wiz-chip" data-i={i}>
+                    <Icon size={16} aria-hidden />
+                    {t}
+                  </li>
+                ))}
             </ul>
             <p className="wiz-fine">Esc skips setup. Alt+← and Alt+→ change slide. Everything here is in Settings later.</p>
           </div>
         )}
 
-        {page === "whatsnew" && (
-          <div className="wiz-slide wiz-slide-wide">
-            <div>
-              {eyebrow(`Lens ${version}`)}
-              {heading(`What's new in Lens ${version}`)}
-              <p className="wiz-sub">Nothing below changes your settings. Anything new you might want to turn on is on the next slide.</p>
-            </div>
-            {notes.map((r) => (
-              <div key={r.version} className="cc-card wiz-notes">
-                {notes.length > 1 && <div className="cc-label">Lens {r.version}</div>}
-                {r.sections.map((s) => (
-                  <section key={s.title} aria-label={s.title}>
-                    <div className="wiz-notes-title">{s.title}</div>
-                    <ul className="wiz-points">
-                      {s.items.slice(0, 6).map((it) => (
-                        <li key={it}>{it}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        {page === "whatsnew" && <WhatsNewPage version={version} seenVersion={reason === "forced" ? "" : seenVersion} notes={notes} heading={(t) => heading(t)} />}
 
         {page === "dock" && (
           <div className="wiz-slide wiz-slide-wide">
@@ -470,6 +489,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 );
               })}
             </div>
+            <TryDock />
           </div>
         )}
 
@@ -549,6 +569,83 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             <div className="wiz-preview" aria-hidden>
               <DockScenePreview styleId={previewDock} accent={previewAccent} height={84} />
             </div>
+          </div>
+        )}
+
+        {page === "wallpaper" && (
+          <div className="wiz-slide wiz-slide-wide">
+            <div>
+              {eyebrow(`${stepOf} · Live wallpaper`)}
+              {heading("A wallpaper that moves")}
+              <p className="wiz-sub">These are running for real. Hover one to preview it, click to pick it. They pause under full-screen apps and on battery, and your Windows wallpaper is never changed.</p>
+            </div>
+            <WallpaperStage value={choices.wallpaper} onPick={(id) => setChoices((c) => ({ ...c, wallpaper: id }))} />
+          </div>
+        )}
+
+        {page === "topbar" && (
+          <div className="wiz-slide wiz-split tour-split">
+            <div className="wiz-split-text">
+              {eyebrow(`${stepOf} · Top Bar`)}
+              {heading("Everything at the top")}
+              <p className="wiz-lead">Search, Quick Settings, power, the calendar and your desktop's files, one click away. Click anything on the bar to try it.</p>
+              <ul className="wiz-points wiz-points-big">
+                <li>Search finds apps, settings and files, and does sums.</li>
+                <li>Sleep, Restart and Shut down are in Search and Quick Settings.</li>
+                <li>The Desktop tab keeps your desktop's files a click away.</li>
+              </ul>
+            </div>
+            <TryTopBar />
+          </div>
+        )}
+
+        {page === "browser" && (
+          <div className="wiz-slide wiz-split tour-split">
+            <div className="wiz-split-text">
+              {eyebrow(`${stepOf} · Lens Browser`)}
+              {heading("A browser in your colours")}
+              <p className="wiz-lead">Spaces and vertical tabs, a reader view, video transcripts, trackers blocked, and an agent that helps when AI is on. Click the tabs.</p>
+              <button data-weight="medium" type="button" className="cc-btn tour-open" onClick={() => invoke("browser_open", { url: null, source: "setup" }).catch(oops("open Lens Browser"))}>
+                <img src={lensAppIconUrl("browser")} alt="" aria-hidden /> Open Lens Browser now
+              </button>
+            </div>
+            <TryBrowser />
+          </div>
+        )}
+
+        {page === "magic" && (
+          <div className="wiz-slide wiz-split tour-split">
+            <div className="wiz-split-text">
+              {eyebrow(`${stepOf} · Magic Mouse`)}
+              {heading("Your mouse, with a little magic")}
+              <p className="wiz-lead">Hold the left button for a moment and Lens is ready: let go for the Magic menu, or drag to grab anything on screen. A normal click is always just a click.</p>
+              <p className="wiz-sub">Off until you turn it on in Settings › About &amp; Testing › Magic. It steps aside in games and full-screen apps.</p>
+            </div>
+            <TryMagicMouse />
+          </div>
+        )}
+
+        {page === "music" && (
+          <div className="wiz-slide wiz-split tour-split">
+            <div className="wiz-split-text">
+              {eyebrow(`${stepOf} · Lens Music`)}
+              {heading("Music, beautifully")}
+              <p className="wiz-lead">What's playing in Spotify, your browser or any player, with synced lyrics, a full-screen mode and a Dock card. Press play.</p>
+              <p className="wiz-sub">Off until you turn it on in Settings › Music. Lyrics and Spotify are separate switches.</p>
+            </div>
+            <TryMusic />
+          </div>
+        )}
+
+        {page === "ai" && (
+          <div className="wiz-slide wiz-split tour-split">
+            <div className="wiz-split-text">
+              {eyebrow(`${stepOf} · Optional`)}
+              {heading("AI, only if you want it")}
+              <p className="wiz-lead">Ask Lens to change things in plain words. Every step shows first, and anything bigger asks you. It's off, and nothing touches the network until you turn it on.</p>
+              <p className="wiz-sub">Turn it on in Settings › AI &amp; Command. Local by default.</p>
+            </div>
+            <TryAI />
           </div>
         )}
 

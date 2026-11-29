@@ -256,12 +256,13 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
         }
 
         // Left-Side Middle Desktop Condenser Folder (snapped 0px flush to the left screen edge, pinned to desktop wallpaper layer!)
+        // Wherever the person dragged it (app/desktop_folder.rs); flush left-middle by default.
         if let Some(df) = app.get_webview_window("desktopfolder") {
-            let w = (84.0 * scale) as u32;
-            let h = (68.0 * scale) as u32;
-            let x = pos.x;
-            let y = pos.y + ((size.height as i32 - h as i32) / 2);
-            crate::app::place::place_window(&df, x, y, w, h);
+            let open = df
+                .outer_size()
+                .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
+                .unwrap_or(false);
+            let _ = crate::app::desktop_folder::place(app, &df, open);
             if crate::app::loadguard::may_show("desktopfolder") {
                 let _ = df.show();
             }
@@ -1423,17 +1424,27 @@ pub(crate) fn spawn_watcher(
                         .get_webview_window("desktopfolder")
                         .filter(|_| crate::app::loadguard::may_show("desktopfolder"))
                     {
-                        let tab_w = (88.0 * scale) as i32;
-                        let tab_h = (72.0 * scale) as i32;
-                        let tab_top = mon_top + ((msize.height as i32 - tab_h) / 2);
+                        // The tab's real rectangle: it can be anywhere the person dragged it.
+                        let (tab_x, tab_top) = df_win.outer_position().map(|p| (p.x, p.y)).unwrap_or((mon_left, mon_top));
+                        let (tab_w, tab_h) = df_win
+                            .outer_size()
+                            .map(|s| (s.width as i32, s.height as i32))
+                            .unwrap_or(((88.0 * scale) as i32, (72.0 * scale) as i32));
                         let tab_bottom = tab_top + tab_h;
                         // If expanded (356px drawer), keep visible until user closes it; when collapsed, hide whenever any app window overlaps this desktop area!
-                        let cur_w = df_win.outer_size().map(|s| s.width as i32).unwrap_or(tab_w);
-                        let is_drawer_open = cur_w > (140.0 * scale) as i32;
+                        let is_drawer_open = tab_w > (140.0 * scale) as i32;
                         let overlapped_by_app = !is_drawer_open
-                            && pass_overlaps(&mut pass_rects, (mon_left, tab_top, mon_left + tab_w, tab_bottom));
+                            && pass_overlaps(&mut pass_rects, (tab_x, tab_top, tab_x + tab_w, tab_bottom));
                         let want_df_vis = !overlapped_by_app;
                         let is_df_vis = df_win.is_visible().unwrap_or(false);
+                        // Alt over the tab lets clicks through to a desktop icon underneath it.
+                        crate::app::desktop_folder::peek_tick(&watcher_handle, &df_win, cursor, is_df_vis && want_df_vis);
+                        // New desktops made from Lens start plain (no icons) until asked.
+                        if tick % 8 == 0 {
+                            if let Some(hidden) = crate::app::desktop_folder::plain_tick() {
+                                let _ = watcher_handle.emit("lens://desktop-icons-hidden", hidden);
+                            }
+                        }
                         if want_df_vis != is_df_vis {
                             if want_df_vis {
                                 #[cfg(windows)]

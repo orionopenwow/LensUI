@@ -613,7 +613,7 @@ const SCENARIOS = [
       if ((await invoke(st, "get_config")).onboardingCompleted !== true) throw new Error("Esc did not skip setup");
       st = await open();
       let finished = false;
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 20; i++) {
         const page = await st.locator(".wiz").getAttribute("data-setup-page");
         await shot(st, `wizard-step-${i + 1}-${page}`);
         await domClick(st.locator("[data-wiz-next]"));

@@ -310,10 +310,10 @@ const handlers: Record<string, (a: any) => any> = {
   // Lens setup scenes: ?setup=first shows the first-launch setup, ?setup=update the "What's new" path.
   setup_status_cmd: () =>
     params.get("setup") === "first"
-      ? { version: "0.3.0", seenVersion: "", onboardingCompleted: false, forced: false }
+      ? { version: "0.5.0", seenVersion: "", onboardingCompleted: false, forced: false }
       : params.get("setup") === "update"
-        ? { version: "0.3.0", seenVersion: "", onboardingCompleted: true, forced: false }
-        : { version: "0.3.0", seenVersion: "0.3.0", onboardingCompleted: true, forced: false },
+        ? { version: "0.5.0", seenVersion: "0.4.0", onboardingCompleted: true, forced: false }
+        : { version: "0.5.0", seenVersion: "0.5.0", onboardingCompleted: true, forced: false },
 };
 // Magic Dashboard (docs/plans/MAGIC_WAVES.md, wave M1): the window's commands, and with
 // ?dashdata=1 a little clearly-invented local data for its lanes (Messages, Feeds, Shelf and

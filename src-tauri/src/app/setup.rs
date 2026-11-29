@@ -320,9 +320,12 @@ pub(crate) fn run_setup(
     let lazy_handle = handle.clone();
     thread::spawn(move || build_lazy_windows(&lazy_handle, &lazy));
 
-    // Apply initial taskbar preference (OFF by default) & condense native desktop icons into the Left-Middle Folder
+    // Apply initial taskbar preference (OFF by default). The native desktop icons stay where they
+    // are: Lens only shows its Desktop tab, and the icons are tucked away only when the person
+    // asks (the tab's right-click or the drawer's Condense). Showing them here also repairs a
+    // run that ended with them hidden and no chance to restore them.
     set_native_taskbar_hidden(initial_config.func.hide_native_taskbar);
-    set_desktop_icons_hidden(true);
+    set_desktop_icons_hidden(false);
 
     // Start innate Lens DWM Hook Engine (retroactive + active Win32 borders/titlebars/roundness/opacity)
     apply_theme_to_system(&initial_config, false);

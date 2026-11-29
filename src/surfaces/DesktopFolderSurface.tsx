@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   Folder,
   FileText,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
 import "./DesktopFolderSurface.css";
-import { glideIn, glideOut } from "../ui/motion";
+import { glide, glideIn, glideOut, staggerDelay, staggerStep, type Pose } from "../ui/motion";
 import type { LensConfig } from "../types/lens";
 import {
   arrangeDesktop,
@@ -61,6 +62,54 @@ type ConfigWithGroups = LensConfig & { desktopGroups?: unknown };
 
 const GROUP_COLORS = ["#60A5FA", "#38BDF8", "#A78BFA", "#34D399", "#FBBF24", "#FB7185"];
 
+type TabEdge = "left" | "right" | "free";
+/** At most this many items fly; the rest (scrolled out of view) simply appear. */
+const FLY_MAX = 40;
+/** A press that travels this far (px) moves the tab instead of opening it. */
+const DRAG_SLOP = 5;
+
+/** The items in view inside the drawer, in reading order. */
+function flyTargets(root: HTMLElement | null): HTMLElement[] {
+  if (!root) return [];
+  const box = root.getBoundingClientRect();
+  return Array.from(root.querySelectorAll<HTMLElement>(".df-tile, .df-row"))
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.bottom > box.top && r.top < box.bottom;
+    })
+    .slice(0, FLY_MAX);
+}
+
+/** The pose that puts `el` small and see-through at the tab (`origin`, window coordinates). */
+function tabPose(el: HTMLElement, origin: [number, number]): Pose {
+  const r = el.getBoundingClientRect();
+  return {
+    x: origin[0] - (r.left + r.width / 2),
+    y: origin[1] - (r.top + r.height / 2),
+    scale: 0.3,
+    opacity: 0,
+  };
+}
+
+/** Desktop items fly out of the tab into their places, one after another. */
+function flyOut(root: HTMLElement | null, origin: [number, number] | null) {
+  if (!origin) return;
+  const step = Math.round(staggerStep() / 2);
+  flyTargets(root).forEach((el, i) => {
+    glide(el, tabPose(el, origin), { opacity: 1 }, { duration: "slower", ease: "drawer", delay: staggerDelay(i, step, 16) });
+  });
+}
+
+/** …and back into the tab, last one first, before the drawer closes. */
+function flyIn(root: HTMLElement | null, origin: [number, number] | null): Promise<void> {
+  if (!origin) return Promise.resolve();
+  const items = flyTargets(root).reverse();
+  const step = Math.round(staggerStep() / 3);
+  return Promise.all(
+    items.map((el, i) => glide(el, { opacity: 1 }, tabPose(el, origin), { duration: "base", ease: "exit", delay: staggerDelay(i, step, 10), hold: true }).finished)
+  ).then(() => undefined);
+}
+
 export const DesktopFolderSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
   const [view, setView] = useState<"groups" | "list">("groups");
@@ -77,7 +126,12 @@ export const DesktopFolderSurface: React.FC = () => {
   };
   const [expanded, setExpanded] = useState(false);
   const [items, setItems] = useState<DesktopItem[]>([]);
-  const [iconsHidden, setIconsHidden] = useState(true);
+  // Lens leaves the desktop icons where they are until the person tucks them away.
+  const [iconsHidden, setIconsHidden] = useState(false);
+  const [edge, setEdge] = useState<TabEdge>("left");
+  // Alt over the tab: it turns see-through and lets clicks reach the desktop icon underneath.
+  const [peeking, setPeeking] = useState(false);
+  const originRef = useRef<[number, number] | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "folders" | "files" | "apps">("all");
 
@@ -95,16 +149,27 @@ export const DesktopFolderSurface: React.FC = () => {
   // drawer in; closing glides the drawer out first and then shrinks the window around the tab.
   const drawerRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
-  const setNativeExpanded = (open: boolean) => invoke("set_desktop_folder_expanded_cmd", { expanded: open }).catch(() => {});
+  const setNativeExpanded = (open: boolean) =>
+    invoke<[number, number] | null>("set_desktop_folder_expanded_cmd", { expanded: open })
+      .then((o) => {
+        originRef.current = o ?? null;
+      })
+      .catch(() => {});
   const collapseRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     refresh();
     const timer = window.setInterval(refresh, 5000);
     const unlistenCollapse = listen("lens://desktopfolder-collapse", () => collapseRef.current());
+    const unlistenLayout = listen<{ edge: TabEdge }>("lens://desktopfolder-layout", (e) => setEdge(e.payload.edge));
+    const unlistenPeek = listen<boolean>("lens://desktopfolder-peek", (e) => setPeeking(e.payload));
+    const unlistenIcons = listen<boolean>("lens://desktop-icons-hidden", (e) => setIconsHidden(e.payload));
+    invoke<{ edge: TabEdge }>("desktop_folder_layout_cmd")
+      .then((l) => setEdge(l.edge))
+      .catch(() => {});
     return () => {
       window.clearInterval(timer);
-      unlistenCollapse.then((fn) => fn());
+      for (const u of [unlistenCollapse, unlistenLayout, unlistenPeek, unlistenIcons]) u.then((fn) => fn());
     };
   }, []);
 
@@ -137,10 +202,16 @@ export const DesktopFolderSurface: React.FC = () => {
     void setNativeExpanded(true).then(() => setExpanded(true));
   };
 
+  // The drawer slides out from the side its tab sits on (or just settles in, away from an edge).
+  const drawerPose = (dist: number): Pose =>
+    edge === "left" ? { x: -dist, opacity: 0 } : edge === "right" ? { x: dist, opacity: 0 } : { scale: 0.96, opacity: 0 };
+
   const collapse = () => {
     if (closingRef.current) return;
     closingRef.current = true;
-    void glideOut(drawerRef.current, { x: -10, opacity: 0 }).finished.then(() => {
+    void flyIn(drawerRef.current, originRef.current)
+      .then(() => glideOut(drawerRef.current, drawerPose(10)).finished)
+      .then(() => {
       closingRef.current = false;
       setExpanded(false);
       void setNativeExpanded(false);
@@ -150,8 +221,56 @@ export const DesktopFolderSurface: React.FC = () => {
 
   // Entry pose first, in the same frame the drawer mounts, then the glide.
   useLayoutEffect(() => {
-    if (expanded) glideIn(drawerRef.current, { x: -12, opacity: 0 });
+    if (!expanded) return;
+    glideIn(drawerRef.current, drawerPose(12));
+    flyOut(drawerRef.current, originRef.current);
   }, [expanded]);
+
+  // Dragging the tab: a press that travels a few px hands the move to Windows; where it lands is
+  // remembered (and snapped to a near edge) by the backend once the window stops moving.
+  const pressRef = useRef<{ x: number; y: number } | null>(null);
+  const draggedRef = useRef(false);
+  const movingRef = useRef(false);
+  useEffect(() => {
+    let settle = 0;
+    const unlisten = getCurrentWindow().onMoved(() => {
+      if (!movingRef.current) return;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        movingRef.current = false;
+        invoke<{ edge: TabEdge } | null>("desktop_folder_moved_cmd")
+          .then((l) => l && setEdge(l.edge))
+          .catch(() => {});
+      }, 260);
+    });
+    return () => {
+      window.clearTimeout(settle);
+      unlisten.then((fn) => fn());
+    };
+  }, []);
+  const onTabPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    pressRef.current = { x: e.screenX, y: e.screenY };
+    draggedRef.current = false;
+  };
+  const onTabPointerMove = (e: React.PointerEvent) => {
+    const p = pressRef.current;
+    if (!p || Math.hypot(e.screenX - p.x, e.screenY - p.y) < DRAG_SLOP) return;
+    pressRef.current = null;
+    draggedRef.current = true;
+    movingRef.current = true;
+    void getCurrentWindow().startDragging().catch(() => {
+      movingRef.current = false;
+    });
+  };
+  const onTabClick = () => {
+    pressRef.current = null;
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+    openDrawer();
+  };
 
   const toggleNativeIcons = () => {
     const next = !iconsHidden;
@@ -159,7 +278,6 @@ export const DesktopFolderSurface: React.FC = () => {
     invoke<boolean>("set_desktop_icons_hidden_cmd", { hide: next })
       .then(setIconsHidden)
       .catch(() => {});
-    void setNativeExpanded(false);
   };
 
   /** "Quick hide all": fold every group and tuck the native desktop icons away. */
@@ -213,29 +331,36 @@ export const DesktopFolderSurface: React.FC = () => {
   if (!expanded) {
     return (
       <div
+        className="df-tab-host"
+        data-edge={edge}
+        data-peek={peeking ? "true" : undefined}
         style={{
           width: "100%",
           height: "100%",
           display: "flex",
           alignItems: "center",
-          justifyContent: "flex-start",
+          justifyContent: edge === "right" ? "flex-end" : edge === "free" ? "center" : "flex-start",
           fontFamily: ROUNDED_ARIAL,
         }}
       >
         <button
           type="button"
-          onClick={toggleNativeIcons}
+          onPointerDown={onTabPointerDown}
+          onPointerMove={onTabPointerMove}
+          onPointerUp={() => {
+            pressRef.current = null;
+          }}
+          onClick={onTabClick}
           onContextMenu={(e) => {
             e.preventDefault();
-            openDrawer();
+            toggleNativeIcons();
           }}
-          aria-label={iconsHidden ? "Reveal Arranged Desktop Icons" : "Condense Desktop Icons"}
+          aria-label="Open Desktop. Drag to move. Right-click to tuck away or show desktop icons. Hold Alt to click through."
           className="df-tab"
           style={
             {
               "--df-tab-border": iconsHidden ? "var(--lens-border)" : "rgb(56 189 248 / 0.45)",
               height: 60,
-              borderRadius: "0 var(--lens-radius, 12px) var(--lens-radius, 12px) 0",
               background: "var(--lens-bg-surface)",
               backdropFilter: "blur(var(--lens-blur, 20px)) saturate(1.3)",
               boxShadow: "0 8px 24px rgb(0 0 0 / calc(0.5 * var(--lens-shade-k, 1)))",
@@ -307,25 +432,23 @@ export const DesktopFolderSurface: React.FC = () => {
   return (
     <div
       ref={drawerRef}
+      className="df-drawer"
+      data-edge={edge}
       style={{
         width: "100%",
         height: "100%",
-        padding: "4px 6px 4px 0",
         display: "flex",
         flexDirection: "column",
         fontFamily: ROUNDED_ARIAL,
       }}
     >
       <div
-        className="lens-flyout-host"
+        className="lens-flyout-host df-drawer-panel"
         style={{
           flex: 1,
           minHeight: 0,
-          borderRadius: "0 var(--lens-radius, 12px) var(--lens-radius, 12px) 0",
           background: "var(--lens-bg-surface)",
           backdropFilter: "blur(var(--lens-blur, 20px)) saturate(1.3)",
-          border: "1px solid var(--lens-border)",
-          borderLeft: "none",
           boxShadow: "var(--lens-shadow-panel)",
           display: "flex",
           flexDirection: "column",
@@ -572,6 +695,7 @@ export const DesktopFolderSurface: React.FC = () => {
             <button
               key={item.path}
               type="button"
+              className="df-row"
               onClick={() => {
                 invoke("launch_app_cmd", { path: item.path }).catch(() => {});
                 collapse();

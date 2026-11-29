@@ -638,6 +638,8 @@ pub fn run() {
             commands::surfaces::set_desktop_icons_hidden_cmd,
             commands::surfaces::get_desktop_icons_hidden_cmd,
             commands::surfaces::set_desktop_folder_expanded_cmd,
+            commands::surfaces::desktop_folder_moved_cmd,
+            commands::surfaces::desktop_folder_layout_cmd,
             commands::surfaces::get_topbar_visible_cmd,
             commands::surfaces::sync_topbar_search_cmd,
             commands::surfaces::submit_topbar_search_cmd,

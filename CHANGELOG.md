@@ -12,12 +12,24 @@ up and migrates `%APPDATA%\LensUI` where it can.
   sits in the top bar Search panel, the Dock's search panel and the Quick Settings flyout.
   Restart and Shut down ask for a second click within 4 seconds, so a stray click can't end
   your session.
+- **A first-run tour you can try.** Setup now sweeps through everything Lens does, with working copies
+  on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick
+  Settings and power, the calendar and the Desktop tab, a Magic Mouse practice pad, Lens Browser
+  tabs, a Lens Music player with lyrics, and Command with the optional AI. None of them change your PC.
+  "Quick setup" on the first slide keeps only the choices.
+- **Live wallpapers in setup.** Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or
+  Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your
+  Windows wallpaper is never changed.
+- **A What's new you'll notice.** After an update, setup opens on a rainbow banner with big cards for
+  what was added, and everything else folded underneath.
 
 ### Changed
 - Power actions (Launcher, Search, Quick Settings, Account card) now call Windows directly
   (`LockWorkStation`, `SetSuspendState`, `ExitWindowsEx`) instead of starting `shutdown.exe` or
   `rundll32`. Restart and Shut down are never forced, so apps with unsaved work can still ask
   first, and Sleep no longer turns into hibernate on PCs where hibernation is on.
+- **Setup wears Lens's space look.** Drifting stars, a rainbow nebula and a turning rainbow ring around
+  the Lens orb, all still under reduced motion.
 - **Recent files show real files and folders.** The Dock, launcher and palette recent lists no
   longer show Windows protocol shortcuts (`ms-screenclip---source=PrintScreen (428)`,
   `ms-gamingoverlay--…`), system, app-data or temp paths, download leftovers or shortcuts whose

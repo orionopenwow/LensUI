@@ -16,6 +16,7 @@ pub(crate) mod signin_gate;
 pub(crate) mod surface_state;
 pub(crate) mod topbar_hit;
 pub(crate) mod outside_click;
+pub(crate) mod desktop_folder;
 
 use crate::*;
 
