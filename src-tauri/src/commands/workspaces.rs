@@ -4,6 +4,10 @@ use crate::*;
 
 #[tauri::command]
 pub(crate) fn switch_virtual_desktop_cmd(direction: String) {
+    if direction == "new" {
+        // A desktop made from Lens starts plain: no desktop icons until the person asks for them.
+        crate::app::desktop_folder::expect_new_desktop();
+    }
     switch_virtual_desktop(&direction);
 }
 

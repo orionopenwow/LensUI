@@ -14,6 +14,7 @@ pub(crate) fn list_desktop_items_cmd() -> Vec<DesktopItem> {
 
 #[tauri::command]
 pub(crate) fn set_desktop_icons_hidden_cmd(hide: bool) -> bool {
+    crate::app::desktop_folder::set_user_hidden(hide);
     set_desktop_icons_hidden(hide);
     is_desktop_icons_hidden()
 }
@@ -21,6 +22,18 @@ pub(crate) fn set_desktop_icons_hidden_cmd(hide: bool) -> bool {
 #[tauri::command]
 pub(crate) fn get_desktop_icons_hidden_cmd() -> bool {
     is_desktop_icons_hidden()
+}
+
+/// The Desktop tab was dragged: remember where it was dropped (snapping to a near screen edge).
+#[tauri::command]
+pub(crate) fn desktop_folder_moved_cmd(app: AppHandle) -> Option<crate::app::desktop_folder::DesktopFolderLayout> {
+    crate::app::desktop_folder::remember_drop(&app)
+}
+
+/// Which screen edge the Desktop tab is flush with, so the page can round the right corners.
+#[tauri::command]
+pub(crate) fn desktop_folder_layout_cmd() -> crate::app::desktop_folder::DesktopFolderLayout {
+    crate::app::desktop_folder::layout()
 }
 
 /// Windows' own show/hide animation fights the CSS glide on these see-through windows (a zoom
@@ -256,25 +269,15 @@ pub(crate) fn place_surface_cmd(app: AppHandle, label: String, x: f64, y: f64, w
 }
 
 #[tauri::command]
-pub(crate) fn set_desktop_folder_expanded_cmd(app: AppHandle, expanded: bool) {
-    let Some(win) = app.get_webview_window("desktopfolder") else {
-        return;
-    };
+pub(crate) fn set_desktop_folder_expanded_cmd(app: AppHandle, expanded: bool) -> Option<(f64, f64)> {
+    let win = app.get_webview_window("desktopfolder")?;
     if expanded {
         dismiss_other_surfaces(&app, "desktopfolder");
     }
-    if let Ok(Some(mon)) = lens_monitor(&app, &lens_monitor_pref(&app)) {
-        let pos = mon.position();
-        let size = mon.size();
-        let scale = mon.scale_factor();
-        let (w, h) = if expanded {
-            ((356.0 * scale) as u32, (460.0 * scale) as u32)
-        } else {
-            ((84.0 * scale) as u32, (68.0 * scale) as u32)
-        };
-        let x = pos.x;
-        let y = pos.y + ((size.height as i32 - h as i32) / 2);
-        crate::app::place::place_window(&win, x, y, w, h);
+    // The tab sits wherever the person dragged it; the drawer grows out of it. The answer is the
+    // tab's centre inside the window, where the drawer's items fly out from and back to.
+    let origin = crate::app::desktop_folder::place(&app, &win, expanded);
+    {
         let _ = win.set_always_on_top(expanded);
         if expanded {
             let _ = win.set_focus();
@@ -299,6 +302,7 @@ pub(crate) fn set_desktop_folder_expanded_cmd(app: AppHandle, expanded: bool) {
             }
         }
     }
+    origin
 }
 
 #[tauri::command]
