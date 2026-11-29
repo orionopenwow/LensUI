@@ -185,96 +185,6 @@ const SCENARIOS = [
     },
   },
   {
-    id: "desktop-tab-drag",
-    title: "Desktop tab: real-mouse drags follow the cursor, snap to each side, and it opens and closes after",
-    async run(s) {
-      const df = await waitForSurface(s, "desktopfolder", 40000);
-      // Start from the default place (also proves the way back works).
-      await invoke(df, "desktop_folder_bring_back_cmd");
-      await sleep(800);
-      const ps = (c) => execFileSync("powershell", ["-NoProfile", "-STA", "-Command", c], { encoding: "utf8", timeout: 60000 });
-      // The real window rectangle (Tauri's own window calls, physical px) and the work area from Windows.
-      const area = ps(`Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($a.X),$($a.Y),$($a.Width),$($a.Height)"`).trim().split(",").map(Number);
-      const rect = async () => {
-        const [pos, size] = await Promise.all([
-          invoke(df, "plugin:window|outer_position", { label: "desktopfolder" }),
-          invoke(df, "plugin:window|outer_size", { label: "desktopfolder" }),
-        ]);
-        return { x: pos.x, y: pos.y, w: size.width, h: size.height, sx: area[0], sy: area[1], sw: area[2], sh: area[3] };
-      };
-      // Settles: the window can take a moment to land after a placement.
-      const settled = async (ok, ms = 3000) => {
-        const t0 = Date.now();
-        let r = await rect();
-        while (!ok(r) && Date.now() - t0 < ms) {
-          await sleep(250);
-          r = await rect();
-        }
-        return r;
-      };
-      const U = `Add-Type -Namespace W -Name D -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,System.UIntPtr e);'; $z=[System.UIntPtr]::Zero;`;
-      // Press, travel in small steps (pausing halfway, as a hand does), release.
-      const drag = (x1, y1, x2, y2) =>
-        ps(`${U} [W.D]::SetCursorPos(${x1},${y1}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 80; for ($i=1; $i -le 30; $i++) { [W.D]::SetCursorPos([int](${x1}+(${x2}-${x1})*$i/30),[int](${y1}+(${y2}-${y1})*$i/30)) | Out-Null; Start-Sleep -Milliseconds 16; if ($i -eq 15) { Start-Sleep -Milliseconds 400 } }; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(4,0,0,0,$z)`);
-      const click = (x, y) => ps(`${U} [W.D]::SetCursorPos(${x},${y}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 60; [W.D]::mouse_event(4,0,0,0,$z)`);
-      const centre = (r) => [Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2)];
-      const take = watchErrors(df);
-      const r0 = await settled((r) => r.w > 40 && r.w < 200 && r.x === r.sx);
-      if (r0.w > 200) throw new Error(`the tab is still drawer-sized after bring-back (${JSON.stringify(r0)})`);
-      console.log(`note  desktop-tab-drag: tab at ${JSON.stringify(r0)}`);
-      if (r0.x !== r0.sx) throw new Error(`bring-back left the tab at x=${r0.x}, not flush left (${r0.sx})`);
-
-      // 1. Into the middle: follows the cursor, lands where dropped (no side within reach).
-      let [cx, cy] = centre(r0);
-      const mx = Math.round(r0.sx + r0.sw / 2);
-      const my = Math.round(r0.sy + r0.sh * 0.35);
-      drag(cx, cy, mx, my);
-      await sleep(700);
-      const r1 = await rect();
-      const [c1x, c1y] = centre(r1);
-      if (Math.abs(c1x - mx) > 12 || Math.abs(c1y - my) > 12) throw new Error(`dropped at ${mx},${my} but the tab's centre is ${c1x},${c1y}`);
-      if (r1.w > 200) throw new Error("dragging opened the drawer");
-
-      // 2. Towards the right side: snaps flush right from a distance.
-      drag(c1x, c1y, r0.sx + r0.sw - 110, c1y + 40);
-      await sleep(700);
-      const r2 = await rect();
-      if (r2.x + r2.w !== r0.sx + r0.sw) throw new Error(`not flush with the right side: ${r2.x}+${r2.w} vs ${r0.sx + r0.sw}`);
-
-      // 3. Back to the left side.
-      [cx, cy] = centre(r2);
-      drag(cx, cy, r0.sx + 120, cy - 80);
-      await sleep(700);
-      const r3 = await rect();
-      if (r3.x !== r0.sx) throw new Error(`not flush with the left side: x=${r3.x}`);
-
-      // 4. Flung past the bottom: stays on screen.
-      [cx, cy] = centre(r3);
-      drag(cx, cy, cx + 300, r0.sy + r0.sh + 200);
-      await sleep(700);
-      const r4 = await rect();
-      if (r4.y + r4.h > r0.sy + r0.sh || r4.y < r0.sy) throw new Error(`off screen after a fling: y=${r4.y} h=${r4.h}`);
-
-      // 5. A click after all that opens the drawer; Escape closes it; the tab is back and drawn.
-      [cx, cy] = centre(r4);
-      click(cx, cy);
-      await sleep(1200);
-      const open = await settled((r) => r.w >= 300);
-      if (open.w < 300) throw new Error(`a click after dragging did not open the drawer (${open.w} px)`);
-      await df.keyboard.press("Escape");
-      await sleep(1200);
-      const closed = await settled((r) => r.w > 40 && r.w < 200);
-      if (closed.w > 200) throw new Error(`Escape left the drawer open (${closed.w} px)`);
-      const op = await df.evaluate(() => Number(getComputedStyle(document.querySelector(".df-tab-host")).opacity));
-      if (op < 0.99) throw new Error(`the tab is back but drawn at opacity ${op}`);
-
-      await invoke(df, "desktop_folder_bring_back_cmd");
-      await sleep(600);
-      const errs = take();
-      if (errs.length) throw new Error(errs.join("\n"));
-    },
-  },
-  {
     id: "control-center",
     title: "Control Center opens and every tab renders without errors",
     async run(s) {
@@ -716,6 +626,103 @@ const SCENARIOS = [
       if (!finished) throw new Error("the setup never reached its last slide");
       if ((await invoke(st, "get_config")).onboardingCompleted !== true) throw new Error("finishing setup did not set onboardingCompleted");
       await invoke(st, "hide_surface", { label: "apps" }).catch(() => {});
+    },
+  },
+  {
+    id: "desktop-tab-drag",
+    title: "Desktop tab: real-mouse drags follow the cursor, snap to each side, and it opens and closes after",
+    async run(s) {
+      const df = await waitForSurface(s, "desktopfolder", 40000);
+      // Nothing of Lens's own in front of the desktop for this one.
+      for (const label of ["setup", "apps", "settings", "palette", "launcher"]) await invoke(df, "hide_surface", { label }).catch(() => {});
+      // Start from the default place (also proves the way back works).
+      await invoke(df, "desktop_folder_bring_back_cmd");
+      await sleep(800);
+      const ps = (c) => execFileSync("powershell", ["-NoProfile", "-STA", "-Command", c], { encoding: "utf8", timeout: 60000 });
+      // The real window rectangle (Tauri's own window calls, physical px) and the work area from Windows.
+      const area = ps(`Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($a.X),$($a.Y),$($a.Width),$($a.Height)"`).trim().split(",").map(Number);
+      const rect = async () => {
+        const [pos, size] = await Promise.all([
+          invoke(df, "plugin:window|outer_position", { label: "desktopfolder" }),
+          invoke(df, "plugin:window|outer_size", { label: "desktopfolder" }),
+        ]);
+        return { x: pos.x, y: pos.y, w: size.width, h: size.height, sx: area[0], sy: area[1], sw: area[2], sh: area[3] };
+      };
+      // Settles: the window can take a moment to land after a placement.
+      const settled = async (ok, ms = 3000) => {
+        const t0 = Date.now();
+        let r = await rect();
+        while (!ok(r) && Date.now() - t0 < ms) {
+          await sleep(250);
+          r = await rect();
+        }
+        return r;
+      };
+      const U = `Add-Type -Namespace W -Name D -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,System.UIntPtr e);'; $z=[System.UIntPtr]::Zero;`;
+      // Press, travel in small steps (pausing halfway, as a hand does), release.
+      const drag = (x1, y1, x2, y2) =>
+        ps(`${U} [W.D]::SetCursorPos(${x1},${y1}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 80; for ($i=1; $i -le 30; $i++) { [W.D]::SetCursorPos([int](${x1}+(${x2}-${x1})*$i/30),[int](${y1}+(${y2}-${y1})*$i/30)) | Out-Null; Start-Sleep -Milliseconds 16; if ($i -eq 15) { Start-Sleep -Milliseconds 400 } }; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(4,0,0,0,$z)`);
+      const click = (x, y) => ps(`${U} [W.D]::SetCursorPos(${x},${y}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 60; [W.D]::mouse_event(4,0,0,0,$z)`);
+      const centre = (r) => [Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2)];
+      // Which top-level window is at a screen point (for a clear failure if something covers the tab).
+      const under = (x, y) =>
+        ps(`Add-Type -Namespace W -Name P -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n); public struct POINT { public int X, Y; }'; $p=New-Object W.P+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.P]::GetAncestor([W.P]::WindowFromPoint($p),2); $b=New-Object System.Text.StringBuilder 256; [W.P]::GetWindowText($h,$b,256) | Out-Null; $b.ToString()`).trim();
+      const take = watchErrors(df);
+      const r0 = await settled((r) => r.w > 40 && r.w < 200 && r.x === r.sx);
+      if (r0.w > 200) throw new Error(`the tab is still drawer-sized after bring-back (${JSON.stringify(r0)})`);
+      console.log(`note  desktop-tab-drag: tab at ${JSON.stringify(r0)}`);
+      if (r0.x !== r0.sx) throw new Error(`bring-back left the tab at x=${r0.x}, not flush left (${r0.sx})`);
+
+      // 1. Into the middle: follows the cursor, lands where dropped (no side within reach).
+      let [cx, cy] = centre(r0);
+      const top = under(cx, cy);
+      if (top !== "Lens Desktop Folder") throw new Error(`something covers the tab at ${cx},${cy}: "${top}"`);
+      const mx = Math.round(r0.sx + r0.sw / 2);
+      const my = Math.round(r0.sy + r0.sh * 0.35);
+      drag(cx, cy, mx, my);
+      await sleep(700);
+      const r1 = await rect();
+      const [c1x, c1y] = centre(r1);
+      if (Math.abs(c1x - mx) > 12 || Math.abs(c1y - my) > 12) throw new Error(`dropped at ${mx},${my} but the tab's centre is ${c1x},${c1y}`);
+      if (r1.w > 200) throw new Error("dragging opened the drawer");
+
+      // 2. Towards the right side: snaps flush right from a distance.
+      drag(c1x, c1y, r0.sx + r0.sw - 110, c1y + 40);
+      await sleep(700);
+      const r2 = await rect();
+      if (r2.x + r2.w !== r0.sx + r0.sw) throw new Error(`not flush with the right side: ${r2.x}+${r2.w} vs ${r0.sx + r0.sw}`);
+
+      // 3. Back to the left side.
+      [cx, cy] = centre(r2);
+      drag(cx, cy, r0.sx + 120, cy - 80);
+      await sleep(700);
+      const r3 = await rect();
+      if (r3.x !== r0.sx) throw new Error(`not flush with the left side: x=${r3.x}`);
+
+      // 4. Flung past the bottom: stays on screen.
+      [cx, cy] = centre(r3);
+      drag(cx, cy, cx + 300, r0.sy + r0.sh + 200);
+      await sleep(700);
+      const r4 = await rect();
+      if (r4.y + r4.h > r0.sy + r0.sh || r4.y < r0.sy) throw new Error(`off screen after a fling: y=${r4.y} h=${r4.h}`);
+
+      // 5. A click after all that opens the drawer; Escape closes it; the tab is back and drawn.
+      [cx, cy] = centre(r4);
+      click(cx, cy);
+      await sleep(1200);
+      const open = await settled((r) => r.w >= 300);
+      if (open.w < 300) throw new Error(`a click after dragging did not open the drawer (${open.w} px)`);
+      await df.keyboard.press("Escape");
+      await sleep(1200);
+      const closed = await settled((r) => r.w > 40 && r.w < 200);
+      if (closed.w > 200) throw new Error(`Escape left the drawer open (${closed.w} px)`);
+      const op = await df.evaluate(() => Number(getComputedStyle(document.querySelector(".df-tab-host")).opacity));
+      if (op < 0.99) throw new Error(`the tab is back but drawn at opacity ${op}`);
+
+      await invoke(df, "desktop_folder_bring_back_cmd");
+      await sleep(600);
+      const errs = take();
+      if (errs.length) throw new Error(errs.join("\n"));
     },
   },
   {
