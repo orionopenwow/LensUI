@@ -3,6 +3,7 @@ mod ai;
 mod config;
 mod report;
 mod size_flyout;
+mod backdrop_migration;
 mod voice;
 #[cfg(windows)]
 mod ffi;
@@ -877,6 +878,9 @@ pub fn run() {
             commands::release::bug_report_preview,
             commands::release::bug_report_open_issue,
             commands::release::bug_report_save,
+            commands::wallpaper::backdrop_migration_notice,
+            commands::wallpaper::backdrop_migration_can_undo,
+            commands::wallpaper::backdrop_migration_undo,
             commands::playground::save_playground_state_cmd,
             commands::playground::load_playground_state_cmd,
             commands::playground::clear_playground_state_cmd,

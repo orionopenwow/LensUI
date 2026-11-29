@@ -297,6 +297,9 @@ pub(crate) fn run_setup(
     crate::app::loadguard::start(&handle);
     // Hold to size: the caption engine opens the size flyout through this handle.
     crate::commands::size_flyout::init(&handle);
+    // 0.6: retired wallpaper scenes and living packs become Backdrop Lab presets, once, before any
+    // wallpaper window reads its settings (docs/plans/backdrops-0.6.md).
+    crate::backdrop_migration::run_once(&initial_config.theme.preset);
 
     // Windows marked "create": false in tauri.conf.json: build them now unless on-demand windows
     // are enabled. They are built on a background thread, one after the other, never inside

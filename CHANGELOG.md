@@ -29,6 +29,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
+### Changed
+- **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
+  Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
+  Rain becomes Moon Sea, and so on), a living theme becomes the closest regular theme, and the
+  cursor-reactive extras go off. One notification says what changed; Settings › Appearance ›
+  Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
+  next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
+  still work and pick the matching look.
+
 ### Security
 - **Voice goes through the shared safety check.** Every step a spoken command would run is now
   asked of the same check that MCP clients and the assistant use. Anything it refuses is refused

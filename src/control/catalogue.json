@@ -76,7 +76,7 @@
     "Dock": 24,
     "Hot corners": 8,
     "Icons & folders": 4,
-    "Internal": 6,
+    "Internal": 8,
     "Magic (preview)": 9,
     "Pointer effects": 11,
     "Quick settings": 5,
@@ -89,11 +89,11 @@
     "Top bar": 8,
     "Wallpaper & Playground": 19,
     "Widgets": 2,
-    "Window frames": 7,
+    "Window frames": 8,
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 221,
+  "count": 224,
   "entries": [
     {
       "capability": "change_settings",
@@ -3068,6 +3068,21 @@
       "store": "wallpaper"
     },
     {
+      "capability": "destructive",
+      "category": "Internal",
+      "default": 0,
+      "description": "Sets the backdrops version option under Internal.",
+      "example": "{\"args\":{\"changes\":{\"wallpaper.backdropsVersion\":1}},\"tool\":\"lens_set\"}",
+      "label": "Backdrops version",
+      "path": "wallpaper.backdropsVersion",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "type": "integer"
+      },
+      "store": "wallpaper"
+    },
+    {
       "capability": "change_look",
       "category": "Wallpaper & Playground",
       "default": 0,
@@ -3267,6 +3282,21 @@
       "store": "wallpaper"
     },
     {
+      "capability": "destructive",
+      "category": "Internal",
+      "default": false,
+      "description": "Sets the keep retired option under Internal.",
+      "example": "{\"args\":{\"changes\":{\"wallpaper.keepRetired\":true}},\"tool\":\"lens_set\"}",
+      "label": "Keep retired",
+      "path": "wallpaper.keepRetired",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "type": "boolean"
+      },
+      "store": "wallpaper"
+    },
+    {
       "capability": "change_look",
       "category": "Wallpaper & Playground",
       "default": true,
@@ -3332,8 +3362,8 @@
       "capability": "change_look",
       "category": "Wallpaper & Playground",
       "default": "",
-      "description": "The living wallpaper scene (empty = show the wallpaper image).",
-      "example": "{\"args\":{\"changes\":{\"wallpaper.scene\":\"sand\"}},\"tool\":\"lens_set\"}",
+      "description": "The live wallpaper (empty = show the wallpaper image). Since 0.6 every animated wallpaper is Backdrop Lab (backdrop); older scene names become the closest Backdrop Lab look unless you chose Undo for now.",
+      "example": "{\"args\":{\"changes\":{\"wallpaper.scene\":\"backdrop\"}},\"tool\":\"lens_set\"}",
       "label": "Playground scene",
       "path": "wallpaper.scene",
       "reversible": true,
@@ -3341,6 +3371,7 @@
       "schema": {
         "enum": [
           "",
+          "backdrop",
           "sand",
           "ink",
           "flow",
@@ -3492,6 +3523,21 @@
         ],
         "maxLength": 400,
         "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Window frames",
+      "default": false,
+      "description": "Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes and other monitors. A plain click still maximises.",
+      "example": "{\"args\":{\"changes\":{\"windowControls.holdToSize\":true}},\"tool\":\"lens_set\"}",
+      "label": "Hold the green button for sizes",
+      "path": "windowControls.holdToSize",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "type": "boolean"
       },
       "store": "config"
     },

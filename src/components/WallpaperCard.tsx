@@ -7,6 +7,8 @@ import { PillFillBar } from "./PillFillBar";
 import { accentFromUrl } from "../themes/accentFromImage";
 import type { WallpaperFile, WallpaperSettings, WallpaperState } from "../surfaces/wallpaperTypes";
 import { oops } from "../ui/oops";
+import { packById, applyThemePack } from "../themes/packs";
+import { setPendingStudioView } from "../wallpapers/open";
 
 interface Props {
   config: LensConfig;
@@ -32,6 +34,26 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
   const [files, setFiles] = useState<WallpaperFile[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 0.6: Undo for now after live wallpapers moved to Backdrop Lab (docs/plans/backdrops-0.6.md).
+  const [canUndo, setCanUndo] = useState(false);
+  useEffect(() => {
+    invoke<boolean>("backdrop_migration_can_undo").then(setCanUndo).catch(() => setCanUndo(false));
+  }, []);
+  const undoBackdrops = async () => {
+    try {
+      const pack = await invoke<string>("backdrop_migration_undo");
+      if (pack && packById(pack)) await onUpdateConfig(applyThemePack(config, pack));
+      setCanUndo(false);
+      setStatus("Your previous live wallpaper is back until the next update.");
+      refresh();
+    } catch (e) {
+      oops("undo the wallpaper change")(e);
+    }
+  };
+  const pickBackdrop = () => {
+    setPendingStudioView("backdrop");
+    invoke("open_surface", { label: "studio" }).catch(oops("open Backdrop Lab"));
+  };
 
   const refresh = useCallback(() => {
     invoke<WallpaperState>("get_wallpaper_state_cmd").then(setState).catch(() => {});
@@ -324,6 +346,22 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       </div>
 
       {status && <div className="cc-desc">{status}</div>}
+      {canUndo && (
+        <div className="cc-row" role="status">
+          <div>
+            <div className="cc-label">Your live desktop moved to Backdrop Lab</div>
+            <div className="cc-desc">Lens 0.6 swapped your old scene for the closest Backdrop Lab look.</div>
+          </div>
+          <div className="cc-chip-grid">
+            <button type="button" className="cc-btn" data-weight="medium" onClick={pickBackdrop}>
+              Pick another
+            </button>
+            <button type="button" className="cc-btn-ghost" data-weight="light" onClick={() => void undoBackdrops()}>
+              Undo for now
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
