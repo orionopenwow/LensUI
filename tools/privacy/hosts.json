@@ -33,6 +33,7 @@
     "speed.cloudflare.com": { "kind": "connects", "feature": "Network speed test", "when": "Only when you run a speed test and pick this server" },
     "fsn1-speed.hetzner.com": { "kind": "connects", "feature": "Network speed test", "when": "Only when you run a speed test and pick this server" },
     "proof.ovh.net": { "kind": "connects", "feature": "Network speed test", "when": "Only when you run a speed test and pick this server" },
+    "lens.google.com": { "kind": "opens", "feature": "Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address)", "when": "When you choose Find similar on a picture" },
     "duckduckgo.com": { "kind": "opens", "feature": "Search engine choice in Lens Browser", "when": "When you search in Lens Browser with it chosen" },
     "www.google.com": { "kind": "opens", "feature": "Search engine choice; the search box's web row", "when": "When you search the web" },
     "www.bing.com": { "kind": "opens", "feature": "Search engine choice in Lens Browser", "when": "When you search with it chosen" },
