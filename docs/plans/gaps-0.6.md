@@ -66,7 +66,7 @@ code. Background polls may stay quiet but must log.
 
 Reading other apps' notifications needs **package identity**, so on an unpacked install the
 notification centre can only show Lens's own. Fix: register a small **sparse package** at install
-(gives an unpackaged app identity without becoming a Store app). It needs the signing from M1.
+(gives an unpackaged app identity without becoming a Store app). It needs Authenticode signing, which moved to 0.7, so this lands in 0.7.
 Until then, the pane says plainly why it is limited. Also: sync Do Not Disturb with Windows Focus,
 group by app, and act on a toast (open, dismiss, reply where Windows supports it).
 

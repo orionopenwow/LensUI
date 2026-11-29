@@ -48,7 +48,7 @@ signing and real-hardware testing. Bracketed notes are for the editor and are re
 <td width="33%" valign="top"><strong>AI you control</strong><br>Runs on your PC by default, or with Claude or another provider you choose. Talk to it, type to it, connect Claude Desktop in one click. It always asks before it changes anything.</td>
 </tr></table>
 
-> **Beta.** Lens Desktop 0.6 is tested in CI on Windows and on a small number of real PCs. [Signed installer: yes/no — editor fills in.] New features are off until you turn them on, Lens runs on top of Windows Explorer (it never replaces it or touches sign-in), and **Remove all Lens changes** puts your PC back. See [PRIVACY.md](./PRIVACY.md) for exactly what stays on your PC (everything, unless you choose otherwise).
+> **Beta.** Lens Desktop 0.6 is tested in CI on Windows and on a small number of real PCs. The installer is not code-signed yet, so Windows may show "Windows protected your PC": choose **More info → Run anyway** (signing comes in 0.7). New features are off until you turn them on, Lens runs on top of Windows Explorer (it never replaces it or touches sign-in), and **Remove all Lens changes** puts your PC back. See [PRIVACY.md](./PRIVACY.md) for exactly what stays on your PC (everything, unless you choose otherwise).
 ```
 
 ## Why these words

@@ -32,7 +32,7 @@ Deep plans for the new features:
 
 | # | Item | Why / what "done" means |
 | - | ---- | ----------------------- |
-| M1 | **Easy install** | One download that just works: Authenticode signing (Azure Trusted Signing is the cheapest path, docs/RELEASING.md), updater signing key set so the in-app update channels actually run, and a winget manifest. Done = no SmartScreen wall, and an installed 0.5.x updates itself to 0.6.0. |
+| M1 | **Easy install** | One download that just works, shipped **unsigned** in 0.6 (Campton's decision, 2026-11-29; Authenticode signing moves to 0.7): updater signing key set so the in-app update channels actually run, a winget manifest, and clear docs and a download page that walk through SmartScreen's "More info → Run anyway". Done = an installed 0.5.x updates itself to 0.6.0 and a new user installs without getting stuck. |
 | M2 | **Extra Top Bars respect auto-hide, and multi-monitor just works** | Bars on secondary monitors stay up when the main one hides. Also (gaps G3): per-monitor bars live instead of after a restart, hot-plug and DPI changes handled, a Dock per monitor or one that follows the pointer, pop-ups on the right monitor. Fix in the per-monitor path (`win_monitors.rs`, watcher), test on 3 monitors at mixed DPI (100 % / 175 %), add a `perMonitorBars` case. |
 | M3 | **Failsafe stays green with first-run windows** | The failsafe chaos suite (kill-switch, crash-loop, registry-denied) lost the Lens process when setup or the Browser welcome auto-opened at start-up. Confirm the root cause behind "no DevTools port" in crash-loop and keep 10/10 with setup pending. A start-up crash is what broke a real Windows profile once, so this is not a flake. |
 | M4 | **Land or close the open PRs** | #174 (Dock hover cards closing; root cause found from a real log), #151 (Dock quick wins; decide the Ctrl+Alt+D vs Magnifier clash, B-154), #148 (Settings Recently changed + Undo), #156 (widget flyout, see S1). Nothing older than a release stays open. |
@@ -103,4 +103,4 @@ Spaces as the alternative.
 4. M12 and M13 together (same Appearance code), and M9 (search quick wins, independent of everything else, so it can run in parallel from day one).
 5. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
 6. M14 starts with item 1 and grows with every feature PR (each new feature adds its privacy row and claims).
-7. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9, S16, S13 and S7.
+7. M1, then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9, S16, S13 and S7.
