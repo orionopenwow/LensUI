@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import "../dock/islands/islands.css";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
+import { TabHint, acceptTab } from "../search/TabHint";
 import { PluginSlot } from "../components/PluginSlot";
 import { McpBridge } from "../components/McpBridge";
 import { AiApplyBridge } from "../components/AiApplyBridge";
@@ -1212,6 +1213,8 @@ export const DockSurface: React.FC = () => {
                       setDockSelectedIdx(0);
                     }}
                     onKeyDown={(e) => {
+                      // Tab completes when there's a suggestion; otherwise it switches to Ask.
+                      if (askMode.mode !== "ask" && acceptTab(e, dockSearchQuery, dockSearch.completion, (t) => (setDockSearchQuery(t), setDockSelectedIdx(0)))) return;
                       if (askMode.onKeyDown(e)) return;
                       if (askMode.mode === "ask" && e.key === "Enter" && dockSearchQuery.trim()) {
                         e.preventDefault();
@@ -1234,6 +1237,7 @@ export const DockSurface: React.FC = () => {
                       }
                     }}
                   />
+                  {askMode.mode !== "ask" && <TabHint query={dockSearchQuery} completion={dockSearch.completion} />}
                   {aiOn && <AskModeToggle mode={askMode.mode} onToggle={askMode.toggle} />}
                   <button
                     type="button"

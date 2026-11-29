@@ -9,7 +9,7 @@ export interface CalcResult {
   expression: string;
   /** The answer as text, ready to copy. */
   value: string;
-  kind: "math" | "units";
+  kind: "math" | "units" | "date" | "time";
 }
 
 const FUNCS: Record<string, (x: number) => number> = {
