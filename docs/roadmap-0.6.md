@@ -1,0 +1,56 @@
+# Lens 0.6.0 roadmap (draft)
+
+_Drafted 2026-11-29, while 0.5.0 is being published. For review: nothing here is committed to yet._
+
+## Theme: "installs cleanly, works on every screen"
+
+0.5.0 added a lot of surface (full-screen setup, Lens Browser welcome, update channels, live
+previews). 0.6.0 should add little that is new and make what exists dependable on a stranger's
+PC: easy install, correct multi-monitor behaviour, a quiet CI, and the half-finished PRs either
+landed or closed. Big new features wait for 0.7.
+
+## Must (0.6.0 does not ship without these)
+
+| # | Item | Why / what "done" means |
+| - | ---- | ----------------------- |
+| M1 | **Easy install** | One download that just works: Authenticode signing (Azure Trusted Signing is the cheapest path, docs/RELEASING.md), updater signing key set so the in-app update channels actually run, and a winget manifest. Done = no SmartScreen wall, and an installed 0.5.x updates itself to 0.6.0. |
+| M2 | **Extra Top Bars respect auto-hide** | Bars on secondary monitors stay up when the main one hides. Fix in the per-monitor path (`win_monitors.rs`, watcher), test on 3 monitors at mixed DPI (100 % / 175 %), add a `perMonitorBars` case. |
+| M3 | **Failsafe stays green with first-run windows** | The failsafe chaos suite (kill-switch, crash-loop, registry-denied) lost the Lens process when setup or the Browser welcome auto-opened at start-up. Confirm the root cause behind "no DevTools port" in crash-loop and keep 10/10 with setup pending. A start-up crash is what broke a real Windows profile once, so this is not a flake. |
+| M4 | **Land or close the open PRs** | #174 (Dock hover cards closing; root cause found from a real log), #151 (Dock quick wins; decide the Ctrl+Alt+D vs Magnifier clash, B-154), #148 (Settings Recently changed + Undo), #156 (widget flyout, see S1). Nothing older than a release stays open. |
+| M5 | **`Cargo.lock` refreshed, CI builds `--locked`** (B-153) | Needs one `cargo update -w` on Windows. Add `cargo audit` while there. |
+
+## Should (planned, can slip to 0.6.x)
+
+| # | Item | Notes |
+| - | ---- | ----- |
+| S1 | **Desktop widget flyout** | PR #156 is built (Alt+W flies widgets out and back, Calendar widget top-left), off by default under Magic (preview). Rebase on 0.5, check it on a real PC, ship it still opt-in. |
+| S2 | **Lens Browser first run and flyouts** | Polish the welcome that opens after setup, make the browser's flyouts (menus, downloads, AI side panel) open and close as reliably as the Dock's. |
+| S3 | **Show Lens Apps and widgets during setup** | The Lens Apps and Widgets slides should show the real things live, not just describe them, and leave them where the user put them. |
+| S4 | **CI flakes to zero known** | Theme-switch timing (perf p95 is runner variance: measure over more runs or relax to a median), dock-search e2e, selection-bar and magic-start. Goal: a red check always means a real bug. |
+| S5 | **Click-through end-to-end test** | Top Bar click-through never worked on a real PC before PR 172 and no test caught it. Add one e2e scenario that clicks an empty part of the bar and checks the app behind gets it. |
+
+## Could (only if the above is done)
+
+- **"Next wallpaper" in the Top Bar** and the wallpaper folder picker dialog (left from #148).
+- **Docs tidy:** retire `SHELL_MODE.md` and `Restore-Windows-Shell.bat` wording now Shell Mode is gone; refresh `ROADMAP.md` / `NEXT_STEPS.md`, which still describe early-November waves.
+- **Ideas backlog picks** from the daily research PR (#47): Lens MCP tools for Shelf / clipboard / pins behind approval, agent progress on the Dock.
+- **Real screen recordings** for the site in place of UI-preview clips.
+
+## Out of scope for 0.6.0
+
+New browser packages (Peek, Split view, Boosts, Spaces, Routines), phone companion, plugin
+marketplace, Microsoft Store listing, Linux/macOS.
+
+## Suggested next step after 0.6: 0.7 "first strangers"
+
+With install and multi-monitor solid, 0.7 is the first release meant for people who didn't build
+it: Microsoft Store and Scoop listings, an opt-in crash/problem report from the Tester Hub, a
+10-PC real-hardware pass (Windows 10 22H2 and 11 24H2/25H2, 100–200 % scaling), and then one
+headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
+
+## Order of work
+
+1. M5 and M3 first (they make every other PR's CI trustworthy).
+2. M4: merge #174, decide B-154 and merge #151, merge #148.
+3. M2 and S5 together (both need Campton's 3-monitor PC).
+4. M1 (needs a signing account, the only paid item), then S1–S4.
