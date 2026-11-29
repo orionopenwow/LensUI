@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { logFail } from "../failsafe/calls";
 
 /** Everything on the bar that should keep its clicks. */
@@ -140,7 +141,7 @@ export function useTopbarClickThrough(barRef: React.RefObject<HTMLElement | null
     // Late layout (fonts, a pill that appears after a fetch) settles within a second or two.
     const settle = window.setInterval(schedule, 1500);
     schedule();
-    const unlisten = listen<{ x: number; y: number; on: boolean }>("lens://topbar-halo", (e) => setHalo(e.payload));
+    const unlisten = getCurrentWindow().listen<{ x: number; y: number; on: boolean }>("lens://topbar-halo", (e) => setHalo(e.payload));
     return () => {
       if (frame) cancelAnimationFrame(frame);
       ro.disconnect();

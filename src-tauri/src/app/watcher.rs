@@ -3,16 +3,14 @@
 use crate::*;
 use std::sync::atomic::AtomicBool;
 
-/// The monitor Lens's bars and flyouts live on.
-/// With "primary" this is exactly `app.primary_monitor()`; the default ("cursor", or empty) is the
-/// display the pointer was last pushed into ("Every display").
+/// The monitor Lens's main bars and flyouts live on: the main display, or a display the person
+/// picked. "Every display" (`cursor`, the default, or empty) keeps them on the main display and
+/// gives every other display a Dock of its own (app/extra_docks.rs); nothing travels between
+/// screens.
 pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<Option<tauri::window::Monitor>> {
     let pref = preference.trim();
-    if pref.eq_ignore_ascii_case("primary") {
+    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") || pref.eq_ignore_ascii_case("cursor") {
         return app.primary_monitor();
-    }
-    if pref.is_empty() || pref.eq_ignore_ascii_case("cursor") {
-        return follow_pointer_monitor(app);
     }
     if let Some(target) = win_monitors::target_monitor(pref) {
         if let Ok(all) = app.available_monitors() {
@@ -27,61 +25,6 @@ pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<O
     app.primary_monitor()
 }
 
-/// "Follow the pointer": the bars stay on the monitor they are on until the pointer is pushed
-/// into the top or bottom edge of another monitor (where the Top Bar or Dock would be revealed).
-/// Following every crossing made the Dock jump away while Settings was open on it.
-fn follow_pointer_monitor(app: &AppHandle) -> tauri::Result<Option<tauri::window::Monitor>> {
-    static STICKY: Mutex<Option<(i32, i32)>> = Mutex::new(None);
-    let all = app.available_monitors()?;
-    let cursor = win_monitors::cursor_pos();
-    let rect = |m: &tauri::window::Monitor| {
-        let (p, s) = (m.position(), m.size());
-        (p.x, p.y, p.x + s.width as i32, p.y + s.height as i32)
-    };
-    let under = cursor.and_then(|(cx, cy)| {
-        all.iter().find(|m| {
-            let (l, t, r, b) = rect(m);
-            cx >= l && cx < r && cy >= t && cy < b
-        })
-    });
-    let mut sticky = STICKY.lock().unwrap_or_else(|e| e.into_inner());
-    let current = sticky.and_then(|(x, y)| all.iter().find(|m| m.position().x == x && m.position().y == y));
-    let chosen = match (current, under, cursor) {
-        (Some(cur), Some(cand), Some((_, cy))) if cand.position() != cur.position() => {
-            let (_, t, _, b) = rect(cand);
-            if follow_switches(cy, t, b) { Some(cand) } else { Some(cur) }
-        }
-        (Some(cur), _, _) => Some(cur),
-        (None, Some(cand), _) => Some(cand),
-        (None, None, _) => None,
-    };
-    match chosen {
-        Some(m) => {
-            *sticky = Some((m.position().x, m.position().y));
-            Ok(Some(m.clone()))
-        }
-        None => app.primary_monitor(),
-    }
-}
-
-/// Pure: does a pointer at height `cy` on another monitor (top `top`, bottom `bottom`) ask for
-/// the bars there? Only at that monitor's very top or bottom edge.
-pub(crate) fn follow_switches(cy: i32, top: i32, bottom: i32) -> bool {
-    cy <= top + 3 || cy >= bottom - 4
-}
-
-#[cfg(test)]
-mod follow_tests {
-    use super::follow_switches;
-
-    #[test]
-    fn only_the_edges_of_another_monitor_move_the_bars() {
-        assert!(follow_switches(0, 0, 1080));
-        assert!(follow_switches(1079, 0, 1080));
-        assert!(!follow_switches(540, 0, 1080));
-        assert!(!follow_switches(1060, 0, 1080));
-    }
-}
 
 /// Current `func.targetMonitor`, for call sites that have no config in hand.
 /// Never call while holding the config lock.
@@ -93,7 +36,7 @@ pub(crate) fn lens_monitor_pref(app: &AppHandle) -> String {
 
 /// Where the Dock window belongs, in physical px `(x, y, w, h)`: a see-through strip along the
 /// Dock's edge, `win_previews::dock_depth_css()` deep (the measured pill plus flyout room).
-fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
+pub(crate) fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
     let depth_css = win_previews::dock_depth_css();
     let margin_bottom = (cfg.dock.grounded_margin_bottom as f64 * scale) as i32;
     // Bottom (default) keeps the original rectangle; other edges get a side/top strip.
@@ -538,6 +481,11 @@ pub(crate) fn spawn_watcher(
         // closes Dock menus, an app that was already in front (always the case for hover cards,
         // which never take focus) does not.
         let mut menu_foreground: Option<isize> = None;
+        // "Every display": the other displays' Docks (app/extra_docks.rs) and the displays they
+        // were built for (re-synced when one is plugged in, removed, resized or rescaled).
+        let mut extra_dock_states: std::collections::BTreeMap<String, crate::app::extra_docks::DockState> = std::collections::BTreeMap::new();
+        let mut displays_key = String::new();
+        let mut displays_checked_at: Option<Instant> = None;
         // "Top Bar on every monitor": each extra bar hides and reveals on its own monitor.
         let mut extra_bars: std::collections::HashMap<String, ExtraBarState> = std::collections::HashMap::new();
         let mut extra_bars_restated_at = Instant::now();
@@ -1099,6 +1047,19 @@ pub(crate) fn spawn_watcher(
                         }
                     }
 
+                    // --- A DOCK ON EVERY DISPLAY ("Every display") ---
+                    if displays_checked_at.map(|t| t.elapsed() >= Duration::from_millis(2000)).unwrap_or(true) {
+                        displays_checked_at = Some(Instant::now());
+                        let key = format!("{}|{}", crate::app::extra_docks::displays_key(&watcher_handle), cfg.func.target_monitor.trim());
+                        if key != displays_key {
+                            if !displays_key.is_empty() {
+                                crate::app::extra_docks::sync(&watcher_handle, &cfg);
+                            }
+                            displays_key = key;
+                        }
+                    }
+                    crate::app::extra_docks::tick(&watcher_handle, &cfg, cursor, clicked, &mut pass_rects, &mut extra_dock_states);
+
                     // --- GROUNDED BOTTOM DOCK AUTO-HIDE & DYNAMIC CLICK-THROUGH ---
                     if let Some(dock_win) = watcher_handle
                         .get_webview_window("dock")
@@ -1295,7 +1256,7 @@ pub(crate) fn spawn_watcher(
                         if guard.clear_stale_menu {
                             *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = false;
                             menu_open = false;
-                            let _ = watcher_handle.emit("lens://dock-dismiss-menus", ());
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-dismiss-menus", ());
                         }
                         let dock_flyout_open = guard.blocks_hide;
 
@@ -1398,11 +1359,11 @@ pub(crate) fn spawn_watcher(
                                 // A hidden Dock has no hover card: its live previews go with it.
                                 win_previews::hide_previews();
                             }
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         } else if tick % 30 == 0 && cfg.dock.auto_hide != "never" {
                             // Re-send the state every ~2 s so a Dock page that missed an event (reload,
                             // load-guard retry, sleep/resume) can't stay out of sync with the watcher.
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         }
                         if dock_visible
                             && (!dock_win.is_visible().unwrap_or(true)
@@ -1410,7 +1371,7 @@ pub(crate) fn spawn_watcher(
                         {
                             let _ = dock_win.unminimize();
                             crate::app::place::show_window(&dock_win);
-                            let _ = watcher_handle.emit("lens://dock-visible", true);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", true);
                         }
 
                         // Window depth = measured pill + flyout room, so a tall pill keeps its flyout room
