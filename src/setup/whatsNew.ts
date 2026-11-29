@@ -44,6 +44,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Setup's controls sit where you expect"
         ],
         "details": [
+          "It used to close Lens, open a PowerShell window and run git pull, which failed (with git's reason hidden) whenever the folder had a local edit, a file the build rewrites, or was on another branch.…",
           "Hovering an app with several windows showed their previews, but the card faded the moment the pointer reached a live picture and a click on it did nothing: the picture is a native window and it was…",
           "Clicking the icon of an app whose window is in front now goes to its next window (as Alt+number did) instead of minimizing only that one.",
           "Lens now counts every click while one is open, so a quick click is never missed, and a click on an empty part of the Top Bar (which goes to the app behind) counts as outside.",
