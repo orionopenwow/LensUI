@@ -26,6 +26,7 @@ Deep plans for the new features:
 - [shell-mode-future.md](shell-mode-future.md) (a safe "Lens desktop" instead of Shell Mode)
 - [office-0.6.md](office-0.6.md) (docs, slides and sheets in Lens Browser)
 - [trust-0.6.md](trust-0.6.md) (privacy policy, legal, truth of function)
+- [readme-hero-0.6.md](readme-hero-0.6.md) (the README retitled "Lens Desktop", draft ready)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -45,6 +46,7 @@ Deep plans for the new features:
 | M12 | **Backdrop Lab is the one animated desktop** | Playground scenes (incl. the interactive ones and their mouse hook), Living themes and Theme glow retire; Backdrop Lab gains look-alike presets and day/night variants. Migration maps every old scene and living pack, with one notice and Undo. Setup's wallpaper step shows Backdrop presets. Your own pictures stay, tucked under Wallpaper. [Plan](backdrops-0.6.md). |
 | M13 | **Customise you can understand** | Plain titles that say what each row changes, a description always shown, a live mini preview of the current choice, human summaries (no "Y-G-R" or "Squircle"), options chosen by picture, grouped into Lens itself / Your desktop / Your theme, Accessibility moved out. [Plan](customise-0.6.md). |
 | M14 | **Privacy, legal and truth of function** | A real privacy policy (there is none today) listing every network connection; a CI-enforced network inventory (≈200 hosts in the code today); generated third-party notices and a licence check (no GPL/AGPL in the bundle); trademark and beta notices; a claims register so every "never/only/nothing leaves this PC" in the UI and docs is backed by a test. Covers the new camera, mic, AI, PDF and Office features. [Plan](trust-0.6.md). |
+| M15 | **README and site: "Lens Desktop"** | Retitle to Lens Desktop with a new hero: one promise line, three pillars (a desktop that feels like yours, one place for everything, AI you control), real recordings, release/Windows badges, a Download button, and an honest beta box. Every line kept only if its feature shipped. Draft ready in [readme-hero-0.6.md](readme-hero-0.6.md). |
 
 ## Should (planned, can slip to 0.6.x)
 
