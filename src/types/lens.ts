@@ -59,6 +59,10 @@ export interface DockConfig {
   livePreviews?: boolean;
   /** Dock shape (see src/dock/styles.ts). Missing = "floating". */
   style?: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified" | string;
+  /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "classic". */
+  finish?: string;
+  /** Dock edge: rim treatment layered over the finish (see DOCK_EDGES). Missing = "none". */
+  edge?: string;
   /** Taskbar icon alignment. Missing = "center". */
   alignment?: "center" | "left" | string;
   /** Where the clock and system icons live. Missing = "auto". */

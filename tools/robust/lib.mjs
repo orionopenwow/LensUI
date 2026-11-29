@@ -65,7 +65,8 @@ const IGNORE = [/favicon\.ico/i];
  *   rejections  — unhandled promise rejections (recorded, not thrown, so chaos runs can count them)
  * Options: surface, preset, width/height, query (extra URL params), reducedMotion, colorScheme,
  * fixedTime (freezes Date for clocks), settle (ms to wait after load), page (another page under the
- * harness folder instead of harness.html, e.g. "feel/index.html" from tools/parity/feel/build.mjs).
+ * harness folder instead of harness.html, e.g. "feel/index.html" from tools/parity/feel/build.mjs),
+ * deviceScaleFactor (display scaling, default 1).
  */
 export async function openSurface(browser, base, opts) {
   const { surface, preset = "obsidian", query = "", settle = 900 } = opts;
@@ -74,7 +75,7 @@ export async function openSurface(browser, base, opts) {
     viewport: { width: opts.width || dw, height: opts.height || dh },
     reducedMotion: opts.reducedMotion ? "reduce" : "no-preference",
     colorScheme: opts.colorScheme || "dark",
-    deviceScaleFactor: 1,
+    deviceScaleFactor: opts.deviceScaleFactor || 1,
   });
   const page = await context.newPage();
   page.problems = { errors: [], rejections: [] };
