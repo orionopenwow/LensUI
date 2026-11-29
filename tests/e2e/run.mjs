@@ -192,8 +192,24 @@ const SCENARIOS = [
       // Start from the default place (also proves the way back works).
       await invoke(df, "desktop_folder_bring_back_cmd");
       await sleep(800);
-      const rect = () => df.evaluate(() => ({ x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight, sw: screen.availWidth, sh: screen.availHeight, sx: screen.availLeft ?? 0, sy: screen.availTop ?? 0 }));
       const ps = (c) => execFileSync("powershell", ["-NoProfile", "-STA", "-Command", c], { encoding: "utf8", timeout: 60000 });
+      // The real window rectangle and work area from Windows (physical px), not the page's idea of them.
+      const R = `Add-Type -AssemblyName System.Windows.Forms; Add-Type -Namespace W -Name R -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern System.IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out RECT r); public struct RECT { public int L, T, R, B; }';`;
+      const rect = async () => {
+        const out = ps(`${R} $h=[W.R]::FindWindow($null,'Lens Desktop Folder'); $r=New-Object W.R+RECT; [W.R]::GetWindowRect($h,[ref]$r) | Out-Null; $a=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($r.L),$($r.T),$($r.R),$($r.B),$($a.X),$($a.Y),$($a.Width),$($a.Height)"`).trim();
+        const [L, T, Rr, B, sx, sy, sw, sh] = out.split(",").map(Number);
+        return { x: L, y: T, w: Rr - L, h: B - T, sx, sy, sw, sh };
+      };
+      // Settles: the window can take a moment to land after a placement.
+      const settled = async (ok, ms = 3000) => {
+        const t0 = Date.now();
+        let r = await rect();
+        while (!ok(r) && Date.now() - t0 < ms) {
+          await sleep(250);
+          r = await rect();
+        }
+        return r;
+      };
       const U = `Add-Type -Namespace W -Name D -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,System.UIntPtr e);'; $z=[System.UIntPtr]::Zero;`;
       // Press, travel in small steps (pausing halfway, as a hand does), release.
       const drag = (x1, y1, x2, y2) =>
@@ -201,8 +217,9 @@ const SCENARIOS = [
       const click = (x, y) => ps(`${U} [W.D]::SetCursorPos(${x},${y}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 60; [W.D]::mouse_event(4,0,0,0,$z)`);
       const centre = (r) => [Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2)];
       const take = watchErrors(df);
-      const r0 = await rect();
-      if (r0.w > 200) throw new Error(`the tab started open (${r0.w} px wide)`);
+      const r0 = await settled((r) => r.w > 0 && r.w < 200 && r.x === r.sx);
+      if (r0.w > 200) throw new Error(`the tab is still drawer-sized after bring-back (${JSON.stringify(r0)})`);
+      console.log(`note  desktop-tab-drag: tab at ${JSON.stringify(r0)}`);
       if (r0.x !== r0.sx) throw new Error(`bring-back left the tab at x=${r0.x}, not flush left (${r0.sx})`);
 
       // 1. Into the middle: follows the cursor, lands where dropped (no side within reach).
@@ -240,11 +257,11 @@ const SCENARIOS = [
       [cx, cy] = centre(r4);
       click(cx, cy);
       await sleep(1200);
-      const open = await rect();
+      const open = await settled((r) => r.w >= 300);
       if (open.w < 300) throw new Error(`a click after dragging did not open the drawer (${open.w} px)`);
       await df.keyboard.press("Escape");
       await sleep(1200);
-      const closed = await rect();
+      const closed = await settled((r) => r.w < 200);
       if (closed.w > 200) throw new Error(`Escape left the drawer open (${closed.w} px)`);
       const op = await df.evaluate(() => Number(getComputedStyle(document.querySelector(".df-tab-host")).opacity));
       if (op < 0.99) throw new Error(`the tab is back but drawn at opacity ${op}`);
