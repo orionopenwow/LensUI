@@ -234,8 +234,8 @@ export const ConnectionsCard: React.FC = () => {
       <div style={col}>
         <div className="cc-label">Connect to Claude</div>
         <div className="cc-desc">
-          Adds Lens to Claude Desktop's tools (a backup of Claude's config is kept), or use the Claude Code command below. Turn on
-          “Allow AI apps to connect” in AI Apps too.
+          The quickest way is Connect Claude at the top of this page. Here you can review the exact change to Claude Desktop's
+          config first (a backup is kept), or copy the Claude Code command.
         </div>
         <div style={row}>
           <button type="button" className="cc-btn" disabled={busy} onClick={() => claudePreview(true)}>Connect Claude Desktop…</button>

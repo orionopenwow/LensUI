@@ -2442,6 +2442,26 @@
    "source": "src/bridge/BridgeInbox.tsx"
   },
   {
+   "id": "card.ai.connectclaudecard",
+   "kind": "card",
+   "title": "Claude Desktop and Claude Code",
+   "text": "One click lets Claude see and arrange your desktop through Lens. Every change goes through Lens's approval card and the safety check, and is logged. Claude Desktop and Claude Code. Connect claude",
+   "path": [
+    "Settings",
+    "AI & Command",
+    "Connect Claude",
+    "Claude Desktop and Claude Code"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "ai",
+    "card": "ConnectClaudeCard",
+    "label": "Claude Desktop and Claude Code",
+    "section": "claude"
+   },
+   "source": "src/bridge/ConnectClaudeCard.tsx"
+  },
+  {
    "id": "card.ai.aicard",
    "kind": "card",
    "title": "Who answers",
@@ -2984,7 +3004,7 @@
    "id": "setting.ai.connectionscard.connect-to-claude",
    "kind": "setting",
    "title": "Connect to Claude",
-   "text": "Adds Lens to Claude Desktop's tools (a backup of Claude's config is kept), or use the Claude Code command below. Turn on “Allow AI apps to connect” in AI Apps too.",
+   "text": "The quickest way is Connect Claude at the top of this page. Here you can review the exact change to Claude Desktop's config first (a backup is kept), or copy the Claude Code command.",
    "path": [
     "Settings",
     "AI & Command",

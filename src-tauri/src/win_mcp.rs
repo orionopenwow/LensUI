@@ -976,6 +976,7 @@ pub fn handle_message(msg: &Value, sess: &mut Session, host: &dyn McpHost) -> Op
             .and_then(Value::as_str)
         {
             sess.client = clean_text(name, 60);
+            note_client(&sess.client);
         }
     }
 
@@ -990,6 +991,7 @@ pub fn handle_message(msg: &Value, sess: &mut Session, host: &dyn McpHost) -> Op
             sess.legacy_version = Some(chosen.to_string());
             if let Some(name) = params.get("clientInfo").and_then(|c| c.get("name")).and_then(Value::as_str) {
                 sess.client = clean_text(name, 60);
+                note_client(&sess.client);
             }
             Some(rpc_result(
                 id,
@@ -1203,6 +1205,23 @@ pub struct McpStatus {
     /// Ready-to-paste claude_desktop_config.json fragment.
     pub claude_desktop_snippet: String,
     pub endpoint_file: String,
+}
+
+/// When each kind of AI app last said hello ("claude-desktop" → ms). Memory only; the Connect
+/// Claude card shows "connected · last used 2 min ago" from it.
+fn seen() -> &'static Mutex<std::collections::BTreeMap<String, u64>> {
+    static S: std::sync::OnceLock<Mutex<std::collections::BTreeMap<String, u64>>> = std::sync::OnceLock::new();
+    S.get_or_init(|| Mutex::new(std::collections::BTreeMap::new()))
+}
+
+pub fn note_client(name: &str) {
+    let kind = crate::control::grants::client_kind(name).to_string();
+    seen().lock().unwrap_or_else(|e| e.into_inner()).insert(kind, now_ms());
+}
+
+/// (client kind, last hello in ms) for every AI app seen since Lens started.
+pub fn clients_seen() -> Vec<(String, u64)> {
+    seen().lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(k, v)| (k.clone(), *v)).collect()
 }
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
