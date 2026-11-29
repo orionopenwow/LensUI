@@ -120,12 +120,12 @@ green. The same "Restart to update" pill and notification then appear on install
 A Lens built from a clone of the repository (`Launch-Lens-UI.bat` or `Build-Lens-UI.bat`) has no
 update key, so it follows `origin/main` instead (`src-tauri/src/source_update.rs`). A minute
 after start and then every 30 minutes (unless updates are **Off**) it runs `git fetch origin main`.
-When main has new commits, the same **Restart to update** pill appears in the Top Bar and in the
-Updates card, with the new commit subjects under "What's new" and a line saying what the update
-will do to this folder.
+When main has new commits, the Top Bar shows **Update available** (and the Updates card **Get
+main …**), with the new commit subjects under "What's new" and a line saying what the update will do
+to this folder. In "Get it ready" mode Lens starts on it by itself.
 
-Clicking it never opens a console window and Lens keeps running while the work happens; the pill
-and the Updates card show each step:
+Getting it never opens a console window and Lens keeps running throughout; the pill shows a ring
+with the percentage and the Updates card the step:
 
 1. **Get the code.** Fetch main, then tidy the folder so the move can't be refused, without
    deleting anyone's work: files the build rewrites (`src/tester/buildInfo.ts`) and local edits that
@@ -135,11 +135,14 @@ and the Updates card show each step:
    HEAD) are kept on a `lens-backup/...` branch first.
 2. **Build.** A dev build (`tauri dev`) rebuilds and reloads by itself. A standalone build runs
    `tools/build/build-lens.ps1 -NoBundle -KeepRunning` hidden; the running exe is renamed to
-   `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it.
-3. **Restart.** Only when the new exe exists does Lens put the desktop back and start it.
+   `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it. Progress is read
+   from the build log every second; the long compile follows the clock against the last compile's
+   time (`.dev\last-compile-secs`), easing towards 97% so it never stalls or claims to be done early.
+3. **Update ready.** The pill says so; clicking it puts the desktop back and starts the new exe (a
+   few seconds). Nothing restarts before that click.
 
 If any step fails, Lens stays as it was and says why in plain words (the build's full log is in
-`build-logs\`). A pulled but unbuilt update stays offered, so **Restart to update** tries again.
+`build-logs\`). A pulled but unbuilt update stays offered.
 
 ### Rollback
 

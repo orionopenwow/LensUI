@@ -4903,6 +4903,8 @@ export interface UpdateStatus {
   newVersion: string | null;
   notes: string | null;
   message: string;
+  /** 0-100 while an update is being fetched or built ("downloading"); the pill draws a ring. */
+  progress: number | null;
 }
 
 /** Rust: `win_search::UsageEntry` */

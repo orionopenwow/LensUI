@@ -143,15 +143,17 @@ export const UpdatesCard: React.FC = () => {
               {busy && state !== "downloading" ? "Checking…" : "Check now"}
             </button>
           )}
-          {/* A source build behind main updates by hand (git pull); there is nothing to download. */}
-          {state === "available" && !status.newVersion?.startsWith("main ") && (
-            <button data-weight="medium" type="button" className="cc-btn" disabled={busy} onClick={() => void run(download)}>
-              Download {status.newVersion}
+          {/* A source build "downloads" by getting main and building it while Lens keeps running. */}
+          {(state === "available" || state === "downloading") && (
+            <button data-weight="medium" type="button" className="cc-btn" disabled={busy || state === "downloading"} onClick={() => void run(download)}>
+              {state === "downloading"
+                ? `Getting the update${typeof status.progress === "number" ? ` ${Math.round(status.progress)}%` : "…"}`
+                : `Get ${status.newVersion ?? "the update"}`}
             </button>
           )}
           {(state === "ready" || state === "installing") && (
             <button data-weight="medium" type="button" className="cc-btn" disabled={busy || state === "installing"} onClick={() => void run(restart)}>
-              {state === "installing" ? "Updating…" : `Restart to update to ${status.newVersion ?? "the new version"}`}
+              {state === "installing" ? "Restarting…" : `Restart into ${status.newVersion ?? "the new version"}`}
             </button>
           )}
         </div>

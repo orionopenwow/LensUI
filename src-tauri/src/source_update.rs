@@ -39,6 +39,13 @@ pub const GENERATED: &[&str] = &["src/tester/buildInfo.ts"];
 const PENDING_MARKER: &str = ".dev/update-pending";
 
 static BUSY: AtomicBool = AtomicBool::new(false);
+/// The new exe is built and waiting: the next start of Lens runs it ("Update ready").
+static BUILT: AtomicBool = AtomicBool::new(false);
+
+/// True once an update is built and only a restart is left.
+pub fn built() -> bool {
+    BUILT.load(Ordering::SeqCst)
+}
 
 /// True while an update runs (checks then leave git alone).
 pub fn busy() -> bool {
@@ -139,21 +146,23 @@ fn base_status() -> UpdateStatus {
         new_version: None,
         notes: None,
         message: "This folder has everything on main.".into(),
+        progress: None,
     }
 }
 
 /// Pure (unit-tested): the status a source build shows for what `check` found. Every case that
-/// has something new is "ready": Lens sorts out the branch and local edits itself, and the
-/// message says beforehand exactly what it will do.
+/// has something new is "available" (the pill offers it; clicking gets and builds it in the
+/// background). Lens sorts out the branch and local edits itself, and the message says
+/// beforehand exactly what it will do.
 pub fn status_for(b: &Behind) -> UpdateStatus {
     let base = base_status();
     let version = format!("main {}", b.newest);
     if b.commits == 0 {
         if b.rebuild_pending {
             return UpdateStatus {
-                state: "ready".into(),
+                state: "available".into(),
                 new_version: Some(version),
-                message: "This folder already has the latest main, but the last rebuild didn't finish. Restart to update builds it again while you keep working.".into(),
+                message: "This folder already has the latest main, but the last build of it didn't finish. Get it to build it again while you keep working.".into(),
                 ..base
             };
         }
@@ -162,7 +171,7 @@ pub fn status_for(b: &Behind) -> UpdateStatus {
     let n = b.commits;
     let changes = if n == 1 { "1 new change".to_string() } else { format!("{n} new changes") };
     let notes = b.subjects.iter().map(|s| format!("- {s}")).collect::<Vec<_>>().join("\n");
-    let mut message = format!("{changes} on main. Restart to update gets them and rebuilds while you keep working; Lens restarts only when the new build is ready.");
+    let mut message = format!("{changes} on main. Lens gets and builds them in the background while you keep working, then says Update ready; clicking that restarts into it in a few seconds.");
     if b.branch == "HEAD" {
         message.push_str(" This folder isn't on a branch: Lens switches it to main and keeps where it was on a backup branch.");
     } else if b.branch != "main" {
@@ -174,7 +183,7 @@ pub fn status_for(b: &Behind) -> UpdateStatus {
         let files = if b.local_edits == 1 { "1 edited file".to_string() } else { format!("{} edited files", b.local_edits) };
         message.push_str(&format!(" Your {files} go into git stash (git stash pop brings them back)."));
     }
-    UpdateStatus { state: "ready".into(), new_version: Some(version), notes: Some(notes), message, ..base }
+    UpdateStatus { state: "available".into(), new_version: Some(version), notes: Some(notes), message, ..base }
 }
 
 // ------------------------------------------------------------------------------- local edits
@@ -269,13 +278,13 @@ struct Moved {
 }
 
 /// Step 1: fetch, tidy and move the folder to origin/main. Never deletes anyone's work.
-fn get_code(repo: &Path, step: &dyn Fn(&str)) -> Result<Moved, String> {
-    step("Getting the latest changes from GitHub…");
+fn get_code(repo: &Path, step: &dyn Fn(&str, u8)) -> Result<Moved, String> {
+    step("Getting the latest changes from GitHub…", 1);
     git(repo, &["fetch", "--quiet", "origin", "main"]).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
     let when = stamp();
     let mut moved = Moved::default();
 
-    step("Making room for the new code…");
+    step("Making room for the new code…", 3);
     // Tracked edits: reset what is generated or already on main, stash the rest.
     let (reset, stash) = sort_local_edits(&local_edits(repo)?);
     if !reset.is_empty() {
@@ -314,7 +323,7 @@ fn get_code(repo: &Path, step: &dyn Fn(&str)) -> Result<Moved, String> {
         }
     }
 
-    step("Moving this folder to the latest main…");
+    step("Moving this folder to the latest main…", 5);
     let branch = git(repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
     let head_on_main = git_ok(repo, &["merge-base", "--is-ancestor", "HEAD", "origin/main"]);
     let main_exists = git_ok(repo, &["rev-parse", "--verify", "-q", "refs/heads/main"]);
@@ -354,9 +363,6 @@ fn moved_note(m: &Moved) -> String {
 
 /// Fetches origin/main and compares. Blocking (runs git); call off the UI thread.
 pub fn check(repo: &Path) -> UpdateStatus {
-    if busy() {
-        return UpdateStatus { state: "installing".into(), message: "Updating from main…".into(), ..base_status() };
-    }
     let err = |m: String| UpdateStatus { state: "error".into(), message: m, ..base_status() };
     if let Err(e) = git(repo, &["fetch", "--quiet", "origin", "main"]) {
         return err(format!("Couldn't reach GitHub to look for changes on main ({e})."));
@@ -431,23 +437,72 @@ pub fn cleanup_after_update() {
     }
 }
 
-/// Pure (unit-tested): the progress line worth showing for one line of build-lens.ps1 output.
-pub fn build_progress(line: &str) -> Option<String> {
-    let l = line.trim();
-    if let Some(head) = l.strip_prefix("[Lens] ") {
-        let head = head.trim();
-        if head.starts_with("Checking what the build needs") {
-            return Some("Building the new Lens: checking the tools it needs…".into());
-        }
-        if head.starts_with("Installing JavaScript dependencies") {
-            return Some("Building the new Lens: installing dependencies…".into());
-        }
-        if head.starts_with("Compiling Lens") {
-            return Some("Building the new Lens: compiling (a few minutes; keep working)…".into());
-        }
-        return None;
+/// Where a build is, read from its log (build-logs\build-*.log, which build-lens.ps1 writes as it
+/// goes; its console output can arrive only at the end when nobody is watching a window).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum BuildPhase {
+    Starting,
+    Dependencies,
+    Interface,
+    Compiling,
+    Finished,
+}
+
+/// Pure (unit-tested): the furthest phase a build log has reached.
+pub fn build_phase(log: &str) -> BuildPhase {
+    if log.contains("Finished `release`") || log.contains("Built application at") {
+        BuildPhase::Finished
+    } else if log.contains("   Compiling ") || log.contains("built in ") {
+        BuildPhase::Compiling
+    } else if log.contains("===== Compiling") {
+        BuildPhase::Interface
+    } else if log.contains("===== Installing") {
+        BuildPhase::Dependencies
+    } else {
+        BuildPhase::Starting
     }
-    l.starts_with("still ").then(|| format!("Building the new Lens: {l}…"))
+}
+
+/// Pure (unit-tested): overall progress (0-100) for a build phase. While compiling, which is most
+/// of the time, it follows the clock against how long the last compile took, easing towards
+/// 97% so it keeps moving on a slower run and never claims to be done before it is.
+pub fn build_percent(phase: BuildPhase, compile_secs: f64, expected_compile_secs: f64) -> u8 {
+    match phase {
+        BuildPhase::Starting => 7,
+        BuildPhase::Dependencies => 10,
+        BuildPhase::Interface => 14,
+        BuildPhase::Compiling => {
+            let expected = expected_compile_secs.max(30.0);
+            let frac = 1.0 - (-1.6 * compile_secs.max(0.0) / expected).exp();
+            (20.0 + 77.0 * frac).floor().min(97.0) as u8
+        }
+        BuildPhase::Finished => 98,
+    }
+}
+
+/// Pure (unit-tested): the words under the ring for a phase.
+pub fn build_message(phase: BuildPhase) -> &'static str {
+    match phase {
+        BuildPhase::Starting => "Building the new Lens: checking the tools it needs…",
+        BuildPhase::Dependencies => "Building the new Lens: installing dependencies…",
+        BuildPhase::Interface => "Building the new Lens: the interface…",
+        BuildPhase::Compiling => "Building the new Lens: compiling (a few minutes; keep working)…",
+        BuildPhase::Finished => "Building the new Lens: finishing…",
+    }
+}
+
+const LAST_COMPILE: &str = ".dev/last-compile-secs";
+
+/// The newest build log started at or after `since`.
+fn newest_log(repo: &Path, since: std::time::SystemTime) -> Option<PathBuf> {
+    std::fs::read_dir(repo.join("build-logs"))
+        .ok()?
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("build-"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .filter(|(m, _)| *m >= since - std::time::Duration::from_secs(5))
+        .max_by_key(|(m, _)| *m)
+        .map(|(_, p)| p)
 }
 
 /// Pure (unit-tested): the plain-words reason build-lens.ps1 printed after "The build stopped",
@@ -469,9 +524,9 @@ pub fn build_failure(lines: &[String]) -> (String, Option<String>) {
     (why, log)
 }
 
-/// Step 2 for a release build: build-lens.ps1, hidden, its progress reported as it goes.
-fn build_release(repo: &Path, exe: &Path, step: &dyn Fn(&str)) -> Result<(), String> {
-    step("Building the new Lens (a few minutes; keep working)…");
+/// Step 2 for a release build: build-lens.ps1, hidden, its progress read from its log.
+fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> Result<(), String> {
+    step(build_message(BuildPhase::Starting), build_percent(BuildPhase::Starting, 0.0, 1.0));
     let moved = move_running_exe_aside(exe)?;
     let script = repo.join("tools").join("build").join("build-lens.ps1");
     let mut cmd = Command::new("powershell.exe");
@@ -481,7 +536,9 @@ fn build_release(repo: &Path, exe: &Path, step: &dyn Fn(&str)) -> Result<(), Str
         .current_dir(repo)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        // Never piped without a reader: a full pipe would stall the build.
+        .stderr(Stdio::null());
+    let started = std::time::SystemTime::now();
     let mut child = match hidden(&mut cmd).spawn() {
         Ok(c) => c,
         Err(e) => {
@@ -489,24 +546,55 @@ fn build_release(repo: &Path, exe: &Path, step: &dyn Fn(&str)) -> Result<(), Str
             return Err(format!("Couldn't start the build ({e})."));
         }
     };
+    let expected: f64 = std::fs::read_to_string(repo.join(LAST_COMPILE)).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(300.0);
+    let done = AtomicBool::new(false);
     let mut tail: Vec<String> = Vec::new();
-    if let Some(out) = child.stdout.take() {
-        for line in BufReader::new(out).lines().map_while(Result::ok) {
-            if let Some(p) = build_progress(&line) {
-                step(&p);
+    let mut compile_took: Option<f64> = None;
+    std::thread::scope(|scope| {
+        // Progress: read the log every second, whatever the console output does.
+        let watcher = scope.spawn(|| {
+            let mut compile_start: Option<std::time::Instant> = None;
+            let mut last = (BuildPhase::Starting, 0u8);
+            let mut took = None;
+            while !done.load(Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let text = newest_log(repo, started).and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+                let phase = build_phase(&text);
+                if phase >= BuildPhase::Compiling && compile_start.is_none() {
+                    compile_start = Some(std::time::Instant::now());
+                }
+                let secs = compile_start.map(|t| t.elapsed().as_secs_f64()).unwrap_or(0.0);
+                if phase == BuildPhase::Finished && took.is_none() {
+                    took = Some(secs);
+                }
+                let pct = build_percent(phase, secs, expected);
+                if (phase, pct) != last {
+                    last = (phase, pct);
+                    step(build_message(phase), pct);
+                }
             }
-            tail.push(line);
-            if tail.len() > 200 {
-                tail.remove(0);
+            took
+        });
+        if let Some(out) = child.stdout.take() {
+            for line in BufReader::new(out).lines().map_while(Result::ok) {
+                tail.push(line);
+                if tail.len() > 200 {
+                    tail.remove(0);
+                }
             }
         }
-    }
+        done.store(true, Ordering::SeqCst);
+        compile_took = watcher.join().ok().flatten();
+    });
     let ok = child.wait().map(|s| s.success()).unwrap_or(false);
     // The build regenerates these; leave the folder clean for the next update.
     let mut args = vec!["checkout", "HEAD", "--"];
     args.extend(GENERATED.iter().copied());
     let _ = git(repo, &args);
     if ok && exe.exists() {
+        if let Some(t) = compile_took.filter(|t| *t > 5.0) {
+            let _ = std::fs::write(repo.join(LAST_COMPILE), format!("{t:.0}"));
+        }
         return Ok(());
     }
     put_back(&moved);
@@ -519,7 +607,7 @@ fn build_release(repo: &Path, exe: &Path, step: &dyn Fn(&str)) -> Result<(), Str
     if let Some(l) = log {
         msg.push_str(&format!(" Full log: {l}"));
     }
-    msg.push_str(" Restart to update tries again.");
+    msg.push_str(" Check now in Settings › Updates offers it again.");
     Err(msg)
 }
 
@@ -546,13 +634,13 @@ fn relaunch_after_exit(exe: &Path) -> Result<(), String> {
 }
 
 /// A dev build's dependencies, installed when bun.lock changed (as Launch-Lens-UI.bat does).
-fn install_dev_dependencies(repo: &Path, step: &dyn Fn(&str)) -> Result<(), String> {
+fn install_dev_dependencies(repo: &Path, step: &dyn Fn(&str, u8)) -> Result<(), String> {
     let lock = std::fs::read(repo.join("bun.lock")).unwrap_or_default();
     let installed = std::fs::read(repo.join(".dev").join("bun.lock.installed")).ok();
     if installed.as_deref() == Some(lock.as_slice()) && repo.join("node_modules").exists() {
         return Ok(());
     }
-    step("Installing changed dependencies…");
+    step("Installing changed dependencies…", 40);
     let mut cmd = Command::new("cmd.exe");
     cmd.args(["/d", "/c", "bun install"]).current_dir(repo).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     let out = hidden(&mut cmd).output().map_err(|e| format!("Couldn't run bun install ({e})."))?;
@@ -565,58 +653,66 @@ fn install_dev_dependencies(repo: &Path, step: &dyn Fn(&str)) -> Result<(), Stri
     Ok(())
 }
 
-// ---------------------------------------------------------------------------------- restart
+// ---------------------------------------------------------------------------------- prepare
 
-/// "Restart to update" for a source build. Starts the work in the background and returns at once;
-/// `publish` receives each step ("installing"), the final error, or (dev builds) the result.
-/// A release build restarts into the new exe when it is ready.
-pub fn start_update(app: &tauri::AppHandle, repo: &Path, version: Option<String>, publish: impl Fn(UpdateStatus) + Send + 'static) -> Result<String, String> {
+/// "Get the update" for a source build: gets main and builds it in the background while Lens
+/// keeps running. `publish` receives "downloading" with a percentage as it goes, then "ready"
+/// (the new exe is built; `restart_into_build` starts it), "up-to-date" for a dev build (tauri dev
+/// reloads by itself), or "error" with what went wrong. Returns at once.
+pub fn start_prepare(repo: &Path, version: Option<String>, publish: impl Fn(UpdateStatus) + Send + Sync + 'static) -> Result<(), String> {
     if BUSY.swap(true, Ordering::SeqCst) {
-        return Err("Lens is already updating.".into());
+        return Err("Lens is already getting the update.".into());
     }
     let exe = std::env::current_exe().map_err(|e| {
         BUSY.store(false, Ordering::SeqCst);
         e.to_string()
     })?;
-    let app = app.clone();
     let repo = repo.to_path_buf();
     std::thread::spawn(move || {
-        let status = |state: &str, message: String| UpdateStatus { state: state.into(), new_version: version.clone(), message, ..base_status() };
-        let step = |m: &str| publish(status("installing", m.to_string()));
-        let result = (|| -> Result<Option<String>, String> {
+        let status = |state: &str, message: String, progress: Option<u8>| UpdateStatus { state: state.into(), new_version: version.clone(), message, progress, ..base_status() };
+        let step = |m: &str, pct: u8| publish(status("downloading", m.to_string(), Some(pct)));
+        // Ok((built, message)): built is false for a dev build, which reloads by itself.
+        let result = (|| -> Result<(bool, String), String> {
             let moved = get_code(&repo, &step)?;
             let note = moved_note(&moved);
             if build_kind(&exe) == "dev" {
                 install_dev_dependencies(&repo, &step)?;
-                return Ok(Some(format!("Updated to the latest main. The dev build rebuilds and reloads by itself.{note}")));
+                return Ok((false, format!("Updated to the latest main. The dev build rebuilds and reloads by itself.{note}")));
             }
             let newest = git(&repo, &["rev-parse", "--short", "HEAD"]).unwrap_or_default();
             let _ = std::fs::create_dir_all(repo.join(".dev"));
             let _ = std::fs::write(repo.join(PENDING_MARKER), &newest);
             build_release(&repo, &exe, &step)?;
             let _ = std::fs::remove_file(repo.join(PENDING_MARKER));
-            step(&format!("The new Lens is built. Restarting…{note}"));
-            relaunch_after_exit(&exe)?;
-            Ok(None)
+            Ok((true, format!("The new Lens is built. Click Update ready to restart into it; it takes a few seconds.{note}")))
         })();
         match result {
-            Ok(Some(done)) => {
-                BUSY.store(false, Ordering::SeqCst);
-                publish(UpdateStatus { new_version: None, ..status("up-to-date", done) });
+            Ok((true, done)) => {
+                BUILT.store(true, Ordering::SeqCst);
+                crate::tester::log("info", "update", "Source update built and ready");
+                publish(status("ready", done, None));
             }
-            Ok(None) => {
-                crate::tester::log("info", "update", "Source update built; restarting into it");
-                crate::commands::power::restore_before_exit(&app);
-                app.exit(0);
+            Ok((false, done)) => {
+                publish(UpdateStatus { new_version: None, ..status("up-to-date", done, None) });
             }
             Err(e) => {
-                BUSY.store(false, Ordering::SeqCst);
                 crate::tester::log("error", "update", &e);
-                publish(status("error", e));
+                publish(status("error", e, None));
             }
         }
+        BUSY.store(false, Ordering::SeqCst);
     });
-    Ok("Updating from main…".into())
+    Ok(())
+}
+
+/// "Update ready" clicked: put the desktop back and start the new build (a hidden helper waits
+/// for this Lens to exit first).
+pub fn restart_into_build(app: &tauri::AppHandle) -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    relaunch_after_exit(&exe)?;
+    crate::commands::power::restore_before_exit(app);
+    app.exit(0);
+    Ok("Restarting into the new Lens…".into())
 }
 
 #[cfg(test)]
@@ -635,9 +731,9 @@ mod tests {
     }
 
     #[test]
-    fn new_commits_on_main_are_ready_to_restart() {
+    fn new_commits_on_main_are_offered() {
         let st = status_for(&behind("main", 2, true));
-        assert_eq!(st.state, "ready", "the Top Bar pill says Restart to update");
+        assert_eq!(st.state, "available", "the Top Bar pill offers it");
         assert_eq!(st.new_version.as_deref(), Some("main abc1234"));
         assert!(st.message.contains("2 new changes"));
         assert!(st.message.contains("keep working"));
@@ -645,12 +741,12 @@ mod tests {
     }
 
     #[test]
-    fn another_branch_diverged_or_edited_is_still_ready_and_says_what_happens() {
+    fn another_branch_diverged_or_edited_is_still_offered_and_says_what_happens() {
         let st = status_for(&behind("feature/x", 3, true));
-        assert_eq!(st.state, "ready");
+        assert_eq!(st.state, "available");
         assert!(st.message.contains("\"feature/x\"") && st.message.contains("switches it to main"));
         let st = status_for(&behind("main", 1, false));
-        assert_eq!(st.state, "ready");
+        assert_eq!(st.state, "available");
         assert!(st.message.contains("backup branch"));
         let st = status_for(&behind("HEAD", 1, false));
         assert!(st.message.contains("isn't on a branch"));
@@ -661,7 +757,7 @@ mod tests {
     #[test]
     fn an_unfinished_rebuild_is_offered_again() {
         let st = status_for(&Behind { rebuild_pending: true, ..behind("main", 0, true) });
-        assert_eq!(st.state, "ready");
+        assert_eq!(st.state, "available");
         assert!(st.message.contains("didn't finish"));
     }
 
@@ -698,10 +794,7 @@ mod tests {
     }
 
     #[test]
-    fn build_output_becomes_progress_and_plain_failures() {
-        assert!(build_progress("[Lens] Compiling Lens (no installer)").unwrap().contains("compiling"));
-        assert!(build_progress("  still linking (4 min so far, compiler using 2.1 GB)").unwrap().contains("still linking"));
-        assert_eq!(build_progress("    Compiling serde v1.0"), None);
+    fn build_failures_read_in_plain_words() {
         let lines: Vec<String> = [
             "[Lens] The build stopped. What went wrong:",
             "  The compiler ran out of memory during the final compile or link.",
@@ -717,6 +810,23 @@ mod tests {
         assert!(why.starts_with("The compiler ran out of memory") && why.contains("Fix:"));
         assert!(!why.contains("could not compile"));
         assert_eq!(log.as_deref(), Some("C:\\LensUI\\build-logs\\build-1.log"));
+    }
+
+    #[test]
+    fn the_build_log_drives_a_ring_that_keeps_moving_and_never_lies() {
+        assert_eq!(build_phase(""), BuildPhase::Starting);
+        assert_eq!(build_phase("===== Installing JavaScript dependencies"), BuildPhase::Dependencies);
+        assert_eq!(build_phase("x\n===== Compiling Lens (no installer): bun run tauri build"), BuildPhase::Interface);
+        assert_eq!(build_phase("✓ built in 10.05s\n   Compiling lens-ui v0.5.0"), BuildPhase::Compiling);
+        assert_eq!(build_phase("    Finished `release` profile [optimized] target(s) in 4m 41s"), BuildPhase::Finished);
+        let p = |secs: f64| build_percent(BuildPhase::Compiling, secs, 280.0);
+        assert_eq!(p(0.0), 20);
+        assert!(p(60.0) < p(140.0) && p(140.0) < p(280.0) && p(280.0) < p(600.0), "always moving");
+        assert!((70..=85).contains(&p(280.0)), "about 80% when the usual time is up: {}", p(280.0));
+        assert!(p(5000.0) <= 97, "never 100% before it's built");
+        assert!(build_percent(BuildPhase::Starting, 0.0, 1.0) < build_percent(BuildPhase::Dependencies, 0.0, 1.0));
+        assert_eq!(build_percent(BuildPhase::Finished, 0.0, 1.0), 98);
+        assert!(build_message(BuildPhase::Compiling).contains("keep working"));
     }
 
     #[test]
@@ -765,7 +875,7 @@ mod tests {
         std::fs::write(clone.join("added.js"), "mine\n").unwrap();
         std::fs::write(clone.join("added2.js"), "same\n").unwrap();
 
-        let moved = get_code(&clone, &|_| {}).expect("update");
+        let moved = get_code(&clone, &|_, _| {}).expect("update");
         assert_eq!(sh(&clone, &["rev-parse", "--abbrev-ref", "HEAD"]), "main");
         assert_eq!(sh(&clone, &["rev-parse", "HEAD"]), sh(&origin, &["rev-parse", "HEAD"]));
         assert_eq!(moved.stashed, 1, "only the real edit is stashed");

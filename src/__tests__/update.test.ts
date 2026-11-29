@@ -7,6 +7,7 @@ const st = (state: string, newVersion: string | null = "0.3.1"): UpdateStatus =>
   newVersion,
   notes: null,
   message: "",
+  progress: null,
 });
 
 describe("update state", () => {
@@ -50,11 +51,21 @@ describe("update state", () => {
     expect(viewOf(st("up-to-date", null)).pill).toBeNull();
     expect(viewOf(st("not-configured", null)).pill).toBeNull();
     expect(viewOf(st("error", null)).pill).toBeNull();
-    expect(viewOf(st("error"))).toEqual({ pill: "Update didn't finish", action: "open", busy: false });
-    expect(viewOf(st("ready"))).toEqual({ pill: "Restart to update", action: "restart", busy: false });
-    expect(viewOf(st("available")).action).toBe("open");
+    expect(viewOf(st("error"))).toEqual({ pill: "Update didn't finish", action: "open", busy: false, progress: null });
+    expect(viewOf(st("ready"))).toEqual({ pill: "Update ready", action: "restart", busy: false, progress: null });
+    expect(viewOf(st("available"))).toEqual({ pill: "Update available", action: "download", busy: false, progress: null });
     expect(viewOf(st("downloading")).busy).toBe(true);
     expect(viewOf(st("installing")).action).toBe("none");
+  });
+
+  test("getting an update shows a ring with the percentage", () => {
+    expect(viewOf({ ...st("downloading"), progress: 42 })).toEqual({ pill: "Updating 42%", action: "open", busy: true, progress: 42 });
+    expect(viewOf({ ...st("downloading"), progress: 140 }).progress).toBe(100);
+    expect(viewOf({ ...st("downloading"), progress: 12.6 }).pill).toBe("Updating 13%");
+    const unknown = viewOf(st("downloading"));
+    expect(unknown.pill).toBe("Getting the update…");
+    expect(unknown.progress).toBe(0);
+    expect(viewOf(st("ready")).progress).toBeNull();
   });
 
   test("a source update says which step it is on", () => {
