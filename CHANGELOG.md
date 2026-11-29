@@ -7,6 +7,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Fixed
+- **Setup fills the screen again.** The step list, Back and Next were unstyled on a real PC (the setup
+  window never loaded its shared styles), so the slides sat in the top half of the screen. They now
+  load with it; the footer stays at the bottom, type and demos grow on 1080p and larger screens, and
+  What's new gets a big rainbow banner and cards with moving art that fill the screen.
+
 ### Added
 - **A first-run tour you can try.** Setup now sweeps through everything Lens does, with working copies
   on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick

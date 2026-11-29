@@ -257,3 +257,12 @@ describe("What's new highlights", () => {
     expect(highlightKind("Themes: 3 dark and 3 light")).toBe("theme");
   });
 });
+
+describe("the setup window brings its own styles", () => {
+  test("SetupWizard loads the shared .wiz / .cc-* styles (the setup window loads on its own)", () => {
+    const src = readFileSync(join(import.meta.dir, "..", "components", "SetupWizard.tsx"), "utf8");
+    expect(src).toContain('import "../surfaces/ControlCenterSurface.css";');
+    const cc = readFileSync(join(import.meta.dir, "..", "surfaces", "ControlCenterSurface.css"), "utf8");
+    for (const sel of [".wiz-top {", ".wiz-steps {", ".wiz-foot {", ".wiz-stage {"]) expect(cc).toContain(sel);
+  });
+});

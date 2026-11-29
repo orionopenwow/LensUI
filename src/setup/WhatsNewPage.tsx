@@ -40,6 +40,39 @@ const ICON: Record<HighlightKind, LucideIcon> = {
   spark: Star,
 };
 
+/** A small moving picture per kind, behind the card's icon. */
+const CardLive: React.FC<{ kind: HighlightKind }> = ({ kind }) => {
+  if (kind === "music")
+    return (
+      <span className="tour-new-live tour-new-eq">
+        {Array.from({ length: 7 }, (_, i) => (
+          <i key={i} />
+        ))}
+      </span>
+    );
+  if (kind === "apps" || kind === "widgets")
+    return (
+      <span className="tour-new-live tour-new-tiles">
+        {Array.from({ length: 6 }, (_, i) => (
+          <i key={i} />
+        ))}
+      </span>
+    );
+  if (kind === "update" || kind === "setup")
+    return (
+      <span className="tour-new-live tour-new-bar">
+        <i />
+      </span>
+    );
+  return (
+    <span className="tour-new-live tour-new-orbit">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+};
+
 export const WhatsNewPage: React.FC<{ version: string; seenVersion: string; notes: WhatsNewRelease[]; heading: (text: string) => React.ReactNode }> = ({
   version,
   seenVersion,
@@ -68,9 +101,14 @@ export const WhatsNewPage: React.FC<{ version: string; seenVersion: string; note
           {view.highlights.map((h, i) => {
             const Icon = ICON[h.kind];
             return (
-              <li key={`${h.version}-${h.text}`} className="tour-new-card" data-i={i}>
-                <span className="tour-new-icon" aria-hidden>
-                  <Icon size={20} />
+              <li key={`${h.version}-${h.text}`} className="tour-new-card" data-i={i} data-kind={h.kind}>
+                <span className="tour-new-art" aria-hidden>
+                  <i className="tour-new-blob" />
+                  <i className="tour-new-blob tour-new-blob-2" />
+                  <CardLive kind={h.kind} />
+                  <span className="tour-new-icon">
+                    <Icon size={30} />
+                  </span>
                 </span>
                 <span className="tour-new-text">{h.text}</span>
                 {notes.length > 1 && <span className="tour-new-ver">{h.version}</span>}

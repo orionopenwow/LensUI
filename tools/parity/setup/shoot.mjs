@@ -43,6 +43,9 @@ for (const preset of PRESETS) {
     for (let i = 0; i < expected.length; i++) {
       const page = await pg.locator(".wiz").getAttribute("data-setup-page").catch(() => null);
       seen.push(page);
+      // Full screen: the footer (Back / progress / Next) sits at the bottom of the window.
+      const foot = await pg.locator(".wiz-foot").boundingBox().catch(() => null);
+      if (!foot || foot.y + foot.height < 800 - 60) errors.push(`footer not at the bottom on ${page} (${foot ? Math.round(foot.y + foot.height) : "missing"})`);
       await pg.waitForTimeout(350);
       await pg.screenshot({ path: join(shots, `${preset}-${flow}-${i + 1}-${page}.png`) });
       if (i < expected.length - 1) await pg.locator("[data-wiz-next]").click();

@@ -64,6 +64,9 @@ import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryDock, TryMagicMouse, TryMusic
 import { WhatsNewPage } from "../setup/WhatsNewPage";
 import { sceneById } from "../playground/registry";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
+// The setup window loads on its own (main.tsx lazy surface), so it brings the shared .wiz / .cc-*
+// / .tux-* styles itself instead of relying on Control Center having loaded them.
+import "../surfaces/ControlCenterSurface.css";
 import "../setup/setup.css";
 
 interface SetupWizardProps {
