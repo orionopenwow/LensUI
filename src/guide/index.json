@@ -406,6 +406,24 @@
    "source": "src/themeux/ThemeTab.tsx"
   },
   {
+   "id": "setting.theme.themetab.accessibility",
+   "kind": "setting",
+   "title": "Accessibility",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Accessibility"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Accessibility"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "setting.theme.themetab.customise",
    "kind": "setting",
    "title": "Customise",
@@ -467,15 +485,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Day & night themes",
-    "section": "schedule"
+    "label": "Day & night themes"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -487,7 +503,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Day"
    ],
@@ -495,8 +510,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Day",
-    "section": "schedule"
+    "label": "Day"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -508,7 +522,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Night"
    ],
@@ -516,8 +529,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Night",
-    "section": "schedule"
+    "label": "Night"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -529,7 +541,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Switch at"
    ],
@@ -537,8 +548,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Switch at",
-    "section": "schedule"
+    "label": "Switch at"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -550,15 +560,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Switcher"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "SwitcherCard",
-    "label": "Switcher",
-    "section": "wallpaper"
+    "label": "Switcher"
    },
    "source": "src/wallpapers/SwitcherCard.tsx"
   },
@@ -570,15 +578,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Lens Wallpaper",
-    "section": "wallpaper"
+    "label": "Lens Wallpaper"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -590,7 +596,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Wallpapers"
    ],
@@ -598,8 +603,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Wallpapers",
-    "section": "wallpaper"
+    "label": "Wallpapers"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -611,7 +615,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Fit"
    ],
@@ -619,8 +622,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Fit",
-    "section": "wallpaper"
+    "label": "Fit"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -632,7 +634,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Pause when a window fills the screen"
    ],
@@ -640,8 +641,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Pause when a window fills the screen",
-    "section": "wallpaper"
+    "label": "Pause when a window fills the screen"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -653,7 +653,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Pause on battery"
    ],
@@ -661,8 +660,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Pause on battery",
-    "section": "wallpaper"
+    "label": "Pause on battery"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -674,7 +672,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Wallpaper accent"
    ],
@@ -682,8 +679,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Wallpaper accent",
-    "section": "wallpaper"
+    "label": "Wallpaper accent"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -695,7 +691,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Follow wallpaper accent"
    ],
@@ -703,8 +698,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Follow wallpaper accent",
-    "section": "wallpaper"
+    "label": "Follow wallpaper accent"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -716,7 +710,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Accent from my Windows wallpaper"
    ],
@@ -724,8 +717,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Accent from my Windows wallpaper",
-    "section": "wallpaper"
+    "label": "Accent from my Windows wallpaper"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -737,7 +729,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Your live desktop moved to Backdrop Lab"
    ],
@@ -745,30 +736,9 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Your live desktop moved to Backdrop Lab",
-    "section": "wallpaper"
+    "label": "Your live desktop moved to Backdrop Lab"
    },
    "source": "src/components/WallpaperCard.tsx"
-  },
-  {
-   "id": "card.theme.accessibilitycard",
-   "kind": "card",
-   "title": "Accessibility & language",
-   "text": "Accessibility & language. Accessibility. motion, contrast and language. Applied by applyThemeToDocument (data-motion, data-contrast on <html>) and by the i18n module",
-   "path": [
-    "Settings",
-    "Appearance",
-    "Accessibility",
-    "Accessibility & language"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "theme",
-    "card": "AccessibilityCard",
-    "label": "Accessibility & language",
-    "section": "a11y"
-   },
-   "source": "src/components/AccessibilityCard.tsx"
   },
   {
    "id": "card.theme.cursorsuitecard",
@@ -784,8 +754,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Mouse pointer",
-    "section": "pointer"
+    "label": "Mouse pointer"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -804,8 +773,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Tone",
-    "section": "pointer"
+    "label": "Tone"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -824,8 +792,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Size",
-    "section": "pointer"
+    "label": "Size"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -844,8 +811,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Magnifier",
-    "section": "pointer"
+    "label": "Magnifier"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -864,8 +830,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Colour",
-    "section": "pointer"
+    "label": "Colour"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -884,8 +849,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "High visibility",
-    "section": "pointer"
+    "label": "High visibility"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -904,8 +868,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Follow theme pack",
-    "section": "pointer"
+    "label": "Follow theme pack"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -924,8 +887,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Enhance pointer precision",
-    "section": "pointer"
+    "label": "Enhance pointer precision"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -944,8 +906,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Snap to default button",
-    "section": "pointer"
+    "label": "Snap to default button"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -964,8 +925,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Swap left and right buttons",
-    "section": "pointer"
+    "label": "Swap left and right buttons"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -984,8 +944,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "ClickLock",
-    "section": "pointer"
+    "label": "ClickLock"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1004,8 +963,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Show location when I press Ctrl",
-    "section": "pointer"
+    "label": "Show location when I press Ctrl"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1024,8 +982,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Hide while typing",
-    "section": "pointer"
+    "label": "Hide while typing"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1044,8 +1001,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Focus follows mouse",
-    "section": "pointer"
+    "label": "Focus follows mouse"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1064,8 +1020,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Bring it to the front",
-    "section": "pointer"
+    "label": "Bring it to the front"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1084,8 +1039,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "On battery",
-    "section": "pointer"
+    "label": "On battery"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1104,8 +1058,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "When Windows animations are off",
-    "section": "pointer"
+    "label": "When Windows animations are off"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1117,15 +1070,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Saved & shared themes",
     "Saved themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "SavedThemesCard",
-    "label": "Saved themes",
-    "section": "saved"
+    "label": "Saved themes"
    },
    "source": "src/components/SavedThemesCard.tsx"
   },
@@ -1137,17 +1088,33 @@
    "path": [
     "Settings",
     "Appearance",
-    "Saved & shared themes",
     "Share Themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeSharingCard",
-    "label": "Share Themes",
-    "section": "saved"
+    "label": "Share Themes"
    },
    "source": "src/plugins/ThemeSharingCard.tsx"
+  },
+  {
+   "id": "card.theme.accessibilitycard",
+   "kind": "card",
+   "title": "Accessibility & language",
+   "text": "Accessibility & language. Accessibility. motion, contrast and language. Applied by applyThemeToDocument (data-motion, data-contrast on <html>) and by the i18n module",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Accessibility & language"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "AccessibilityCard",
+    "label": "Accessibility & language"
+   },
+   "source": "src/components/AccessibilityCard.tsx"
   },
   {
    "id": "setting.dock.docktab.dock-style",
@@ -6727,6 +6694,158 @@
     "tab": "about"
    },
    "source": "src/surfaces/ControlCenterSurface.tsx"
+  },
+  {
+   "id": "setting.theme.customise.shapes",
+   "kind": "setting",
+   "title": "Shape of Lens",
+   "text": "How cards, tiles and the clock look across Lens. Called Shape style before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Shape of Lens"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Shape of Lens"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.fonts",
+   "kind": "setting",
+   "title": "Text size and font",
+   "text": "The font Lens uses and how big text and panels are. Called Fonts & scale before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Text size and font"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Text size and font"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.icons",
+   "kind": "setting",
+   "title": "Dock and app icons",
+   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders. Called Icons & folders before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Dock and app icons"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock and app icons"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.wallpaper",
+   "kind": "setting",
+   "title": "Wallpaper",
+   "text": "What's behind your desktop icons: your Windows wallpaper, your own pictures, or a moving backdrop from Backdrop Lab.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Wallpaper"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Wallpaper"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.pointer",
+   "kind": "setting",
+   "title": "Mouse pointer",
+   "text": "Pointer style, size and effects.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Mouse pointer"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Mouse pointer"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.frames",
+   "kind": "setting",
+   "title": "Other apps' windows",
+   "text": "Borders, title-bar buttons and their order on your apps' windows, not just Lens's. Called Window frames & buttons before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Other apps' windows"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Other apps' windows"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.schedule",
+   "kind": "setting",
+   "title": "Light and dark through the day",
+   "text": "Switch between a light and a dark theme automatically. Called Schedule before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Light and dark through the day"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Light and dark through the day"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.saved",
+   "kind": "setting",
+   "title": "Save or share your look",
+   "text": "Keep this look to come back to, or send it to someone as a file. Called Saved & shared themes before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Save or share your look"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Save or share your look"
+   },
+   "source": "src/themeux/customise.ts"
   },
   {
    "id": "pack.obsidian",

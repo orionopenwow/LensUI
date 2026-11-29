@@ -30,6 +30,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
 ### Changed
+- **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
   Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
   Rain becomes Moon Sea, and so on), a living theme becomes the closest regular theme, and the

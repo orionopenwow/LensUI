@@ -1033,6 +1033,34 @@
   min-width: 0;
 }
 
+.tux-section-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tux-section-desc {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--lens-fg-secondary);
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.tux-group + .tux-group {
+  margin-top: 14px;
+}
+
+.tux-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lens-fg-secondary);
+  padding: 0 4px 6px;
+}
+
 .tux-chevron {
   color: var(--lens-fg-secondary);
   transition: transform var(--lens-dur-fast) var(--lens-ease-out);

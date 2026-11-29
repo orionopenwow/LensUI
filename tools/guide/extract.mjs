@@ -413,6 +413,30 @@ export function extractScenes(root) {
   return out;
 }
 
+/** Settings › Appearance › Customise rows come from data (src/themeux/customise.ts), so read the
+ *  titles, descriptions and pre-0.6 names from there. */
+export function extractCustomise(root) {
+  const file = "src/themeux/customise.ts";
+  if (!exists(root, file)) return [];
+  const src = read(root, file);
+  const out = [];
+  const re = /\{ id: "([a-z]+)", title: "([^"]+)", description: "([^"]+)"(?:, was: "([^"]+)")? \}/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const [, id, title, description, was] = m;
+    out.push({
+      id: `setting.theme.customise.${id}`,
+      kind: "setting",
+      title,
+      text: was ? `${description} Called ${was} before Lens 0.6.` : description,
+      path: ["Settings", "Appearance", "Customise", title],
+      target: { surface: "settings", tab: "theme", card: "ThemeTab", label: title },
+      source: file,
+    });
+  }
+  return out;
+}
+
 const INTENT_TITLES = {
   open_app: "Open an app",
   switch_app: "Switch to an app",
@@ -574,6 +598,7 @@ export function buildIndex(root) {
   const lessons = extractLessons(root);
   const entries = [
     ...extractSettings(root),
+    ...extractCustomise(root),
     ...extractPacks(root),
     ...extractDockStyles(root),
     ...extractScenes(root),
