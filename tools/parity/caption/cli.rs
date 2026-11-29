@@ -12,6 +12,16 @@
 //   caption_rows: how many rows of the overlay are really caption (the rest is window content);
 //   gradient: the caption darkens slightly down the rows (Mica, tinted backdrops).
 // Prints one line per case: "<max channel delta outside the buttons> <pixels checked>".
+//
+// App cases (the whole read pipeline, not just the paint), one per line:
+//   app <out.ppm> <dpi> <base_h> <active_hex> <inactive_hex> <gradient 0|1> <old|new> <elements>
+//   elements: `-` or comma-separated `d:w:y:h:hex[:hover]` in px at 96 DPI: an app element (button,
+//   pill, search box, avatar, tab) `d` px out from the overlay's outer edge, `w` wide, rows
+//   `y..y+h`. `hover` elements only appear after the overlay shows (content changing in a strip).
+//   The window opens active with the overlay hidden (the engine reads under it and calibrates, or
+//   in `old` mode does nothing), then deactivates with the overlay showing and is read again. The
+//   overlay is checked against the inactive title bar. The picture stacks the native title bar,
+//   then the overlay as painted.
 #[path = "../../../src-tauri/src/caption_paint.rs"]
 #[allow(dead_code)]
 mod caption_paint;
@@ -35,7 +45,7 @@ fn main() {
     for line in input.lines().filter(|l| !l.trim().is_empty()) {
         let mut a: Vec<String> = vec![String::new()];
         a.extend(line.split_whitespace().map(String::from));
-        let (d, n) = run_case(&a);
+        let (d, n) = if a[1] == "app" { run_app(&a[1..]) } else { run_case(&a) };
         writeln!(so, "{} {}", d, n).unwrap();
     }
 }
@@ -150,6 +160,141 @@ fn run_case(a: &[String]) -> (i32, u64) {
             bytes.extend_from_slice(&[(c >> 16) as u8, (c >> 8) as u8, *c as u8]);
         }
         if std::ptr::eq(img, &screen) {
+            bytes.extend(std::iter::repeat(0x80u8).take((sw * 2 * 3) as usize));
+        }
+    }
+    f.write_all(&bytes).unwrap();
+    (max_delta, checked)
+}
+
+/// One app case: the engine's read pipeline over a simulated title bar with app content beside
+/// the caption buttons. See the header for the arguments.
+fn run_app(a: &[String]) -> (i32, u64) {
+    let out = &a[1];
+    let dpi: u32 = a[2].parse().unwrap();
+    let base_h: i32 = a[3].parse().unwrap();
+    let (active, inactive) = (hex(&a[4]), hex(&a[5]));
+    let gradient = a[6] == "1";
+    let new = a[7] == "new";
+    let (w, h) = p::overlay_size(dpi, base_h);
+    let s = p::scale_for(w);
+    let px96 = |v: i32| ((v as f32) * s).round() as i32;
+    struct El { d: i32, w: i32, y: i32, h: i32, c: u32, hover: bool }
+    let els: Vec<El> = if a[8] == "-" { vec![] } else {
+        a[8].split(',').map(|e| {
+            let f: Vec<&str> = e.split(':').collect();
+            El { d: px96(f[0].parse().unwrap()), w: px96(f[1].parse().unwrap()).max(1), y: px96(f[2].parse().unwrap()), h: px96(f[3].parse().unwrap()).max(1), c: hex(f[4]), hover: f.get(5) == Some(&"hover") }
+        }).collect()
+    };
+    let beside = px96(260);
+    let sw = beside + w;
+    let left = beside;
+    let shade = |c: u32, y: i32| -> u32 {
+        if !gradient { return c; }
+        let k = 1.0 - 0.18 * (y as f32 / h.max(1) as f32);
+        let [r, g, b] = rgb(c);
+        let f = |v: i32| ((v as f32) * k).round().clamp(0.0, 255.0) as u32;
+        (f(r) << 16) | (f(g) << 8) | f(b)
+    };
+    // The window: title bar, app elements beside the buttons, and (optionally) the native buttons.
+    let screen = |bar: u32, hover: bool, buttons: bool| -> Vec<u32> {
+        let mut v = vec![0u32; (sw * h) as usize];
+        for y in 0..h {
+            for x in 0..sw {
+                v[(y * sw + x) as usize] = shade(bar, y);
+            }
+        }
+        for e in els.iter().filter(|e| hover || !e.hover) {
+            for y in e.y.max(0)..(e.y + e.h).min(h) {
+                for x in (left - e.d - e.w).max(0)..(left - e.d).max(0) {
+                    v[(y * sw + x) as usize] = e.c;
+                }
+            }
+        }
+        if buttons {
+            // Windows' glyphs: thin strokes in the middle of each 46 px button.
+            let ink = if rgb(bar).iter().sum::<i32>() > 384 { 0x1A1A1A } else { 0xE6E6E6 };
+            for b in 0..3 {
+                let cx = left + px96(23 + 46 * b);
+                for t in -px96(5)..=px96(5) {
+                    let (y, x) = (h / 2, cx + t);
+                    v[(y * sw + x) as usize] = ink;
+                    if b > 0 {
+                        v[((h / 2 + t).clamp(0, h - 1) * sw + cx + t * if b == 2 { 1 } else { 0 }) as usize] = ink;
+                    }
+                }
+            }
+        }
+        v
+    };
+    let (_, cols) = p::sample_strip(w);
+    let strips = p::candidate_strips(w, beside);
+    let strip_on = |scr: &Vec<u32>| {
+        let strips = strips.clone();
+        let scr = scr.clone();
+        move |y: usize, i: usize| -> Option<u32> {
+            let d = *strips.get(i)?;
+            p::row_median(&scr, sw as usize, y, (left - d - cols) as usize, cols as usize)
+        }
+    };
+
+    // 1. Opens active, overlay hidden: read under it and calibrate (new), or nothing (old).
+    let opened = screen(active, false, true);
+    let truth: Vec<Option<u32>> = (0..h as usize).map(|y| p::row_median(&opened, sw as usize, y, left as usize, w as usize)).collect();
+    let mut map = p::calibrate(&truth, strips.len(), strip_on(&opened));
+    let shown_rows = p::fill_rows(&truth, 0x18181B);
+    // 2. Deactivates (and hover content appears) with the overlay showing: read again.
+    let later = screen(inactive, true, true);
+    let rows = if new {
+        p::follow(&shown_rows, &mut map, strip_on(&later))
+    } else {
+        let (gap, cols) = p::sample_strip(w);
+        let sx = left - gap - cols;
+        let mut block = Vec::new();
+        for y in 0..h {
+            for x in sx..sx + cols {
+                block.push(later[(y * sw + x) as usize]);
+            }
+        }
+        p::row_backgrounds(&block, cols as usize, h as usize, &vec![true; h as usize], 0x18181B)
+    };
+    let px = p::render_with(w, h, &rows, false, p::ORDER_YGR, 0.0, p::STYLE_CLASSIC, p::SIDE_RIGHT);
+    let want = screen(inactive, true, false);
+    let (half_w, half_h) = p::button_half_extent(w, p::STYLE_CLASSIC);
+    let cy = h as f32 * 0.5;
+    let mut composed = later.clone();
+    let (mut max_delta, mut checked) = (0, 0u64);
+    for y in 0..h {
+        for x in 0..w {
+            let i = ((y * w + x) * 4) as usize;
+            let (b, g, r, al) = (px[i] as f32, px[i + 1] as f32, px[i + 2] as f32, px[i + 3] as f32 / 255.0);
+            let si = (y * sw + left + x) as usize;
+            let [sr, sg, sb] = rgb(later[si]);
+            let o = [(r + sr as f32 * (1.0 - al)).round() as i32, (g + sg as f32 * (1.0 - al)).round() as i32, (b + sb as f32 * (1.0 - al)).round() as i32];
+            composed[si] = ((o[0].clamp(0, 255) as u32) << 16) | ((o[1].clamp(0, 255) as u32) << 8) | o[2].clamp(0, 255) as u32;
+            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+            if (0..3).any(|k| (fx - p::centre_of_slot(w, k, p::SIDE_RIGHT)).abs() <= half_w + 1.5 && (fy - cy).abs() <= half_h + 1.5) {
+                continue;
+            }
+            // The soft left edge shows a little of what is under it (the native minimise button).
+            if x < p::feather_px(w) {
+                continue;
+            }
+            let [wr, wg, wb] = rgb(want[si]);
+            for c in 0..3 {
+                max_delta = max_delta.max((o[c] - [wr, wg, wb][c]).abs());
+            }
+            checked += 1;
+        }
+    }
+    let mut f = std::fs::File::create(out).unwrap();
+    write!(f, "P6\n{} {}\n255\n", sw, h * 2 + 2).unwrap();
+    let mut bytes = Vec::new();
+    for (k, img) in [&later, &composed].iter().enumerate() {
+        for c in img.iter() {
+            bytes.extend_from_slice(&[(c >> 16) as u8, (c >> 8) as u8, *c as u8]);
+        }
+        if k == 0 {
             bytes.extend(std::iter::repeat(0x80u8).take((sw * 2 * 3) as usize));
         }
     }

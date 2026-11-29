@@ -34,6 +34,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         "title": "Fixed",
         "items": [
+          "Window buttons on other apps no longer pick up a wrong-coloured box or glitch",
           "Updating a source folder is quiet and shows its progress",
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
@@ -47,6 +48,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Extra Top Bars on other monitors hide and reveal on their own monitor, instead of all appearing when you touch the…"
         ],
         "details": [
+          "The coloured dots read their background from a strip of title bar beside them, and where an app put a button, pill, search box, account picture or tab there, the whole box took that element's…",
           "It used to close Lens, open a PowerShell window and run git pull, which failed (with git's reason hidden) whenever the folder had a local edit, a file the build rewrites, or was on another branch.…",
           "Hovering an app with several windows showed their previews, but the card faded the moment the pointer reached a live picture and a click on it did nothing: the picture is a native window and it was…",
           "Clicking the icon of an app whose window is in front now goes to its next window (as Alt+number did) instead of minimizing only that one.",
