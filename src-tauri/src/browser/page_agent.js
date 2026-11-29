@@ -559,7 +559,7 @@
       hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:4px 2px}
       .more{opacity:.7}
       @media (prefers-color-scheme: light){.f,.hint{background:#fafafa;color:#09090b;border-color:rgba(9,9,11,.14)} button:hover,button:focus-visible,button.on{background:rgba(9,9,11,.07)} .orb{box-shadow:0 0 0 2px #fafafa,0 0 0 3px rgba(9,9,11,.2)} hr{border-top-color:rgba(9,9,11,.1)} .note{color:#7a5a00}}
-    </style><div class="ov" part="overlay"></div><div class="r"></div><div class="hint">Drag over anything · let go for what's under the pointer · Esc cancels</div>`;
+    </style><div class="ov" part="overlay"></div><div class="r"></div><div class="hint">Drag over anything \u00b7 let go for what's under the pointer \u00b7 Esc cancels</div>`;
     D.documentElement.appendChild(magicHost);
     const ov = magicRoot.querySelector(".ov");
     ov.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -771,7 +771,7 @@
     f.className = "f";
     f.setAttribute("role", "menu");
     f.setAttribute("aria-label", `Lens Magic: ${set.label}`);
-    f.innerHTML = `<div class="hd"><span class="orb"></span><span class="k">${esc(set.label)}</span></div>${snippet ? `<div class="sn">${esc(clip(snippet, 140))}</div>` : ""}${sense.password ? '<div class="note">A password field is in this area. Lens left it out.</div>' : ""}${set.rows.map(row).join("")}${set.more.length ? `<hr><button class="more" data-more="1">${icon("sparkles")}<span class="l">More (${set.more.length})</span><span class="kb">…</span></button><div class="mr" hidden>${set.more.map((r, i) => row(r, set.rows.length + i)).join("")}</div>` : ""}`;
+    f.innerHTML = `<div class="hd"><span class="orb"></span><span class="k">${esc(set.label)}</span></div>${snippet ? `<div class="sn">${esc(clip(snippet, 140))}</div>` : ""}${sense.password ? '<div class="note">A password field is in this area. Lens left it out.</div>' : ""}${set.rows.map(row).join("")}${set.more.length ? `<hr><button class="more" data-more="1">${icon("sparkles")}<span class="l">More (${set.more.length})</span><span class="kb">\u2026</span></button><div class="mr" hidden>${set.more.map((r, i) => row(r, set.rows.length + i)).join("")}</div>` : ""}`;
     magicRoot.appendChild(f);
     const pos = MS.flyoutPosition(area, { w: 252, h: f.offsetHeight || 320 }, { w: innerWidth, h: innerHeight });
     f.style.left = `${pos.x}px`;

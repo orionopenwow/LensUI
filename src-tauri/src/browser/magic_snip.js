@@ -111,7 +111,7 @@
     const t = String(sense.text || "").slice(0, 2000);
     if (!t) return false;
     const letters = (t.match(/\p{L}/gu) || []).length || 1;
-    const latin = (t.match(/[A-Za-zÀ-ɏ]/g) || []).length;
+    const latin = (t.match(/[A-Za-z\u00c0-\u024f]/g) || []).length;
     const latinLangs = ["en", "de", "fr", "es", "it", "pt", "nl", "sv", "da", "no", "nb", "fi", "pl", "cs", "ro", "hu", "tr", "id", "ms", "vi"];
     const userLatin = latinLangs.includes(mine);
     return userLatin ? latin / letters < 0.5 : latin / letters > 0.8;
@@ -167,13 +167,13 @@
   function labelFor(kind, s, x) {
     switch (kind) {
       case "video": return s.videos && s.videos[0] && s.videos[0].youtube ? "YouTube video" : "Video";
-      case "table": return `Table · ${num(x.tab.rows)} × ${num(x.tab.cols)}`;
-      case "code": { const n = CODE_NAMES[String((x.code && x.code.lang) || "").toLowerCase()]; return n ? `Code · ${n}` : "Code"; }
+      case "table": return `Table \u00b7 ${num(x.tab.rows)} \u00d7 ${num(x.tab.cols)}`;
+      case "code": { const n = CODE_NAMES[String((x.code && x.code.lang) || "").toLowerCase()]; return n ? `Code \u00b7 ${n}` : "Code"; }
       case "image": return "Image";
-      case "link": { const h = hostOf(x.links[0].href); return h ? `Link · ${h}` : "Link"; }
+      case "link": { const h = hostOf(x.links[0].href); return h ? `Link \u00b7 ${h}` : "Link"; }
       case "links": return `${x.links.length} links`;
       case "word": return x.words === 1 ? "Word" : "Phrase";
-      case "text": return `Text · ${x.words} word${x.words === 1 ? "" : "s"}`;
+      case "text": return `Text \u00b7 ${x.words} word${x.words === 1 ? "" : "s"}`;
       default: return "Screen area";
     }
   }
@@ -196,12 +196,12 @@
     explain: ["Explain simply", "sparkles", "ai"],
     translate: ["Translate", "languages", "ai"],
     define: ["Define", "book", "ai"],
-    ask: ["Ask about this…", "message", "ai"],
+    ask: ["Ask about this\u2026", "message", "ai"],
     explain_code: ["Explain this code", "sparkles", "ai"],
     review_code: ["Check for bugs", "bug", "ai"],
     analyze_table: ["Summarise this table", "sparkles", "ai"],
     describe_image: ["Ask about this image", "message", "ai"],
-    studio: ["Screenshot…", "scissors", "capture"],
+    studio: ["Screenshot\u2026", "scissors", "capture"],
     copy_image: ["Copy as image", "image", "capture"],
     frame: ["Grab this frame", "camera", "capture"],
     record: ["Record this area", "record", "capture"],
@@ -336,8 +336,8 @@
   /** Words in a string (CJK characters count as words so a Chinese sentence isn't "one word"). */
   function countWords(t) {
     const s = String(t || "");
-    const cjk = (s.match(/[぀-ヿ㐀-鿿가-힯]/g) || []).length;
-    const rest = s.replace(/[぀-ヿ㐀-鿿가-힯]/g, " ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const cjk = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
+    const rest = s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g, " ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     return rest + cjk;
   }
 
