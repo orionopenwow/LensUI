@@ -369,3 +369,58 @@ fn link_rules_route_by_site_words_or_app_and_are_cleaned() {
     let old: BrowserSettings = serde_json::from_str(r#"{"sleepAfterMin":15,"maxLiveTabs":6,"searchUrl":"https://duckduckgo.com/?q={q}","blockTrackers":true,"lensContextMenu":true,"defaultZoom":1.0}"#).unwrap();
     assert!(old.link_rules.is_empty());
 }
+
+// ---- Magic snip (hold right-click on a page, drag over anything) ----------------------------
+
+#[test]
+fn magic_snip_area_turns_into_screen_pixels() {
+    use crate::commands::browser::{magic_screen_rect, PageRect};
+    use crate::snip::geom::Rect;
+    // Page at (400, 120) on screen, 1600×900 physical, 150 % display scale.
+    let r = magic_screen_rect((400, 120), (1600, 900), PageRect { x: 10.0, y: 20.0, w: 300.0, h: 100.0 }, 1.5).unwrap();
+    assert_eq!(r, Rect::new(415, 150, 450, 150));
+    // Page zoom is part of devicePixelRatio: 125 % zoom on a 100 % screen.
+    let z = magic_screen_rect((0, 0), (1000, 800), PageRect { x: 100.0, y: 100.0, w: 80.0, h: 40.0 }, 1.25).unwrap();
+    assert_eq!(z, Rect::new(125, 125, 100, 50));
+}
+
+#[test]
+fn magic_snip_area_never_leaves_the_page() {
+    use crate::commands::browser::{magic_screen_rect, PageRect};
+    use crate::snip::geom::Rect;
+    // A page can report any rectangle; Lens only ever captures inside the page's own box.
+    let r = magic_screen_rect((400, 120), (1600, 900), PageRect { x: -5000.0, y: -5000.0, w: 99999.0, h: 99999.0 }, 1.0).unwrap();
+    assert_eq!(r, Rect::new(400, 120, 1600, 900));
+    assert!(magic_screen_rect((0, 0), (800, 600), PageRect { x: 900.0, y: 10.0, w: 50.0, h: 50.0 }, 1.0).is_none());
+    assert!(magic_screen_rect((0, 0), (800, 600), PageRect { x: f64::NAN, y: 0.0, w: 50.0, h: 50.0 }, 1.0).is_none());
+    assert!(magic_screen_rect((0, 0), (800, 600), PageRect { x: 10.0, y: 10.0, w: 0.5, h: 50.0 }, 1.0).is_none());
+    // A silly devicePixelRatio falls back to 1.
+    let d = magic_screen_rect((0, 0), (800, 600), PageRect { x: 10.0, y: 10.0, w: 50.0, h: 50.0 }, f64::INFINITY).unwrap();
+    assert_eq!(d, Rect::new(10, 10, 50, 50));
+}
+
+#[test]
+fn magic_snip_tab_script_carries_the_logic_and_the_magic_pointer() {
+    use super::host::{magic_cursor_css, page_agent_script, MAGIC_SNIP_LOGIC, PAGE_AGENT};
+    let s = page_agent_script();
+    // The logic runs first (the agent reads it at start-up), then the agent with the slot filled.
+    assert!(s.starts_with(MAGIC_SNIP_LOGIC));
+    assert!(PAGE_AGENT.contains("[] /*__LENS_MAGIC_CURSORS__*/"));
+    assert!(!s.contains("/*__LENS_MAGIC_CURSORS__*/"));
+    let frames = magic_cursor_css(4);
+    assert_eq!(frames.len(), 4);
+    for f in &frames {
+        // Same pixels as the Windows Magic pointer, crisp at 1x and 2x, hotspot on the tip.
+        assert!(f.starts_with("-webkit-image-set(url(\"data:image/png;base64,"), "{}", &f[..60]);
+        assert!(f.contains(" 2x) ") && f.ends_with(", crosshair"));
+    }
+    assert_ne!(frames[0], frames[1], "the pointer breathes like the desktop one");
+    assert!(s.len() < 200_000, "tab script stays small: {}", s.len());
+}
+
+#[test]
+fn magic_snip_is_on_by_default_and_old_settings_keep_it_on() {
+    assert!(BrowserSettings::default().magic_hold);
+    let old: BrowserSettings = serde_json::from_str(r#"{"sleepAfterMin":15,"maxLiveTabs":6,"searchUrl":"https://duckduckgo.com/?q={q}","blockTrackers":true,"lensContextMenu":true,"defaultZoom":1.0}"#).unwrap();
+    assert!(old.magic_hold);
+}

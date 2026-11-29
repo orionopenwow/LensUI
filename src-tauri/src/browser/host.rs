@@ -24,6 +24,39 @@ pub const UI_LABEL: &str = "browser-ui";
 pub const EVT_STATE: &str = "lens://browser/state";
 pub const EVT_DOWNLOADS: &str = "lens://browser/downloads";
 pub const PAGE_AGENT: &str = include_str!("page_agent.js");
+/// The pure Magic snip logic the page agent draws from (gesture, what an area is, its actions).
+pub const MAGIC_SNIP_LOGIC: &str = include_str!("magic_snip.js");
+const CURSOR_SLOT: &str = "[] /*__LENS_MAGIC_CURSORS__*/";
+
+/// CSS `cursor` values for the Magic pointer, one per animation frame: the same pixels Windows
+/// shows for Magic Mouse (`cursor_art`), at 1x and 2x so it stays crisp on high-DPI screens.
+pub fn magic_cursor_css(frames: usize) -> Vec<String> {
+    use crate::magic_waves::cursor_art;
+    let png = |size: u32, phase: f32| {
+        let f = cursor_art::render(size, phase, true, false);
+        let url = format!("data:image/png;base64,{}", crate::win_cursors::base64(&crate::win_cursors::encode_png(f.size, f.size, &f.rgba)));
+        (url, f.hot_x, f.hot_y)
+    };
+    let n = frames.clamp(1, cursor_art::FRAMES);
+    (0..n)
+        .map(|i| {
+            let phase = i as f32 / n as f32;
+            let (one, hx, hy) = png(32, phase);
+            let (two, _, _) = png(64, phase);
+            format!("-webkit-image-set(url(\"{one}\") 1x, url(\"{two}\") 2x) {hx} {hy}, crosshair")
+        })
+        .collect()
+}
+
+/// The script injected into every tab: the Magic snip logic, then the page agent with the Magic
+/// pointer frames filled in. Built once.
+pub fn page_agent_script() -> &'static str {
+    static S: OnceLock<String> = OnceLock::new();
+    S.get_or_init(|| {
+        let cursors = serde_json::to_string(&magic_cursor_css(4)).unwrap_or_else(|_| "[]".into());
+        format!("{MAGIC_SNIP_LOGIC}\n{}", PAGE_AGENT.replacen(CURSOR_SLOT, &cursors, 1))
+    })
+}
 /// In-page Lens marks: the same scripts the browser extension uses, with Lens Browser's host
 /// settings in front (placements on by default here: X, YouTube, GitHub, media, code).
 pub const MARKS_LOGIC: &str = include_str!("../../../extensions/browser/src/content/marksLogic.js");
@@ -218,7 +251,7 @@ fn spawn_view(app: &AppHandle, window: &Window, tab: &Tab, profile: &str, vp: Vi
     let marks_on = rt().state.settings.page_marks;
     let mut builder = WebviewBuilder::new(view_label(&tab.id), WebviewUrl::External(url))
         .data_directory(store::profile_dir(profile))
-        .initialization_script(PAGE_AGENT);
+        .initialization_script(page_agent_script());
     if marks_on {
         builder = builder.initialization_script(&marks_bootstrap());
     }
@@ -348,7 +381,9 @@ fn after_load(app: &AppHandle, tab_id: &str, url: &str, view: Webview) {
 pub fn menu_op() -> Value {
     let r = rt();
     let s = &r.state.settings;
-    json!({ "op": "menu", "on": s.lens_context_menu, "ai": s.ai.enabled, "transcripts": s.ai.enabled && s.ai.transcripts })
+    // Magic snip uses Magic Mouse's hold time, so one setting covers both gestures.
+    let hold = crate::magic_waves::mouse::hold_ms(crate::config::load_config().magic_waves.mouse_hold_ms);
+    json!({ "op": "menu", "on": s.lens_context_menu, "ai": s.ai.enabled, "transcripts": s.ai.enabled && s.ai.transcripts, "magic": s.magic_hold, "holdMs": hold })
 }
 
 /// Where each visible tab goes: the active tab fills the content area, or the active split's

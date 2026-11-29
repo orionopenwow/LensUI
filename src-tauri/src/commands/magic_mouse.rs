@@ -223,7 +223,7 @@ fn install_handler(app: &AppHandle) {
             Action::Grab(r) => {
                 let rect = crate::snip::geom::Rect::new(r.x, r.y, r.w, r.h);
                 set_result("grab: capturing");
-                match crate::commands::snip::capture_into_studio(&h, rect) {
+                match crate::commands::snip::capture_into_studio(&h, rect, None) {
                     Ok(()) => {
                         set_result("grab: opened in the studio");
                         crate::tester::log("info", "magic-mouse", "grab opened in the studio");
