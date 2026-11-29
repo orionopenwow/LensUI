@@ -5,6 +5,7 @@ import { reportText, TARGET, type InteractionResult, type SmoothReport } from ".
 import { runSmoothCheck, type RunProgress } from "./runner";
 import { SMOOTH_SCRIPT, scriptSeconds } from "./script";
 import "./smooth.css";
+import { oops } from "../ui/oops";
 
 const VERDICT: Record<InteractionResult["verdict"], string> = { smooth: "Smooth", rough: "Rough", janky: "Janky", "no-data": "Not measured" };
 
@@ -53,7 +54,7 @@ export function SmoothnessPanel() {
           <div className="th-section-title">Smoothness check</div>
           <p className="sm-lead">The check opens and closes Settings while it runs, so it starts from the Tester Hub window.</p>
           <div className="sm-actions">
-            <button type="button" className="th-btn th-btn-primary" onClick={() => invoke("open_surface", { label: "testerhub" }).catch(() => {})}>
+            <button type="button" className="th-btn th-btn-primary" onClick={() => invoke("open_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))}>
               Open Tester Hub window
             </button>
           </div>
@@ -83,7 +84,7 @@ export function SmoothnessPanel() {
               <button type="button" className="th-btn" onClick={copy}>
                 {copied ? "Copied" : "Copy results"}
               </button>
-              <button type="button" className="th-btn" onClick={() => invoke("smooth_open_folder_cmd").catch(() => {})}>
+              <button type="button" className="th-btn" onClick={() => invoke("smooth_open_folder_cmd").catch(oops("open the folder"))}>
                 Open folder
               </button>
             </>

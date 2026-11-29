@@ -18,9 +18,19 @@ export function createToastBus() {
   let items: ToastItem[] = [];
   let seq = 0;
   const listeners = new Set<Listener>();
+  let orphan: ((text: string) => void) | null = null;
   const emit = () => listeners.forEach((l) => l(items));
   return {
+    /** Where an error goes when this window draws no toasts (no ToastHost or Dock notice is
+     * listening), so a failure is never shown to nobody. main.tsx sends it to Lens notifications. */
+    setOrphanHandler(h: ((text: string) => void) | null) {
+      orphan = h;
+    },
     show(text: string, opts: Partial<Omit<ToastItem, "id" | "text">> = {}): number {
+      if (listeners.size === 0 && (opts.kind ?? "info") === "error" && orphan) {
+        orphan(text);
+        return 0;
+      }
       // The same message twice in a row replaces the old one instead of stacking.
       const last = items[items.length - 1];
       if (last && last.text === text && last.kind === (opts.kind ?? "info")) items = items.slice(0, -1);

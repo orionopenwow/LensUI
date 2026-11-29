@@ -23,6 +23,7 @@ import {
 import { placeholderArt, samplePalette } from "./art";
 import { SpotifyConnectInline } from "./spotifyConnect";
 import "./music.css";
+import { oops } from "../ui/oops";
 
 export type NowPlayingMode = "compact" | "expanded" | "fullscreen";
 
@@ -358,7 +359,7 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
                 {moreOpen && (
                   <div className="lm-menu lm-menu-down" role="menu">
                     <button type="button" role="menuitem" data-weight="light" onClick={() => (addToShelf(now), setMoreOpen(false))}>Add to Shelf</button>
-                    <button type="button" role="menuitem" data-weight="light" onClick={() => (navigator.clipboard?.writeText(songText(now)).catch(() => {}), setMoreOpen(false))}>Copy song and artist</button>
+                    <button type="button" role="menuitem" data-weight="light" onClick={() => (navigator.clipboard?.writeText(songText(now)).catch(oops("copy it")), setMoreOpen(false))}>Copy song and artist</button>
                   </div>
                 )}
               </div>
@@ -678,7 +679,7 @@ const PlayerBar: React.FC<{
               setVolume(v);
               invoke("set_volume_cmd", { level: v }).catch(() => {});
             }} />
-          <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Sound output" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(() => {})}><Speaker size={16} /></button>
+          <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Sound output" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(oops("open Sound settings"))}><Speaker size={16} /></button>
           <button type="button" data-weight="medium" className={`lm-icon-btn ${mode === "compact" ? "on" : ""}`} aria-label="Mini player" onClick={() => onMode(mode === "compact" ? "expanded" : "compact")}><Minimize2 size={16} /></button>
           <button type="button" data-weight="medium" className={`lm-icon-btn ${mode === "fullscreen" ? "on" : ""}`} aria-label="Full screen" onClick={() => onMode(mode === "fullscreen" ? "expanded" : "fullscreen")}><Maximize2 size={16} /></button>
           <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Immersive (F11)" onClick={onImmersive}><Expand size={16} /></button>

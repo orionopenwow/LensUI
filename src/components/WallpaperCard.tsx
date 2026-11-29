@@ -6,6 +6,7 @@ import type { LensConfig } from "../types/lens";
 import { PillFillBar } from "./PillFillBar";
 import { accentFromUrl } from "../themes/accentFromImage";
 import type { WallpaperFile, WallpaperSettings, WallpaperState } from "../surfaces/wallpaperTypes";
+import { oops } from "../ui/oops";
 
 interface Props {
   config: LensConfig;
@@ -179,7 +180,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
         <button data-weight="medium"
           type="button"
           className="cc-btn-ghost"
-          onClick={() => invoke("open_wallpapers_folder_cmd").catch(() => {})}
+          onClick={() => invoke("open_wallpapers_folder_cmd").catch(oops("open the wallpapers folder"))}
         >
           <FolderOpen size={12} style={{ marginRight: 5, verticalAlign: -1 }} />
           Open Folder

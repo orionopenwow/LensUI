@@ -8,18 +8,19 @@ import { Images, Minus, Square, X } from "lucide-react";
 import { BackdropLab } from "./backdrop/ui/BackdropLab";
 import { WallpaperPicker } from "../wallpapers/WallpaperPicker";
 import { STUDIO_VIEW_EVENT, takePendingStudioView, type StudioView } from "../wallpapers/open";
+import { oops } from "../ui/oops";
 
 const WindowButtons: React.FC = () => {
   const w = () => getCurrentWindow();
   return (
     <div className="bd-winbtns">
-      <button type="button" className="bd-icon-btn" aria-label="Minimise" onClick={() => w().minimize().catch(() => {})}>
+      <button type="button" className="bd-icon-btn" aria-label="Minimise" onClick={() => w().minimize().catch(oops("minimise the window"))}>
         <Minus size={13} aria-hidden />
       </button>
-      <button type="button" className="bd-icon-btn" aria-label="Maximise" onClick={() => w().toggleMaximize().catch(() => {})}>
+      <button type="button" className="bd-icon-btn" aria-label="Maximise" onClick={() => w().toggleMaximize().catch(oops("maximise the window"))}>
         <Square size={11} aria-hidden />
       </button>
-      <button type="button" className="bd-icon-btn close" aria-label="Close Lens Studio" onClick={() => w().hide().catch(() => {})}>
+      <button type="button" className="bd-icon-btn close" aria-label="Close Lens Studio" onClick={() => w().hide().catch(oops("close Lens Studio"))}>
         <X size={14} aria-hidden />
       </button>
     </div>

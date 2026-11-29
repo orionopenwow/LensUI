@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { ChangeInfo } from "../types/generated";
 import { removeAllPreview } from "../safety/model";
+import { oops } from "../ui/oops";
 
 interface BackupSummary {
   files: string[];
@@ -239,7 +240,7 @@ export const BackupRestoreCard: React.FC = () => {
             </div>
           ))}
           <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-            <button data-weight="medium" type="button" className="cc-btn" onClick={() => invoke("quit_lens").catch(() => {})}>
+            <button data-weight="medium" type="button" className="cc-btn" onClick={() => invoke("quit_lens").catch(oops("quit Lens"))}>
               Quit Lens
             </button>
           </div>

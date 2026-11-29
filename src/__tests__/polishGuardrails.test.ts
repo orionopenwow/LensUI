@@ -176,6 +176,29 @@ describe("ratchets and bans", () => {
     expect(grown).toEqual([]);
   });
 
+  // Errors you can see (docs/plans/gaps-0.6.md G2): silent catches only ever go down per file,
+  // and none sits on a click, key or pick handler. Lower the baseline with
+  // `node tools/polish/silent-catches.mjs --write` after removing some.
+  test("silent catches never grow per file", async () => {
+    const { count } = await import("../../tools/polish/silent-catches.mjs");
+    const baseline = JSON.parse(readFileSync(join(ROOT, "tools", "polish", "silent-catch-baseline.json"), "utf8")) as Record<string, number>;
+    const now = count() as Record<string, number>;
+    const grown = Object.entries(now).filter(([f, n]) => n > (baseline[f] ?? 0)).map(([f, n]) => `${f}: ${n} > ${baseline[f] ?? 0} (use oops("…") or toast.error)`);
+    expect(grown).toEqual([]);
+  });
+
+  test("no silent catch on a handler the person triggers", async () => {
+    const { SILENT } = await import("../../tools/polish/silent-catches.mjs");
+    const handler = /\bon(Click|Select|Change|KeyDown|Pick|Toggle|Submit|PointerUp|Press|Focus)\b/;
+    const bad: string[] = [];
+    for (const f of walk(SRC, /\.tsx$/)) {
+      readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+        if (handler.test(line) && new RegExp(SILENT.source).test(line)) bad.push(`${rel(f)}:${i + 1}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
   test("no native title= tooltips on DOM elements", () => {
     const bad: string[] = [];
     for (const f of TSX) {
@@ -221,6 +244,23 @@ describe("toast bus", () => {
     off();
     bus.clear();
     expect(seen[seen.length - 1]).toBe(1);
+  });
+
+  test("an error with nobody drawing toasts goes to the orphan handler", () => {
+    const bus = createToastBus();
+    const sent: string[] = [];
+    bus.show("Couldn't open that.", { kind: "error" });
+    expect(bus.items.length).toBe(1); // no handler yet: kept for a host that subscribes later
+    bus.clear();
+    bus.setOrphanHandler((t) => sent.push(t));
+    bus.show("Saved", { kind: "success" });
+    bus.show("Couldn't open that.", { kind: "error" });
+    expect(sent).toEqual(["Couldn't open that."]);
+    const off = bus.subscribe(() => {});
+    bus.show("Couldn't save.", { kind: "error" });
+    expect(sent.length).toBe(1);
+    expect(bus.items.at(-1)?.text).toBe("Couldn't save.");
+    off();
   });
 
   test("keeps at most five and errors stay longest", () => {

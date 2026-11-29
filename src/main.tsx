@@ -9,6 +9,7 @@ import { installGlobalHandlers } from "./failsafe/report";
 import { FailsafeNotices } from "./failsafe/FailsafeNotices";
 import { installPress } from "./ui/press";
 import { installOriginBeacon } from "./ui/motion/origin";
+import { toastBus } from "./ui/toastBus";
 
 // Each surface is its own window, so each window only downloads, parses and runs its own code.
 // (The Dock no longer carries the Control Center, and so on.)
@@ -124,6 +125,11 @@ const ownPress = OWN_PRESS_SURFACES.includes(surfaceName);
 if (ownPress) document.documentElement.dataset.pressMode = "own";
 else installPress();
 installOriginBeacon();
+// Errors you can see (gaps-0.6 G2): windows without their own toast area (Top Bar, Command,
+// overlays) hand a failure to Lens notifications instead of dropping it.
+toastBus.setOrphanHandler((text) => {
+  invoke("push_notification_cmd", { title: "Lens", body: text, appName: "Lens", category: "system" }).catch((e) => console.warn("[lens] couldn't show an error notice", e));
+});
 // Smoothness probe (docs/SMOOTHNESS.md): idle until Tester Hub starts a check.
 import("./smooth/probe").then((m) => m.installSmoothProbe(surfaceName)).catch(() => {});
 // "Lens at work" in-app twin (docs/PRESENCE.md): not on the overlay windows themselves.

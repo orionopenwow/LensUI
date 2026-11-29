@@ -7,6 +7,22 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Security
+- **Voice goes through the shared safety check.** Every step a spoken command would run is now
+  asked of the same check that MCP clients and the assistant use. Anything it refuses is refused
+  out loud, and anything it wants confirmed becomes a "say yes or no" with the reason.
+- **`lens://` links from web pages always wait for you.** Any page can open a `lens://` link, so
+  a question that arrives that way is scanned like page text (instructions aimed at the AI are set
+  aside) and never runs without a click in Lens, even with a local model.
+- **Magic Search scans web results.** The snippets it cites now go through the safety check
+  before the model reads them.
+
+### Fixed
+- **Errors you can see.** Buttons that failed without a word (open a folder, switch to a window,
+  approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
+  Windows without their own message area (Top Bar, Command) send the error to Lens notifications.
+  A new check stops silent error handlers from being added.
+
 ## [0.5.0] - 2026-11-28
 
 ### Security
