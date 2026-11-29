@@ -126,9 +126,9 @@ if ($CheckOnly) { Head 'Everything the build needs is here.'; exit 0 }
 Head 'Building Lens'
 # ---------------------------------------------------------------------------------------------
 
-# A Lens started from this folder's build locks src-tauri	argetelease\lens-ui.exe and the link
+# A Lens started from this folder's build locks src-tauri\target\release\lens-ui.exe and the link
 # step fails. Ask before closing it; an installed Lens elsewhere doesn't get in the way.
-$target = Join-Path $Root 'src-tauri	arget'
+$target = Join-Path $Root 'src-tauri\target'
 $running = @(Get-Process -Name 'lens-ui' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) })
 if ($running.Count) {
     Say "Lens is running from this folder's build ($($running[0].Path)). It has to close so the new build can replace it." 'Yellow'

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { SWAP_SHIFT } from "../ui/motion/flow";
 import { useGrowFromTrigger } from "../ui/motion/origin";
 import { FlyoutClose } from "../ui/FlyoutClose";
+import { PowerButtons } from "../ui/PowerButtons";
 import { useStartupBlock } from "../hooks/useStartupBlock";
 import { invoke } from "@tauri-apps/api/core";
 import { hideSurface } from "../failsafe/calls";
@@ -950,6 +951,13 @@ export const QuickSettingsSurface: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Sleep / Restart / Shut down: a quiet footer under the settings tabs. */}
+        {!isDedicatedArea && (
+          <div className="qs-power-footer">
+            <PowerButtons where="Quick Settings" onDone={() => void hideSurface("quicksettings")} />
+          </div>
+        )}
       </div>
     </div>
   );

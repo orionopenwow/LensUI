@@ -37,24 +37,42 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
           "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
-          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle"
+          "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle",
+          "Dock previews stay put on the way up",
+          "Setup fills the screen again",
+          "Setup's controls sit where you expect"
         ],
         "details": [
           "Hovering an app with several windows showed their previews, but the card faded the moment the pointer reached a live picture and a click on it did nothing: the picture is a native window and it was…",
           "Clicking the icon of an app whose window is in front now goes to its next window (as Alt+number did) instead of minimizing only that one.",
           "Lens now counts every click while one is open, so a quick click is never missed, and a click on an empty part of the Top Bar (which goes to the app behind) counts as outside.",
-          ""
+          "",
+          "Moving from an icon up to its open preview card no longer swaps the card for the neighbouring app's when the pointer crosses that icon; sliding along the Dock still switches.",
+          "The step list, Back and Next were unstyled on a real PC (the setup window never loaded its shared styles), so the slides sat in the top half of the screen. They now load with it; the footer stays…",
+          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…"
         ]
       },
       {
         "title": "Changed",
         "items": [
           "Every window you can see in the preview card is live",
-          "Apps asking for attention glow, like on the Windows taskbar"
+          "Apps asking for attention glow, like on the Windows taskbar",
+          "Power actions (Launcher, Search, Quick Settings, Account card) now call Windows directly (LockWorkStation…",
+          "Setup wears Lens's space look",
+          "Recent files show real files and folders",
+          "Cleaner window titles",
+          "Themes: three dark and three light recommended, including the new Lilac Dawn",
+          "The Desktop tab no longer hides your desktop icons when Lens starts"
         ],
         "details": [
           "The windows peeking in beside the current one are live pictures too, cut to what shows and dimmed. They are drawn by Windows itself: nothing is captured or polled.",
-          "A soft glow in the attention colour pulses a few times and then stays until you open the app, and an auto-hidden Dock comes out for a few seconds so you see it."
+          "A soft glow in the attention colour pulses a few times and then stays until you open the app, and an auto-hidden Dock comes out for a few seconds so you see it.",
+          "Restart and Shut down are never forced, so apps with unsaved work can still ask first, and Sleep no longer turns into hibernate on PCs where hibernation is on.",
+          "The real Lens icon, drifting stars that lean a little toward your mouse, and a rainbow nebula, all still under reduced motion.",
+          "The Dock, launcher and palette recent lists no longer show Windows protocol shortcuts (ms-screenclip---source=PrintScreen (428), ms-gamingoverlay--…), system, app-data or temp paths, download…",
+          "Recent window rows drop browser and profile suffixes, notification counters and raw links, and cut long titles at a word with a closing quote; long file names keep their extension visible.",
+          "Appearance (and Simple mode) opens on a Current theme card, Dock style previews show the real music card and glows, and light themes no longer lose the Quick settings icon.",
+          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…"
         ]
       },
       {
@@ -68,7 +86,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Restart to update for Lens run from the source folder",
           "Lens Browser welcomes you",
           "Lens Browser can be your default browser",
-          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup"
+          "12 stock themes, new-tab backdrops and tab colours in Lens Browser's Make it yours, and a theme pick in setup",
+          "Sleep, Restart and Shut down in Search and Quick Settings",
+          "A first-run tour you can try",
+          "Live wallpapers in setup",
+          "A What's new you'll notice",
+          "Like Spotify songs from the Dock"
         ],
         "details": [
           "Now Playing with Music off says so and offers Turn on Lens Music instead of \"Nothing is playing\". The Dock music card's glow pulses with the music at any volume, and the first time Spotify opens…",
@@ -79,7 +102,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A build made from a clone of the repository checks origin/main every 30 minutes; when main has new commits the Top Bar pill and Settings › Updates say Restart to update, which pulls, rebuilds and…",
           "After your first Lens setup (and the Lens Apps window it opens), Lens Browser opens on a new welcome: make it your default browser, take a five-slide tour, bring bookmarks and tabs from another…",
           "Make it your default registers it with Windows (your account only) and opens Default apps on it; links from other apps then open in Lens Browser. Remove all Lens changes and the uninstaller take…",
-          "The new tab shows the Lens orb."
+          "The new tab shows the Lens orb.",
+          "A quiet row of power buttons now sits in the top bar Search panel, the Dock's search panel and the Quick Settings flyout. Restart and Shut down ask for a second click within 4 seconds, so a stray…",
+          "Setup now sweeps through everything Lens does, with working copies on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick Settings and power, the calendar and…",
+          "Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your Windows wallpaper is never changed.",
+          "After an update, setup opens on a screen-wide rainbow banner with big cards for what was added, each with a line or two on what it does and a small × to put it away, and everything else folded…",
+          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked."
         ]
       }
     ]
