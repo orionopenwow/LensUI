@@ -136,6 +136,15 @@
   gap: 8px;
 }
 
+/* Sleep / Restart / Shut down under the scrolling body (PowerButtons). */
+.qs-power-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 10px 8px 10px;
+  border-top: 1px solid rgb(var(--lens-ink) / 0.07);
+}
+
 .qs-pane {
   display: flex;
   flex-direction: column;

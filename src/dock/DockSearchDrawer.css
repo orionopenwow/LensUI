@@ -1,6 +1,9 @@
 /* The Dock's search panel (DockSearchDrawer.tsx). These sizes used to be inline styles; they sit
  * on top of the shared palette rows (.pal-*), hence the scoping under the drawer. */
-.dock-stage .dock-launcher-drawer .dsd-filters { padding: 4px 36px 6px 6px; }
+/* Filter pills on the left, Sleep / Restart / Shut down on the right, clear of the pinned ×. */
+.dock-stage .dock-launcher-drawer .dsd-topline { display: flex; align-items: center; gap: 8px; padding-right: 36px; min-width: 0; }
+.dock-stage .dock-launcher-drawer .dsd-filters { padding: 4px 0 6px 6px; flex: 1; min-width: 0; }
+.dock-stage .dock-launcher-drawer .dsd-power { margin-left: auto; padding-bottom: 2px; }
 .dock-stage .dock-launcher-drawer .dsd-fixed { flex-shrink: 0; }
 
 .dock-stage .dock-launcher-drawer .dsd-home {

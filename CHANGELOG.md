@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Sleep, Restart and Shut down in Search and Quick Settings.** A quiet row of power buttons now
+  sits in the top bar Search panel, the Dock's search panel and the Quick Settings flyout.
+  Restart and Shut down ask for a second click within 4 seconds, so a stray click can't end
+  your session.
 - **A first-run tour you can try.** Setup now sweeps through everything Lens does, with working copies
   on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick
   Settings and power, the calendar and the Desktop tab, a Magic Mouse practice pad, Lens Browser
@@ -20,6 +24,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   what was added, and everything else folded underneath.
 
 ### Changed
+- Power actions (Launcher, Search, Quick Settings, Account card) now call Windows directly
+  (`LockWorkStation`, `SetSuspendState`, `ExitWindowsEx`) instead of starting `shutdown.exe` or
+  `rundll32`. Restart and Shut down are never forced, so apps with unsaved work can still ask
+  first, and Sleep no longer turns into hibernate on PCs where hibernation is on.
 - **Setup wears Lens's space look.** Drifting stars, a rainbow nebula and a turning rainbow ring around
   the Lens orb, all still under reduced motion.
 - **Recent files show real files and folders.** The Dock, launcher and palette recent lists no

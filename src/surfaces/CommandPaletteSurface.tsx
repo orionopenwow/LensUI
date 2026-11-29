@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useGrowFromTrigger } from "../ui/motion/origin";
 import { FlyoutClose } from "../ui/FlyoutClose";
+import { PowerButtons } from "../ui/PowerButtons";
 import { invoke } from "@tauri-apps/api/core";
 import { hideSurface } from "../failsafe/calls";
 import { listen } from "@tauri-apps/api/event";
@@ -531,6 +532,11 @@ export const CommandPaletteSurface: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Sleep / Restart / Shut down: a quiet footer under the home grid or the results. */}
+        <div className="pal-power-footer">
+          <PowerButtons where="Search" onDone={hide} />
+        </div>
 
         {/* Top-left mode keeps the search bar at top; Bottom-dock mode uses the live expanding-glide search bar inside the Dock itself! */}
       </div>
