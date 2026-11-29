@@ -534,6 +534,10 @@ pub(crate) fn spawn_watcher(
         // "closed" (the pointer left through click-through glass, an app launch took focus, the
         // webview reloaded). Each blocker only counts while it is plausibly in use.
         let mut menu_idle_since: Option<Instant> = None;
+        // The window in front when the Dock's menu flag turned on: another app *taking* the front
+        // closes Dock menus, an app that was already in front (always the case for hover cards,
+        // which never take focus) does not.
+        let mut menu_foreground: Option<isize> = None;
         let mut settings_unfocused_since: Option<Instant> = None;
         let mut search_idle_since: Option<Instant> = None;
         // Whether the Top Bar currently lets clicks through (None until first decided).
@@ -1165,6 +1169,8 @@ pub(crate) fn spawn_watcher(
                         // Never hide the dock while Search, Context Menu, Hover Card, Settings, or Palette is
                         // in use. "In use" is checked here rather than trusted: see DockGuard below.
                         let mut menu_open = *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner());
+                        let fg_now = foreground_hwnd().unwrap_or(0);
+                        let foreground_changed = foreground_changed_since_open(menu_open, &mut menu_foreground, fg_now);
                     let dock_focused = is_foreground(&dock_win);
                         // The Dock window is a tall see-through strip, so "over the Dock" means over the
                         // pill or over the open flyout (both reported by the Dock in CSS px).
@@ -1237,6 +1243,7 @@ pub(crate) fn spawn_watcher(
                             palette_visible: palette_in_use,
                         click_outside: !cursor_over_dock_window && !cursor_over_pill && clicked,
                         foreground_other_app: foreground_is_other_app(),
+                        foreground_changed,
                         }, &mut menu_idle_since, &mut settings_unfocused_since);
                     if menu_open && (tick % 8 == 0 || guard.clear_stale_menu) {
                         eprintln!(
@@ -1684,6 +1691,8 @@ pub(crate) struct DockGuardInput {
     /// taskbar took focus). WebView2 doesn't always tell the page (no blur, `hasFocus()` stays
     /// true), so this is the reliable signal that the person moved on.
     pub foreground_other_app: bool,
+    /// The foreground window is not the one that was in front when the menu flag turned on.
+    pub foreground_changed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1718,6 +1727,17 @@ pub(crate) fn foreground_is_other_app() -> bool {
     }
 }
 
+/// Pure: remembers the window in front when the menu flag turns on and says whether a different
+/// one is in front now. Forgets it when the menu closes.
+pub(crate) fn foreground_changed_since_open(menu_open: bool, at_open: &mut Option<isize>, fg_now: isize) -> bool {
+    if !menu_open {
+        *at_open = None;
+        return false;
+    }
+    let first = *at_open.get_or_insert(fg_now);
+    fg_now != first
+}
+
 pub(crate) fn dock_guard(
     i: DockGuardInput,
     menu_idle_since: &mut Option<std::time::Instant>,
@@ -1735,11 +1755,14 @@ pub(crate) fn dock_guard_at(
     let menu_in_use = i.dock_focused || i.cursor_over_pill || i.cursor_over_dock_window;
     let mut clear_stale_menu = false;
     let menu_blocks = if i.menu_open
-        && (i.click_outside || (i.foreground_other_app && !i.cursor_over_pill))
+        && (i.click_outside || (i.foreground_other_app && i.foreground_changed && !i.cursor_over_pill))
     {
-        // Clicking anywhere outside the Dock, or another app taking the foreground (like the
-        // Start menu, wherever the pointer is; only a press on the pill itself, which is how
-        // menus open, is spared), closes its menus at once.
+        // Clicking anywhere outside the Dock, or another app taking the foreground after the menu
+        // opened (like the Start menu, wherever the pointer is; only a press on the pill itself,
+        // which is how menus open, is spared), closes its menus at once. An app that was already
+        // in front doesn't: a hover card never takes focus, so the app you were using is always
+        // in front while you use it, and this rule closed every hover card the moment the pointer
+        // left the icon for it.
         *menu_idle_since = None;
         clear_stale_menu = true;
         false
@@ -1785,17 +1808,40 @@ mod hide_robustness_tests {
     fn another_app_taking_focus_closes_dock_menus() {
         let mut since = None;
         let mut s_since = None;
-        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, ..Default::default() };
+        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, foreground_changed: true, ..Default::default() };
         let g = dock_guard_at(away, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu && !g.blocks_hide);
-        // Another app in front while the pointer rests over the open panel: still closes.
-        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_dock_window: true, ..Default::default() };
+        // Another app took the front while the pointer rests over the open panel: still closes.
+        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_dock_window: true, ..Default::default() };
         let g = dock_guard_at(over_panel, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu);
         // Pointer on the pill (the click that opens a menu, before it takes focus): keep it open.
-        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_pill: true, ..Default::default() };
+        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_pill: true, ..Default::default() };
         let g = dock_guard_at(on_dock, &mut since, &mut s_since, Instant::now());
         assert!(!g.clear_stale_menu && g.blocks_hide);
+    }
+
+    #[test]
+    fn a_hover_card_survives_the_pointer_moving_onto_it() {
+        // Seen in Lens's log on Campton's PC: "fg other app=true over pill=false over panel=true
+        // clear=true". Chrome was in front before the card opened and stays in front (hover cards
+        // never take focus); the pointer leaving the icon for the card must not close it.
+        let mut since = None;
+        let mut s_since = None;
+        let mut at_open = None;
+        let chrome = 0x1234;
+        let changed = foreground_changed_since_open(true, &mut at_open, chrome);
+        let on_card = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: changed, cursor_over_dock_window: true, ..Default::default() };
+        let g = dock_guard_at(on_card, &mut since, &mut s_since, Instant::now());
+        assert!(!g.clear_stale_menu && g.blocks_hide);
+        // The Start menu takes the front while the card is open: now it closes.
+        let changed = foreground_changed_since_open(true, &mut at_open, 0x9999);
+        assert!(changed);
+        let g = dock_guard_at(DockGuardInput { foreground_changed: changed, ..on_card }, &mut since, &mut s_since, Instant::now());
+        assert!(g.clear_stale_menu);
+        // Menu closed: forgotten, so the next one starts fresh.
+        assert!(!foreground_changed_since_open(false, &mut at_open, 0x9999));
+        assert!(!foreground_changed_since_open(true, &mut at_open, 0x9999));
     }
 
     #[test]
