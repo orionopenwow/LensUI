@@ -23,6 +23,7 @@ Deep plans for the new features:
 - [backdrops-0.6.md](backdrops-0.6.md)
 - [customise-0.6.md](customise-0.6.md)
 - [gaps-0.6.md](gaps-0.6.md) (holes found against the 1.0 bar)
+- [shell-mode-future.md](shell-mode-future.md) (a safe "Lens desktop" instead of Shell Mode)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -60,6 +61,7 @@ Deep plans for the new features:
 | S12 | **Browser speed pass** | Lazy-load panels, replace the frame's 300–600 ms polling with WebView2 events (instant shortcuts), trim hidden tabs' memory and wake recent tabs instantly, pre-warm so opening feels instant, real sub-resource ad/tracker blocking, and release-build plus real-PC benchmarks with budgets (≤ 200 MB one tab, tab switch ≤ 16 ms). [Plan](browser-audit-0.6.md#2-speed-and-weight-audit). |
 | S13 | **Search, bigger pieces** | Preview pane with file previews, browser tabs (Lens Browser, Chrome, Edge) in results without an extension, a much faster live-updating file index, automations from templates (snippets, keyword sites, scripts, layouts; shared with voice commands), then filter conditions (`size>10MB`, `modified:today`), screen search, near-zero idle CPU and six more languages. [Plan](search-0.6.md). |
 | S14 | **Round out the holes** (gaps G4–G11, G13) | High contrast, Windows text size and a Narrator pass; Windows notifications via package identity; Settings › Troubleshoot with safe mode, Reset to defaults and Export logs; colour tokens (288 → under 100); idle CPU and 8-hour soak budgets; finish string extraction before adding languages; opt-in Report a problem; guide and site refresh. [Plan](gaps-0.6.md). |
+| S15 | **"Open your Lens desktop?" at sign-in** (safe shell, phase 0) | With Start with Windows on, Windows starts normally; once the taskbar is up, a small Lens card asks "Open your Lens desktop?" (Open / Not now / Always / Don't ask). Only the card runs until you say yes; it never shows in a temporary profile, after a crash loop or in a dev build. Never touches Winlogon or sign-in. Phase 1 (a full Lens desktop session on top of Explorer) is the 0.7 headline. [Plan](shell-mode-future.md). |
 
 ## Could (only if the above is done)
 
@@ -83,7 +85,9 @@ marketplace, Microsoft Store listing, Linux/macOS.
 With install, multi-monitor and the new controls solid, 0.7 is the first release meant for people who didn't build
 it: Microsoft Store and Scoop listings, an opt-in crash/problem report from the Tester Hub, a
 10-PC real-hardware pass (Windows 10 22H2 and 11 24H2/25H2, 100–200 % scaling), and then one
-headline feature, most likely Lens Browser Split view or desktop-wide Spaces.
+headline feature: the **Lens desktop session** (shell-mode-future.md phase 1: Lens owns what you
+see after sign-in while Explorer keeps running underneath), with Split view or desktop-wide
+Spaces as the alternative.
 
 ## Order of work
 
