@@ -90,8 +90,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **The Desktop tab no longer hides your desktop icons when Lens starts.** Icons are tucked away only
   when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click
   through it to an icon underneath, and watch items fly out of the tab when the drawer opens.
-- **"Follow the pointer" is now called "Every display".** Push the pointer into the bottom (or top)
-  edge of any display and the Dock and Top Bar come there.
+- **"Every display" is the new name for "Follow the pointer", and the default.** Push the pointer into
+  the bottom (or top) edge of any display and the Dock and Top Bar come there. Existing setups switch
+  to it once; you can pick Main display or a fixed one in Settings.
 
 ### Added
 - **Lens Music says when it's off, and can cover Spotify.** Now Playing with Music off says so and
