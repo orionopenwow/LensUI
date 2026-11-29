@@ -24,6 +24,8 @@ Deep plans for the new features:
 - [customise-0.6.md](customise-0.6.md)
 - [gaps-0.6.md](gaps-0.6.md) (holes found against the 1.0 bar)
 - [shell-mode-future.md](shell-mode-future.md) (a safe "Lens desktop" instead of Shell Mode)
+- [office-0.6.md](office-0.6.md) (docs, slides and sheets in Lens Browser)
+- [trust-0.6.md](trust-0.6.md) (privacy policy, legal, truth of function)
 
 ## Must (0.6.0 does not ship without these)
 
@@ -42,6 +44,7 @@ Deep plans for the new features:
 | M11 | **Errors you can see** (gaps G2) | 394 silent catches remain; zero on anything a person clicks, says or gestures, and a lint rule against new ones. [Plan](gaps-0.6.md#g2-errors-you-can-see-must-user-actions-only). |
 | M12 | **Backdrop Lab is the one animated desktop** | Playground scenes (incl. the interactive ones and their mouse hook), Living themes and Theme glow retire; Backdrop Lab gains look-alike presets and day/night variants. Migration maps every old scene and living pack, with one notice and Undo. Setup's wallpaper step shows Backdrop presets. Your own pictures stay, tucked under Wallpaper. [Plan](backdrops-0.6.md). |
 | M13 | **Customise you can understand** | Plain titles that say what each row changes, a description always shown, a live mini preview of the current choice, human summaries (no "Y-G-R" or "Squircle"), options chosen by picture, grouped into Lens itself / Your desktop / Your theme, Accessibility moved out. [Plan](customise-0.6.md). |
+| M14 | **Privacy, legal and truth of function** | A real privacy policy (there is none today) listing every network connection; a CI-enforced network inventory (≈200 hosts in the code today); generated third-party notices and a licence check (no GPL/AGPL in the bundle); trademark and beta notices; a claims register so every "never/only/nothing leaves this PC" in the UI and docs is backed by a test. Covers the new camera, mic, AI, PDF and Office features. [Plan](trust-0.6.md). |
 
 ## Should (planned, can slip to 0.6.x)
 
@@ -62,6 +65,7 @@ Deep plans for the new features:
 | S13 | **Search, bigger pieces** | Preview pane with file previews, browser tabs (Lens Browser, Chrome, Edge) in results without an extension, a much faster live-updating file index, automations from templates (snippets, keyword sites, scripts, layouts; shared with voice commands), then filter conditions (`size>10MB`, `modified:today`), screen search, near-zero idle CPU and six more languages. [Plan](search-0.6.md). |
 | S14 | **Round out the holes** (gaps G4–G11, G13) | High contrast, Windows text size and a Narrator pass; Windows notifications via package identity; Settings › Troubleshoot with safe mode, Reset to defaults and Export logs; colour tokens (288 → under 100); idle CPU and 8-hour soak budgets; finish string extraction before adding languages; opt-in Report a problem; guide and site refresh. [Plan](gaps-0.6.md). |
 | S15 | **"Open your Lens desktop?" at sign-in** (safe shell, phase 0) | With Start with Windows on, Windows starts normally; once the taskbar is up, a small Lens card asks "Open your Lens desktop?" (Open / Not now / Always / Don't ask). Only the card runs until you say yes; it never shows in a temporary profile, after a crash loop or in a dev build. Never touches Winlogon or sign-in. Phase 1 (a full Lens desktop session on top of Explorer) is the 0.7 headline. [Plan](shell-mode-future.md). |
+| S16 | **Lens Office: docs, slides and sheets** | Built-in tabs in the browser hub: a fast doc editor, slides with Lens layouts and presenter view, and a real spreadsheet (formulas, XLSX/CSV, charts). Export to PDF/Lens PDF, Word/PowerPoint/Excel, Google Docs/Slides/Sheets, email; AI from your chosen provider as accept/reject suggestions. Light: lazy chunks with size budgets, permissive open-source pieces only (ProseMirror/Tiptap, mammoth, docx, PptxGenJS, IronCalc), PDF via WebView2. [Plan](office-0.6.md). |
 
 ## Could (only if the above is done)
 
@@ -96,4 +100,5 @@ Spaces as the alternative.
 3. M2, M6 and S5 together (all need Campton's 3-monitor PC at 100 % and 175 %).
 4. M12 and M13 together (same Appearance code), and M9 (search quick wins, independent of everything else, so it can run in parallel from day one).
 5. M8 (small, builds on the existing MCP server), then M7 (needs one pinning run on Windows), then S6.
-6. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9, S13 and S7.
+6. M14 starts with item 1 and grows with every feature PR (each new feature adds its privacy row and claims).
+7. M1 (needs a signing account, the only paid item), then S1–S4, S11 + S12 with S10 (layout, speed and hub touch the same frame code, so do them together and before PDF lands as a tab), S8, S9, S16, S13 and S7.
