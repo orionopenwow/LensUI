@@ -202,6 +202,9 @@ jobs:
       - name: Render Lens Browser scenes and smoke-test the page agent
         run: node tools/parity/browser/build.mjs && node tools/parity/browser/shoot.mjs
 
+      - name: Magic snip in a real Chromium (hold right-click, drag, does the flyout make sense)
+        run: node tools/parity/browser/magic-snip.mjs
+
       - name: Render Lens Snip scenes
         run: node tools/parity/snip/build.mjs && node tools/parity/snip/shoot.mjs
 

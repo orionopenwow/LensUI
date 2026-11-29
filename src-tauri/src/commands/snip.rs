@@ -381,7 +381,20 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
 /// opens it in the studio, where copy, OCR, save, Shelf and Ask Claude (which asks first) live.
 /// Only ever called for that gesture: nothing is captured in the background. The pointer is left
 /// out of the picture.
-pub(crate) fn capture_into_studio(app: &AppHandle, r: Rect) -> Result<(), String> {
+/// `source` names the app and title the snip came from (`None`: the foreground window).
+pub(crate) fn capture_into_studio(app: &AppHandle, r: Rect, source: Option<(String, String)>) -> Result<(), String> {
+    let info = capture_region(r, source)?;
+    let vb = geom::virtual_bounds(&monitors());
+    show_overlay(app, &vb)?;
+    open_studio(app, &info);
+    Ok(())
+}
+
+/// Captures `r` (physical px) into an open snip without showing the studio, for callers that
+/// run one Snip action themselves (Lens Browser's Magic snip: copy, Shelf, pin, OCR). `source`
+/// names where it came from (app, title); `None` uses the foreground window. The pointer is left
+/// out of the picture.
+pub(crate) fn capture_region(r: Rect, source: Option<(String, String)>) -> Result<SnipInfo, String> {
     let fg = foreground();
     let mons = monitors();
     if mons.is_empty() {
@@ -393,19 +406,23 @@ pub(crate) fn capture_into_studio(app: &AppHandle, r: Rect) -> Result<(), String
         return Err("The region is off screen.".into());
     }
     let img = capture(&region, false)?;
+    let (source_app, source_title) = source.unwrap_or_else(|| {
+        (
+            fg.as_ref().map(|w| w.app.clone()).unwrap_or_default(),
+            fg.as_ref().map(|w| w.title.clone()).unwrap_or_default(),
+        )
+    });
     let snip = Snip {
         id: service::new_id("snip"),
         img,
         screen_rect: region,
-        source_app: fg.as_ref().map(|w| w.app.clone()).unwrap_or_default(),
-        source_title: fg.as_ref().map(|w| w.title.clone()).unwrap_or_default(),
+        source_app,
+        source_title,
         created_ms: service::now_ms(),
     };
     let info = info_of(&snip)?;
     service::put_snip(snip);
-    show_overlay(app, &vb)?;
-    open_studio(app, &info);
-    Ok(())
+    Ok(info)
 }
 
 /// Builds (first time) and shows the overlay window over the whole virtual desktop.

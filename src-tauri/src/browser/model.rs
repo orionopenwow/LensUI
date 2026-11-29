@@ -310,6 +310,10 @@ pub struct BrowserSettings {
     /// "Send links from <app or site> to <space>" (applied when a link arrives from outside).
     #[serde(default)]
     pub link_rules: Vec<LinkRule>,
+    /// Magic snip: hold the right mouse button on a page, then drag over anything, for the
+    /// actions that fit what's there. A quick right-click is unchanged. On by default.
+    #[serde(default = "yes")]
+    pub magic_hold: bool,
 }
 
 /// One link rule. `when`: "domain" (the link's host or a subdomain), "contains" (text in the
@@ -398,6 +402,7 @@ impl Default for BrowserSettings {
             favicons: true,
             setup_seen: false,
             link_rules: vec![],
+            magic_hold: true,
         }
     }
 }
