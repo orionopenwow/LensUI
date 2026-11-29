@@ -120,13 +120,26 @@ green. The same "Restart to update" pill and notification then appear on install
 A Lens built from a clone of the repository (`Launch-Lens-UI.bat` or `Build-Lens-UI.bat`) has no
 update key, so it follows `origin/main` instead (`src-tauri/src/source_update.rs`). A minute
 after start and then every 30 minutes (unless updates are **Off**) it runs `git fetch origin main`.
-When main has new commits and the folder is on `main` and can fast-forward, the same **Restart to
-update** pill appears in the Top Bar and in the Updates card, with the new commit subjects under
-"What's new". Restart puts the desktop back as Quit does; a helper window then runs
-`git pull --ff-only origin main`, rebuilds the way the build was made (`Launch-Lens-UI.bat` for a
-dev build, `tools/build/build-lens.ps1` for a standalone one) and starts Lens again. If the pull or
-the build fails it starts the build you had. On another branch, or when the folder has commits
-that aren't on main, the card says what to do by hand instead.
+When main has new commits, the same **Restart to update** pill appears in the Top Bar and in the
+Updates card, with the new commit subjects under "What's new" and a line saying what the update
+will do to this folder.
+
+Clicking it never opens a console window and Lens keeps running while the work happens; the pill
+and the Updates card show each step:
+
+1. **Get the code.** Fetch main, then tidy the folder so the move can't be refused, without
+   deleting anyone's work: files the build rewrites (`src/tester/buildInfo.ts`) and local edits that
+   already match main are reset, other edits to tracked files go into `git stash`, untracked files
+   that main now adds move to `.dev\update-backup\<time>\`. A folder on another branch is switched
+   to main (the branch stays), and commits that would be left behind (a diverged main, a detached
+   HEAD) are kept on a `lens-backup/...` branch first.
+2. **Build.** A dev build (`tauri dev`) rebuilds and reloads by itself. A standalone build runs
+   `tools/build/build-lens.ps1 -NoBundle -KeepRunning` hidden; the running exe is renamed to
+   `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it.
+3. **Restart.** Only when the new exe exists does Lens put the desktop back and start it.
+
+If any step fails, Lens stays as it was and says why in plain words (the build's full log is in
+`build-logs\`). A pulled but unbuilt update stays offered, so **Restart to update** tries again.
 
 ### Rollback
 

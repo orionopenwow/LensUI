@@ -332,7 +332,7 @@ pub(crate) fn sync_topbar_search_cmd(app: AppHandle, state: State<AppState>, que
         // watcher (the one owner) can hide it again once Search closes and the pointer leaves.
         state.topbar_visible.store(true, std::sync::atomic::Ordering::Relaxed);
         if let Some(tb) = app.get_webview_window("topbar") {
-            let _ = tb.set_ignore_cursor_events(false);
+            crate::app::place::set_click_through(&tb, false);
             let _ = tb.show();
         }
         let _ = app.emit("lens://topbar-visible", true);

@@ -61,7 +61,7 @@ The Top Bar is Lens's slim bar along the top of the screen. It holds the launche
 ### 5. Click-through and halo
 | Feature | Sub | Status | Evidence |
 |---|---|---|---|
-| Hit rects | Page reports control rects; nested merged; Lens decides from the real cursor | works | `clickThrough.ts`, `topbarClickThrough.test.ts` |
+| Hit rects | Page reports control rects; nested merged; Lens decides from the real cursor | works (B-145: before 0.5.1 the rects were never sent, so the revealed bar took every click) | `clickThrough.ts`, `topbarClickThrough.test.ts` |
 | Halo | 46 px see-through circle at the cursor while passing through; transform/mask only | works; real-PC unconfirmed | `TopBarSurface.css:441-457` |
 | Fail-open | Watcher stall → bars click-through | works | #101 |
 | Side regions | E2E checks clicks at the bar's sides reach the app | works | E2E `topbar-side-region` |

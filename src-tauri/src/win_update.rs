@@ -347,9 +347,12 @@ pub async fn restart_to_update(app: &AppHandle) -> Result<String, String> {
                 return Err(if st.message.is_empty() { "No update from main is ready.".into() } else { st.message });
             }
             st.state = "installing".into();
-            st.message = "Updating from main: pulling, rebuilding and starting Lens again…".into();
-            publish(app, st);
-            return crate::source_update::restart(app, &repo);
+            st.message = "Getting the latest changes from GitHub…".into();
+            publish(app, st.clone());
+            let handle = app.clone();
+            return crate::source_update::start_update(app, &repo, st.new_version.clone(), move |s| publish(&handle, s)).inspect_err(|e| {
+                publish(app, status("error", e));
+            });
         }
     }
     let have = lock(&PENDING).is_some();
@@ -415,6 +418,8 @@ pub fn start_background_check(app: AppHandle) {
 /// Source builds: look at origin/main a minute after start, then every 30 minutes, unless updates
 /// are "off". A new commit on main shows "Restart to update" (once per commit, one notification).
 fn start_source_check(app: AppHandle) {
+    // The exe a previous update moved aside is free to delete now.
+    crate::source_update::cleanup_after_update();
     tauri::async_runtime::spawn(async move {
         tokio_sleep(60).await;
         loop {

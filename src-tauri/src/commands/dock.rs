@@ -50,7 +50,7 @@ pub(crate) fn set_dock_search_expanded_cmd(app: AppHandle, state: State<AppState
     *state.dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = expanded;
     if let Some(dock) = app.get_webview_window("dock") {
         if expanded {
-            let _ = dock.set_ignore_cursor_events(false);
+            crate::app::place::set_click_through(&dock, false);
             let _ = dock.set_focus();
         }
     }

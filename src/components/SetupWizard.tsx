@@ -25,6 +25,7 @@ import {
   Sparkles,
   Terminal,
   WandSparkles,
+  X,
 } from "lucide-react";
 import { LensConfig, WindowsThemeInfo } from "../types/lens";
 import { packById } from "../themes/packs";
@@ -38,7 +39,6 @@ import { glideIn, swapDirection, swapIn } from "../ui/motion";
 import { CORE_APPS, iconUrl, pinEntry } from "../coreapps/registry";
 import { desktopIconOn, firstRunSetupClosed, openLensApps, setDesktopIcon } from "../apps/desktopIcon";
 import { lensAppIconUrl } from "../icons/lensApps";
-import { LensCloud } from "../presence/LensCloud";
 import { toast } from "../ui/toastBus";
 import { oops, quiet } from "../ui/oops";
 import {
@@ -64,6 +64,9 @@ import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryDock, TryMagicMouse, TryMusic
 import { WhatsNewPage } from "../setup/WhatsNewPage";
 import { sceneById } from "../playground/registry";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
+// The setup window loads on its own (main.tsx lazy surface), so it brings the shared .wiz / .cc-*
+// / .tux-* styles itself instead of relying on Control Center having loaded them.
+import "../surfaces/ControlCenterSurface.css";
 import "../setup/setup.css";
 
 interface SetupWizardProps {
@@ -360,31 +363,9 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     <div className="wiz wiz-full" role="dialog" aria-modal="true" aria-labelledby="wiz-heading" onKeyDown={onKeyDown} data-setup-page={page} ref={wizRef}>
       <Cosmos />
       <div className="wiz-aurora" aria-hidden />
-      <header className="wiz-top">
-        <div className="wiz-brand" aria-hidden>
-          <span className="wiz-brand-orb">
-            <LensCloud />
-          </span>
-          <span>Lens setup</span>
-        </div>
-        <ol className={`wiz-steps ${pages.length > 9 ? "wiz-steps-many" : ""}`} aria-label="Setup steps">
-          {pages.map((p, i) => (
-            <li key={p}>
-              <button
-                data-weight="light"
-                type="button"
-                className={`wiz-step ${i === index ? "active" : i < index ? "done" : ""}`}
-                aria-current={i === index ? "step" : undefined}
-                onClick={() => setIndex(i)}
-              >
-                <span className="wiz-step-num">{i < index ? <Check size={11} strokeWidth={3} /> : i + 1}</span>
-                <span className="wiz-step-label">{PAGE_LABEL[p]}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={skipAll} data-setup-skip>
-          Skip setup
+      <header className="wiz-top tour-top">
+        <button data-weight="light" type="button" className="tour-skip-all" onClick={skipAll} data-setup-skip aria-label="Skip setup">
+          Skip setup <X size={13} aria-hidden />
         </button>
       </header>
 
@@ -915,23 +896,39 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         )}
       </div>
 
-      <footer className="wiz-foot">
-        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={back} disabled={index === 0}>
-          <ChevronLeft size={14} /> Back
+      <footer className="wiz-foot tour-foot">
+        <button data-weight="light" type="button" className="tour-nav tour-back" onClick={back} disabled={index === 0}>
+          <ChevronLeft size={16} aria-hidden /> Back
         </button>
-        <div className="wiz-progress" aria-hidden>
-          <span className="wiz-progress-fill" data-step={index} data-steps={pages.length} ref={(el) => el?.style.setProperty("--wiz-progress", String((index + 1) / pages.length))} />
-        </div>
-        <div className="wiz-foot-right">
+        <div className="tour-tabs-wrap">
+          <ol className="tour-tabs" aria-label={`Setup steps, ${stepOf}`}>
+            {pages.map((p, i) => (
+              <li key={p} className="tour-tab-item">
+                <button
+                  data-weight="light"
+                  type="button"
+                  className={`tour-tab ${i === index ? "is-now" : i < index ? "is-done" : ""}`}
+                  aria-current={i === index ? "step" : undefined}
+                  aria-label={`Step ${i + 1}: ${PAGE_LABEL[p]}`}
+                  onClick={() => setIndex(i)}
+                >
+                  <span className="tour-tab-bar" aria-hidden />
+                  <span className="tour-tab-label" aria-hidden>
+                    {PAGE_LABEL[p]}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
           {page !== "welcome" && page !== "whatsnew" && index < last && (
-            <button data-weight="light" type="button" className="tux-link wiz-skip" onClick={skipStep}>
+            <button data-weight="light" type="button" className="tour-skip-step" onClick={skipStep}>
               Skip this step
             </button>
           )}
-          <button data-weight="heavy" type="button" className="cc-btn cc-btn-primary wiz-next" data-wiz-next onClick={next}>
-            {nextLabel} {index < last && <ArrowRight size={15} />}
-          </button>
         </div>
+        <button data-weight="medium" type="button" className="tour-nav tour-next" data-wiz-next onClick={next}>
+          {nextLabel} {index < last && <ArrowRight size={16} aria-hidden />}
+        </button>
       </footer>
     </div>
   );

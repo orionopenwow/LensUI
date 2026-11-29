@@ -460,7 +460,7 @@ export function highlightKind(text: string): HighlightKind {
 
 export interface WhatsNewView {
   /** Up to six added items, shown as cards. */
-  highlights: { text: string; kind: HighlightKind; version: string }[];
+  highlights: { text: string; detail: string; kind: HighlightKind; version: string }[];
   /** Everything else, by section, newest release first. */
   rest: { title: string; items: string[] }[];
   /** How many items the releases hold in all. */
@@ -476,10 +476,10 @@ export function whatsNewView(releases: WhatsNewRelease[], maxHighlights = 6): Wh
     for (const s of r.sections) {
       total += s.items.length;
       const added = /^(added|new)$/i.test(s.title.trim());
-      for (const it of s.items) {
-        if (added && highlights.length < maxHighlights) highlights.push({ text: it, kind: highlightKind(it), version: r.version });
+      s.items.forEach((it, i) => {
+        if (added && highlights.length < maxHighlights) highlights.push({ text: it, detail: s.details?.[i] ?? "", kind: highlightKind(it), version: r.version });
         else rest.set(s.title, [...(rest.get(s.title) ?? []), it]);
-      }
+      });
     }
   }
   return { highlights, rest: [...rest].map(([title, items]) => ({ title, items })), total };
