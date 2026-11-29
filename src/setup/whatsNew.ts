@@ -41,7 +41,10 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle",
           "Dock previews stay put on the way up",
           "Setup fills the screen again",
-          "Setup's controls sit where you expect"
+          "Setup's controls sit where you expect",
+          "Dock hover cards stay open when you move onto them",
+          "A revealed Dock no longer slides away while you reach for it",
+          "Extra Top Bars on other monitors hide and reveal on their own monitor, instead of all appearing when you touch the…"
         ],
         "details": [
           "It used to close Lens, open a PowerShell window and run git pull, which failed (with git's reason hidden) whenever the folder had a local edit, a file the build rewrites, or was on another branch.…",
@@ -51,7 +54,10 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "",
           "Moving from an icon up to its open preview card no longer swaps the card for the neighbouring app's when the pointer crosses that icon; sliding along the Dock still switches.",
           "The step list, Back and Next were unstyled on a real PC (the setup window never loaded its shared styles), so the slides sat in the top half of the screen. They now load with it; the footer stays…",
-          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…"
+          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…",
+          "Lens closed Dock menus whenever another app was in front, and the app you're using always is while a hover card is open, so the card vanished as the pointer reached it. Only an app taking the front…",
+          "It stays while the pointer is anywhere in a band along its edge, not only over the Dock itself.",
+          ""
         ]
       },
       {
@@ -64,7 +70,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Recent files show real files and folders",
           "Cleaner window titles",
           "Themes: three dark and three light recommended, including the new Lilac Dawn",
-          "The Desktop tab no longer hides your desktop icons when Lens starts"
+          "The Desktop tab no longer hides your desktop icons when Lens starts",
+          "\"Follow the pointer\" is now called \"Every display\""
         ],
         "details": [
           "The windows peeking in beside the current one are live pictures too, cut to what shows and dimmed. They are drawn by Windows itself: nothing is captured or polled.",
@@ -74,7 +81,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "The Dock, launcher and palette recent lists no longer show Windows protocol shortcuts (ms-screenclip---source=PrintScreen (428), ms-gamingoverlay--…), system, app-data or temp paths, download…",
           "Recent window rows drop browser and profile suffixes, notification counters and raw links, and cut long titles at a word with a closing quote; long file names keep their extension visible.",
           "Appearance (and Simple mode) opens on a Current theme card, Dock style previews show the real music card and glows, and light themes no longer lose the Quick settings icon.",
-          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…"
+          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…",
+          "Push the pointer into the bottom (or top) edge of any display and the Dock and Top Bar come there."
         ]
       },
       {

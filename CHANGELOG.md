@@ -54,6 +54,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   quiet button top right, and the doubled Lens badge at the top is gone. The buttons are frosted
   glass, the What's new title is embossed and lifts under the mouse, and the Magic Mouse pad is a
   little Notes window to grab from, with a first hint and a finish.
+- **Dock hover cards stay open when you move onto them.** Lens closed Dock menus whenever another
+  app was in front, and the app you're using always is while a hover card is open, so the card
+  vanished as the pointer reached it. Only an app taking the front after the card opened closes it.
+- **A revealed Dock no longer slides away while you reach for it.** It stays while the pointer is
+  anywhere in a band along its edge, not only over the Dock itself.
+- **Extra Top Bars on other monitors hide and reveal on their own monitor,** instead of all appearing
+  when you touch the top of one screen, and a hidden one no longer takes clicks.
 
 ### Changed
 - **Every window you can see in the preview card is live.** The windows peeking in beside the
@@ -83,6 +90,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **The Desktop tab no longer hides your desktop icons when Lens starts.** Icons are tucked away only
   when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click
   through it to an icon underneath, and watch items fly out of the tab when the drawer opens.
+- **"Follow the pointer" is now called "Every display".** Push the pointer into the bottom (or top)
+  edge of any display and the Dock and Top Bar come there.
 
 ### Added
 - **Lens Music says when it's off, and can cover Spotify.** Now Playing with Music off says so and
