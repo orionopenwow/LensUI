@@ -30,6 +30,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
 ### Changed
+- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
   Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
@@ -50,6 +51,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
 - **Errors you can see.** Buttons that failed without a word (open a folder, switch to a window,
   approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
   Windows without their own message area (Top Bar, Command) send the error to Lens notifications.

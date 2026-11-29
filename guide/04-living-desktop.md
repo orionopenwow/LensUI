@@ -1,27 +1,21 @@
 ---
 id: living-desktop
-title: Your living desktop
-summary: Playground scenes, click ripples, calm mode and idle mode.
+title: Your moving desktop
+summary: A moving Backdrop Lab wallpaper behind your icons, and when it rests.
 minutes: 3
 order: 4
 ---
 
-## Pick a Playground scene
-show: settings:sessions:Playground
+## Open Wallpaper
+show: settings:theme:Wallpaper
 
-Choose a scene in Desktops & Widgets › Living desktop. Falling Sand and Ink react to your pointer; Aurora, Rain on Glass and Starfield are calm.
+Wallpaper is in Settings › Appearance › Customise, under Your desktop. It says what's behind your icons now: your Windows wallpaper, your own picture, or a Backdrop Lab look.
 
-## Paint on your desktop
-anchor: wallpaper
+## Play a Backdrop Lab look
 
-With Falling Sand, move to empty desktop and paint. Right-drag erases and the wheel changes the brush. If Windows' selection box gets in the way, switch the paint button to Alt + left or the middle button.
+In Backdrop Lab (Settings › Appearance › Creator), press Inspire until you like what you see, then Set as live wallpaper. Undo puts your previous wallpaper back. Open Backdrop Lab to make your own look.
 
-## One click to Calm
-show: settings:sessions:Playground
+## Let it rest when you can't see it
+show: settings:theme:Pause when a window fills the screen
 
-Calm freezes the scene into a still picture and stops following the pointer. Scenes also pause on their own when a game or full-screen app is in front.
-
-## Idle mode
-show: settings:sessions:Playground
-
-Idle mode shows a scene like a screensaver after a few minutes without input. It never starts over full-screen apps, games, presentations or calls.
+Pause when a window fills the screen stops a moving wallpaper while an app covers it, and Pause on battery saves power when you're unplugged. It always rests while Windows battery saver is on.

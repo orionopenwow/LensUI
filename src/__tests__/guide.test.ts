@@ -70,11 +70,11 @@ describe("index", () => {
     expect(missing).toEqual([]);
   });
 
-  test("covers every theme pack, dock style, Playground scene and lesson", () => {
+  test("covers every theme pack, dock style and lesson (Playground scenes retired in 0.6)", () => {
     const kinds = (k: string) => fresh.entries.filter((e) => e.kind === k).length;
     expect(kinds("pack")).toBeGreaterThanOrEqual(18);
     expect(kinds("dock-style")).toBe(8);
-    expect(kinds("scene")).toBeGreaterThanOrEqual(8);
+    expect(kinds("scene")).toBe(0);
     expect(kinds("command")).toBeGreaterThanOrEqual(20);
     expect(kinds("lesson")).toBe(fresh.lessons.length);
   });

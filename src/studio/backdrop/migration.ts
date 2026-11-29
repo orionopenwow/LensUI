@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { LensConfig } from "../../types/lens";
 import { applyThemePack, packById } from "../../themes/packs";
 import type * as Gen from "../../types/generated";
+import { presetById } from "./engine/presets";
 
 export type BackdropNotice = Gen.BackdropNotice;
 
@@ -20,6 +21,36 @@ export const PACK_MAP: Record<string, string> = {
   "living-aurora": "everforest-dark",
   "living-desert": "gruvbox-warm",
 };
+
+/** Retired Playground and living scene id → the Backdrop Lab preset that replaced it (mirrors
+ *  SCENE_MAP in src-tauri/src/backdrop_migration.rs; a test keeps them in step). */
+export const SCENE_TO_PRESET: Record<string, string> = {
+  aurora: "nature-polar-curtain",
+  "living-aurora": "nature-polar-curtain",
+  starfield: "lens-nebula",
+  constellation: "lens-nebula",
+  "living-moonlight": "lens-nebula",
+  "living-tides": "nature-moon-sea",
+  rain: "nature-moon-sea",
+  "living-golden-hour": "nature-afternoon-wall",
+  "living-desert": "nature-afternoon-wall",
+  "living-seasons": "nature-afternoon-wall",
+  "living-city-night": "pattern-midnight-tiles",
+  flow: "soft-lagoon",
+  ink: "soft-lagoon",
+  sand: "glass-night-drive",
+  "living-sky": "lens-nebula",
+  "sky-clock": "lens-nebula",
+  "living-weather": "lens-nebula",
+  ambient: "lens-nebula",
+};
+
+/** The preset a "play this look" request means: a preset id, or a retired scene's replacement. */
+export function presetIdFor(sceneOrPreset: string): string | null {
+  const id = sceneOrPreset.trim().toLowerCase();
+  if (presetById(id)) return id;
+  return SCENE_TO_PRESET[id] ?? null;
+}
 
 const packLabel = (id: string | null | undefined) => (id ? packById(id)?.label ?? id : "");
 

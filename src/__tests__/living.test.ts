@@ -349,11 +349,11 @@ describe("tint and packs", () => {
     const out = fitContrast({ r: 120, g: 140, b: 200 }, ["#0B1230", "#141B38"], true);
     expect(contrastRatio(out, "#0B1230")).toBeGreaterThanOrEqual(4.5);
   });
-  test("packs are registered without touching the community collection", () => {
+  test("retired packs still resolve for old settings, but are no longer listed (0.6)", () => {
     expect(LIVING_PACKS.length).toBe(9);
     for (const p of LIVING_PACKS) {
       expect(packById(p.id)).toBe(p);
-      expect(allPacks()).toContain(p);
+      expect(allPacks()).not.toContain(p);
       expect(COMMUNITY_PACKS).not.toContain(p);
       expect(p.tier).toBe("Living");
       expect(contrastRatio(p.base!, "#FAFAFA")).toBeGreaterThanOrEqual(4.5);

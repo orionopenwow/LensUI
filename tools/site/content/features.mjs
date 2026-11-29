@@ -52,16 +52,16 @@ export const FEATURES = [
   },
   {
     id: "living-desktop",
-    title: "Living desktop",
-    lede: "Playground scenes run as your wallpaper. Some are calm, some you can play with.",
+    title: "Moving desktop",
+    lede: "Backdrop Lab looks play as your wallpaper: animated gradients, light and glass.",
     status: "built",
-    clips: ["playground-sand", "playground-ink"],
+    clips: [],
     bullets: [
-      "Falling Sand, Ink, Flow Field, Constellation, Aurora, Rain on Glass, Starfield and Sky Clock, coloured by your theme.",
-      "Click ripples on empty desktop, an idle-mode screensaver and a different scene per workspace.",
-      "Scenes pause when a game or full-screen app is in front, and Calm freezes them into a still picture.",
+      "Lens Nebula, Lagoon, Gallery Beam, Polar Curtain, Moon Sea, Afternoon Wall, Midnight Tiles, Night Drive and more, or one in your theme's colours.",
+      "Make your own in Backdrop Lab: press Inspire, tweak it, then set it live or turn it into a theme.",
+      "Moving wallpapers pause when a window fills the screen or you're on battery, and always rest while battery saver is on.",
     ],
-    docs: ["docs/PLAYGROUND.md"],
+    docs: ["docs/BACKDROP_LAB.md"],
     lesson: "living-desktop",
   },
   {
@@ -184,7 +184,7 @@ export const TRUST = [
 ];
 
 export const WORKS_ON = [
-  ["Dock, Top Bar, themes, Playground, Command, Shelf", "Windows 10 (1809+) and 11", "Windows 10 (1809+) and 11"],
+  ["Dock, Top Bar, themes, Backdrop Lab, Command, Shelf", "Windows 10 (1809+) and 11", "Windows 10 (1809+) and 11"],
   ["Dark title bars on other apps", "Yes (1809+)", "Yes"],
   ["Window frame colours and rounded corners", "No", "Yes"],
   ["Glass backdrops (Mica / acrylic)", "No", "22H2 and later"],

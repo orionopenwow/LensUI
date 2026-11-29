@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PACK_MAP, noticeText, swapLivingPacks } from "../studio/backdrop/migration";
+import { PACK_MAP, SCENE_TO_PRESET, noticeText, presetIdFor, swapLivingPacks } from "../studio/backdrop/migration";
+import { presetById } from "../studio/backdrop/engine/presets";
 import { packById } from "../themes/packs";
 import type { LensConfig } from "../types/lens";
 import { sampleConfig } from "./fixtures";
@@ -34,5 +35,24 @@ describe("0.6 Backdrop Lab migration (frontend half)", () => {
     expect(next.themeSchedule?.nightPack).toBe("graphite");
     const plain = { ...base, theme: { ...base.theme, preset: "graphite" }, themeSchedule: null } as LensConfig;
     expect(swapLivingPacks(plain)).toBe(plain);
+  });
+});
+
+describe("naming a look in Command or voice", () => {
+  const INTENT = readFileSync(join(import.meta.dir, "..", "..", "src-tauri", "src", "ai", "intent.rs"), "utf8");
+  test("the scene table matches Lens Core's and every target is a real preset", () => {
+    const rust = Object.fromEntries([...RUST.matchAll(/\("([a-z-]+)", "([a-z-]+)", "[^"]+", (?:true|false)\)/g)].map((m) => [m[1], m[2]]));
+    expect(rust).toEqual(SCENE_TO_PRESET);
+    for (const to of Object.values(SCENE_TO_PRESET)) expect(presetById(to)?.id).toBe(to);
+  });
+  test("every look Command knows by name is a real preset, with its real name", () => {
+    const looks = [...INTENT.matchAll(/\], "([a-z-]+)", "([^"]+)"\),/g)];
+    expect(looks.length).toBeGreaterThanOrEqual(10);
+    for (const [, id, name] of looks) expect(presetById(id)?.name).toBe(name);
+  });
+  test("old scene ids and preset ids both resolve", () => {
+    expect(presetIdFor("aurora")).toBe("nature-polar-curtain");
+    expect(presetIdFor("soft-lagoon")).toBe("soft-lagoon");
+    expect(presetIdFor("nope")).toBeNull();
   });
 });

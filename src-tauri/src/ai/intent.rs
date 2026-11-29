@@ -104,17 +104,45 @@ pub const DOCK_STYLES: &[(&[&str], &str)] = &[
     (&["unified", "one pill", "single pill"], "unified"),
 ];
 
-/// Playground scenes: (spoken names, scene id). Must match src/playground scene ids.
-pub const SCENES: &[(&[&str], &str)] = &[
-    (&["falling sand", "sand"], "sand"),
-    (&["ink"], "ink"),
-    (&["flow field", "flow"], "flow"),
-    (&["constellation", "constellations", "stars"], "constellation"),
-    (&["aurora", "northern lights"], "aurora"),
-    (&["rain on glass", "rain"], "rain"),
-    (&["starfield", "star field", "space"], "starfield"),
-    (&["sky clock", "sky"], "sky-clock"),
+/// Backdrop Lab looks you can name: (spoken names, preset id, shown name). Ids must exist in
+/// src/studio/backdrop/engine/presets.ts (a test in src/__tests__/backdropMigration.test.ts reads
+/// this table). Playground scenes retired in 0.6; their old names point at the look that replaced
+/// them (backdrop_migration::SCENE_MAP), except Falling Sand, which has no look-alike.
+pub const LOOKS: &[(&[&str], &str, &str)] = &[
+    (&["lens nebula", "nebula", "starfield", "star field", "stars", "space", "constellation", "constellations", "sky clock", "sky"], "lens-nebula", "Lens Nebula"),
+    (&["obsidian glow"], "lens-obsidian-glow", "Obsidian Glow"),
+    (&["lagoon", "flow field", "flow", "ink"], "soft-lagoon", "Lagoon"),
+    (&["peach mist"], "soft-peach-mist", "Peach Mist"),
+    (&["gallery beam"], "light-gallery-beam", "Gallery Beam"),
+    (&["edge of night"], "light-edge-of-night", "Edge of Night"),
+    (&["polar curtain", "aurora", "northern lights"], "nature-polar-curtain", "Polar Curtain"),
+    (&["moon sea", "rain on glass", "rain"], "nature-moon-sea", "Moon Sea"),
+    (&["afternoon wall"], "nature-afternoon-wall", "Afternoon Wall"),
+    (&["midnight tiles"], "pattern-midnight-tiles", "Midnight Tiles"),
+    (&["amethyst"], "glass-amethyst", "Amethyst"),
+    (&["night drive"], "glass-night-drive", "Night Drive"),
 ];
+
+/// "show the aurora scene", "play the lagoon backdrop", "moon sea wallpaper": a Backdrop Lab look
+/// by name, played as the live wallpaper. A bare one-word name ("rain", "sky", "space") needs the
+/// word scene, wallpaper or backdrop so "play rain sounds" never lands here.
+fn parse_named_look(t: &str) -> Option<RawIntent> {
+    let rest = strip_any(t, &["show the ", "show ", "play the ", "play ", "use the ", "use ", "switch to the ", "switch to ", "set the scene to ", "scene ", "wallpaper ", "start the ", "start "]);
+    let name = rest.unwrap_or(t);
+    let scened = t.contains("scene") || t.contains("wallpaper") || t.contains("background") || t.contains("backdrop");
+    let name = name
+        .trim_end_matches(" scene")
+        .trim_end_matches(" wallpaper")
+        .trim_end_matches(" background")
+        .trim_end_matches(" backdrop")
+        .trim_start_matches("the ")
+        .trim();
+    let (_, id, shown) = LOOKS.iter().find(|(a, ..)| a.contains(&name))?;
+    if !(scened || name.contains(' ')) {
+        return None;
+    }
+    Some(RawIntent::new("set_wallpaper_scene", if scened { 0.93 } else { 0.85 }, format!("Show the {} backdrop", shown)).s("scene", *id))
+}
 
 /// Accent colours by name (Tailwind 500 shades, readable on dark and light packs).
 pub const ACCENT_COLOURS: &[(&str, &str)] = &[
@@ -369,6 +397,11 @@ pub fn parse(text: &str) -> Option<RawIntent> {
 
     // --- timers
     if let Some(i) = parse_timer(t) {
+        return Some(i);
+    }
+
+    // --- A Backdrop Lab look by name ("play the lagoon backdrop"), before making a new one
+    if let Some(i) = parse_named_look(t) {
         return Some(i);
     }
 
@@ -916,7 +949,7 @@ fn parse_extras(t: &str) -> Option<RawIntent> {
         });
     }
 
-    // Wallpaper and Playground scenes
+    // Wallpaper
     if matches!(
         t,
         "next wallpaper" | "change wallpaper" | "change the wallpaper" | "new wallpaper" | "shuffle wallpaper" | "different wallpaper"
@@ -924,27 +957,6 @@ fn parse_extras(t: &str) -> Option<RawIntent> {
     ) {
         return Some(RawIntent::new("next_wallpaper", 0.95, "Next wallpaper"));
     }
-    {
-        let rest = strip_any(t, &["show the ", "show ", "play the ", "play ", "use the ", "use ", "switch to the ", "switch to ", "set the scene to ", "scene ", "wallpaper ", "start the ", "start "]);
-        let name = rest.unwrap_or(t);
-        let scened = t.contains("scene") || t.contains("wallpaper") || t.contains("background");
-        let name = name
-            .trim_end_matches(" scene")
-            .trim_end_matches(" wallpaper")
-            .trim_end_matches(" background")
-            .trim_start_matches("the ")
-            .trim();
-        if let Some((aliases, id)) = SCENES.iter().find(|(a, _)| a.contains(&name)) {
-            // Bare words like "rain", "sky" or "stars" need the word scene/wallpaper, or a
-            // multi-word alias, so "play rain sounds" etc. don't trigger.
-            let multiword = name.contains(' ') || *id == "sand" && name == "falling sand";
-            if scened || multiword {
-                let shown = title_case(aliases[0]);
-                return Some(RawIntent::new("set_wallpaper_scene", if scened { 0.93 } else { 0.85 }, format!("Show the {} scene", shown)).s("scene", *id));
-            }
-        }
-    }
-
     // Accent colour
     if t.contains("accent") || t.contains("highlight colo") {
         let stop = [
@@ -1147,11 +1159,12 @@ mod tests {
         ("calm mode", "set_calm_mode", "enabled=true"),
         ("calm mode off", "set_calm_mode", "enabled=false"),
         ("next wallpaper", "next_wallpaper", ""),
-        ("show the aurora scene", "set_wallpaper_scene", "scene=aurora"),
+        ("show the aurora scene", "set_wallpaper_scene", "scene=nature-polar-curtain"),
+        ("play the lagoon backdrop", "set_wallpaper_scene", "scene=soft-lagoon"),
         ("make me a calm blue aurora backdrop", "make_backdrop", "prompt=calm blue aurora"),
         ("create a pink gradient", "make_backdrop", "prompt=pink"),
         ("backdrop warm sunset", "make_backdrop", "prompt=warm sunset"),
-        ("falling sand", "set_wallpaper_scene", "scene=sand"),
+        ("moon sea", "set_wallpaper_scene", "scene=nature-moon-sea"),
         ("accent purple", "set_accent", "color=#a855f7"),
         ("change the accent colour to teal", "set_accent", "color=#14b8a6"),
         ("make the dock slim", "set_dock_style", "style=slim"),

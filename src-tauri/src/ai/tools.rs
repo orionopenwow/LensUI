@@ -60,7 +60,7 @@ pub const REGISTRY: &[ToolSpec] = &[
     ToolSpec { name: "open_overview", risk: Risk::Low, description: "Opens the Lens Overview of all windows." },
     ToolSpec { name: "set_dock_style", risk: Risk::Low, description: "Switches the Dock style: floating, slim, taskbar, studio, minimal, split, islands or unified." },
     ToolSpec { name: "next_wallpaper", risk: Risk::Low, description: "Moves to the next wallpaper in the user's rotation." },
-    ToolSpec { name: "set_wallpaper_scene", risk: Risk::Low, description: "Shows a Playground living-wallpaper scene by id." },
+    ToolSpec { name: "set_wallpaper_scene", risk: Risk::Low, description: "Plays a Backdrop Lab look as the live wallpaper, by preset id such as 'soft-lagoon' or 'nature-polar-curtain'." },
     ToolSpec { name: "make_backdrop", risk: Risk::Low, description: "Opens Backdrop Lab with a backdrop made from a short description (e.g. calm blue aurora). Nothing is applied until the user chooses." },
     ToolSpec { name: "set_calm_mode", risk: Risk::Low, description: "Freezes or resumes the living wallpaper (omit enabled to toggle)." },
     ToolSpec { name: "lock_screen", risk: Risk::Confirm, description: "Locks the PC. Needs the user's approval." },
@@ -386,7 +386,7 @@ pub fn validate(name: &str, args: &Value) -> Result<Value, String> {
             Some(sc) if !sc.is_empty() && sc.len() <= 32 && sc.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') => {
                 json!({ "scene": sc })
             }
-            _ => return Err("scene must be a scene id such as 'aurora'".into()),
+            _ => return Err("scene must be a Backdrop Lab preset id such as 'soft-lagoon'".into()),
         },
         "set_calm_mode" => match get_bool(m, "enabled")? {
             Some(b) => json!({ "enabled": b }),
@@ -478,7 +478,7 @@ pub fn describe(name: &str, args: &Value) -> String {
         "open_overview" => "Open Overview".into(),
         "set_dock_style" => format!("Switch the Dock to {}", s("style")),
         "next_wallpaper" => "Next wallpaper".into(),
-        "set_wallpaper_scene" => format!("Show the {} scene", s("scene")),
+        "set_wallpaper_scene" => format!("Play the {} backdrop", s("scene")),
         "make_backdrop" => format!("Make a backdrop: \"{}\"", s("prompt")),
         "set_calm_mode" => match b("enabled") {
             Some(true) => "Turn on calm mode".into(),
@@ -745,7 +745,7 @@ pub mod lens {
                 "open_overview" => self.emit_apply(tool, args, "Opened Overview."),
                 "set_dock_style" => self.emit_apply(tool, args, &format!("Dock style: {}.", s("style"))),
                 "next_wallpaper" => self.emit_apply(tool, args, "Next wallpaper."),
-                "set_wallpaper_scene" => self.emit_apply(tool, args, &format!("Scene: {}.", s("scene"))),
+                "set_wallpaper_scene" => self.emit_apply(tool, args, &format!("Backdrop: {}.", s("scene"))),
                 "make_backdrop" => self.emit_apply(tool, args, "Opened Backdrop Lab with that look. Nothing changes until you pick Set as wallpaper."),
                 "set_calm_mode" => self.emit_apply(tool, args, "Calm mode updated."),
                 other => Err(format!("Lens can't run \"{}\".", other)),

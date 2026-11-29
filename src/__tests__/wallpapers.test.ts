@@ -144,10 +144,10 @@ describe("library filtering", () => {
     expect(toggleLabel([], "a:b")).toEqual(["ab"]);
   });
 
-  test("Lens' own backdrops and living themes are in the library, never hidden by default", () => {
+  test("Lens' own backdrops are in the library, never hidden by default (living themes retired in 0.6)", () => {
     const live = virtualCards();
     expect(live.length).toBeGreaterThan(20);
-    expect(live.some((c) => c.kind === "living" && c.id === "living:living-sky")).toBe(true);
+    expect(live.some((c) => c.kind === "living")).toBe(false);
     expect(live.some((c) => c.kind === "preset")).toBe(true);
     expect(live.every((c) => c.palette.length === 5 && c.art.includes("gradient") && !c.meta.hidden)).toBe(true);
     expect(new Set(live.map((c) => c.id)).size).toBe(live.length);

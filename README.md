@@ -61,17 +61,15 @@ Window frames, focus dimming, hot corners and Alt+drag, all off until you turn t
 
 More: [WINDOW_STYLING.md](./docs/WINDOW_STYLING.md) · [PRODUCTIVITY.md](./docs/PRODUCTIVITY.md)
 
-### Living desktop
+### Moving desktop
 
-Playground scenes run as your wallpaper. Some are calm, some you can play with.
+Backdrop Lab looks play as your wallpaper: animated gradients, light and glass.
 
-<p align="center"><img src="./docs/media/playground-sand.gif" alt="Falling Sand: paint sand, water, fire and vines on your wallpaper" width="720"></p>
+- Lens Nebula, Lagoon, Gallery Beam, Polar Curtain, Moon Sea, Afternoon Wall, Midnight Tiles, Night Drive and more, or one in your theme's colours.
+- Make your own in Backdrop Lab: press Inspire, tweak it, then set it live or turn it into a theme.
+- Moving wallpapers pause when a window fills the screen or you're on battery, and always rest while battery saver is on.
 
-- Falling Sand, Ink, Flow Field, Constellation, Aurora, Rain on Glass, Starfield and Sky Clock, coloured by your theme.
-- Click ripples on empty desktop, an idle-mode screensaver and a different scene per workspace.
-- Scenes pause when a game or full-screen app is in front, and Calm freezes them into a still picture.
-
-More: [PLAYGROUND.md](./docs/PLAYGROUND.md)
+More: [BACKDROP_LAB.md](./docs/BACKDROP_LAB.md)
 
 ### Pointer suite
 
@@ -177,7 +175,7 @@ Restore scripts work even when Lens isn't running: [`Restore-Windows-Taskbar.bat
 
 | Feature | Windows 10 | Windows 11 |
 | :--- | :--- | :--- |
-| Dock, Top Bar, themes, Playground, Command, Shelf | Windows 10 (1809+) and 11 | Windows 10 (1809+) and 11 |
+| Dock, Top Bar, themes, Backdrop Lab, Command, Shelf | Windows 10 (1809+) and 11 | Windows 10 (1809+) and 11 |
 | Dark title bars on other apps | Yes (1809+) | Yes |
 | Window frame colours and rounded corners | No | Yes |
 | Glass backdrops (Mica / acrylic) | No | 22H2 and later |
@@ -223,7 +221,7 @@ After the first launch, open Settings and press **Run self-test**. If anything l
 
 - [User guide](./docs/guide-for-users/README.md): short how-tos for every area, generated from Lens's own settings.
 - [Website](https://orionopenwow.github.io/LensUI/): the real dock with super search, a guided tour, live themes, Ask Lens and the open-source apps.
-- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Playground](./docs/PLAYGROUND.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md) · [Shell mode](./docs/SHELL_MODE.md)
+- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Backdrop Lab](./docs/BACKDROP_LAB.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md)
 - Project: [Master plan](./docs/MASTERPLAN.md) · [Roadmap](./docs/ROADMAP.md) · [Design system](./DESIGN.md) · [Releasing](./docs/RELEASING.md) · [Tester Hub](./docs/TESTER_HUB.md) · [Media](./docs/media/README.md)
 
 ## Contributing

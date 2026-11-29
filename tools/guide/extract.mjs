@@ -601,7 +601,6 @@ export function buildIndex(root) {
     ...extractCustomise(root),
     ...extractPacks(root),
     ...extractDockStyles(root),
-    ...extractScenes(root),
     ...extractCommands(root),
     ...extractHotkeys(root),
     ...extractDocs(root),

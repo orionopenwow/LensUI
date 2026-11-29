@@ -27,7 +27,6 @@ import { AltDragCard } from "../components/AltDragCard";
 import { AppSummonCard } from "../components/AppSummonCard";
 import { UpdatesCard } from "../components/UpdatesCard";
 import { CrashReportsCard } from "../components/CrashReportsCard";
-import { PlaygroundCard } from "../components/PlaygroundCard";
 import { AiCard } from "../components/AiCard";
 import { CommandCard } from "../components/CommandCard";
 import { ClipboardCard } from "../components/ClipboardCard";
@@ -953,15 +952,6 @@ export const ControlCenterSurface: React.FC = () => {
 
           {tab === "desktop" && (
             <>
-              <div id="sec-living" className="sh-anchor">
-                <div className="cc-section-title">Living desktop</div>
-                <div className="cc-section-sub">
-                  Interactive and ambient scenes behind your desktop icons. Your wallpaper image is in
-                  Theme &amp; Look › Wallpaper.
-                </div>
-              </div>
-              <PlaygroundCard config={config} onUpdateConfig={updateConfig} />
-
               <div id="sec-sessions" className="sh-anchor">
                 <div className="cc-section-title">Desktop sessions</div>
                 <div className="cc-section-sub">

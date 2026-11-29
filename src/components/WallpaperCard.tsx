@@ -260,7 +260,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       <div className="cc-row">
         <div>
           <div className="cc-label">Pause when a window fills the screen</div>
-          <div className="cc-desc">Stops video and HTML wallpapers while you can't see them.</div>
+          <div className="cc-desc">Stops moving wallpapers while you can&apos;t see them.</div>
         </div>
         <button data-weight="light"
           type="button"

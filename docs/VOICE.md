@@ -162,7 +162,7 @@ Say "Lens, …" (wake mode) or hold the key (push-to-talk). Fillers ("um", "plea
 - **Desktop:**
   - workspace N, next / previous workspace
   - overview, show all windows, task view
-  - next wallpaper, show the aurora scene, falling sand
+  - next wallpaper, play the lagoon backdrop, night drive (any Backdrop Lab look by name)
   - calm mode on/off, freeze the wallpaper
 - **Look:**
   - dark / light mode
@@ -267,11 +267,12 @@ Say "Lens, …" (wake mode) or hold the key (push-to-talk). Fillers ("um", "plea
    - `ask {text}` → open Lens Command in Ask mode with the text. AI privacy rules apply as usual.
    - `read_back` → `voiceSpeak(lastAnswerText)`.
 6. **`lens://ai/apply`** handlers for the new UI-layer tools (where the existing apply bridge lives):
-   - `open_overview` → `show_overview_cmd`
-   - `set_dock_style {style}` → `updateConfig({ dock: { ...dock, style } })`
+   - `open_overview` → `open_surface("overview")`
+   - `set_dock_style {style}` → `configForStyle(config, style)` (as picking the card in Settings)
    - `next_wallpaper` → the wallpaper rotation's next
-   - `set_wallpaper_scene {scene}` → Playground `playground.scene = scene`
-   - `set_calm_mode {enabled?}` → Playground calm toggle
+   - `set_wallpaper_scene {scene}` → plays that Backdrop Lab preset live (old scene ids play the look that replaced them)
+   - `set_calm_mode {enabled?}` → the wallpaper host's calm setting
+   (src/__tests__/aiApplyBridge.test.ts fails if an action has no handler.)
 7. **Backup / remove-all-changes:** add `voice.json` to `win_backup`'s file list. Voice changes nothing in Windows, so there is nothing to restore.
 8. **CI (optional):** add the voice gallery to the parity job:
    `node tools/parity/voice/build.mjs && node tools/parity/voice/shoot.mjs` (fails on any page or console error).

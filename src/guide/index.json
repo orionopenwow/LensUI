@@ -630,7 +630,7 @@
    "id": "setting.theme.wallpapercard.pause-when-a-window-fills-the-screen",
    "kind": "setting",
    "title": "Pause when a window fills the screen",
-   "text": "Stops video and HTML wallpapers while you can't see them.",
+   "text": "Stops moving wallpapers while you can't see them.",
    "path": [
     "Settings",
     "Appearance",
@@ -1385,185 +1385,6 @@
     "label": "Close pop-outs when the pointer leaves"
    },
    "source": "src/themeux/DockTab.tsx"
-  },
-  {
-   "id": "card.sessions.playgroundcard",
-   "kind": "card",
-   "title": "Playground",
-   "text": "Living wallpapers behind your icons. Hand-marked scenes react to your cursor on the empty desktop; icons and windows work as usual. Playground · Calm · Sand canvas · Frame rate · Click ripples · Scene per workspace · Idle mode · Idle scene. Playground. Playground — interactive and ambient scenes as the Lens wallpaper",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.calm",
-   "kind": "setting",
-   "title": "Calm",
-   "text": "Freeze the scene into a still picture and stop all animation and cursor tracking.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Calm"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Calm"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.sand-canvas",
-   "kind": "setting",
-   "title": "Sand canvas",
-   "text": "Your drawing is kept between restarts. Right-drag erases; the mouse wheel changes the brush. Painting with the left button also draws Windows' selection box, so pick Alt + left or Middle button if that bothers you.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Sand canvas"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Sand canvas"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.frame-rate",
-   "kind": "setting",
-   "title": "Frame rate",
-   "text": "A soft ripple where you click empty desktop. Drawn in the wallpaper only.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Frame rate"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Frame rate"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.click-ripples",
-   "kind": "setting",
-   "title": "Click ripples",
-   "text": "A soft ripple where you click empty desktop. Drawn in the wallpaper only.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Click ripples"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Click ripples"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.scene-per-workspace",
-   "kind": "setting",
-   "title": "Scene per workspace",
-   "text": "Each Lens workspace can show its own scene when you switch to it.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Scene per workspace"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Scene per workspace"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.idle-mode",
-   "kind": "setting",
-   "title": "Idle mode",
-   "text": "After a while without input, show a scene full screen. Any key or mouse move brings your desktop back. Never during games, fullscreen apps, presentations, calls or while the microphone is in use.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Idle mode"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Idle mode"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.idle-scene",
-   "kind": "setting",
-   "title": "Idle scene",
-   "text": "No desktop scene is set, so idle mode shows .",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Idle scene"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Idle scene"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.budget",
-   "kind": "setting",
-   "title": "Budget",
-   "text": "",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Budget"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Budget"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
   },
   {
    "id": "card.sessions.tilingcard",
@@ -7408,158 +7229,6 @@
    "source": "src/dock/styles.ts"
   },
   {
-   "id": "scene.aurora",
-   "kind": "scene",
-   "title": "Aurora",
-   "text": "Slow curtains of light drifting over a quiet horizon, tinted by your accent. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Aurora"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/aurora.ts"
-  },
-  {
-   "id": "scene.constellation",
-   "kind": "scene",
-   "title": "Constellation",
-   "text": "Slow-drifting stars that join into constellations around your cursor. Click to scatter them. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Constellation"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/constellation.ts"
-  },
-  {
-   "id": "scene.flow",
-   "kind": "scene",
-   "title": "Flow Field",
-   "text": "Thousands of threads drift along an invisible current in your accent colour; the cursor parts them. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Flow Field"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/flowfield.ts"
-  },
-  {
-   "id": "scene.ink",
-   "kind": "scene",
-   "title": "Ink",
-   "text": "Coloured ink in water. Move the cursor across the desktop to stir it; click for a drop. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Ink"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/fluid.ts"
-  },
-  {
-   "id": "scene.rain",
-   "kind": "scene",
-   "title": "Rain on Glass",
-   "text": "A rainy window over soft city lights in your theme colours. Quiet and slow. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Rain on Glass"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/rain.ts"
-  },
-  {
-   "id": "scene.sand",
-   "kind": "scene",
-   "title": "Falling Sand",
-   "text": "Paint sand, water, stone, fire and vines on your desktop; they fall, flow, burn and grow. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Falling Sand"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/sand.ts"
-  },
-  {
-   "id": "scene.sky-clock",
-   "kind": "scene",
-   "title": "Sky Clock",
-   "text": "A sky that follows the real time of day: sunrise, sun, sunset, moon and stars. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Sky Clock"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/skyclock.ts"
-  },
-  {
-   "id": "scene.starfield",
-   "kind": "scene",
-   "title": "Starfield",
-   "text": "A slow drift through deep space with the odd shooting star. The cursor gently steers. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Starfield"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/starfield.ts"
-  },
-  {
    "id": "command.arrange_windows",
    "kind": "command",
    "title": "Arrange windows",
@@ -8052,7 +7721,7 @@
    "id": "command.set_wallpaper_scene",
    "kind": "command",
    "title": "Set wallpaper scene",
-   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “show the aurora scene”, “falling sand”.",
+   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “show the aurora scene”, “play the lagoon backdrop”, “moon sea”.",
    "path": [
     "Lens Command",
     "Do"
@@ -8062,7 +7731,8 @@
    },
    "examples": [
     "show the aurora scene",
-    "falling sand"
+    "play the lagoon backdrop",
+    "moon sea"
    ],
    "source": "src-tauri/src/ai/intent.rs"
   },
@@ -8080,6 +7750,23 @@
    },
    "examples": [
     "show desktop"
+   ],
+   "source": "src-tauri/src/ai/intent.rs"
+  },
+  {
+   "id": "command.sky",
+   "kind": "command",
+   "title": "Sky",
+   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “rain”.",
+   "path": [
+    "Lens Command",
+    "Do"
+   ],
+   "target": {
+    "surface": "command"
+   },
+   "examples": [
+    "rain"
    ],
    "source": "src-tauri/src/ai/intent.rs"
   },
@@ -15946,7 +15633,7 @@
    "id": "doc.themes-audit.0",
    "kind": "doc",
    "title": "Theme audit",
-   "text": "Generated by bun tools/themes/audit.ts from src/themes/distance.ts and src/themes/featured.ts . Do not edit by hand; src/ tests /featuredThemes.test.ts fails when it is out of date. 88 packs were compared pair by pair. The distance adds up how far apart two packs are in surface colour and accent (OKLab), light or dark, corner radius and shape style, window chrome (frame, buttons, icons) and animated backdrop. Under 0.30 two packs read as the same theme with a tweak.",
+   "text": "Generated by bun tools/themes/audit.ts from src/themes/distance.ts and src/themes/featured.ts . Do not edit by hand; src/ tests /featuredThemes.test.ts fails when it is out of date. 79 packs were compared pair by pair. The distance adds up how far apart two packs are in surface colour and accent (OKLab), light or dark, corner radius and shape style, window chrome (frame, buttons, icons) and animated backdrop. Under 0.30 two packs read as the same theme with a tweak.",
    "path": [
     "Docs",
     "Theme audit"
@@ -15962,7 +15649,7 @@
    "id": "doc.themes-audit.1",
    "kind": "doc",
    "title": "Theme audit: The featured twelve",
-   "text": "Each is a whole look: palette, accent, glass, corners, window frame and buttons, icons, font, its own animated backdrop and a pointer family. No two share a backdrop. A look never changes the Dock: themes are colours and materials only. Look Character Surface · accent Corners Glass Frame · buttons Icons Font Backdrop Pointer Feel --- --- --- --- --- --- --- --- --- --- --- Obsidian Matte black glass with white chrome. The Lens default. #09090B · #FAFAFA 8px 96%, 20px blur obsidian-hairline · traffic-classic obsidian-squircle, squircle Rounded waves obsidian Calm Alabaster Daylight Bright daylight, white cards and one clear blue. #EEEEF0 · #2563EB (light) 10px 98%, 16px blur obsidian-hairline · traffic-classic native, squircle Modern sans paper outline Crisp Sky The real sky, live. Light by day, dark at night. #0B1230 · #A9B8EE 16px 80%, 28px blur obsidian-hairline · traffic-muted frosted",
+   "text": "Each is a whole look: palette, accent, glass, corners, window frame and buttons, icons, font, its own animated backdrop and a pointer family. No two share a backdrop. A look never changes the Dock: themes are colours and materials only. Look Character Surface · accent Corners Glass Frame · buttons Icons Font Backdrop Pointer Feel --- --- --- --- --- --- --- --- --- --- --- Obsidian Matte black glass with white chrome. The Lens default. #09090B · #FAFAFA 8px 96%, 20px blur obsidian-hairline · traffic-classic obsidian-squircle, squircle Rounded waves obsidian Calm Alabaster Daylight Bright daylight, white cards and one clear blue. #EEEEF0 · #2563EB (light) 10px 98%, 16px blur obsidian-hairline · traffic-classic native, squircle Modern sans paper outline Crisp Midnight A calm night sky, with stars drifting behind your desktop. #050507 · #818CF8 8px 80%, 28px blur accent-glow · traffic-muted",
    "path": [
     "Docs",
     "Theme audit",
@@ -15979,7 +15666,7 @@
    "id": "doc.themes-audit.2",
    "kind": "doc",
    "title": "Theme audit: Contrast",
-   "text": "Text on the surface and on raised cards must reach 4.5:1; the accent must reach 3:1 against both. Look Text on surface Text on cards Accent on surface Accent on cards --- --- --- --- --- Obsidian 19.1:1 17.6:1 19.1:1 17.6:1 Alabaster Daylight 15.3:1 17.7:1 4.5:1 5.2:1 Sky 17.6:1 15.9:1 9.4:1 8.5:1 Catppuccin Mocha 15.7:1 13.9:1 8.1:1 7.1:1 Hyprland Neon 18.7:1 17.2:1 10.4:1 9.6:1 Cyberpunk Amber 18.8:1 17.3:1 16.3:1 14.9:1 Paper Minimal 15.7:1 17.7:1 4.6:1 5.2:1 Lens Expressive 18.8:1 17.3:1 18.8:1 17.3:1 Lens Dot Matrix 18.2:1 16.5:1 17.3:1 15.6:1 Everforest 11.9:1 10.4:1 6.2:1 5.4:1 Solarized Matte 14.4:1 12.6:1 4.8:1 4.2:1 Gruvbox Warm 14.1:1 12.3:1 5.8:1 5.1:1",
+   "text": "Text on the surface and on raised cards must reach 4.5:1; the accent must reach 3:1 against both. Look Text on surface Text on cards Accent on surface Accent on cards --- --- --- --- --- Obsidian 19.1:1 17.6:1 19.1:1 17.6:1 Alabaster Daylight 15.3:1 17.7:1 4.5:1 5.2:1 Midnight 19.5:1 18.2:1 6.8:1 6.4:1 Catppuccin Mocha 15.7:1 13.9:1 8.1:1 7.1:1 Hyprland Neon 18.7:1 17.2:1 10.4:1 9.6:1 Cyberpunk Amber 18.8:1 17.3:1 16.3:1 14.9:1 Paper Minimal 15.7:1 17.7:1 4.6:1 5.2:1 Lens Expressive 18.8:1 17.3:1 18.8:1 17.3:1 Lens Dot Matrix 18.2:1 16.5:1 17.3:1 15.6:1 Everforest 11.9:1 10.4:1 6.2:1 5.4:1 Solarized Matte 14.4:1 12.6:1 4.8:1 4.2:1 Gruvbox Warm 14.1:1 12.3:1 5.8:1 5.1:1",
    "path": [
     "Docs",
     "Theme audit",
@@ -15996,7 +15683,7 @@
    "id": "doc.themes-audit.3",
    "kind": "doc",
    "title": "Theme audit: Contrast, every pack",
-   "text": "What each pack really paints: its surface (with the accent tint mixed in) and its raised cards, under the text tones of its scheme (tokens.css). Body text (primary and secondary) must reach 4.5:1 on both; muted text (hints, icons) and the accent must reach 3:1. Dark packs with lighter bases get brighter secondary and muted tones (marked ↑). Packs that follow the Windows accent are checked for text only. src/ tests /themeContrast.test.ts fails on any pack below these lines. 88 packs, 0 below a line. Pack Scheme Surface · card Text Secondary Muted Accent --- --- --- --- --- --- --- Alabaster Daylight light #EEEEF0 · #FFFFFF 15.3:1 6.7:1 5.1:1 4.5:1 Amber Monitor dark #0A0500 · #15100B 18.1:1 7.4:1 3.9:1 10.3:1 Aurora (Claude) dark #14123A · #1F1D43 15.3:1 6.2:1 3.3:1 5.1:1 Base16 Cupcake light #FBF1F2 · #FFFFFF 16.0:1 7.0:1 5.4:1 3.0:1 Base16 Eighties dark ↑ #2D2D2D · #363636 11.6:1 7.0:1 ",
+   "text": "What each pack really paints: its surface (with the accent tint mixed in) and its raised cards, under the text tones of its scheme (tokens.css). Body text (primary and secondary) must reach 4.5:1 on both; muted text (hints, icons) and the accent must reach 3:1. Dark packs with lighter bases get brighter secondary and muted tones (marked ↑). Packs that follow the Windows accent are checked for text only. src/ tests /themeContrast.test.ts fails on any pack below these lines. 79 packs, 0 below a line. Pack Scheme Surface · card Text Secondary Muted Accent --- --- --- --- --- --- --- Alabaster Daylight light #EEEEF0 · #FFFFFF 15.3:1 6.7:1 5.1:1 4.5:1 Amber Monitor dark #0A0500 · #15100B 18.1:1 7.4:1 3.9:1 10.3:1 Aurora (Claude) dark #14123A · #1F1D43 15.3:1 6.2:1 3.3:1 5.1:1 Base16 Cupcake light #FBF1F2 · #FFFFFF 16.0:1 7.0:1 5.4:1 3.0:1 Base16 Eighties dark ↑ #2D2D2D · #363636 11.6:1 7.0:1 ",
    "path": [
     "Docs",
     "Theme audit",
@@ -16047,7 +15734,7 @@
    "id": "doc.themes-audit.6",
    "kind": "doc",
    "title": "Theme audit: More themes, by family",
-   "text": "The other 76 packs, filed under the featured look each is closest to. Community packs keep their credit and link in the gallery.",
+   "text": "The other 67 packs, filed under the featured look each is closest to. Community packs keep their credit and link in the gallery.",
    "path": [
     "Docs",
     "Theme audit",
@@ -16063,17 +15750,17 @@
   {
    "id": "doc.themes-audit.7",
    "kind": "doc",
-   "title": "Theme audit: Like Obsidian (5)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- City Night 0.48 Golden Hour (0.33) Claude Dark 0.49 Claude Dark Brand (0.26) GitHub Dark 0.51 Daltonized Dark (0.14) Daltonized Dark 0.52 GitHub Dark (0.14) Claude Midnight 0.88 Claude Dark Brand (0.59)",
+   "title": "Theme audit: Like Obsidian (1)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Claude Dark 0.49 Claude Dark Brand (0.26)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Obsidian (5)"
+    "Like Obsidian (1)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Obsidian (5)"
+    "heading": "Like Obsidian (1)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -16097,17 +15784,17 @@
   {
    "id": "doc.themes-audit.9",
    "kind": "doc",
-   "title": "Theme audit: Like Sky (7)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Night Reef 0.27 Braille Stars (0.16) Tides of Light 0.31 Weather Window (0.24) Braille Stars 0.32 Night Reef (0.16) Weather Window 0.32 Tides of Light (0.24) Moonlight 0.35 Tides of Light (0.32) Golden Hour 0.45 Desert Day (0.31) Seasons 0.49 Tides of Light (0.31)",
+   "title": "Theme audit: Like Midnight (4)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Daltonized Dark 0.37 GitHub Dark (0.14) GitHub Dark 0.48 Daltonized Dark (0.14) Windows Mesh 0.50 Daltonized Dark (0.46) Claude Midnight 0.74 Claude Dark Brand (0.59)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Sky (7)"
+    "Like Midnight (4)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Sky (7)"
+    "heading": "Like Midnight (4)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -16115,7 +15802,7 @@
    "id": "doc.themes-audit.10",
    "kind": "doc",
    "title": "Theme audit: Like Catppuccin Mocha (15)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Rosé Pine Moon 0.13 Catppuccin Mocha (0.13) Catppuccin Macchiato 0.21 Catppuccin Frappé (0.13) Rosé Pine 0.28 Rosé Pine Moon (0.26) Catppuccin Frappé 0.31 Catppuccin Macchiato (0.13) Tokyo Night 0.39 One Dark (0.28) Aurora (Claude) 0.39 Braille Stars (0.30) Plotter Tide, Night 0.42 Ember (0.31) Deep Water 0.45 Catppuccin Macchiato (0.37) Dracula Glass 0.47 Halftone Dusk (0.42) Halftone Dusk 0.48 Dither Dunes Night (0.28) Sequoia Frost 0.50 GitHub Dark Dimmed (0.45) Snow Pines 0.50 Golden Hour (0.35) Graphite 0.53 Weather Window (0.38) Desert Day 0.55 Golden Hour (0.31) Windows Mesh 0.57 Daltonized Dark (0.46)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Rosé Pine Moon 0.13 Catppuccin Mocha (0.13) Catppuccin Macchiato 0.21 Catppuccin Frappé (0.13) Rosé Pine 0.28 Rosé Pine Moon (0.26) Night Reef 0.30 Braille Stars (0.16) Catppuccin Frappé 0.31 Catppuccin Macchiato (0.13) Braille Stars 0.32 Night Reef (0.16) Tokyo Night 0.39 One Dark (0.28) Aurora (Claude) 0.39 Braille Stars (0.30) Plotter Tide, Night 0.42 Ember (0.31) Deep Water 0.45 Catppuccin Macchiato (0.37) Dracula Glass 0.47 Halftone Dusk (0.42) Halftone Dusk 0.48 Dither Dunes Night (0.28) Sequoia Frost 0.50 GitHub Dark Dimmed (0.45) Snow Pines 0.50 Plotter Tide, Night (0.35) Graphite 0.53 Claude Dark (0.41)",
    "path": [
     "Docs",
     "Theme audit",
@@ -16131,17 +15818,17 @@
   {
    "id": "doc.themes-audit.11",
    "kind": "doc",
-   "title": "Theme audit: Like Hyprland Neon (3)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Northern Lights 0.50 Tides of Light (0.33) Midnight 0.58 Daltonized Dark (0.37) High Contrast 0.68 CGA-4 (0.44)",
+   "title": "Theme audit: Like Hyprland Neon (1)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- High Contrast 0.68 CGA-4 (0.44)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Hyprland Neon (3)"
+    "Like Hyprland Neon (1)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Hyprland Neon (3)"
+    "heading": "Like Hyprland Neon (1)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -16149,7 +15836,7 @@
    "id": "doc.themes-audit.12",
    "kind": "doc",
    "title": "Theme audit: Like Cyberpunk Amber (8)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Paper-White Mono 0.31 Cyberpunk Amber (0.31) Amber Monitor 0.32 Cyberpunk Amber (0.32) Green Phosphor 0.44 Cyberpunk Amber (0.44) Departure Board 0.53 Desert Day (0.32) High Contrast Pro 0.56 High Contrast (0.52) Block Clouds 0.65 Snow Pines (0.36) White-Label Cyberpunk 0.74 Synthwave (0.28) CGA-4 0.81 High Contrast (0.44)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Paper-White Mono 0.31 Cyberpunk Amber (0.31) Amber Monitor 0.32 Cyberpunk Amber (0.32) Green Phosphor 0.44 Cyberpunk Amber (0.44) Departure Board 0.53 Amber Monitor (0.36) High Contrast Pro 0.56 High Contrast (0.52) Block Clouds 0.65 Snow Pines (0.36) White-Label Cyberpunk 0.74 Synthwave (0.28) CGA-4 0.81 High Contrast (0.44)",
    "path": [
     "Docs",
     "Theme audit",
@@ -16183,7 +15870,7 @@
    "id": "doc.themes-audit.14",
    "kind": "doc",
    "title": "Theme audit: Like Everforest (7)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Nord Frost 0.33 Base16 Ocean (0.31) Monokai Pro 0.36 Blueprint (0.29) Base16 Ocean 0.40 Base16 Eighties (0.24) One Dark 0.41 Base16 Eighties (0.23) Monokai 0.47 Monokai Pro (0.45) Blueprint 0.47 Monokai Pro (0.29) Nature 0.55 Seasons (0.35)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Nord Frost 0.33 Base16 Ocean (0.31) Monokai Pro 0.36 Blueprint (0.29) Base16 Ocean 0.40 Base16 Eighties (0.24) One Dark 0.41 Base16 Eighties (0.23) Monokai 0.47 Monokai Pro (0.45) Blueprint 0.47 Monokai Pro (0.29) Nature 0.55 Deep Water (0.48)",
    "path": [
     "Docs",
     "Theme audit",
@@ -16841,7 +16528,7 @@
    "id": "doc.voice.7",
    "kind": "doc",
    "title": "Lens voice control: Voice commands",
-   "text": "Say \"Lens, …\" (wake mode) or hold the key (push-to-talk). Fillers (\"um\", \"please\", \"can you\"), recogniser punctuation and spoken numbers are fine. - Windows: - minimise / maximise / restore this or app - pin this on top, unpin - close this window, close app (asks first) - snap left/right/top-left…, centre this - move this to the next / other / main monitor - move this window to workspace N - arrange windows, grid layout, side by side - show desktop, minimise everything - Apps: open / launch app , switch to / go to / bring up app , find file , where is file . - Desktop: - workspace N, next / previous workspace - overview, show all windows, task view - next wallpaper, show the aurora scene, falling sand - calm mode on/off, freeze the wallpaper - Look: - dark / light mode - theme pack (all 18 packs) - accent colour (26 named colours or #hex) - make the dock slim / taskbar / studio / minimal",
+   "text": "Say \"Lens, …\" (wake mode) or hold the key (push-to-talk). Fillers (\"um\", \"please\", \"can you\"), recogniser punctuation and spoken numbers are fine. - Windows: - minimise / maximise / restore this or app - pin this on top, unpin - close this window, close app (asks first) - snap left/right/top-left…, centre this - move this to the next / other / main monitor - move this window to workspace N - arrange windows, grid layout, side by side - show desktop, minimise everything - Apps: open / launch app , switch to / go to / bring up app , find file , where is file . - Desktop: - workspace N, next / previous workspace - overview, show all windows, task view - next wallpaper, play the lagoon backdrop, night drive (any Backdrop Lab look by name) - calm mode on/off, freeze the wallpaper - Look: - dark / light mode - theme pack (all 18 packs) - accent colour (26 named colours or #hex) - make the dock",
    "path": [
     "Docs",
     "Lens voice control",
@@ -17398,7 +17085,7 @@
    "id": "doc.network.2",
    "kind": "doc",
    "title": "Every network address in Lens: Opened only when you click (in your browser or Lens Browser)",
-   "text": "Host What When --- --- --- app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen mail.google.com Messages hub web app When you open it messages.google.com Messages hub web app When you open it orionopenwow.github.io Lens website When you click outlook.live.com Messages hub web app When you open it search.brave.com Search engine choice in Lens Browser When you search with it chosen sourceforge.net Equalizer APO download page When you click ",
+   "text": "Host What When --- --- --- app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address) When you choose Find similar on a picture mail.google.com Messages hub web app When you open it messages.google.com Messages hub web app When you open it orionopenwow.github.io Lens website When you click outlook.live.com Messages hub web app When you open ",
    "path": [
     "Docs",
     "Every network address in Lens",
@@ -17513,12 +17200,12 @@
   {
    "id": "lesson.living-desktop",
    "kind": "lesson",
-   "title": "Your living desktop",
-   "text": "Playground scenes, click ripples, calm mode and idle mode. Pick a Playground scene. Paint on your desktop. One click to Calm. Idle mode",
+   "title": "Your moving desktop",
+   "text": "A moving Backdrop Lab wallpaper behind your icons, and when it rests. Open Wallpaper. Play a Backdrop Lab look. Let it rest when you can't see it",
    "path": [
     "Guide",
     "Lessons",
-    "Your living desktop"
+    "Your moving desktop"
    ],
    "target": {
     "surface": "lesson",
@@ -17850,8 +17537,8 @@
   },
   {
    "id": "living-desktop",
-   "title": "Your living desktop",
-   "summary": "Playground scenes, click ripples, calm mode and idle mode.",
+   "title": "Your moving desktop",
+   "summary": "A moving Backdrop Lab wallpaper behind your icons, and when it rests.",
    "minutes": 3,
    "order": 4,
    "requires": null,
@@ -17859,41 +17546,29 @@
    "steps": [
     {
      "n": 1,
-     "title": "Pick a Playground scene",
-     "text": "Choose a scene in Desktops & Widgets › Living desktop. Falling Sand and Ink react to your pointer; Aurora, Rain on Glass and Starfield are calm.",
-     "show": "settings:sessions:Playground",
+     "title": "Open Wallpaper",
+     "text": "Wallpaper is in Settings › Appearance › Customise, under Your desktop. It says what's behind your icons now: your Windows wallpaper, your own picture, or a Backdrop Lab look.",
+     "show": "settings:theme:Wallpaper",
      "target": {
       "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
+      "tab": "theme",
+      "label": "Wallpaper"
      }
     },
     {
      "n": 2,
-     "title": "Paint on your desktop",
-     "text": "With Falling Sand, move to empty desktop and paint. Right-drag erases and the wheel changes the brush. If Windows' selection box gets in the way, switch the paint button to Alt + left or the middle button.",
-     "anchor": "wallpaper"
+     "title": "Play a Backdrop Lab look",
+     "text": "In Backdrop Lab (Settings › Appearance › Creator), press Inspire until you like what you see, then Set as live wallpaper. Undo puts your previous wallpaper back. Open Backdrop Lab to make your own look."
     },
     {
      "n": 3,
-     "title": "One click to Calm",
-     "text": "Calm freezes the scene into a still picture and stops following the pointer. Scenes also pause on their own when a game or full-screen app is in front.",
-     "show": "settings:sessions:Playground",
+     "title": "Let it rest when you can't see it",
+     "text": "Pause when a window fills the screen stops a moving wallpaper while an app covers it, and Pause on battery saves power when you're unplugged. It always rests while Windows battery saver is on.",
+     "show": "settings:theme:Pause when a window fills the screen",
      "target": {
       "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
-     }
-    },
-    {
-     "n": 4,
-     "title": "Idle mode",
-     "text": "Idle mode shows a scene like a screensaver after a few minutes without input. It never starts over full-screen apps, games, presentations or calls.",
-     "show": "settings:sessions:Playground",
-     "target": {
-      "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
+      "tab": "theme",
+      "label": "Pause when a window fills the screen"
      }
     }
    ],
