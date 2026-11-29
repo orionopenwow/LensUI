@@ -52,6 +52,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Settings › Appearance no longer jumps when you change theme.** A longer icon name in a light theme wrapped the Current theme facts onto a second line, and "Also use this accent in Windows" appeared and disappeared with the accent type. The facts stay on one line and the option stays put (greyed out with Windows' own accent). Found by the theme-switch check, which failed on main too.
 - **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
 - **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
 - **Errors you can see.** Buttons that failed without a word (open a folder, switch to a window,

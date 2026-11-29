@@ -527,12 +527,17 @@
   margin-bottom: 4px;
 }
 
+/* One row whatever the theme: a longer icon name must not wrap and push the page down when the
+   theme changes (tools/robust/theme-switch.mjs checks the layout holds still). The last pill
+   shortens instead. */
 .tux-hero-facts {
   display: flex;
   margin-top: 4px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
   margin-bottom: 4px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .tux-hero-facts span {
@@ -541,6 +546,15 @@
   border-radius: 999px;
   border: 1px solid var(--lens-border);
   color: var(--lens-fg-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tux-hero-facts span:last-child {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tux-hero-controls {

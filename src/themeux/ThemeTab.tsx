@@ -440,19 +440,24 @@ export const CurrentThemeHero: React.FC<{
           </div>
         </div>
 
-        {config.theme.accentMode === "custom" && (
-          <label className="tux-check">
-            <input
-              type="checkbox"
-              checked={!!config.theme.writeWindowsAccent}
-              onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
-            />
-            <span>
-              Also use this accent in Windows
-              <span className="tux-help"> Colours Windows' title bars, Start and taskbar too. Turn it off to put Windows' own accent back.</span>
+        {/* Always drawn (disabled with Windows' own accent) so the page doesn't jump when a theme
+            switches between a custom accent and Windows' one. */}
+        <label className="tux-check">
+          <input
+            type="checkbox"
+            disabled={config.theme.accentMode !== "custom"}
+            checked={config.theme.accentMode === "custom" && !!config.theme.writeWindowsAccent}
+            onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
+          />
+          <span>
+            Also use this accent in Windows
+            <span className="tux-help">
+              {config.theme.accentMode === "custom"
+                ? " Colours Windows' title bars, Start and taskbar too. Turn it off to put Windows' own accent back."
+                : " Lens is using Windows' own accent now, so there is nothing to send. Pick a colour above to use this."}
             </span>
-          </label>
-        )}
+          </span>
+        </label>
 
         <div className="tux-sliders">
           <ValueSlider label="Glass opacity" value={Math.round(config.theme.glassOpacity * 100)} min={40} max={100} unit="%" onChange={(v) => setTheme({ glassOpacity: v / 100 })} />
