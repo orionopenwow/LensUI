@@ -7,6 +7,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Fixed
+- **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
+  dots read their background from a strip of title bar beside them, and where an app put a button,
+  pill, search box, account picture or tab there, the whole box took that element's colour (an
+  olive box on a dark title bar). The overlay now reads the title bar under itself while hidden
+  (new windows, after every maximise, snap or resize), learns which strips beside it are plain
+  title bar row by row, and only follows those; content appearing in a strip later is ignored.
+  Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
+  the dots keep the window's scale, child-window event storms no longer make the dots trail, and
+  the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
+
 ## [0.5.0] - 2026-11-28
 
 ### Security
@@ -21,15 +32,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and removes a Lens shell override. It never writes HKLM or the profile list.
 
 ### Fixed
-- **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
-  dots read their background from a strip of title bar beside them, and where an app put a button,
-  pill, search box, account picture or tab there, the whole box took that element's colour (an
-  olive box on a dark title bar). The overlay now reads the title bar under itself while hidden
-  (new windows, after every maximise, snap or resize), learns which strips beside it are plain
-  title bar row by row, and only follows those; content appearing in a strip later is ignored.
-  Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
-  the dots keep the window's scale, child-window event storms no longer make the dots trail, and
-  the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
 - **Updating a source folder is quiet and shows its progress.** It used to close Lens, open a
   PowerShell window and run `git pull`, which failed (with git's reason hidden) whenever the folder
   had a local edit, a file the build rewrites, or was on another branch. Now the Top Bar says
