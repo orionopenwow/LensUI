@@ -27,6 +27,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         "title": "Fixed",
         "items": [
+          "Restart to update from a source folder just works",
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
           "Clicking outside Search, Quick Settings or Settings on the Dock closes it",

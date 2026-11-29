@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { IDLE, RELEASES_URL, applyStatus, mayReplace, notesLines, updateNotice, viewOf, type UpdateStatus } from "../update/model";
+import { IDLE, RELEASES_URL, applyStatus, installingPill, mayReplace, notesLines, updateNotice, viewOf, type UpdateStatus } from "../update/model";
 
 const st = (state: string, newVersion: string | null = "0.3.1"): UpdateStatus => ({
   state,
@@ -49,11 +49,20 @@ describe("update state", () => {
     expect(viewOf(IDLE).pill).toBeNull();
     expect(viewOf(st("up-to-date", null)).pill).toBeNull();
     expect(viewOf(st("not-configured", null)).pill).toBeNull();
-    expect(viewOf(st("error")).pill).toBeNull();
+    expect(viewOf(st("error", null)).pill).toBeNull();
+    expect(viewOf(st("error"))).toEqual({ pill: "Update didn't finish", action: "open", busy: false });
     expect(viewOf(st("ready"))).toEqual({ pill: "Restart to update", action: "restart", busy: false });
     expect(viewOf(st("available")).action).toBe("open");
     expect(viewOf(st("downloading")).busy).toBe(true);
     expect(viewOf(st("installing")).action).toBe("none");
+  });
+
+  test("a source update says which step it is on", () => {
+    expect(installingPill("Getting the latest changes from GitHub…")).toBe("Getting the update…");
+    expect(installingPill("Building the new Lens: compiling (a few minutes; keep working)…")).toBe("Building the update…");
+    expect(installingPill("The new Lens is built. Restarting…")).toBe("Restarting…");
+    expect(installingPill("Installing Lens 0.5.1…")).toBe("Updating…");
+    expect(viewOf({ ...st("installing"), message: "Building the new Lens…" }).pill).toBe("Building the update…");
   });
 
   test("release notes become short lines", () => {
