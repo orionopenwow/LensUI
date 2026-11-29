@@ -4,13 +4,14 @@ use crate::*;
 use std::sync::atomic::AtomicBool;
 
 /// The monitor Lens's bars and flyouts live on.
-/// With the default preference ("primary") this is exactly `app.primary_monitor()`.
+/// With "primary" this is exactly `app.primary_monitor()`; the default ("cursor", or empty) is the
+/// display the pointer was last pushed into ("Every display").
 pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<Option<tauri::window::Monitor>> {
     let pref = preference.trim();
-    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") {
+    if pref.eq_ignore_ascii_case("primary") {
         return app.primary_monitor();
     }
-    if pref.eq_ignore_ascii_case("cursor") {
+    if pref.is_empty() || pref.eq_ignore_ascii_case("cursor") {
         return follow_pointer_monitor(app);
     }
     if let Some(target) = win_monitors::target_monitor(pref) {
