@@ -21,13 +21,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and removes a Lens shell override. It never writes HKLM or the profile list.
 
 ### Fixed
-- **Restart to update from a source folder just works.** It used to close Lens, open a PowerShell
-  window and run `git pull`, which failed (with git's reason hidden) whenever the folder had a local
-  edit, a file the build rewrites, or was on another branch. Now Lens keeps running while it gets
-  the code and builds, with each step in the Top Bar pill and Settings, and no console window. It
-  sorts the folder out itself without losing anything (edits go to `git stash`, files in the way to
-  `.dev\update-backup`, commits that would be left behind to a `lens-backup/...` branch), and
-  restarts only once the new build is ready. If something fails, Lens stays as it was and says why.
+- **Updating a source folder is quiet and shows its progress.** It used to close Lens, open a
+  PowerShell window and run `git pull`, which failed (with git's reason hidden) whenever the folder
+  had a local edit, a file the build rewrites, or was on another branch. Now the Top Bar says
+  **Update available**; one click gets and builds it in the background while you keep working, with
+  a small ring and the percentage in the pill (no console window), then **Update ready**: clicking
+  that restarts Lens into the new build in a few seconds. Lens sorts the folder out itself without
+  losing anything (edits go to `git stash`, files in the way to `.dev\update-backup`, commits that
+  would be left behind to a `lens-backup/...` branch). If something fails, Lens stays as it was and
+  says why. "Get it ready" mode starts the build by itself. Signed updates show their download
+  percentage the same way.
 - **Dock window previews you can actually reach.** Hovering an app with several windows showed
   their previews, but the card faded the moment the pointer reached a live picture and a click on it
   did nothing: the picture is a native window and it was taking the mouse. Previews are now

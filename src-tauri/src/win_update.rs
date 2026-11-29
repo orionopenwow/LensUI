@@ -55,6 +55,9 @@ pub struct UpdateStatus {
     pub new_version: Option<String>,
     pub notes: Option<String>,
     pub message: String,
+    /// 0-100 while an update is being fetched or built ("downloading"); the pill draws a ring.
+    #[serde(default)]
+    pub progress: Option<u8>,
 }
 
 fn settings_path() -> PathBuf {
@@ -139,6 +142,7 @@ fn status(state: &str, message: &str) -> UpdateStatus {
         new_version: None,
         notes: None,
         message: message.into(),
+        progress: None,
     }
 }
 
@@ -172,6 +176,10 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
     if !pubkey_configured(app) {
         // A build made from a clone of the repository follows origin/main (source_update.rs).
         if let Some(repo) = crate::source_update::repo_root() {
+            if crate::source_update::busy() || crate::source_update::built() {
+                // An update is being prepared or is ready: leave git and the status alone.
+                return current(app);
+            }
             return tauri::async_runtime::spawn_blocking(move || crate::source_update::check(&repo))
                 .await
                 .unwrap_or_else(|e| status("error", &e.to_string()));
@@ -189,6 +197,7 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
             new_version: Some(update.version.clone()),
             notes: update.body.clone(),
             message: format!("Lens {} is available.", update.version),
+            progress: None,
         },
         Ok(None) => status("up-to-date", "Lens is up to date."),
         Err(e) => status("error", &format!("Couldn't check for updates: {}", e)),
@@ -254,8 +263,8 @@ pub fn announce_for(prev: &Option<UpdateStatus>, next: &UpdateStatus) -> Option<
         return None;
     }
     match next.state.as_str() {
-        "ready" => Some((format!("Lens {v} is ready"), "Restart to update. Click here or the pill in the Top Bar.".into())),
-        "available" => Some((format!("Lens {v} is available"), "Open Settings › About & Testing to see what's new and update.".into())),
+        "ready" => Some((format!("Lens {v} is ready"), "Click Update ready in the Top Bar: Lens restarts into it in a few seconds.".into())),
+        "available" => Some((format!("Lens {v} is available"), "Click Update available in the Top Bar to get it while you keep working.".into())),
         _ => None,
     }
 }
@@ -290,9 +299,9 @@ pub async fn check_and_publish(app: &AppHandle) -> UpdateStatus {
 /// compiled-in key before returning the bytes). Nothing is installed.
 pub async fn download(app: &AppHandle) -> Result<UpdateStatus, String> {
     if !pubkey_configured(app) {
-        // Source builds have nothing to download: Restart pulls and rebuilds.
-        if crate::source_update::repo_root().is_some() {
-            return Ok(check_and_publish(app).await);
+        // Source builds "download" by getting main and building it in the background.
+        if let Some(repo) = crate::source_update::repo_root() {
+            return prepare_source(app, &repo);
         }
         return Err(not_configured_message(cfg!(debug_assertions)).into());
     }
@@ -311,7 +320,24 @@ pub async fn download(app: &AppHandle) -> Result<UpdateStatus, String> {
     st.state = "downloading".into();
     st.message = format!("Downloading Lens {}…", update.version);
     publish_if(app, st);
-    match update.download(|_chunk, _total| {}, || {}).await {
+    let progress_app = app.clone();
+    let progress_status = {
+        let mut st = ready_status(&update);
+        st.state = "downloading".into();
+        st.message = format!("Downloading Lens {}…", update.version);
+        st
+    };
+    let mut got: u64 = 0;
+    let mut shown: Option<u8> = None;
+    let on_chunk = move |chunk: usize, total: Option<u64>| {
+        got += chunk as u64;
+        let pct = total.filter(|t| *t > 0).map(|t| ((got * 100) / t).min(99) as u8);
+        if pct.is_some() && pct != shown {
+            shown = pct;
+            publish(&progress_app, UpdateStatus { progress: pct, ..progress_status.clone() });
+        }
+    };
+    match update.download(on_chunk, || {}).await {
         Ok(bytes) => {
             let st = ready_status(&update);
             *lock(&PENDING) = Some(Pending { update, bytes });
@@ -333,6 +359,7 @@ fn ready_status(update: &tauri_plugin_updater::Update) -> UpdateStatus {
         new_version: Some(update.version.clone()),
         notes: update.body.clone(),
         message: format!("Lens {} is ready. Restart to update.", update.version),
+        progress: None,
     }
 }
 
@@ -342,17 +369,17 @@ fn ready_status(update: &tauri_plugin_updater::Update) -> UpdateStatus {
 pub async fn restart_to_update(app: &AppHandle) -> Result<String, String> {
     if !pubkey_configured(app) {
         if let Some(repo) = crate::source_update::repo_root() {
-            let mut st = current(app);
-            if st.state != "ready" {
-                return Err(if st.message.is_empty() { "No update from main is ready.".into() } else { st.message });
+            if !crate::source_update::built() {
+                // Nothing built yet: start getting it (the pill shows the ring, then "Update ready").
+                prepare_source(app, &repo)?;
+                return Ok("Getting the update…".into());
             }
+            let mut st = current(app);
             st.state = "installing".into();
-            st.message = "Getting the latest changes from GitHub…".into();
-            publish(app, st.clone());
-            let handle = app.clone();
-            return crate::source_update::start_update(app, &repo, st.new_version.clone(), move |s| publish(&handle, s)).inspect_err(|e| {
-                publish(app, status("error", e));
-            });
+            st.progress = None;
+            st.message = "Restarting into the new Lens…".into();
+            publish(app, st);
+            return crate::source_update::restart_into_build(app).inspect_err(|e| publish(app, status("error", e)));
         }
     }
     let have = lock(&PENDING).is_some();
@@ -423,10 +450,18 @@ fn start_source_check(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio_sleep(60).await;
         loop {
-            if load_settings().mode != "off" {
+            crate::source_update::cleanup_after_update();
+            let settings = load_settings();
+            if settings.mode != "off" && !crate::source_update::busy() && !crate::source_update::built() {
                 let st = check(&app).await;
                 if matches!(st.state.as_str(), "ready" | "available") {
-                    publish_if(&app, st);
+                    let st = publish_if(&app, st);
+                    // "Get it ready": build it in the background; the pill turns into "Update ready".
+                    if settings.mode == "auto" && st.state == "available" {
+                        if let Some(repo) = crate::source_update::repo_root() {
+                            let _ = prepare_source(&app, &repo);
+                        }
+                    }
                 } else if lock(&LAST).is_none() {
                     *lock(&LAST) = Some(st);
                 }
@@ -434,6 +469,27 @@ fn start_source_check(app: AppHandle) {
             tokio_sleep(30 * 60).await;
         }
     });
+}
+
+/// Starts getting and building main for a source build. Progress arrives as "downloading" with a
+/// percentage, then "ready" once the new exe is built (or "up-to-date" for a dev build).
+fn prepare_source(app: &AppHandle, repo: &std::path::Path) -> Result<UpdateStatus, String> {
+    let mut st = current(app);
+    if st.state == "ready" && crate::source_update::built() {
+        return Ok(st);
+    }
+    st.state = "downloading".into();
+    st.progress = Some(0);
+    st.message = "Getting the latest changes from GitHub…".into();
+    publish(app, st.clone());
+    let handle = app.clone();
+    match crate::source_update::start_prepare(repo, st.new_version.clone(), move |s| publish(&handle, s)) {
+        Ok(()) => Ok(st),
+        Err(e) => {
+            publish(app, status("error", &e));
+            Err(e)
+        }
+    }
 }
 
 async fn tokio_sleep(secs: u64) {
@@ -542,7 +598,7 @@ mod tests {
     }
 
     fn st(state: &str, v: Option<&str>) -> UpdateStatus {
-        UpdateStatus { state: state.into(), current_version: "0.3.0".into(), new_version: v.map(Into::into), notes: None, message: String::new() }
+        UpdateStatus { state: state.into(), current_version: "0.3.0".into(), new_version: v.map(Into::into), notes: None, message: String::new(), progress: None }
     }
 
     #[test]
