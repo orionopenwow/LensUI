@@ -772,11 +772,12 @@ mod tests {
         assert!(sh(&clone, &["stash", "show", "--name-only", "stash@{0}"]).contains("dock.ts"));
         assert_eq!(moved.set_aside, vec!["added.js".to_string()]);
         let backup = std::fs::read_dir(clone.join(".dev/update-backup")).unwrap().next().unwrap().unwrap().path();
-        assert_eq!(std::fs::read_to_string(backup.join("added.js")).unwrap(), "mine\n");
+        assert_eq!(std::fs::read_to_string(backup.join("added.js")).unwrap().trim_end(), "mine");
         assert_eq!(moved.switched_from.as_deref(), Some("old-branch"));
         assert!(sh(&clone, &["branch", "--list", "old-branch"]).contains("old-branch"), "the old branch stays");
         sh(&clone, &["stash", "pop", "-q"]);
-        assert_eq!(std::fs::read_to_string(clone.join("dock.ts")).unwrap(), "my edit\n");
+        // Git for Windows (core.autocrlf) may hand it back with CRLF; the content is what matters.
+        assert_eq!(std::fs::read_to_string(clone.join("dock.ts")).unwrap().trim_end(), "my edit");
         let _ = std::fs::remove_dir_all(&root);
     }
 
