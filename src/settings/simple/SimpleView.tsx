@@ -113,10 +113,10 @@ const Appearance: React.FC<SimpleProps> = ({ config, winTheme, onApplyConfig, up
       <Card title="Wallpaper" desc="Pick from your own pictures, or let Lens change it for you." wide>
         <SwitcherCard simple />
       </Card>
-      <Card title="Living wallpaper" desc="Animated backdrops, the real sky, or your own gradient.">
+      <Card title="Moving wallpaper" desc="A Backdrop Lab look that moves gently behind your desktop, or one you make.">
         <button data-weight="medium" type="button" className="ss-living" onClick={() => onMore("creator")}>
           <span className="ss-living-art" aria-hidden />
-          <span className="ss-living-label">Choose a living wallpaper ›</span>
+          <span className="ss-living-label">Choose a moving wallpaper ›</span>
         </button>
       </Card>
     </div>

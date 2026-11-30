@@ -5,6 +5,7 @@ pub(crate) mod thumbdesk;
 pub(crate) mod dashboard;
 pub(crate) mod mobile;
 pub(crate) mod desktop_widgets;
+pub(crate) mod desktop_organise;
 pub(crate) mod magic_start;
 pub(crate) mod lens_magic;
 pub(crate) mod widgets;

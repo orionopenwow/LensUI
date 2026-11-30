@@ -73,7 +73,7 @@ export function installingPill(message: string): string {
   if (m.startsWith("getting") || m.startsWith("making room") || m.startsWith("moving")) return "Getting the update…";
   if (m.startsWith("installing changed dependencies")) return "Installing dependencies…";
   if (m.startsWith("building")) return "Building the update…";
-  if (m.includes("restarting")) return "Restarting…";
+  if (m.includes("restarting") || m.startsWith("switching")) return "Switching…";
   return "Updating…";
 }
 

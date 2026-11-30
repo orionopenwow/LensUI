@@ -23,6 +23,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
   your hand or the keyboard.
 - **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
+- **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,
+  or with folders Lens Magic suggests from item names (any AI you pick, off until you turn it on,
+  names only, never contents). Choose Lens groups (nothing moves), folders on the Desktop, or your
+  Windows folders (Pictures, Documents, Videos, Music, Downloads). Every move is shown first; untick
+  or retarget any item, rename or add folders, then approve. Nothing is ever overwritten or deleted,
+  and every run can be undone from the drawer or Recent changes, even after a restart.
+- **A clearer Desktop drawer.** Tucking the desktop icons away is now a labelled card at the top,
+  with Groups, Types and List views, sorting by name, date, size or kind, search with Enter to open,
+  Show in File Explorer and Copy path on right-click, and a full group editor (rename, colour, what
+  it collects, order, remove). Items on a OneDrive Desktop now show up.
 - **Lens Magic.** The "?" on the Top Bar is now the Lens orb. It opens a flyout with help and
   actions for what's on screen: commands that fit the app you're in (summarise a page, explain an
   error, review code), window actions (snap, maximise, next display, keep on top, snip it), an Ask
@@ -44,6 +54,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   full colour. Classic, today's look, stays the default.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
+- **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
+  notices, the find chip, the AI drop menu, the voice Dock's cards, the joined search panel and
+  Quick Settings opened from the Dock now wear the Dock's finish, edge and text colours, always on a
+  solid base so they stay readable over any wallpaper.
 - **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
 - **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
   PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with
@@ -51,8 +65,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Search quick wins.** Every search box understands filter chips (`Files: budget`,
   `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
   everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
-  answers: days until or since a date, time in a city or between cities, and percentages. See
-  docs/SEARCH.md.
+  answers: days until or since a date, time in a city or between cities, and percentages. The
+  Launcher's home view offers the chips as buttons under **Search only**. See docs/SEARCH.md.
 - **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
   (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
   to try. No file picking needed.
@@ -66,6 +80,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
+- **winget manifests with every release.** The release build writes the three winget manifests
+  for the installer and attaches them to the release, ready to submit (docs/RELEASING.md).
+- **A notice when WebView2 is too old.** Every Lens window is a WebView2 page; if this PC's
+  runtime is older than 120, Lens still starts and one notice says so, with where to get the
+  current one.
+- **The failsafe suite covers a first start.** A new scenario starts Lens with setup pending and
+  the real first-run windows (setup, then the Lens Browser welcome), saves settings while they are
+  open and checks Lens stays up. The earlier failure there was a main-thread stack overflow on a
+  settings save, fixed by the 8 MB stack Windows builds already link.
+
 ### Changed
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
@@ -74,7 +98,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   a couple of seconds, without touching the others. The Top Bars on other displays also stop
   reacting to each other's auto-hide. Settings and Search opened from another display's Dock still
   open on the main display for now.
-- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
+- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab. The Animated backdrop (Theme glow) switch is gone from Appearance and from setup's extras, and the simple Settings view offers a moving Backdrop Lab wallpaper instead of a living one.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
   Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
@@ -83,6 +107,14 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
   next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
   still work and pick the matching look.
+- **Dock finish in Customise.** Settings › Appearance › Customise has a Dock finish row under
+  Lens itself, with the Everyday finishes and every rim, and a summary such as "Grove · chamfer
+  rim". The full list stays in Dock & Bar.
+- **Lens Browser and Lens Magic ask with the shared approval card.** The browser agent's "Needs
+  your OK" and Magic's assistant steps and "Close this window?" now use the same card as Command,
+  voice and the Dock: payments show the amount big with only the card's last four digits and need
+  a hold, messages show who they go to and the exact text, and a click shows a drawing of the
+  button from the page's own label and colours.
 
 ### Security
 - **Voice goes through the shared safety check.** Every step a spoken command would run is now
@@ -95,6 +127,28 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
+  Lens and recompile while every window reloaded. The new version is now checked out and built
+  beside the dev build while it keeps running, then Update ready switches to it in a second.
+- **An update cut short leaves a Lens that starts.** If the PC signed out or slept during an update
+  build, the source folder was left with no `lens-ui.exe`. A copy of the running Lens now stays in
+  place until the new one replaces it, and the build no longer stops when Lens goes away.
+- **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
+  while the percentage climbs, fades in instead of popping up, and stays at full strength while
+  Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
+  Updates instead of showing a long error. The Updates page counts up in step with the Top Bar
+  ring, and the ring's time estimate is now remembered after the first update.
+- **Lens Magic and Lens Mini open in the right place on every display.** On a display set with
+  mixed scaling, the Lens Magic flyout on another display's Top Bar (and Lens Mini from another
+  display's Dock) worked out the button's position wrongly and opened at the display's edge.
+- **Lyrics on the desktop work.** The lyrics line window wasn't allowed to call Lens, so it never
+  got the song or its lyrics. A test now checks that every Lens window is allowed.
+- **Snip no longer freezes a multi-display PC.** The snip overlay used to open as one window over
+  every display, and its page asked for the frozen picture on Lens's main thread, so on a big
+  display set Lens stalled under an always-on-top window that took every click. Snip now opens on
+  the display under the pointer (All screens still captures every display), the heavy work runs
+  off the main thread, Esc always closes it, and the overlay takes itself down if its page doesn't
+  answer within a few seconds.
 - **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
   dots read their background from a strip of title bar beside them, and where an app put a button,
   pill, search box, account picture or tab there, the whole box took that element's colour (an
@@ -104,6 +158,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
   the dots keep the window's scale, child-window event storms no longer make the dots trail, and
   the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
+  The dots no longer flicker: a coalesced update is posted rather than timed (timers starved under a
+  steady stream of window events), and a late or spurious hide event no longer blinks them off.
 - **Settings › Appearance no longer jumps when you change theme.** A longer icon name in a light theme wrapped the Current theme facts onto a second line, and "Also use this accent in Windows" appeared and disappeared with the accent type. The facts stay on one line and the option stays put (greyed out with Windows' own accent). Found by the theme-switch check, which failed on main too.
 - **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
 - **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
@@ -135,7 +191,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   losing anything (edits go to `git stash`, files in the way to `.dev\update-backup`, commits that
   would be left behind to a `lens-backup/...` branch). If something fails, Lens stays as it was and
   says why. "Get it ready" mode starts the build by itself. Signed updates show their download
-  percentage the same way.
+  percentage the same way. The build runs at low priority with fewer parallel jobs so the desktop
+  stays smooth, the ring glides instead of jumping, and clicking Update ready swaps in place: the
+  old Dock stays on screen until the new one is ready (no empty desktop, no taskbar flash). If
+  Lens closes while it builds, the new Lens starts by itself when the build is done.
 - **Dock window previews you can actually reach.** Hovering an app with several windows showed
   their previews, but the card faded the moment the pointer reached a live picture and a click on it
   did nothing: the picture is a native window and it was taking the mouse. Previews are now

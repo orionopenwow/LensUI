@@ -16,7 +16,7 @@ Every card and option in Lens Settings, grouped by tab. Each line is where to fi
 - **Saved themes** — Save your current look as a .lenstheme file. Add a surface color to make it a pack of your own. To use someone else's theme, drop their file into the themes folder and press Refresh.
 - **Share Themes** — Export your current look to a .lenstheme file, or open one someone sent you.
 - **Accessibility & language** — Accessibility & language. Accessibility. motion, contrast and language. Applied by applyThemeToDocument (data-motion, data-contrast on <html>) and by the i18n module
-- Also here: Choose a theme, Accessibility, Customise, Accent colour, Accent strength, Shape of Lens, Text size and font, Dock and app icons, Wallpaper, Mouse pointer, Other apps' windows, Light and dark through the day, Save or share your look.
+- Also here: Choose a theme, Accessibility, Customise, Accent colour, Accent strength, Shape of Lens, Text size and font, Dock and app icons, Dock finish, Wallpaper, Mouse pointer, Other apps' windows, Light and dark through the day, Save or share your look.
 
 ## Dock & Bar
 

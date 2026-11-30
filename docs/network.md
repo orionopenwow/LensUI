@@ -83,6 +83,7 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `aerotwist.com` | Link in the in-app guide | When you click |
 | `clausqr.github.io` | Theme credit | Never contacted |
 | `developer.chrome.com` | Link in the in-app guide | When you click |
+| `developer.microsoft.com` | WebView2 download link in the notice for an outdated runtime | Shown only when WebView2 is older than 120 |
 | `learn.microsoft.com` | Link in the in-app guide | When you click |
 | `spicetify.app` | Mentioned in a Spicetify help line | Never contacted |
 | `web.dev` | Link in the in-app guide | When you click |

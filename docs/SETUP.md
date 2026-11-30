@@ -62,8 +62,8 @@ power buttons, toggles, searches and AI plans on them only answer on the slide. 
 The pick is not part of the Lens config. At Finish the setup reads the wallpaper settings and turns on
 the scene (`withWallpaperScene`: `enabled`, `scene`, `interactive`; everything else stays). It draws
 in Lens's own wallpaper window behind the icons; the Windows wallpaper is never changed, and
-Settings › Appearance › Wallpaper turns it off. A picked scene wins over the "Animated backdrop"
-extra (the same window). Skip writes nothing.
+Settings › Appearance › Wallpaper turns it off. Skip writes nothing. (The "Animated backdrop"
+extra is gone in 0.6, with Theme glow.)
 
 ### Look and cost
 

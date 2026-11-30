@@ -464,3 +464,6 @@
   margin-left: 6px;
   vertical-align: -3px;
 }
+
+/* Filter chips on the home view: text only, so the left padding matches the right. */
+.ln-chip-browse { padding: 6px 11px; }

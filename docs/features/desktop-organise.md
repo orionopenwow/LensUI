@@ -1,0 +1,51 @@
+# Desktop drawer and Organise
+
+The Desktop tab (left edge by default) opens a drawer with everything on your Desktop. Code:
+`src/surfaces/DesktopFolderSurface.tsx` (tab, drawer window, motion), `src/surfaces/desktop/`
+(drawer view, Organise view, plans), `src-tauri/src/commands/desktop_organise.rs` (moves, journal,
+undo).
+
+## The drawer
+
+- **Icons card.** "Tuck away" hides the Windows desktop icons; they stay in the drawer and nothing
+  moves. "Show icons" brings them back. Right-clicking the tab does the same.
+- **Views.** Groups (your Lens groups), Types (one section per kind) or List (with kind, size and
+  date). Sort by name, date changed, size or kind; the choice is remembered.
+- **Right-click an item.** Open, Show in File Explorer, Copy path, or show it in a group.
+- **Group editor (the … on a group).** Rename, colour, which kinds it collects, order, remove.
+  Groups are only a view: files never move.
+- **Undo.** The last Organise run (for 24 hours) or group change is offered in the footer.
+
+## Organise
+
+1. **How:** by file type, by date (a folder per month this year, per year before), or Lens Magic.
+2. **Where:** Lens groups (nothing moves), folders on the Desktop, or your Windows folders
+   (each item into Pictures, Documents, Videos, Music or Downloads, in a folder of the plan's name).
+3. **Leave alone:** shortcuts and folders stay put by default. Items on the shared Public Desktop
+   never move (Windows needs an admin for them).
+4. **Preview:** every item and where it goes. Untick to keep it, change its folder, rename, merge,
+   drop or add folders. Nothing happens until **Move N items** / **Make N groups**.
+
+### Lens Magic
+
+Only item names (plus kind and month) are sent, never contents, to the AI you picked in
+Settings › AI, with tools off: it can only suggest. Off when no AI is set up; a cloud AI follows the
+privacy setting (blocked under "this PC only"). The answer is JSON mapped back to real items;
+unknown names are ignored and an answer with no usable plan is reported, never guessed at.
+
+## Safety (Lens Core checks every move again)
+
+- The item must sit directly in the person's own Desktop folder (resolved, so links can't point
+  elsewhere); `desktop.ini` never moves.
+- Destinations are a folder at most two levels inside the Desktop or a known folder, with names
+  Windows accepts (no `..`, separators or device names).
+- Never overwrites: a taken name becomes `name (2).ext`. Never deletes.
+- Every run is journalled in `%APPDATA%\LensUI\desktop_organise.json` (last 30 runs). Undo moves
+  each item back unless its old place is taken again or it moved on, and removes only the folders
+  the run made that are empty again.
+
+## Screenshots
+
+`node tools/robust/build.mjs && node tools/parity/desktop/shoot.mjs` (in the cloud set
+`ROBUST_PLAYWRIGHT=/opt/node22/lib/node_modules/playwright/index.mjs`). The harness has a sample
+cluttered desktop; `?ai=on` answers Lens Magic with a fixed suggestion.
