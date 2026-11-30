@@ -252,17 +252,6 @@ pub(crate) fn quit_lens(app: AppHandle) {
 /// if Lens is the shell, Explorer back. One list for Quit (here and in the tray menu) and for
 /// "Restart to update" (win_update).
 pub(crate) fn restore_before_exit(app: &AppHandle) {
-    restore_before_exit_inner(app, false);
-}
-
-/// The same, for swapping straight into an updated Lens: the taskbar stays as it is (no flash
-/// between the two), everything else is put back. The relaunch helper shows the taskbar again if
-/// the new Lens doesn't start.
-pub(crate) fn restore_before_update_swap(app: &AppHandle) {
-    restore_before_exit_inner(app, true);
-}
-
-fn restore_before_exit_inner(app: &AppHandle, swapping: bool) {
     crate::app::safe_start::mark_started(); // a clean exit is never a failed start
     crate::app::integration::shutdown(Some(app));
     win_mcp::stop_server();
@@ -272,10 +261,14 @@ fn restore_before_exit_inner(app: &AppHandle, swapping: bool) {
     win_wallpaper::detach_wallpaper_window();
     win_tray::stop_tray_host();
     win_dwm_engine::revert_dwm_theme();
-    if swapping {
-        crate::win_taskbar::hold_taskbar_for_update(); // the next Lens keeps it hidden
-    } else {
-        crate::win_taskbar::restore_taskbar_for_exit(); // and nothing may hide it again (B-132)
-    }
+    crate::win_taskbar::restore_taskbar_for_exit(); // and nothing may hide it again (B-132)
     win_shell::on_quit_restore_desktop(); // if Lens is the shell: bring Explorer back first
+}
+
+/// The same, for swapping straight into an updated Lens: the taskbar stays as it is (no flash
+/// between the two), everything else is put back. The relaunch helper shows the taskbar again if
+/// the new Lens doesn't start.
+pub(crate) fn restore_before_update_swap(app: &AppHandle) {
+    crate::win_taskbar::hold_taskbar_for_update(); // every later exit step leaves it hidden
+    restore_before_exit(app);
 }

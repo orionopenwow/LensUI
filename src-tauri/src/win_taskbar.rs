@@ -17,14 +17,21 @@ pub fn exiting() -> bool {
 /// `RunEvent::Exit`, the panic hook, closing the console) calls this, never the plain restore.
 pub fn restore_taskbar_for_exit() {
     EXITING.store(true, Ordering::SeqCst);
+    if HELD_FOR_UPDATE.load(Ordering::SeqCst) {
+        return; // swapping into an updated Lens, which keeps it hidden (hold_taskbar_for_update)
+    }
     restore_taskbar_if_hidden();
 }
+
+/// Set by `hold_taskbar_for_update`: every exit path still latches, but leaves the taskbar as is.
+static HELD_FOR_UPDATE: AtomicBool = AtomicBool::new(false);
 
 /// Exiting to swap straight into an updated Lens (source_update::restart_into_build): nothing
 /// may hide or show the taskbar any more, and it stays as it is, so it doesn't flash up for the
 /// second between this Lens and the next. The relaunch helper puts it back if the new Lens
 /// doesn't come up.
 pub fn hold_taskbar_for_update() {
+    HELD_FOR_UPDATE.store(true, Ordering::SeqCst);
     EXITING.store(true, Ordering::SeqCst);
 }
 
