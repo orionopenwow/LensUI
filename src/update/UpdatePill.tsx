@@ -70,20 +70,29 @@ export const UpdatePill: React.FC = () => {
   const view = viewOf(status);
   const glide = useGlidingPercent(view.progress);
   if (!view.pill) return null;
-  const label = failed ?? (glide !== null && status.state === "downloading" && status.progress !== null ? `Updating ${glide}%` : view.pill);
+  // The percentage gets its own fixed-width slot, so the pill (and the Top Bar around it) never
+  // changes width as the number climbs.
+  const counting = !failed && glide !== null && status.state === "downloading" && status.progress !== null;
+  const label = failed ? "Update didn't finish" : view.pill;
   const onClick = () => {
-    setFailed(null);
+    if (failed) {
+      // The short pill can't hold the reason; the Updates card shows it with a way to retry.
+      setFailed(null);
+      void openUpdatesInSettings();
+      return;
+    }
     if (view.action === "restart") {
-      restart().catch((e) => setFailed(`Update didn't install: ${String(e)}`.slice(0, 80)));
+      restart().catch((e) => setFailed(`Lens couldn't switch to the update: ${String(e)}`));
     } else if (view.action === "download") {
-      download().catch((e) => setFailed(`Couldn't get the update: ${String(e)}`.slice(0, 80)));
+      download().catch((e) => setFailed(`Lens couldn't get the update: ${String(e)}`));
     } else if (view.action === "open") {
       void openUpdatesInSettings();
     }
   };
-  const spoken =
-    view.action === "restart"
-      ? `Lens ${status.newVersion ?? ""} is ready. Restart into it.`
+  const spoken = failed
+    ? `${failed}. Open Updates.`
+    : view.action === "restart"
+      ? `Lens ${status.newVersion ?? ""} is ready. Switch to it.`
       : view.progress !== null
         ? `Updating Lens, ${view.progress} percent. ${status.message}`
         : view.busy || status.state === "error"
@@ -92,15 +101,21 @@ export const UpdatePill: React.FC = () => {
   return (
     <button
       type="button"
-      className={`lu-pill ${view.action === "restart" ? "is-ready" : ""} ${view.progress !== null ? "is-progress" : ""}`}
+      className={`lu-pill ${view.action === "restart" && !failed ? "is-ready" : ""} ${view.progress !== null && !failed ? "is-progress" : ""}`}
       data-guide-id="topbar.update"
       aria-label={spoken}
       aria-busy={view.busy || undefined}
-      disabled={view.action === "none"}
+      disabled={view.action === "none" && !failed}
       onClick={onClick}
     >
-      {view.progress !== null ? <UpdateRing progress={glide ?? view.progress} /> : <RotateCw size={12} strokeWidth={2.6} aria-hidden />}
-      <span className="lu-pill-text">{label}</span>
+      {view.progress !== null && !failed ? <UpdateRing progress={glide ?? view.progress} /> : <RotateCw size={12} strokeWidth={2.6} aria-hidden />}
+      {counting ? (
+        <span className="lu-pill-text">
+          Updating <span className="lu-pct">{glide}%</span>
+        </span>
+      ) : (
+        <span className="lu-pill-text">{label}</span>
+      )}
     </button>
   );
 };
