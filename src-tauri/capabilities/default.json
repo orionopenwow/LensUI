@@ -28,7 +28,7 @@
     "deskwidgets",
     "magicstart",
     "lensmagic",
-    "topbar-*",
+    "topbar-*", "dock-*",
     "testerhub",
     "studio",
     "voicehud",
