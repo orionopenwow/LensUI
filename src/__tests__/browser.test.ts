@@ -229,7 +229,7 @@ describe("approval helpers", () => {
 });
 
 import { bayer, coverage, ditherMask, rng } from "../style/dither";
-import { cardModel, findAmount, findCardHint, toApprovalRequest, variantOf } from "../browser/approvalShape";
+import { cardModel, findAmount, findCardHint, replicaImage, toApprovalRequest, variantOf } from "../browser/approvalShape";
 import { parseResult } from "../browser/guard";
 import { defaultGroupTitle, directionsUrl, icsFor, plainError, summariseVerbs } from "../browser/agent";
 import { bookmarkTree } from "../browser/BookmarksPanel";
@@ -313,9 +313,31 @@ describe("approval cards in the shared shape", () => {
     const r = toApprovalRequest({ step: { do: "click", ref: 1 }, element: 1, decision: { risk: "ask_first", category: "purchase", reason: "r" }, desc: desc(), capturedAt: 5 }, "a1", [], 10);
     expect(r.origin).toBe("browser");
     expect(r.site).toBe("flytap.example");
-    expect(r.preview.kind).toBe("element");
+    expect(r.preview.kind).toBe("payment");
     expect(r.preview.holdToConfirm).toBe(true);
-    expect(r.preview.details[0]).toEqual({ label: "Amount", value: "$84.00 · Amex ··1007" });
+    expect(r.preview.payment).toEqual({ amount: "$84.00", method: "Amex ··1007", warning: "Non-refundable once ticketed" });
+    expect(r.preview.tone).toBe("danger");
+    expect(JSON.stringify(r)).not.toMatch(/\d{5,}/);
+  });
+  test("each variant uses the shared card's own layout", () => {
+    const send = desc({ target: { ...desc().target, text: "Send", formHasCard: false }, fields: [{ label: "To", value: "Maya" }, { label: "Message", value: "See you at two." }], notes: [], context: "" });
+    const s = toApprovalRequest({ step: { do: "click", ref: 2 }, element: 2, decision: { risk: "ask_first", category: "send", reason: "r" }, desc: send, capturedAt: 0 }, "s", [], 0);
+    expect([s.preview.kind, s.preview.send?.to, s.preview.send?.message, s.preview.denyLabel]).toEqual(["send", "Maya", "See you at two.", "Don't send"]);
+    const del = desc({ target: { ...desc().target, text: "Delete 2,315 emails", formHasCard: false }, notes: ["Goes to Bin · restorable for 30 days"], context: "", fields: [] });
+    const d = toApprovalRequest({ step: { do: "click", ref: 3 }, element: 3, decision: { risk: "ask_first", category: "delete", reason: "r" }, desc: del, capturedAt: 0 }, "d", [], 0);
+    expect([d.preview.kind, d.preview.bulk?.count, d.preview.reversible]).toEqual(["delete", 2315, true]);
+    const book = desc({ target: { ...desc().target, text: "Book table", formHasCard: false }, notes: [], context: "", look: { bg: "rgb(10, 20, 30)", fg: "#fff", radius: "6px", font: "", weight: "" } });
+    const b = toApprovalRequest({ step: { do: "click", ref: 4 }, element: 4, decision: { risk: "ask_first", category: "booking", reason: "r" }, desc: book, capturedAt: 0 }, "b", [], 2000);
+    expect(b.preview.kind).toBe("element");
+    expect(b.preview.element?.image.startsWith("data:image/svg+xml")).toBe(true);
+    expect(decodeURIComponent(b.preview.element!.image)).toContain("rgb(10, 20, 30)");
+  });
+  test("the click picture escapes page text and drops odd colours", () => {
+    const svg = decodeURIComponent(replicaImage({ label: '<script>"x"</script>', look: { bg: "url(javascript:1)", fg: "red;x", radius: "", font: "", weight: "" } }));
+    expect(svg).not.toContain("<script>");
+    expect(svg).toContain("&lt;script&gt;");
+    expect(svg).not.toContain("javascript");
+    expect(svg).toContain('fill="#2f6fed"');
   });
 });
 

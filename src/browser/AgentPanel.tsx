@@ -7,9 +7,10 @@ import { useAiRequest } from "../ai/client";
 import { shelfAdd } from "../shelf/contract";
 import { agentAct, agentDescribe, DEFAULT_CAPS, focusPage, pageRead, tabActivate, type Capabilities, type PageSnapshot } from "./api";
 import { defaultGroupTitle, iconOf, plainError, stepToAction, summariseVerbs, verbOf, type AgentItem, type PendingOk, type StepIcon } from "./agent";
-import { ApprovalCard, Key, TaskCan } from "./ApprovalCard";
+import { Key, TaskCan } from "./ApprovalCard";
+import { ApprovalCard } from "../approval/ApprovalCard";
 import { SafetyFlagBanners } from "../agentsafe/SafetyFlags";
-import { cardModel } from "./approvalShape";
+import { cardModel, toApprovalRequest } from "./approvalShape";
 import { agentPrompt, parsePlan, scanForInjection, wrapUntrusted, type PlanStep } from "./guard";
 import { elapsed, hostOf } from "./model";
 import { ResultView } from "./ResultCards";
@@ -419,7 +420,17 @@ export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl }: 
         ) : null}
 
         <SafetyFlagBanners sources={["browser"]} />
-        {pending ? <ApprovalCard pending={pending} now={now} onDeny={() => approveResolve.current?.(false)} onApprove={() => approveResolve.current?.(true)} /> : null}
+        {pending ? (
+          <ApprovalCard
+            key={`${pending.element}-${pending.capturedAt}`}
+            request={toApprovalRequest(pending, `browser-${pending.element}-${pending.capturedAt}`, [], t)}
+            onDeny={() => approveResolve.current?.(false)}
+            onApprove={() => {
+              approveResolve.current?.(true);
+              return true;
+            }}
+          />
+        ) : null}
 
         {running && ai.status === "running" && ai.text && mode.current === "quick" ? <div className="lb-msg lb-msg-answer">{ai.text}</div> : null}
       </div>

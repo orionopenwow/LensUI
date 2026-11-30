@@ -6612,6 +6612,25 @@
    "source": "src/themeux/customise.ts"
   },
   {
+   "id": "setting.theme.customise.dockFinish",
+   "kind": "setting",
+   "title": "Dock finish",
+   "text": "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Dock finish"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock finish"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
    "id": "setting.theme.customise.wallpaper",
    "kind": "setting",
    "title": "Wallpaper",
@@ -17220,7 +17239,7 @@
    "id": "doc.network.3",
    "kind": "doc",
    "title": "Every network address in Lens: Links in text",
-   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.unicode.org Link in the in-app guide When you click",
+   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click developer.microsoft.com WebView2 download link in the notice for an outdated runtime Shown only when WebView2 is older than 120 learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.unicode.org Link in the in-app guide When you click",
    "path": [
     "Docs",
     "Every network address in Lens",

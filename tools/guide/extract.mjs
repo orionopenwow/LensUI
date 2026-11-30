@@ -420,7 +420,7 @@ export function extractCustomise(root) {
   if (!exists(root, file)) return [];
   const src = read(root, file);
   const out = [];
-  const re = /\{ id: "([a-z]+)", title: "([^"]+)", description: "([^"]+)"(?:, was: "([^"]+)")? \}/g;
+  const re = /\{ id: "([a-zA-Z]+)", title: "([^"]+)", description: "([^"]+)"(?:, was: "([^"]+)")? \}/g;
   let m;
   while ((m = re.exec(src))) {
     const [, id, title, description, was] = m;

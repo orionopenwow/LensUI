@@ -65,6 +65,7 @@
     "aerotwist.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "developer.chrome.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "learn.microsoft.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
+    "developer.microsoft.com": { "kind": "link", "feature": "WebView2 download link in the notice for an outdated runtime", "when": "Shown only when WebView2 is older than 120" },
     "web.dev": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "www.unicode.org": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "calmtech.com": { "kind": "sample", "feature": "Sample content in previews and tests", "when": "Never contacted" },
