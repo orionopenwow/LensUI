@@ -60,7 +60,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   host.classList.add("lx-host");
   host.innerHTML = `<div class="lx" tabindex="0" role="application" aria-roledescription="desktop" aria-label="${esc(label)}" aria-describedby="lx-help-${n}">
     <div class="lx-canvas">
-      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div><div class="lx-glow"></div></div>
+      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div></div>
       <div class="lx-wins"></div>
       <div class="lx-snap" hidden></div>
       <iframe class="lx-topbar" title="Lens top bar (live): search, Quick Settings, the clock" loading="lazy"></iframe>
@@ -651,8 +651,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (e.key === "Escape") { for (const k2 of Object.keys(overs)) closeOver(k2); closeFly2(); }
   });
 
-  // ---- backdrop: the real ambient theme scene, with a cursor glow and a little parallax -----------
-  const wall = cv.querySelector(".lx-wall"), glow = cv.querySelector(".lx-glow");
+  // ---- backdrop: the real ambient theme scene, with a little parallax (no cursor glow: the app has none,
+  // and its soft gradient banded into rings on dark themes) -------------------------------------------------
+  const wall = cv.querySelector(".lx-wall");
   let pg = null, play = null;
   let par = null;
   let parRaf = 0;
@@ -663,7 +664,6 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (!parRaf) parRaf = requestAnimationFrame(() => {
       parRaf = 0;
       if (!par) return;
-      glow.style.transform = `translate3d(${par.x - 300}px, ${par.y - 300}px, 0)`;
       wall.style.transform = `translate3d(${(par.x / W - 0.5) * -14}px, ${(par.y / H - 0.5) * -10}px, 0)`;
     });
   });

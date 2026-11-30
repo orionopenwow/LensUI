@@ -93,6 +93,27 @@ const SMALL = [
   ["thumbdesk", "ThumbDesk", "The PC from a controller", "shot-thumbdesk-studio", false],
 ];
 const CORE = [["monitor", "Monitor", "What's slowing your PC"], ["timer", "Timer", "Timers, pomodoro, alarms"], ["notes", "Notes", "Checklists and stickies"], ["calculator", "Calculator", "Units and history"], ["color", "Color", "Pick any pixel"], ["power", "Power", "Battery health"], ["network", "Network", "Who's using the network"], ["clipboard", "Clipboard", "History, pins"], ["startup", "Startup", "What runs at sign-in"]];
+// What a card's pop-out says under its picture: three short descriptors each.
+const POP = {
+  music: ["Now Playing for Spotify, browsers and any app that reports media", "Play, skip and scrub from the dock, the top bar or the music card", "Album colours tint the card; lyrics when the app shares them"],
+  cleaner: ["Finds caches, temp files and leftovers worth removing", "Shows what each item is before anything goes", "One click undoes a clean-up"],
+  notes: ["Checklists, notes and stickies on the desktop", "Pin a note above your windows", "Saved on your PC, no account"],
+  feeds: ["RSS, YouTube and news in calm columns", "No algorithm: newest first, your sources only", "Read later and offline"],
+  messages: ["Your inboxes in one list", "Reply from Lens, open in the real app when you need it", "Quiet hours and per-chat mutes"],
+  thumbdesk: ["Drive the whole PC with a game controller", "On-screen keyboard, mouse and app launcher", "From the makers of Lens"],
+  monitor: ["CPU, memory, disk and network at a glance", "Names what is slowing your PC right now", "End or pause a busy app in one click"],
+  timer: ["Timers, a pomodoro and alarms", "Shows its countdown in the top bar", "Rings even when its window is closed"],
+  calculator: ["Maths, unit and currency conversions", "Keeps a history you can copy from", "Type sums straight into Lens Command too"],
+  color: ["Pick any pixel on any screen", "Copy as HEX, RGB or HSL", "Keeps the colours you picked"],
+  power: ["Battery health and wear", "What used the most power today", "Power plans in one switch"],
+  network: ["Which apps are using the network", "Live speed and data used", "Wi-Fi details and a quick speed check"],
+  clipboard: ["Everything you copied, searchable", "Pin the snippets you reuse", "Clear it any time; never leaves your PC"],
+  startup: ["What runs when you sign in", "How much each one slows start-up", "Turn one off, and back on, in a click"],
+  "backdrop-lab": ["Animated gradient wallpapers", "Set it live or save it into a theme", "Light on power, pauses for games"],
+  snip: ["Capture a window, an area or the screen", "Blur what's private, mark it up", "Copy, save or send it on"],
+  shelf: ["A clipboard for everything you collect", "Drop files, links, text and images on it", "Drag them back out where you need them"],
+  voice: ["Hold a key and speak", "“Lens, tile my windows”, “open Music”, “dark mode”", "Speech stays on your PC unless you pick a cloud model"],
+};
 const SUITE = ["artcraft", "wordcraft", "deckcraft", "gridcraft"];
 const PICKS = ["thumbdesk", "concat", "degenview", "ollama", "obs-studio", "krita", "blender", "affine"];
 const LINES = {
@@ -269,7 +290,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 
 <section id="overlays" class="sec xsec" aria-labelledby="ov-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to open it on the theme desk.</p></div>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to see what it does.</p></div>
     <div class="mini-grid" id="core-grid" data-cycle>
       ${SMALL.map(([id, t, d, img, live]) => miniTile(id, t, d, img, live)).join("")}
       ${CORE.filter(([id]) => id !== "notes").map(([id, t, d]) => miniTile(id, t, d, `core-${id}`, true)).join("")}
@@ -281,33 +302,29 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   <div class="inner">
     <div class="head center"><h2 id="more-h">And the extras.</h2></div>
     <div class="ex-grid">
-      ${extra("Backdrop Lab", "Animated gradient wallpapers, set live or saved as a theme.", { img: "shot-backdrop-lab.webp", alt: "Backdrop Lab with a gradient preview and its controls" })}
-      ${extra("Snip", "Capture, blur what's private, mark it up, send it.", { clip: "snip" })}
-      ${extra("The Shelf", "A clipboard for everything you collect.", { clip: "shelf-packs" })}
-      ${extra("Voice", "Hold a key and say “Lens, tile my windows”.", { clip: "voice" })}
+      ${extra("backdrop-lab", "Backdrop Lab", "Animated gradient wallpapers, set live or saved as a theme.", { img: "shot-backdrop-lab.webp", alt: "Backdrop Lab with a gradient preview and its controls" })}
+      ${extra("snip", "Snip", "Capture, blur what's private, mark it up, send it.", { clip: "snip" })}
+      ${extra("shelf", "The Shelf", "A clipboard for everything you collect.", { clip: "shelf-packs" })}
+      ${extra("voice", "Voice", "Hold a key and say “Lens, tile my windows”.", { clip: "voice" })}
     </div>
   </div>
 </section>
-
-<section id="trust" class="sec" aria-labelledby="trust-h">
-  <div class="inner">
-    <div class="head"><h2 id="trust-h">Safe to try, easy to leave.</h2></div>
-    <ul class="trust">
-      <li><strong>Off until you turn it on</strong>New features ship disabled.</li>
-      <li><strong>Every change undoes</strong>One button puts Windows back, even if Lens isn't running.</li>
-      <li><strong>Games are left alone</strong>Overlays pause for full-screen apps and games. Nothing loads into other apps unless you turn on an optional styling extra.</li>
-      <li><strong>Local first</strong>AI is opt-in and shows what it would send. No telemetry, no account.</li>
-    </ul>
-    <p class="vision-line">One app instead of a dozen utilities: dock, launcher, themes, browser, apps and an AI co-pilot that works across all of them. <a href="${visionHref}">Read the vision</a></p>
+<dialog class="pop" id="pop" aria-labelledby="pop-t">
+  <figure class="pop-pic"></figure>
+  <div class="pop-body">
+    <h3 id="pop-t"></h3><p class="pop-line"></p>
+    <ul class="pop-pts"></ul>
+    <div class="pop-acts"><a class="btn small primary pop-go" hidden></a><button type="button" class="btn small primary pop-open" hidden>Open it on the theme desk</button></div>
   </div>
-</section>`;
+  <button type="button" class="pop-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+`;
 }
 /** A small app in the compact grid: a small real picture, its name, one line. */
 function miniTile(id, t, d, img, live) {
-  const how = id === "thumbdesk" ? "From the makers of Lens: opens its website" : live ? "Opens on the desk above" : "";
-  const pic = `<span class="mini-pic"><img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200"></span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span>${how ? `<span class="sr">. ${esc(how)}</span>` : ""}</span>`;
-  if (id === "thumbdesk") return `<a class="mini" href="${THUMBDESK.home}">${pic}</a>`;
-  return live ? `<button type="button" class="mini" data-open-app="${id}">${pic}</button>` : `<div class="mini">${pic}</div>`;
+  const pic = `<span class="mini-pic"><img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200"></span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span></span>`;
+  const act = id === "thumbdesk" ? { href: THUMBDESK.home } : live ? { open: id } : {};
+  return `<button type="button" class="mini" ${popAttrs(id, t, d, `media/${img}.webp`, act)}>${pic}</button>`;
 }
 /** A short clip that plays only when asked (click, or hover with a mouse). */
 const clip = (id, label) => `<figure class="clip" data-clip><video preload="none" muted playsinline loop poster="media/poster-${id}.webp" aria-label="${esc(label)}"><source src="media/${id}.mp4" type="video/mp4"></video><button type="button" class="clip-play" aria-label="Play: ${esc(label)}"><span aria-hidden="true">▶</span></button></figure>`;
@@ -344,7 +361,9 @@ export const appGlyph = (id) => {
   if (!g) return "";
   return `<span class="app-ic" style="--a:${g.a}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g>${g.main}</g><g class="acc">${g.acc}</g></svg></span>`;
 };
-const extra = (t, line, { clip: c, img, alt } = {}) => `<article class="ex">${c ? clip(c, t) : img ? `<figure class="clip still"><img src="media/${img}" alt="${esc(alt ?? t)}" loading="lazy" width="1100" height="619"></figure>` : ""}<h3>${esc(t)}</h3><p>${esc(line)}</p></article>`;
+const extra = (id, t, line, { clip: c, img, alt } = {}) => `<article class="ex">${c ? clip(c, t) : img ? `<figure class="clip still"><img src="media/${img}" alt="${esc(alt ?? t)}" loading="lazy" width="1100" height="619"></figure>` : ""}<h3><button type="button" class="ex-more" ${popAttrs(id, t, line, c ? `media/poster-${c}.webp` : `media/${img}`, { clip: c ? `media/${c}.mp4` : "" })}>${esc(t)}<span class="sr">: more about it</span></button></h3><p>${esc(line)}</p></article>`;
+/** The data a card's pop-out shows: its picture on top, the name and line, three descriptors, an action. */
+const popAttrs = (id, t, line, img, { clip: v = "", open = "", href = "" } = {}) => `data-pop="${esc(id)}" data-pop-t="${esc(t)}" data-pop-line="${esc(line)}" data-pop-img="${esc(img)}"${v ? ` data-pop-clip="${esc(v)}"` : ""}${open ? ` data-pop-open="${esc(open)}"` : ""}${href ? ` data-pop-href="${esc(href)}"` : ""} data-pop-points="${esc(JSON.stringify(POP[id] ?? []))}" aria-haspopup="dialog"`;
 
 /** One app, once: a real screenshot from its own repository (or Lens's drawn tile when the repo has
  *  none), its name and line, who makes it (linked to the source), its licence, the credit, and Get. */
@@ -364,7 +383,7 @@ function appTile(id, c, m = {}) {
     </div>
     <button class="get-pill" type="button" data-get="${esc(name)}" aria-live="polite">Get</button>
   </div>
-  ${thumb ? `<p class="apt-credit">Screenshot: ${esc(name)}, ${esc(license)}</p>` : ""}
+  ${thumb ? `<p class="apt-credit">Screenshot: ${esc(c?.thumb?.credit ?? name)}, ${esc(license)}</p>` : ""}
 </article>`;
 }
 
