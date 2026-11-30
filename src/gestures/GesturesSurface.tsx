@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Classifier, palmCenter, pose, type Gesture, type Hand } from "./classify";
+import { quiet } from "../ui/oops";
 
 interface WatchPlan {
   watch: boolean;
@@ -59,7 +60,7 @@ export function GesturesSurface() {
     const clf = new Classifier({ sensitivity: 3 });
 
     const state = (label?: string, note?: string) =>
-      invoke("gestures_state", { watching: !!stream, awake: clf.awake || plan.games, label: label ?? null, note: note ?? null }).catch(() => {});
+      invoke("gestures_state", { watching: !!stream, awake: clf.awake || plan.games, label: label ?? null, note: note ?? null }).catch(quiet);
 
     const stop = () => {
       window.clearTimeout(timer);
@@ -85,7 +86,8 @@ export function GesturesSurface() {
       video.muted = true;
       video.playsInline = true;
       video.srcObject = stream;
-      await video.play().catch(() => {});
+      // The stream keeps delivering frames even if play() is refused, so detection still works.
+      await video.play().catch(quiet);
       if (!marker) {
         try {
           marker = await loadLandmarker();
@@ -119,8 +121,8 @@ export function GesturesSurface() {
       if (plan.games || practice) {
         const c = hand ? palmCenter(hand) : [0.5, 0.5];
         // Mirrored, so moving your hand right moves things right.
-        invoke("gestures_hand", { x: 1 - c[0], y: c[1], pinch: hand ? pose(hand) === "pinch" : false, present: !!hand }).catch(() => {});
-        if (practice) invoke("gestures_points", { points: hand ? hand.flatMap((p) => [1 - p[0], p[1], p[2]]) : [] }).catch(() => {});
+        invoke("gestures_hand", { x: 1 - c[0], y: c[1], pinch: hand ? pose(hand) === "pinch" : false, present: !!hand }).catch(quiet);
+        if (practice) invoke("gestures_points", { points: hand ? hand.flatMap((p) => [1 - p[0], p[1], p[2]]) : [] }).catch(quiet);
       }
       // 15 fps while awake or playing; 5 fps while only watching for the wake palm.
       timer = window.setTimeout(loop, clf.awake || plan.games || practice ? 66 : 200);
@@ -135,7 +137,13 @@ export function GesturesSurface() {
         state("Gestures paused for 10 minutes");
         return;
       }
-      const action = await invoke<string | null>("gestures_fire", { gesture: g }).catch(() => null);
+      let action: string | null = null;
+      try {
+        action = await invoke<string | null>("gestures_fire", { gesture: g });
+      } catch {
+        state(`Couldn't run ${g.replace("_", " ")}`);
+        return;
+      }
       if (action) state(LABELS[action] ?? action);
     };
 
@@ -162,7 +170,7 @@ export function GesturesSurface() {
     return () => {
       disposed = true;
       window.clearInterval(poll);
-      un.then((f) => f()).catch(() => {});
+      un.then((f) => f()).catch(quiet);
       stop();
       marker?.close();
     };

@@ -202,7 +202,7 @@ export const PAGES: PageDef[] = [
     icon: "smartphone",
     color: "#60A5FA",
     controls: ["Pair a phone", "Camera gestures", "Lens Arcade"],
-    keywords: ["phone", "mobile", "remote", "trackpad", "touchpad", "keyboard", "qr code", "pair", "iphone", "android", "presenter", "slides", "gesture", "gestures", "camera", "webcam", "hand", "arcade", "games", "controller"],
+    keywords: ["phone", "mobile", "remote", "trackpad", "touchpad", "keyboard", "qr code", "pair", "iphone", "android", "presenter", "slides", "gesture", "gestures", "webcam", "hand", "arcade", "games", "controller"],
     sections: [
       { id: "phone", label: "Lens Mobile", keywords: ["pair", "qr code", "phone", "remote"] },
       { id: "gestures", label: "Camera gestures", keywords: ["gesture", "webcam", "camera", "hand", "wave", "swipe", "pinch"] },

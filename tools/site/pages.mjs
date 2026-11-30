@@ -58,6 +58,13 @@ const BROWSER_STEPS = [
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // What Lens Browser does differently, true on main today (docs/BROWSER_AAA.md, docs/LENS_BROWSER.md,
 // docs/BROWSER_RESEARCH.md for what other AI browsers do).
+const WHY_MOBILE = [
+  [S('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'), "Scan, and you're in", "No app and no account. Point your camera at the QR code and the page opens in your phone's browser."],
+  [S('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'), "Trackpad, keys and remote", "Multi-finger gestures, typing into any app, music and slides, your apps and windows."],
+  [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Sealed and local", "Home Wi-Fi only. Every message is encrypted with a key that never crosses the network."],
+  [S('<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4L2.4 16a2 2 0 0 1 2.8-2.8L7 15"/>'), "Or just wave", "Camera gestures (preview, off by default): open palm to wake, then swipe or pinch. Recognised on your PC."],
+  [S('<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>'), "Lens Arcade", "Star Catcher, Paddle Duel and Lens Says, for phones, hands or the keyboard."],
+];
 const WHY_BROWSER = [
   [S('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'), "AI beside the page", "The page stays yours. The panel lists every click and word, and Esc stops it."],
   [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Big steps stay yours", "Booking, paying, sending and submitting wait for you. Passwords: never."],
@@ -208,6 +215,16 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
+<section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
+  <div class="inner">
+    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Your phone is the remote.</h2><p>Use your phone as a trackpad, keyboard and remote for the whole PC, or as a controller for party games. It's off until you turn it on in Settings › Lens Mobile.</p></div>
+    <figure class="clip still"><img src="media/shot-lens-mobile.webp" alt="Lens Mobile on a phone: trackpad, keys, music remote, apps and the game controller" loading="lazy" width="1100" height="619"></figure>
+    <ul class="why">
+      ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+    </ul>
+  </div>
+</section>
+
 <section id="themes" class="sec extras-start" aria-labelledby="themes-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.theme}</span>Themes</p><h2 id="themes-h">Every theme, live.</h2><p>${packs.length || 89} looks for the whole desktop. Point to preview, click to keep, or press <kbd>T</kbd> to shuffle.</p></div>
@@ -285,6 +302,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
       ${extra("Snip", "Capture, blur what's private, mark it up, send it.", { clip: "snip" })}
       ${extra("The Shelf", "A clipboard for everything you collect.", { clip: "shelf-packs" })}
       ${extra("Voice", "Hold a key and say “Lens, tile my windows”.", { clip: "voice" })}
+      ${extra("Lens Arcade", "Party games for phones, hands or the keyboard.", { img: "shot-lens-arcade.webp", alt: "The Lens Arcade with Star Catcher, Paddle Duel and Lens Says" })}
     </div>
   </div>
 </section>

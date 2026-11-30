@@ -64,6 +64,15 @@ both removed by Equalizer › Off and Remove all Lens changes. Credit only (COMB
 Its structure follows the widely described algorithm of Project Nayuki's QR Code generator (MIT
 License, Copyright (c) Project Nayuki). No file of that project is included. "QR Code" is a
 registered trademark of DENSO WAVE INCORPORATED.
+## MediaPipe Tasks Vision — bundled (camera gestures)
+
+- Source: <https://github.com/google-ai-edge/mediapipe> (`@mediapipe/tasks-vision` 1.2.3 and the
+  Hand Landmarker model `hand_landmarker.task`). Copyright Google LLC.
+- Licence: Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
+- Use: the JavaScript and WebAssembly runtime and the model are copied into the app at build time by
+  `tools/gestures/fetch-model.mjs` (model pinned by SHA-256) and run only on your PC, only while
+  camera gestures are on. Unmodified.
+
 ## EasyList and EasyPrivacy — filter lists, downloaded at runtime
 
 - Source: <https://easylist.to/> (EasyList, EasyPrivacy). Authors: The EasyList authors.

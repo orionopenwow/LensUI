@@ -69,6 +69,7 @@
     "AI access": 13,
     "Alt+drag": 6,
     "Behaviour": 18,
+    "Camera gestures": 4,
     "Clipboard": 10,
     "Command & Shelf": 1,
     "Desktop": 1,
@@ -77,6 +78,7 @@
     "Hot corners": 8,
     "Icons & folders": 4,
     "Internal": 8,
+    "Lens Mobile": 2,
     "Magic (preview)": 9,
     "Pointer effects": 11,
     "Quick settings": 5,
@@ -93,7 +95,7 @@
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 226,
+  "count": 232,
   "entries": [
     {
       "capability": "change_settings",
@@ -1655,6 +1657,68 @@
       "store": "config"
     },
     {
+      "capability": "destructive",
+      "category": "Camera gestures",
+      "default": false,
+      "description": "Sets the enabled option under Camera gestures.",
+      "example": "{\"args\":{\"changes\":{\"gestures.enabled\":true}},\"tool\":\"lens_set\"}",
+      "label": "Enabled",
+      "path": "gestures.enabled",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_settings",
+      "category": "Camera gestures",
+      "default": [],
+      "description": "Sets the off option under Camera gestures.",
+      "example": "{\"args\":{\"changes\":{\"gestures.off\":[]}},\"tool\":\"lens_set\"}",
+      "label": "Off",
+      "path": "gestures.off",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "maxItems": 200,
+        "type": "array"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_settings",
+      "category": "Camera gestures",
+      "default": 3,
+      "description": "Sets the sensitivity option under Camera gestures.",
+      "example": "{\"args\":{\"changes\":{\"gestures.sensitivity\":4}},\"tool\":\"lens_set\"}",
+      "label": "Sensitivity",
+      "path": "gestures.sensitivity",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "type": "integer"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "Camera gestures",
+      "default": "media",
+      "description": "Sets the when option under Camera gestures.",
+      "example": "{\"args\":{\"changes\":{\"gestures.when\":\"media\"}},\"tool\":\"lens_set\"}",
+      "label": "When",
+      "path": "gestures.when",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
       "capability": "change_settings",
       "category": "Hot corners",
       "default": true,
@@ -2066,6 +2130,37 @@
       "risk": "blocked",
       "schema": {
         "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "Lens Mobile",
+      "default": false,
+      "description": "Sets the enabled option under Lens Mobile.",
+      "example": "{\"args\":{\"changes\":{\"mobile.enabled\":true}},\"tool\":\"lens_set\"}",
+      "label": "Enabled",
+      "path": "mobile.enabled",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "Lens Mobile",
+      "default": "full",
+      "description": "Sets the level option under Lens Mobile.",
+      "example": "{\"args\":{\"changes\":{\"mobile.level\":\"full\"}},\"tool\":\"lens_set\"}",
+      "label": "Level",
+      "path": "mobile.level",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
       },
       "store": "config"
     },

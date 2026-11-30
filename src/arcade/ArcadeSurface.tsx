@@ -3,7 +3,7 @@
 // keyboard. The games are in games.ts; this draws them and feeds the controls.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { Gamepad2, Hand, Keyboard, Smartphone, X } from "lucide-react";
 import {
   IDLE,
@@ -27,6 +27,7 @@ import {
   type Stars,
 } from "./games";
 import "./arcade.css";
+import { oops, quiet } from "../ui/oops";
 
 type GameId = "stars" | "duel" | "says";
 
@@ -80,7 +81,8 @@ export const ArcadeSurface: React.FC = () => {
       if (id === "says") state.current = { says: newSays(Date.now() & 0xffff), saysShowAt: performance.now() + 900 };
       setHud({ score: "", sub: "" });
       setGame(id);
-      invoke("mobile_game_push", { msg: { game: id, score: 0 }, player: null }).catch(() => {});
+      invoke("mobile_game_push", { msg: { game: id, score: 0 }, player: null }).catch(quiet);
+      emit("lens://guide/event", "arcade-played").catch(quiet);
     },
     [playerIds],
   );
@@ -95,7 +97,7 @@ export const ArcadeSurface: React.FC = () => {
             return [...list.map((p) => ({ id: `p${p.player}`, name: p.name, kind: "phone" as const })), ...keep];
           }),
         )
-        .catch(() => {});
+        .catch(quiet);
     refresh();
     const t = window.setInterval(refresh, 3000);
     const un1 = listen<{ player: number; x?: number; y?: number; a?: boolean; b?: boolean; left?: boolean }>("lens://mobile/pad", (e) => {
@@ -126,7 +128,7 @@ export const ArcadeSurface: React.FC = () => {
     });
     return () => {
       window.clearInterval(t);
-      [un1, un2, un3, un4].forEach((u) => u.then((f) => f()).catch(() => {}));
+      [un1, un2, un3, un4].forEach((u) => u.then((f) => f()).catch(quiet));
     };
   }, [start]);
 
@@ -144,7 +146,7 @@ export const ArcadeSurface: React.FC = () => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (gameRef.current) setGame(null);
-        else invoke("arcade_close").catch(() => {});
+        else invoke("arcade_close").catch(oops("close the Arcade"));
         return;
       }
       keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -210,7 +212,7 @@ export const ArcadeSurface: React.FC = () => {
         drawStars(ctx, w, h, g, now);
         score = String(g.score);
         sub = "♥".repeat(Math.max(0, g.lives));
-        if (g.events.includes("rock")) invoke("mobile_game_push", { msg: { buzz: 60 }, player: null }).catch(() => {});
+        if (g.events.includes("rock")) invoke("mobile_game_push", { msg: { buzz: 60 }, player: null }).catch(quiet);
         if (g.over) over = `${g.score} stars`;
       } else if (game === "duel" && st.duel) {
         const g = stepDuel(st.duel, dt, p);
@@ -220,7 +222,7 @@ export const ArcadeSurface: React.FC = () => {
         for (const e of g.events) {
           if (e.startsWith("hit:")) {
             const who = g.sides[Number(e.slice(4))];
-            if (who.startsWith("p")) invoke("mobile_game_push", { msg: { buzz: 20 }, player: Number(who.slice(1)) }).catch(() => {});
+            if (who.startsWith("p")) invoke("mobile_game_push", { msg: { buzz: 20 }, player: Number(who.slice(1)) }).catch(quiet);
           }
         }
         if (g.over) over = g.score[0] > g.score[1] ? "Left side wins" : g.sides[1] === "cpu" ? "Lens wins this time" : "Right side wins";
@@ -255,7 +257,7 @@ export const ArcadeSurface: React.FC = () => {
       const msg = `${score}|${over ?? ""}`;
       if (msg !== pushed) {
         pushed = msg;
-        invoke("mobile_game_push", { msg: { score, label: score, ended: !!over, text: over }, player: null }).catch(() => {});
+        invoke("mobile_game_push", { msg: { score, label: score, ended: !!over, text: over }, player: null }).catch(quiet);
       }
       if (!over) raf = requestAnimationFrame(frame);
     };
@@ -284,7 +286,7 @@ export const ArcadeSurface: React.FC = () => {
             All games
           </button>
         )}
-        <button type="button" className="arc-close" aria-label="Close the Arcade" onClick={() => invoke("arcade_close").catch(() => {})}>
+        <button type="button" className="arc-close" aria-label="Close the Arcade" onClick={() => invoke("arcade_close").catch(oops("close the Arcade"))}>
           <X size={16} strokeWidth={2.6} aria-hidden />
         </button>
       </header>

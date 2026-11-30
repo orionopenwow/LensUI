@@ -585,7 +585,7 @@ fn session(mut stream: TcpStream, peer: IpAddr, device: String, mut buf: Vec<u8>
                             let Some(cmd) = proto::parse(&plain) else { continue };
                             if !authed {
                                 let Cmd::Hello { name } = cmd else { break 'outer };
-                                match admit(serial, &device, &name, key, pairing, tx.clone()) {
+                                match admit(serial, &device, &name, pairing, tx.clone()) {
                                     Ok(welcome) => {
                                         authed = true;
                                         if !link.send(&welcome) {
@@ -622,7 +622,7 @@ fn session(mut stream: TcpStream, peer: IpAddr, device: String, mut buf: Vec<u8>
 }
 
 /// Lets a phone in after its sealed hello: a remembered phone, or the QR code being used now.
-fn admit(serial: u64, device: &str, name: &str, key: [u8; 32], pairing: bool, tx: mpsc::Sender<String>) -> Result<String, &'static str> {
+fn admit(serial: u64, device: &str, name: &str, pairing: bool, tx: mpsc::Sender<String>) -> Result<String, &'static str> {
     let out = hub(|h| {
         if h.conns.len() >= MAX_CONNECTIONS {
             return Err("full");
@@ -665,6 +665,7 @@ fn handle(serial: u64, cmd: &Cmd, held: &mut input::Held, tx: &mpsc::Sender<Stri
     }
     #[cfg(test)]
     {
+        let _ = (serial, &held);
         SEEN.lock().unwrap().push(format!("{:?}", cmd));
         if matches!(cmd, Cmd::List) {
             let _ = tx.send(r#"{"t":"windows","list":[{"id":"w1","title":"Test window","app":"test","front":true}]}"#.into());

@@ -86,6 +86,7 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `learn.microsoft.com` | Link in the in-app guide | When you click |
 | `spicetify.app` | Mentioned in a Spicetify help line | Never contacted |
 | `web.dev` | Link in the in-app guide | When you click |
+| `www.apache.org` | Licence link in the third-party notices (in-app guide) | When you click |
 | `www.unicode.org` | Link in the in-app guide | When you click |
 
 ## Sample content, never contacted

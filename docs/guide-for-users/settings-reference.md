@@ -20,7 +20,7 @@ Every card and option in Lens Settings, grouped by tab. Each line is where to fi
 
 ## Dock & Bar
 
-- Also here: Dock style, Size, Icon size for, Other styles with their own size, Dividers, Hide the Windows taskbar, Live window previews, Lock the Dock, Suggest apps you usually open now, Minimise pulse, Show app names, Scroll to switch windows, Drop files on apps, Middle-click opens a new window, Close pop-outs when the pointer leaves, Enable Top Bar, Auto-hide, Bar style, Media controls, Pointer halo.
+- Also here: Dock style, Finish, Size, Icon size for, Other styles with their own size, Dividers, Hide the Windows taskbar, Live window previews, Lock the Dock, Suggest apps you usually open now, Minimise pulse, Show app names, Scroll to switch windows, Drop files on apps, Middle-click opens a new window, Close pop-outs when the pointer leaves, Enable Top Bar, Auto-hide, Bar style, Media controls, Pointer halo.
 
 ## Desktop
 

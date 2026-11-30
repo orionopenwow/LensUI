@@ -55,4 +55,22 @@ describe("claims proved by reading the source", () => {
     const def = ai.slice(ai.indexOf("impl Default for AiConfig"));
     expect(def.slice(0, 600)).toMatch(/enabled: false/);
   });
+
+  test("the camera window keeps video to itself (frames are never saved or sent anywhere)", () => {
+    const dir = join(root, "src/gestures");
+    for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n))) {
+      const code = read(`src/gestures/${f}`).replace(/^\s*\/\/.*$/gm, "");
+      expect(code).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|localStorage|indexedDB|https?:\/\//);
+      for (const m of code.matchAll(/invoke(?:<[^>]+>)?\("([a-z_]+)"/g)) expect(m[1]).toMatch(/^gestures_/);
+    }
+    expect(read("src/gestures/GesturesSurface.tsx")).toContain('const BASE = "/mediapipe"');
+    const g = read("src-tauri/src/gestures.rs");
+    expect(g.slice(g.indexOf("impl Default for GesturesConfig")).slice(0, 300)).toMatch(/enabled: false/);
+  });
+
+  test("Lens Mobile is off by default and the pairing key rides in the URL fragment", () => {
+    const m = read("src-tauri/src/mobile/mod.rs");
+    expect(m).toContain('format!("http://{}:{}/#p={}.{}"');
+    expect(m.slice(m.indexOf("impl Default for MobileConfig")).slice(0, 300)).toMatch(/enabled: false/);
+  });
 });

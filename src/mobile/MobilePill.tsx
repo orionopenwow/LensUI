@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { Camera, Smartphone } from "lucide-react";
 import { EVENT_GESTURE_STATE, EVENT_MOBILE, mobile, type GestureState, type MobileInfo } from "./api";
-import { oops } from "../ui/oops";
+import { oops, quiet } from "../ui/oops";
 import "./mobilePill.css";
 
 const open = () =>
@@ -19,7 +19,7 @@ export const MobilePill: React.FC = () => {
   const [gs, setGs] = useState<GestureState>({ watching: false, awake: false });
   const [label, setLabel] = useState<string | null>(null);
   useEffect(() => {
-    mobile.status().then(setInfo).catch(() => {});
+    mobile.status().then(setInfo).catch(quiet);
     const un = listen<MobileInfo>(EVENT_MOBILE, (e) => setInfo(e.payload));
     let t = 0;
     const un2 = listen<GestureState>(EVENT_GESTURE_STATE, (e) => {
@@ -32,7 +32,7 @@ export const MobilePill: React.FC = () => {
     });
     return () => {
       window.clearTimeout(t);
-      [un, un2].forEach((u) => u.then((f) => f()).catch(() => {}));
+      [un, un2].forEach((u) => u.then((f) => f()).catch(quiet));
     };
   }, []);
   return (

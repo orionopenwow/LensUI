@@ -103,11 +103,6 @@ pub fn save(s: &Store) -> Result<(), String> {
     std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
 }
 
-/// Removes the file (Remove all Lens changes, or "Forget every phone").
-pub fn wipe() {
-    let _ = std::fs::remove_file(path());
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

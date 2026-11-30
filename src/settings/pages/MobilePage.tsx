@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { Camera, Gamepad2, Smartphone } from "lucide-react";
 import { Hero, HeroTile, Row, Section, Segmented, StateNote, Toggle } from "../ui/primitives";
 import type { PageProps } from "./common";
@@ -7,6 +7,7 @@ import { EVENT_GESTURE_STATE, EVENT_MOBILE, gestures, mobile, seenLine, type Ges
 import { encodeQr, qrSvg } from "../../music/qr";
 import { BONES, Classifier, type Gesture, type Hand } from "../../gestures/classify";
 import "./mobilePage.css";
+import { oops, quiet } from "../../ui/oops";
 
 /** The pairing QR as an image (generated on this PC; nothing is fetched). */
 function qrDataUrl(text: string): string | null {
@@ -36,13 +37,25 @@ export const MobilePage: React.FC<PageProps> = ({ section, config, updateConfig 
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    mobile.status().then(setInfo).catch(() => {});
-    const un = listen<MobileInfo>(EVENT_MOBILE, (e) => setInfo(e.payload));
+    let paired = -1;
+    mobile
+      .status()
+      .then((i) => {
+        paired = i.devices.length;
+        setInfo(i);
+      })
+      .catch(quiet);
+    const un = listen<MobileInfo>(EVENT_MOBILE, (e) => {
+      // Tells the "Phone & gestures" lesson that a phone was just paired.
+      if (paired >= 0 && e.payload.devices.length > paired) emit("lens://guide/event", "phone-paired").catch(quiet);
+      paired = e.payload.devices.length;
+      setInfo(e.payload);
+    });
     const un2 = listen<GestureState>(EVENT_GESTURE_STATE, (e) => setGs(e.payload));
     const t = window.setInterval(() => setNow(Date.now()), 15000);
     return () => {
       window.clearInterval(t);
-      [un, un2].forEach((u) => u.then((f) => f()).catch(() => {}));
+      [un, un2].forEach((u) => u.then((f) => f()).catch(quiet));
     };
   }, []);
 
@@ -51,7 +64,7 @@ export const MobilePage: React.FC<PageProps> = ({ section, config, updateConfig 
   const setGestures = (patch: Partial<typeof g>) => {
     updateConfig({ ...config, gestures: { ...g, ...patch } });
     // The setting is saved with the config; then the gestures window follows it.
-    window.setTimeout(() => gestures.apply().catch(() => {}), 400);
+    window.setTimeout(() => gestures.apply().catch(oops("apply the camera gesture settings")), 400);
   };
   const turn = (on: boolean) => {
     setMobile({ enabled: on });
@@ -123,7 +136,7 @@ export const MobilePage: React.FC<PageProps> = ({ section, config, updateConfig 
             ]}
             onChange={(v) => {
               setMobile({ level: v });
-              mobile.setLevel(v).then(setInfo).catch(() => {});
+              mobile.setLevel(v).then(setInfo).catch(oops("change what phones can do"));
             }}
           />
         </Row>
@@ -238,7 +251,7 @@ const Practice: React.FC<{ enabled: boolean; sensitivity: number }> = ({ enabled
 
   useEffect(() => {
     if (!on) return;
-    gestures.practice(true).catch(() => {});
+    gestures.practice(true).catch(oops("start Practice"));
     const un = listen<number[]>("lens://gestures/points", (e) => {
       const pts = e.payload;
       const c = canvas.current;
@@ -277,8 +290,8 @@ const Practice: React.FC<{ enabled: boolean; sensitivity: number }> = ({ enabled
       if (got.length) setSeen(got[got.length - 1].replace("_", " "));
     });
     return () => {
-      gestures.practice(false).catch(() => {});
-      un.then((f) => f()).catch(() => {});
+      gestures.practice(false).catch(quiet);
+      un.then((f) => f()).catch(quiet);
     };
   }, [on]);
 

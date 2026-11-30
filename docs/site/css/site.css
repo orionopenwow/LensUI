@@ -1108,3 +1108,4 @@ button.mini, a.mini { cursor: pointer; }
 @media (max-width: 700px) { #agent-desk { aspect-ratio: 1 / 1; } }
 .mx-snip[hidden] { display: none; }
 .mx-snip { z-index: 2; }
+.xsec .clip.still + .why { margin-top: 28px; }
