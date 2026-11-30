@@ -25,6 +25,8 @@ export const Overlay: React.FC = () => {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [ai, setAi] = useState<AiStatus | null>(null);
   const lastSession = useRef<SessionInfo | null>(null);
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
 
   const close = useCallback(() => {
     setPhase({ kind: "idle" });
@@ -60,19 +62,33 @@ export const Overlay: React.FC = () => {
     if (s) {
       lastSession.current = s;
       setPhase({ kind: "select", session: s });
+      return true;
     }
+    return false;
   }, []);
 
   useEffect(() => {
     // The page may load after the backend emitted; ask for anything we missed.
+    // A page with nothing to show must never stay up: the window is on top of everything and
+    // takes every click, which looks like a frozen PC. The page only loads once the window is
+    // shown, so no session here means the snip already ended.
+    const startOrClose = () =>
+      begin()
+        .then((ok) => {
+          if (!ok && phaseRef.current.kind === "idle") close();
+        })
+        .catch((e) => {
+          logFail("Snip", "start the snip")(e);
+          close();
+        });
     snipTakePending()
       .then((p) => {
         if (p) openStudio(p, null);
-        else void begin().catch(logFail("Snip", "start the snip"));
+        else startOrClose();
       })
-      .catch(() => void begin().catch(logFail("Snip", "start the snip")));
+      .catch(startOrClose);
     const uns = [
-      on(EVT.begin, () => void begin().catch(logFail("Snip", "start the snip"))),
+      on(EVT.begin, startOrClose),
       on<SnipInfo>(EVT.studio, (info) => {
         void snipTakePending().catch(quiet); // only clears the backend's "pending" slot
         snipStatus().then((s) => setSettings(s.settings)).catch(quiet); // keeps the last settings
@@ -109,6 +125,20 @@ export const Overlay: React.FC = () => {
       setPhase({ kind: "error", message: String(e) });
     }
   };
+
+  // Esc always gets out, also while the overlay is still empty or busy (Select and Studio
+  // handle their own keys).
+  useEffect(() => {
+    if (phase.kind === "select" || phase.kind === "studio") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase.kind, close]);
 
   useEffect(() => {
     if (phase.kind === "error") {
