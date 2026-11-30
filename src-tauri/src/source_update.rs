@@ -619,7 +619,8 @@ fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> R
                     step(build_message(phase), pct);
                 }
             }
-            took
+            // The build can end between two reads, before "Finished" was seen: time it to here.
+            took.or_else(|| compile_start.map(|t| t.elapsed().as_secs_f64()))
         });
         if let Some(out) = child.stdout.take() {
             for line in BufReader::new(out).lines().map_while(Result::ok) {
