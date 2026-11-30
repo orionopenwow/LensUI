@@ -155,7 +155,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
     <ul class="why why-4">
       ${MAGIC_PROMISES.map(([t, d], i) => `<li><span class="why-ic">${[IC.magic, IC.browser, IC.dock, IC.magic][i] ?? IC.magic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
     </ul>
-    <p class="center"><a class="btn ghost" href="docs/ref-lens-magic.html">How Lens Magic works</a></p>
+    <p class="center"><a class="btn ghost" href="docs/ref-lensmagic.html">How Lens Magic works</a></p>
   </div>
 </section>
 
