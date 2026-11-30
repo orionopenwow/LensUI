@@ -18,10 +18,11 @@ fn migration_secret_scrub_and_backup_round_trip() {
     assert_eq!(t.get("borderRadius").unwrap().as_u64(), Some(20));
     assert_eq!(t.get("customAccent").unwrap().as_str(), Some("#FAFAFA"));
     assert_eq!(t.get("accentTintStrength").unwrap().as_f64(), Some(0.5));
-    assert_eq!(v2.get("func").unwrap().get("targetMonitor").unwrap().as_str(), Some("primary"));
-    assert_eq!(v2.get("configVersion").unwrap().as_u64(), Some(4));
+    // "" became "primary" (v2), then the Every display default (v5).
+    assert_eq!(v2.get("func").unwrap().get("targetMonitor").unwrap().as_str(), Some("cursor"));
+    assert_eq!(v2.get("configVersion").unwrap().as_u64(), Some(5));
     assert_eq!(v2.get("dock").unwrap().get("livePreviews").unwrap().as_bool(), Some(true));
-    let (v2b, from2) = migrate_config_value(v2.clone()).unwrap(); assert_eq!(from2, 4); assert_eq!(v2b, v2);
+    let (v2b, from2) = migrate_config_value(v2.clone()).unwrap(); assert_eq!(from2, 5); assert_eq!(v2b, v2);
     // Previews turned off after the migration stay off.
     let off: Value = serde_json::from_str(r##"{"configVersion":3,"dock":{"livePreviews":false}}"##).ok().unwrap();
     let (off2, _) = migrate_config_value(off).unwrap();
@@ -66,7 +67,7 @@ fn migration_secret_scrub_and_backup_round_trip() {
     assert_eq!(rep.restored.len(), 4, "{:?}", rep);
     assert!(fs::read_to_string(std::path::Path::new(&rep.previous_saved_to).join("config.json")).unwrap().contains("old"));
     let restored_cfg = fs::read_to_string(dst.join("config.json")).unwrap();
-    assert!(restored_cfg.contains("nord-frost") && restored_cfg.contains("\"configVersion\": 4"));
+    assert!(restored_cfg.contains("nord-frost") && restored_cfg.contains("\"configVersion\": 5"));
     assert_eq!(fs::read_to_string(dst.join("AGENTS.md")).unwrap(), "# rules\nline \"two\"\n");
     assert!(dst.join("themes").join("My Dusk.lenstheme").is_file());
     assert!(!dst.join("agents.json").exists());
@@ -122,7 +123,7 @@ fn v4_folds_the_two_top_bar_flags_into_one() {
         // Nothing else in either section is touched.
         assert_eq!(v["dock"]["style"].as_str(), Some("slim"));
         assert_eq!(v["topBar"]["height"].as_u64(), Some(40));
-        assert_eq!(v["configVersion"].as_u64(), Some(4));
+        assert_eq!(v["configVersion"].as_u64(), Some(5));
     }
 }
 
@@ -180,4 +181,20 @@ fn the_settings_struct_has_one_top_bar_flag() {
     let cfg: crate::config::LensConfig = serde_json::from_value(doc).unwrap();
     assert!(!cfg.top_bar.enabled);
     assert_eq!(cfg.top_bar.auto_hide, "overlap");
+}
+
+#[test]
+fn every_display_becomes_the_default_once() {
+    let run = |doc: &str| migrate_config_value(serde_json::from_str::<Value>(doc).unwrap()).unwrap().0;
+    // Never chosen (the old default, or empty): moves to Every display.
+    for t in ["primary", "", "Primary"] {
+        let v = run(&format!(r##"{{"configVersion":4,"func":{{"targetMonitor":"{t}"}}}}"##));
+        assert_eq!(v["func"]["targetMonitor"].as_str(), Some("cursor"), "from {t:?}");
+    }
+    // A specific display someone picked stays.
+    let v = run(r##"{"configVersion":4,"func":{"targetMonitor":"\\\\.\\DISPLAY3"}}"##);
+    assert_ne!(v["func"]["targetMonitor"].as_str(), Some("cursor"));
+    // Choosing Main display again after the migration sticks.
+    let v = run(r##"{"configVersion":5,"func":{"targetMonitor":"primary"}}"##);
+    assert_eq!(v["func"]["targetMonitor"].as_str(), Some("primary"));
 }

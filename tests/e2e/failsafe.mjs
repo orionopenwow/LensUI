@@ -16,6 +16,8 @@
 //                    the Dock page is reloaded within seconds (WebView2 reports the dead renderer).
 //   registry-denied  the HKCU Run key is made read-only, then "start with Windows" is switched
 //                    on: the command reports the failure, Lens keeps running.
+//   first-run-windows  a first start with the real first-run windows (setup, then the Lens
+//                    Browser welcome after setup's hand-off): settings saves keep Lens up.
 //
 // Lens' own data folder is saved before the first scenario and put back after the last one.
 //
@@ -545,6 +547,50 @@ const SCENARIOS = [
         await cdpEval("dock", "window.__TAURI_INTERNALS__.invoke('quit_lens').catch(() => {}); true");
         for (let i = 0; i < 30 && lensProcessCount() > 0; i++) await sleep(500);
         if (lensProcessCount() > 0) killLens();
+      }
+    },
+  },
+  {
+    id: "first-run-windows",
+    title: "a first start opens setup and then the browser welcome, and settings saves keep Lens up",
+    async run(problems) {
+      // The windows Lens opens by itself on a first start (the full-screen setup, then Lens Browser
+      // on its welcome) once took the process down in this suite: a settings save ran out of main
+      // thread stack while they were up (fixed in build.rs). Automated runs normally keep those
+      // windows shut; LENS_E2E_FIRST_RUN_WINDOWS=1 turns the real behaviour back on.
+      const cfg = readJson(CONFIG);
+      cfg.onboardingCompleted = false;
+      writeFileSync(CONFIG, JSON.stringify(cfg));
+      const s = await startLens({ LENS_SAFE_MODE_CHOICE: "normal", LENS_E2E_FIRST_RUN_WINDOWS: "1" });
+      try {
+        const dock = await waitForSurface(s, "dock");
+        const setup = await waitForSurface(s, "setup", 60000).catch(() => null);
+        expect(problems, !!setup, `the setup window did not open on a first start (have: ${Object.keys(surfaces(s)).join(", ")})`);
+        // Settings saves while the first-run windows are up (the path that overflowed before).
+        const live = await invoke(dock, "get_config");
+        for (let i = 0; i < 6; i++) {
+          live.theme.glassOpacity = i % 2 ? 0.7 : 0.72;
+          await invoke(dock, "save_config_cmd", { newConfig: live }).catch((e) => problems.push(`save ${i + 1} failed: ${e.message}`));
+        }
+        expect(problems, s.proc.exitCode === null, `Lens went down during settings saves with setup open (exit ${s.proc.exitCode})`);
+        // Finish setup the way the setup page does: mark it done and send its hand-off.
+        live.onboardingCompleted = true;
+        await invoke(dock, "save_config_cmd", { newConfig: live }).catch((e) => problems.push(`finishing setup failed: ${e.message}`));
+        await invoke(dock, "plugin:event|emit", { event: "lens://setup/first-run-done", payload: null }).catch((e) => problems.push(`the hand-off could not be sent: ${e.message}`));
+        // The welcome opens once per PC: an earlier E2E step may already have set Lens Browser up,
+        // and then Lens says so instead. Either answer proves the hand-off ran.
+        const welcomed = await waitFor(() => /Lens Browser (opened for its welcome|welcome not needed)/.test(s.logs.join("")), 20000);
+        expect(problems, welcomed, "setup's hand-off did not reach the browser welcome (no welcome, and no word that it wasn't needed)");
+        if (/welcome not needed/.test(s.logs.join(""))) console.log("      (Lens Browser was already set up on this runner; the welcome was skipped as designed)");
+        // Lens has to stay up and keep answering with the browser open beside it.
+        await sleep(6000);
+        expect(problems, s.proc.exitCode === null, `Lens went down after the browser welcome opened (exit ${s.proc.exitCode})`);
+        expect(problems, !!(await invoke(dock, "get_config").catch(() => null)), "Lens stopped answering after the browser welcome opened");
+        live.theme.glassOpacity = 0.72;
+        await invoke(dock, "save_config_cmd", { newConfig: live }).catch((e) => problems.push(`a save after the welcome failed: ${e.message}`));
+        expect(problems, s.proc.exitCode === null, "Lens went down on a settings save with the browser welcome open");
+      } finally {
+        await quitLens(s);
       }
     },
   },

@@ -45,7 +45,7 @@ import { normalize, scoreText } from "../search/fuzzy";
 import { PlaygroundView } from "../playground/PlaygroundView";
 import type { Runner } from "../playground/runner";
 import { sceneById } from "../playground/registry";
-import { quickSum, WALLPAPER_CHOICES } from "./flow";
+import { BACKDROP_SCENE, quickSum, WALLPAPER_CHOICES } from "./flow";
 import "./tour.css";
 
 const reducedMotion = () =>
@@ -132,7 +132,7 @@ export const TryTag: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
 // ── Dock you can try ──────────────────────────────────────────────────────────────────────────
 
-const DOCK_ICONS = [
+export const DOCK_ICONS = [
   { id: "apps", label: "Lens Apps", src: lensAppIconUrl("apps") },
   { id: "browser", label: "Lens Browser", src: lensAppIconUrl("browser") },
   { id: "music", label: "Lens Music", src: lensAppIconUrl("music") },
@@ -431,7 +431,8 @@ export const WallpaperStage: React.FC<{ value?: string; onPick: (id: string | un
   const [hover, setHover] = useState<string | null>(null);
   const shown = hover ?? value ?? WALLPAPER_CHOICES[0].id;
   const info = WALLPAPER_CHOICES.find((w) => w.id === shown)!;
-  const interactive = !!sceneById(shown)?.interactive;
+  // Backdrop Lab looks don't follow the pointer (the cursor-reactive scenes retired in 0.6).
+  const interactive = !!sceneById(BACKDROP_SCENE)?.interactive;
   const previewRef = useRef<HTMLDivElement>(null);
   const runnerRef = useRef<Runner | null>(null);
   const userIn = useRef(false);
@@ -466,7 +467,8 @@ export const WallpaperStage: React.FC<{ value?: string; onPick: (id: string | un
         {/* One live canvas at a time keeps this light; it is rebuilt when the scene changes. */}
         <PlaygroundView
           key={shown}
-          sceneId={shown}
+          sceneId={BACKDROP_SCENE}
+          options={{ preset: shown }}
           preview
           fps={30}
           dprCap={1}
@@ -518,7 +520,7 @@ export const WallpaperStage: React.FC<{ value?: string; onPick: (id: string | un
             onFocus={() => setHover(w.id)}
             onBlur={() => setHover(null)}
           >
-            <PlaygroundView sceneId={w.id} preview still dprCap={1} seed={7} className="tour-wall-mini" onRunner={warmThumb} />
+            <PlaygroundView sceneId={BACKDROP_SCENE} options={{ preset: w.id }} preview still dprCap={1} seed={7} className="tour-wall-mini" onRunner={warmThumb} />
             <span className="tour-wall-name">{w.label}</span>
           </button>
         ))}
@@ -529,7 +531,7 @@ export const WallpaperStage: React.FC<{ value?: string; onPick: (id: string | un
 
 /** Still thumbnails: run a couple of seconds of the scene (with a pointer sweep for the ones that
  *  follow the mouse) so the frame shows what it looks like, then stay still. */
-function warmThumb(r: Runner | null) {
+export function warmThumb(r: Runner | null) {
   if (!r) return;
   try {
     for (let i = 0; i <= 12; i++) r.push({ kind: "move", x: 20 + i * 12, y: 30 + Math.sin(i / 2) * 22, button: -1, buttons: 0, delta: 0, alt: false });

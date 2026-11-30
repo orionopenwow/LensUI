@@ -34,8 +34,9 @@ Type these in Lens Command, the palette (Alt+Space) or the dock's Ask field. The
 | Night light | `night light on`, `turn off the night light` |
 | Switch theme pack | `apply tokyo night`, `use the nord theme`, `switch theme to rose pine`, `dracula theme` |
 | Set volume | `volume`, `volume 40`, `set volume to 75%`, `turn the volume to max` |
-| Set wallpaper scene | `show the aurora scene`, `falling sand` |
+| Set wallpaper scene | `show the aurora scene`, `play the lagoon backdrop`, `moon sea` |
 | Show the desktop | `show desktop` |
+| Sky | `rain` |
 | Snap the window | `snap left`, `tile this to the right`, `move window to the top left`, `maximize` |
 | Start a timer | `timer 5 minutes`, `set a timer for 90 seconds`, `10 minute timer`, `remind me in 20 minutes to stretch` |
 | Switch to an app | `switch to chrome`, `go to slack`, `focus on firefox`, `bring up outlook` |
@@ -63,7 +64,7 @@ Type these in Lens Command, the palette (Alt+Space) or the dock's Ask field. The
 | `Ctrl+S` | - In Clipboard mode:  sends to the Shelf, Ctrl+P pins, Delete removes, Ctrl+Enter attaches as context. |
 | `Ctrl+P` | - In Clipboard mode: Ctrl+S sends to the Shelf,  pins, Delete removes, Ctrl+Enter attaches as context. |
 | `Ctrl+Alt+Space` | Use the configured hotkey, default . |
-| `Ctrl+C` | It never uses  or the clipboard. |
+| `Ctrl+C` | It never uses  or the clipboard to read. |
 | `Ctrl+Alt+S` | (e) "Add selection to Shelf" hotkey (suggested ). |
 | `Ctrl+Shift+U` | Pin to desktop opens an always-on-top sticky (coreapp-sticky-) with a click-through toggle;  in Notes makes every sticky clickable again. |
 | `Ctrl+Shift+F8` | Toggle with Ctrl + Shift + F8 (no Alt, so AltGr layouts never trigger it). |
@@ -80,6 +81,8 @@ Type these in Lens Command, the palette (Alt+Space) or the dock's Ask field. The
 | `Ctrl+W` | Keyboard shortcuts (Ctrl+L, Ctrl+T, , Ctrl+F, Ctrl+J) work when the Lens frame has |
 | `Ctrl+F` | Keyboard shortcuts (Ctrl+L, Ctrl+T, Ctrl+W, , Ctrl+J) work when the Lens frame has |
 | `Ctrl+J` | Keyboard shortcuts (Ctrl+L, Ctrl+T, Ctrl+W, Ctrl+F, ) work when the Lens frame has |
+| `Ctrl+Shift+S` | Drag a tab onto the page, or ; Ctrl+Shift+X |
+| `Ctrl+Shift+X` | Drag a tab onto the page, or Ctrl+Shift+S; |
 | `Ctrl+Shift+T` | Sessions Done: state is saved atomically on every change (crash-safe);  reopens the last 25 closed tabs. |
 | `Ctrl+Alt+Q` | Ctrl + Alt + Q hotkey ✓ Works in every mode and opens at the pointer. |
 | `Ctrl+Alt+Shift+S` | - Ctrl+Alt+S, Ctrl+Alt+Space, Alt+Shift+S/L,  and Ctrl+Alt+M are Lens shortcuts. |

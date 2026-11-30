@@ -45,6 +45,21 @@ a draft release (not a pre-release, so `/releases/latest` finds it once publishe
 it; the in-app updater stays off in that build and points to the Releases page. Once the key is
 set up, the next tag produces a normal signed release.
 
+## winget
+
+`release.yml` writes three winget manifests for the NSIS installer
+(`tools/release/gen-winget.mjs`, package `OrionOpenWOW.LensDesktop`, per-user, silent install) and
+attaches them to the draft release as `winget-OrionOpenWOW.LensDesktop*.yaml`. Publishing them
+needs a person's GitHub account, so after the release is published:
+
+1. Download the three `winget-*.yaml` files from the release and drop the `winget-` prefix.
+2. Check them: `winget validate --manifest <folder>` and, on a test PC,
+   `winget install --manifest <folder>`.
+3. Submit: `wingetcreate submit <folder>` (or a pull request to `microsoft/winget-pkgs` under
+   `manifests/o/OrionOpenWOW/LensDesktop/<version>/`).
+
+Until the first submission is accepted, the README keeps saying winget comes later.
+
 ## Installer smoke test
 
 `.github/workflows/installer.yml` builds both installers and runs `tools/installer/smoke.ps1` on a
@@ -62,7 +77,8 @@ its behaviour in `src-tauri/windows/hooks.nsh`.
 
 1. Update the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
    (all three must match; the workflow refuses a tag that disagrees with `tauri.conf.json`).
-2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version.
+2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version. Re-read [claims.md](claims.md) against those notes: if
+   behaviour a claim describes changed, fix the claim or the code first.
 3. Merge to `main`, then tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
 4. `.github/workflows/release.yml` runs on `windows-latest`:
    - rebuilds `lens_dwm_hook.dll` from source,
@@ -120,12 +136,12 @@ green. The same "Restart to update" pill and notification then appear on install
 A Lens built from a clone of the repository (`Launch-Lens-UI.bat` or `Build-Lens-UI.bat`) has no
 update key, so it follows `origin/main` instead (`src-tauri/src/source_update.rs`). A minute
 after start and then every 30 minutes (unless updates are **Off**) it runs `git fetch origin main`.
-When main has new commits, the same **Restart to update** pill appears in the Top Bar and in the
-Updates card, with the new commit subjects under "What's new" and a line saying what the update
-will do to this folder.
+When main has new commits, the Top Bar shows **Update available** (and the Updates card **Get
+main …**), with the new commit subjects under "What's new" and a line saying what the update will do
+to this folder. In "Get it ready" mode Lens starts on it by itself.
 
-Clicking it never opens a console window and Lens keeps running while the work happens; the pill
-and the Updates card show each step:
+Getting it never opens a console window and Lens keeps running throughout; the pill shows a ring
+with the percentage and the Updates card the step:
 
 1. **Get the code.** Fetch main, then tidy the folder so the move can't be refused, without
    deleting anyone's work: files the build rewrites (`src/tester/buildInfo.ts`) and local edits that
@@ -133,13 +149,33 @@ and the Updates card show each step:
    that main now adds move to `.dev\update-backup\<time>\`. A folder on another branch is switched
    to main (the branch stays), and commits that would be left behind (a diverged main, a detached
    HEAD) are kept on a `lens-backup/...` branch first.
-2. **Build.** A dev build (`tauri dev`) rebuilds and reloads by itself. A standalone build runs
-   `tools/build/build-lens.ps1 -NoBundle -KeepRunning` hidden; the running exe is renamed to
-   `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it.
-3. **Restart.** Only when the new exe exists does Lens put the desktop back and start it.
+2. **Build.** `tools/build/build-lens.ps1 -NoBundle -KeepRunning -LowMemory` runs hidden and at
+   below-normal priority (fewer parallel jobs, and the compiler gives way to the desktop so it
+   doesn't stutter). The running exe is renamed to `lens-ui.exe.old` (Windows allows that) and a
+   copy is put back at `lens-ui.exe`, so the folder always has a Lens that starts even if the build
+   never finishes (the PC signs out or sleeps); the build replaces the copy. The build's output goes
+   to a file, so it carries on even if Lens goes away.
+   A **dev build** (`tauri dev`) is never changed in place: editing its files makes `tauri dev`
+   kill Lens and recompile while every window reloads. Step 1 is skipped for it; instead main is
+   checked out in a side folder (a git worktree at `%LOCALAPPDATA%\LensUI\update-tree`, reused
+   each time) and built there into this folder's `src-tauri\target\release` (sharing its compiled
+   dependencies), while the dev build runs on untouched. After the switch (step 3) Lens runs as
+   that release build, `tauri dev` ends with the old Lens, and the new Lens then moves the dev
+   folder to main with the same careful tidy as step 1. Launch-Lens-UI.bat starts the dev build
+   again. Progress is read
+   from the build log every second; the long compile follows the clock against the last compile's
+   time (`.dev\last-compile-secs`), easing towards 97% so it never stalls or claims to be done early.
+3. **Update ready.** The pill says so; clicking it swaps without a gap: this Lens lets go of
+   everything system-wide (hooks, hotkeys, tray, MCP server, pointer, window styling) but keeps its
+   Dock, bars and wallpaper on screen and the taskbar hidden, starts the new exe at once and exits
+   only when the new one reports its start-up windows built (`LENS_SWAP_READY_FILE`), so the new
+   Dock replaces the old one in place. If the new Lens exits instead, the taskbar comes back and
+   the previous build (`lens-ui.exe.old`, or Launch-Lens-UI.bat for a dev build) is started. Nothing switches before that click. If Lens
+   closes or crashes while it builds, the build's helper starts the new (or, on failure, the
+   previous) exe itself, so the desktop is never left without Lens.
 
 If any step fails, Lens stays as it was and says why in plain words (the build's full log is in
-`build-logs\`). A pulled but unbuilt update stays offered, so **Restart to update** tries again.
+`build-logs\`). A pulled but unbuilt update stays offered.
 
 ### Rollback
 

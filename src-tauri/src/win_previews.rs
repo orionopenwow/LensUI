@@ -228,6 +228,11 @@ pub struct DockZones {
     pub reveal: IRect,
     /// Windows overlapping this = hide the Dock in smart/overlap mode.
     pub overlap: IRect,
+    /// Once revealed, an auto-hiding Dock stays while the pointer is anywhere in this band: the
+    /// whole width of the monitor's edge up to just past the pill. Revealing it at the edge away
+    /// from the pill and heading over to it used to leave the pill's narrow `over` zone empty for
+    /// longer than the hide delay, so the Dock slid away as you reached for it.
+    pub keep: IRect,
 }
 
 /// `win_pos` = Dock window outer position (physical), `pill` = pill rect in CSS px relative to the
@@ -255,6 +260,7 @@ pub fn dock_zones(
     };
     match normalize_edge(edge) {
         "top" => DockZones {
+            keep: IRect { left: ml, top: mt - 2, right: mr, bottom: pb + slack },
             over: IRect {
                 left: pl - slack,
                 top: mt - 2,
@@ -270,6 +276,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         "left" => DockZones {
+            keep: IRect { left: ml - 2, top: mt, right: pr + slack, bottom: mb },
             over: IRect {
                 left: ml - 2,
                 top: pt - slack,
@@ -285,6 +292,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         "right" => DockZones {
+            keep: IRect { left: pl - slack, top: mt, right: mr + 2, bottom: mb },
             over: IRect {
                 left: pl - slack,
                 top: pt - slack,
@@ -300,6 +308,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         _ => DockZones {
+            keep: IRect { left: ml, top: pt - slack, right: mr, bottom: mb + 2 },
             over: IRect {
                 left: pl - slack,
                 top: pt - slack,
@@ -708,6 +717,14 @@ mod sys {
                 0
             }
             WM_APP_HIDE => {
+                // `wparam` names the window asking (0: anyone). With a Dock on every display, one
+                // Dock closing its card must not take away the previews another Dock just showed.
+                if wparam != 0 {
+                    let owner = WATCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|w| w.owner.hwnd);
+                    if owner.is_some_and(|o| o as usize != wparam) {
+                        return 0;
+                    }
+                }
                 clear_tiles();
                 *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 KillTimer(hwnd, WATCH_TIMER);
@@ -964,15 +981,15 @@ mod sys {
         rx.recv_timeout(Duration::from_millis(600)).unwrap_or(all)
     }
 
-    pub fn hide() {
+    pub fn hide(owner: isize) {
         let ctl = CONTROL.load(Ordering::SeqCst);
         if ctl != 0 {
             unsafe {
                 // A full message queue refuses the post; the tiles would then stay until the
                 // watchdog noticed. Try once more, then say so (B-18).
-                if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                     std::thread::sleep(Duration::from_millis(15));
-                    if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                    if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                         eprintln!("[Lens UI] previews: the hide request was refused twice; the preview watchdog removes them");
                     }
                 }
@@ -1012,11 +1029,20 @@ pub fn show_previews(tiles: Vec<PreviewTile>, _background_hex: &str, _owner: Opt
 /// Removes every preview tile. Safe to call at any time, including when nothing is shown.
 #[cfg(windows)]
 pub fn hide_previews() {
-    sys::hide();
+    sys::hide(0);
+}
+
+/// Hides the previews only if the window `owner` (a native handle) showed them.
+#[cfg(windows)]
+pub fn hide_previews_of(owner: isize) {
+    sys::hide(owner);
 }
 
 #[cfg(not(windows))]
 pub fn hide_previews() {}
+
+#[cfg(not(windows))]
+pub fn hide_previews_of(_owner: isize) {}
 
 #[cfg(test)]
 mod tests {
@@ -1252,6 +1278,24 @@ mod tests {
             dock_window_rect("LEFT", (100, 50, 1920, 1080), 1130, 0, 6, 2.0),
             (106, 50, 1520, 1080)
         );
+    }
+
+    #[test]
+    fn a_revealed_dock_stays_while_the_pointer_heads_along_its_edge() {
+        // Bottom Dock, pill 600..1300 wide, 1000..1064 tall, on a 1920x1080 monitor.
+        let z = dock_zones("bottom", (0, 320), (600, 680, 700, 64), 1.0, (0, 0, 1920, 1080));
+        // Revealed at the far left of the edge, the pointer heads over to the pill: it is in the
+        // keep band the whole way (it was outside `over` until it reached the pill).
+        for x in [5, 300, 580, 900] {
+            assert!(z.keep.contains(x, 1075), "x={x} at the edge keeps the Dock");
+            assert!(z.keep.contains(x, 1000 - 10), "x={x} just above the pill's top keeps it");
+        }
+        assert!(!z.over.contains(300, 1075), "the old zone missed the walk over");
+        // Up in the screen, it may hide.
+        assert!(!z.keep.contains(900, 900));
+        // Other edges: the band runs along their own edge.
+        let l = dock_zones("left", (0, 34), (8, 300, 60, 400), 1.0, (0, 0, 1920, 1080));
+        assert!(l.keep.contains(2, 50) && l.keep.contains(70, 1000) && !l.keep.contains(400, 500));
     }
 
     #[test]

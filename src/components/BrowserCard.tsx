@@ -116,6 +116,13 @@ export function BrowserCard() {
       </div>
       <div className="cc-row cc-row-gap">
         <div>
+          <div className="cc-label">Hold right-click for Magic</div>
+          <div className="cc-desc">Hold the right button on a page, then drag over anything: Lens reads what's there and offers what fits (copy, summarise, screenshot, record, Shelf…). Let go without dragging for the thing under the pointer. A quick right-click is unchanged. The hold time is Magic Mouse's.</div>
+        </div>
+        {toggle(s.magicHold !== false, "Hold right-click for Magic", "magicHold")}
+      </div>
+      <div className="cc-row cc-row-gap">
+        <div>
           <div className="cc-label">Lens buttons on pages</div>
           <div className="cc-desc">A tiny Lens orb beside tweets, YouTube's player, videos, images, 3D models, code and downloads. Applies to tabs opened after you turn it on.</div>
         </div>

@@ -106,7 +106,7 @@ UI: `src/snip/LiveTextLayer.tsx`. Windows OCR runs on this PC; nothing is sent.
 
 ## Needs real hardware
 
-- Capture on mixed-DPI multi-monitor setups (overlay spans monitors with different scale; Lens re-applies the window rect after Windows' DPI change), negative coordinates, HDR displays (BitBlt returns SDR).
+- Capture on mixed-DPI multi-monitor setups (the overlay covers only the display under the pointer, so it has one DPI; All screens still captures every display), negative coordinates, HDR displays (BitBlt returns SDR).
 - `PrintWindow(PW_RENDERFULLCONTENT)` on Chromium, UWP and DirectX apps; fallback to on-screen pixels.
 - UI Automation element snapping latency (150 ms budget) on heavy apps.
 - Live text: OCR word boxes line up with the words at 100 %, 150 % and 200 % scale; drag-select across two columns; highlight and hide land on the words.

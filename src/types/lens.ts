@@ -59,6 +59,10 @@ export interface DockConfig {
   livePreviews?: boolean;
   /** Dock shape (see src/dock/styles.ts). Missing = "floating". */
   style?: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified" | string;
+  /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "classic". */
+  finish?: string;
+  /** Dock edge: rim treatment layered over the finish (see DOCK_EDGES). Missing = "none". */
+  edge?: string;
   /** Taskbar icon alignment. Missing = "center". */
   alignment?: "center" | "left" | string;
   /** Where the clock and system icons live. Missing = "auto". */
@@ -126,6 +130,8 @@ export interface WindowControlsConfig {
   frameBorderEnabled?: boolean;
   frameStyle?: "accent-glow" | "obsidian-hairline" | "neon" | "none" | string;
   excludedProcesses: string[];
+  /** Hold (or right-click) the green dot for the size flyout (0.6, off by default). */
+  holdToSize?: boolean;
 }
 
 export interface IconStyleConfig {

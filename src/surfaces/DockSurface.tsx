@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import "../dock/islands/islands.css";
+import { screenPoint } from "../ui/screenPoint";
+import "../dock/finishes.css";
+import { dockFinishClasses, dockEdgeClasses } from "../dock/finishes";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
+import { TabHint, acceptTab } from "../search/TabHint";
 import { PluginSlot } from "../components/PluginSlot";
 import { McpBridge } from "../components/McpBridge";
 import { AiApplyBridge } from "../components/AiApplyBridge";
@@ -17,6 +21,7 @@ import type { AiContext } from "../ai/surfaceApi";
 import { toDockResults } from "../search/dockAdapter";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { captureFlip, useLingering, type FlipCapture } from "../ui/motion";
 import { createSearchCloseGlide } from "../dock/searchClose";
 import { attentionFor, useAttention } from "../dock/attention";
@@ -536,7 +541,9 @@ export const DockSurface: React.FC = () => {
     syncSettingsVis();
     const t1 = window.setTimeout(syncSettingsVis, 350);
     const t2 = window.setTimeout(syncSettingsVis, 1000);
-    const unlisten = listen<boolean>("lens://dock-visible", (e) => {
+    // Per window: with a Dock on every display, each one has its own visibility and menus.
+    const me = getCurrentWindow();
+    const unlisten = me.listen<boolean>("lens://dock-visible", (e) => {
       setDockVisible(e.payload);
       // Nothing stays open on a hidden Dock.
       if (!e.payload) {
@@ -572,7 +579,7 @@ export const DockSurface: React.FC = () => {
     };
     // The watcher clears a menu/hover/search flag that has gone stale (pointer away, Dock
     // unfocused) so auto-hide can resume; close the matching UI here so both sides agree.
-    const unlistenDismiss = listen("lens://dock-dismiss-menus", () => {
+    const unlistenDismiss = me.listen("lens://dock-dismiss-menus", () => {
       setHoverCard(null);
       closeMenu();
       closeInDockLauncher();
@@ -662,7 +669,7 @@ export const DockSurface: React.FC = () => {
 
   // Alt+1..9 (registered by the backend when enabled) activates the Nth dock app.
   useEffect(() => {
-    const unlisten = listen<number>("lens://dock-activate-index", (e) =>
+    const unlisten = getCurrentWindow().listen<number>("lens://dock-activate-index", (e) =>
       activateRef.current(Number(e.payload))
     );
     return () => {
@@ -996,7 +1003,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize
@@ -1212,6 +1219,8 @@ export const DockSurface: React.FC = () => {
                       setDockSelectedIdx(0);
                     }}
                     onKeyDown={(e) => {
+                      // Tab completes when there's a suggestion; otherwise it switches to Ask.
+                      if (askMode.mode !== "ask" && acceptTab(e, dockSearchQuery, dockSearch.completion, (t) => (setDockSearchQuery(t), setDockSelectedIdx(0)))) return;
                       if (askMode.onKeyDown(e)) return;
                       if (askMode.mode === "ask" && e.key === "Enter" && dockSearchQuery.trim()) {
                         e.preventDefault();
@@ -1234,6 +1243,7 @@ export const DockSurface: React.FC = () => {
                       }
                     }}
                   />
+                  {askMode.mode !== "ask" && <TabHint query={dockSearchQuery} completion={dockSearch.completion} />}
                   {aiOn && <AskModeToggle mode={askMode.mode} onToggle={askMode.toggle} />}
                   <button
                     type="button"
@@ -1261,10 +1271,10 @@ export const DockSurface: React.FC = () => {
                 // Right-click the sparkle: Lens Mini anchored above the Dock (docs/COMMAND.md (b)).
                 e.preventDefault();
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                const dpr = window.devicePixelRatio || 1;
-                const x = Math.round((window.screenX + r.left + r.width / 2) * dpr);
-                const top = Math.round((window.screenY + r.top) * dpr);
-                invoke("show_command_cmd", { payload: { layout: "mini", anchor: `dock:${x}:${top}` } }).catch(dockFail("open Lens Mini"));
+                // Physical pixels from the window's own position: right on every display's Dock.
+                void screenPoint(r.left + r.width / 2, r.top)
+                  .then((p) => invoke("show_command_cmd", { payload: { layout: "mini", anchor: `dock:${p.x}:${p.y}` } }))
+                  .catch(dockFail("open Lens Mini"));
               }}
             >
               <DropSparkle

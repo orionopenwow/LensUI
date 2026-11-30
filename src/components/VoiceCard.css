@@ -226,3 +226,42 @@ form.lvc-inline {
   flex: 1 1 auto;
   color: var(--lens-fg-secondary);
 }
+
+/* "Turn on voice" (VoiceSetup.tsx). */
+.lvc-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--lens-border);
+  border-radius: 12px;
+}
+
+.lvc-setup-steps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--lens-fg-muted);
+}
+
+.lvc-setup-steps li.now {
+  color: var(--lens-fg);
+  font-weight: 600;
+}
+
+.lvc-setup-steps li.done::before {
+  content: "✓ ";
+}
+
+.lvc-setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+}

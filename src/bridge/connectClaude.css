@@ -1,0 +1,17 @@
+/* Connect Claude card (ConnectClaudeCard.tsx). Tokens only. */
+.lcc { display: flex; flex-direction: column; gap: 12px; }
+.lcc-client { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--lens-border); border-radius: 12px; }
+.lcc-head { display: flex; align-items: center; gap: 10px; }
+.lcc-text { flex: 1; min-width: 0; }
+.lcc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lens-fg-muted); flex: none; }
+.lcc-dot.is-connected { background: var(--lens-positive); }
+.lcc-dot.is-off, .lcc-dot.is-fix { background: var(--lens-accent-ui); }
+.lcc-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
+.lcc-preset { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--lens-border); background: transparent; color: var(--lens-fg); cursor: pointer; font: inherit; }
+.lcc-preset.is-on { border-color: var(--lens-accent); background: rgb(var(--lens-ink) / 0.05); }
+.lcc-preset:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 2px; }
+.lcc-preset-label { font-weight: 600; font-size: 12.5px; }
+.lcc-preset-desc { font-size: 11.5px; color: var(--lens-fg-secondary); }
+.lcc-note { font-size: 12px; color: var(--lens-fg-secondary); }
+.lcc-note.is-error { color: var(--lens-danger); }
+.lcc-detail { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: rgb(var(--lens-ink) / 0.05); font-family: var(--font-mono, Consolas, monospace); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; user-select: text; }

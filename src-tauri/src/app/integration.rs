@@ -46,6 +46,8 @@ pub(crate) fn setup(app: &tauri::App, cfg: &LensConfig) {
     if cfg.func.per_monitor_bars {
         build_extra_topbars(&handle, cfg);
     }
+    // "Every display": a Dock on each of the other displays.
+    crate::app::extra_docks::sync(&handle, cfg);
 }
 
 /// The monitor (index in `list_monitors()`) the main Top Bar was on when the extra bars were
@@ -544,9 +546,17 @@ fn wire_browser_welcome(handle: &AppHandle) {
     }
 }
 
-/// A build that opens a DevTools port (the E2E and failsafe tests).
+/// A build that opens a DevTools port (the E2E and failsafe tests). The failsafe suite's
+/// `first-run-windows` scenario sets `LENS_E2E_FIRST_RUN_WINDOWS=1` to get the real first-run
+/// behaviour (setup, then the browser welcome) under automation too.
 fn automated(app: &AppHandle) -> bool {
-    app.config().app.windows.iter().any(|w| w.additional_browser_args.as_deref().is_some_and(|a| a.contains("remote-debugging-port")))
+    let devtools = app.config().app.windows.iter().any(|w| w.additional_browser_args.as_deref().is_some_and(|a| a.contains("remote-debugging-port")));
+    automated_from(devtools, std::env::var("LENS_E2E_FIRST_RUN_WINDOWS").ok().as_deref())
+}
+
+/// Pure: automation keeps Lens from opening windows by itself unless the test asks for them.
+pub(crate) fn automated_from(devtools_port: bool, first_run_windows: Option<&str>) -> bool {
+    devtools_port && first_run_windows != Some("1")
 }
 
 static WELCOME_OPENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -560,9 +570,11 @@ fn open_browser_welcome(app: &AppHandle, why: &str) {
     let why = why.to_string();
     std::thread::spawn(move || {
         if crate::browser::host::rt().state.settings.setup_seen {
+            eprintln!("[Lens UI] Lens Browser welcome not needed ({why}): the browser is already set up");
             return;
         }
         crate::tester::log("info", "browser", &format!("Lens Browser opened for its welcome after the first setup ({why})"));
+        eprintln!("[Lens UI] Lens Browser opened for its welcome after the first setup ({why})");
         if let Err(e) = crate::browser::host::ensure_window(&app) {
             eprintln!("[Lens UI] couldn't open Lens Browser after setup: {e}");
             return;
@@ -617,6 +629,15 @@ mod browser_welcome_tests {
         assert!(may(false, false));
         assert!(!may(true, false), "Lens Apps open after setup");
         assert!(!may(false, true), "the browser is already open");
+    }
+
+    #[test]
+    fn automation_opens_first_run_windows_only_when_asked() {
+        use super::automated_from as automated;
+        assert!(!automated(false, None), "a normal build opens them");
+        assert!(automated(true, None), "the E2E build drives every window itself");
+        assert!(!automated(true, Some("1")), "the failsafe first-run scenario wants the real behaviour");
+        assert!(automated(true, Some("0")));
     }
 }
 

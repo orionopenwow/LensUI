@@ -11,6 +11,7 @@ import { AskPanel } from "../ai/AskPanel";
 import { aiStatus, type AiContext, type AiStatus } from "../ai/surfaceApi";
 import "../dock/ai/aiDock.css";
 import type { SystemTelemetry } from "../types/lens";
+import { oops } from "../ui/oops";
 
 export const WidgetDrawerSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
@@ -276,7 +277,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                 windows={runningWindows}
                 provider={aiInfo.providers.find((p) => p.id === aiInfo.active) ?? null}
                 privacy={aiInfo.privacy}
-                onFocusWindow={(hwnd) => invoke("focus_window_cmd", { hwnd }).catch(() => {})}
+                onFocusWindow={(hwnd) => invoke("focus_window_cmd", { hwnd }).catch(oops("switch to that window"))}
                 onAsk={(prompt, context) => setGroupAsk({ prompt, context })}
               />
               {groupAsk && (

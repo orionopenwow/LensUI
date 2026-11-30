@@ -120,3 +120,60 @@ pub fn voice_set_dock_ui(app: AppHandle, active: bool) {
     voice::init(&app);
     voice::set_dock_ui(active);
 }
+
+/// What "Turn on voice" found already on this PC (docs/plans/voice-setup.md).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceSetupFound {
+    pub server: Option<String>,
+    pub model: Option<String>,
+    /// The download that would fill what's missing: ids for `transcribe_setup_download`.
+    pub download_ids: Vec<String>,
+    /// Lens's own tools folder, shown before anything is downloaded.
+    pub folder: String,
+}
+
+fn found_for(language: &str) -> VoiceSetupFound {
+    let tools = crate::win_mcp::lens_dir().join("tools").join("whisper");
+    let path_dirs: Vec<std::path::PathBuf> = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect();
+    let (server, model) = voice::whisper::find_installed(&tools, &path_dirs, language, &|p: &std::path::Path| p.is_file());
+    let mut download_ids = Vec::new();
+    if server.is_none() {
+        download_ids.push("whisper-cpp".to_string());
+    }
+    if model.is_none() {
+        download_ids.push(if language == "en" { "model-base-en" } else { "model-base" }.to_string());
+    }
+    VoiceSetupFound {
+        server: server.map(|p| p.to_string_lossy().into_owned()),
+        model: model.map(|p| p.to_string_lossy().into_owned()),
+        download_ids,
+        folder: tools.to_string_lossy().into_owned(),
+    }
+}
+
+#[tauri::command]
+pub async fn voice_setup_find(app: AppHandle) -> Result<VoiceSetupFound, String> {
+    voice::init(&app);
+    let lang = voice::status().config.language.clone();
+    blocking(move || found_for(&lang)).await
+}
+
+/// Points Voice at what was found (after the verified download, or files already here), keeping
+/// paths the person chose by hand when they still exist. Doesn't turn voice on by itself.
+#[tauri::command]
+pub async fn voice_setup_use_found(app: AppHandle) -> Result<VoiceStatus, String> {
+    voice::init(&app);
+    let mut cfg = voice::status().config.clone();
+    let lang = cfg.language.clone();
+    let found = blocking(move || found_for(&lang)).await?;
+    let keep = |p: &str| !p.trim().is_empty() && std::path::Path::new(p).is_file();
+    if !keep(&cfg.whisper_server_path) {
+        cfg.whisper_server_path = found.server.clone().ok_or("whisper.cpp isn't on this PC yet. Download it first.")?;
+    }
+    if !keep(&cfg.whisper_model_path) {
+        cfg.whisper_model_path = found.model.clone().ok_or("No speech model is on this PC yet. Download one first.")?;
+    }
+    voice::apply(cfg, true)?;
+    Ok(voice::status())
+}

@@ -14,8 +14,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) const TAB_W: f64 = 84.0;
 pub(crate) const TAB_H: f64 = 68.0;
 /// Open drawer window, logical px.
-pub(crate) const DRAWER_W: f64 = 356.0;
-pub(crate) const DRAWER_H: f64 = 460.0;
+pub(crate) const DRAWER_W: f64 = 384.0;
+pub(crate) const DRAWER_H: f64 = 540.0;
+/// The Organise view: choices on the left, the preview of every move on the right.
+pub(crate) const ORGANISE_W: f64 = 780.0;
+pub(crate) const ORGANISE_H: f64 = 600.0;
 /// A drop this close to the top or bottom of the screen (logical px) snaps flush to it.
 pub(crate) const SNAP: f64 = 24.0;
 /// A drop this close to the left or right side (logical px) snaps flush to that side: the tab is
@@ -157,12 +160,21 @@ pub(crate) fn tab_rect(area: Rect, scale: f64) -> Rect {
 
 /// Places the window as the collapsed tab, or as the drawer grown out of it. Returns the tab's
 /// centre in the window's own logical coordinates (where the drawer's items fly out from / back to).
-pub(crate) fn place(app: &AppHandle, win: &WebviewWindow, expanded: bool) -> Option<(f64, f64)> {
+static WIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the open drawer is the wide Organise view (so a monitor change keeps its size).
+pub(crate) fn is_wide() -> bool {
+    WIDE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub(crate) fn place(app: &AppHandle, win: &WebviewWindow, expanded: bool, wide: bool) -> Option<(f64, f64)> {
+    WIDE.store(expanded && wide, std::sync::atomic::Ordering::Relaxed);
     let (area, scale) = work_area(app)?;
     let tab = tab_rect(area, scale);
     let (x, y, w, h) = if expanded {
-        let dw = (DRAWER_W * scale) as i32;
-        let dh = (DRAWER_H * scale) as i32;
+        let (lw, lh) = if wide { (ORGANISE_W, ORGANISE_H) } else { (DRAWER_W, DRAWER_H) };
+        let dw = (lw * scale) as i32;
+        let dh = (lh * scale) as i32;
         let (x, y) = drawer_origin(area, tab, (dw, dh));
         (x, y, dw, dh)
     } else {
@@ -339,7 +351,7 @@ pub(crate) fn bring_back(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("desktopfolder") {
         let _ = crate::app::place::set_click_through(&win, false);
         PEEKING.store(false, Ordering::SeqCst);
-        let _ = place(app, &win, false);
+        let _ = place(app, &win, false, false);
         let _ = win.set_always_on_top(false);
         let _ = win.show();
     }

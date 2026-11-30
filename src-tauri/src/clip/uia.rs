@@ -123,6 +123,40 @@ pub fn foreground() -> Option<ForegroundInfo> {
     LAST_FOREGROUND.get_or_init(Default::default).lock().ok().and_then(|l| l.clone())
 }
 
+/// The app window the person is working in, for Lens Magic: the foreground window when it isn't
+/// Lens, otherwise the topmost visible, uncloaked, titled top-level window that isn't Lens's own or
+/// a tool window (clicking the Top Bar can make Lens the foreground before the flyout asks).
+pub fn front_app_window() -> Option<ForegroundInfo> {
+    use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetTopWindow, GetWindow, GetWindowLongW, IsIconic, IsWindowVisible, GWL_EXSTYLE, GW_HWNDNEXT, WS_EX_TOOLWINDOW,
+    };
+    let own = std::process::id();
+    let fg = info_for(unsafe { GetForegroundWindow() });
+    if fg.pid != 0 && fg.pid != own && !fg.title.is_empty() {
+        return Some(fg);
+    }
+    unsafe {
+        let mut h = GetTopWindow(None).unwrap_or_default();
+        let mut steps = 0;
+        while !h.0.is_null() && steps < 400 {
+            steps += 1;
+            let visible = IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool();
+            let tool = (GetWindowLongW(h, GWL_EXSTYLE) as u32) & WS_EX_TOOLWINDOW.0 != 0;
+            let mut cloaked = 0u32;
+            let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut _, 4);
+            if visible && !tool && cloaked == 0 && h != GetShellWindow() && h != GetDesktopWindow() {
+                let info = info_for(h);
+                if info.pid != 0 && info.pid != own && !info.title.is_empty() {
+                    return Some(info);
+                }
+            }
+            h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
+        }
+    }
+    foreground()
+}
+
 /// What one read found: the text, the app, and what the bar needs to know about the element
 /// (editable or not, where the selection's lines are). No clipboard is involved.
 #[derive(Debug, Clone, Default)]

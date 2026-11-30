@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Notice } from "../types/generated";
+import { deliverBackdropNotice } from "../studio/backdrop/migration";
 
 export const FAILSAFE_CATEGORY = "failsafe";
 
@@ -29,7 +30,11 @@ export function FailsafeNotices(): null {
   useEffect(() => {
     // Notices queued before any window existed (config repair, Safe Mode) wait for the
     // notification window to be listening.
-    const first = window.setTimeout(() => void deliver(), 2500);
+    const first = window.setTimeout(() => {
+      void deliver();
+      // 0.6: say once that live wallpapers moved to Backdrop Lab (docs/plans/backdrops-0.6.md).
+      deliverBackdropNotice().catch((e) => console.warn("[lens] backdrop notice", e));
+    }, 2500);
     const unlisten = listen("lens://failsafe-notice", () => void deliver());
     return () => {
       window.clearTimeout(first);

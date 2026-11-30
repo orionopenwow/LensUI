@@ -247,7 +247,7 @@ export const CLIPS = [
     size: [760, 900], scenes: ["new", "checklist", "report"].map((s) => `?scene=${s}&preset=obsidian`),
   },
   {
-    id: "ai-dock", posterAt: 2.2, title: "Ask from the dock: local model first, nothing sent without consent", gallery: "ai", kind: "frames",
+    id: "ai-dock", posterAt: 2.2, title: "Ask from the dock: local model first, the cloud only when you allow it", gallery: "ai", kind: "frames",
     size: [760, 560], scenes: [["dock-ask", ""], ["dock-answer", "&active=ollama&stream=fast"], ["ask-consent", "&active=claude&privacy=ask_each_time"]].map(([s, p]) => `?scene=${s}&preset=obsidian${p}`),
     waits: [500, 1800, 800],
   },

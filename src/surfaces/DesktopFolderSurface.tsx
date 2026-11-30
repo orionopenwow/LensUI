@@ -2,70 +2,32 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import {
-  Folder,
-  FileText,
-  FileCode2,
-  Image as ImageIcon,
-  AppWindow,
-  Search,
-  Eye,
-  EyeOff,
-  ExternalLink,
-  ChevronRight,
-  ChevronLeft,
-  ChevronDown,
-  LayoutGrid,
-  List as ListIcon,
-  Plus,
-  ChevronsDownUp,
-} from "lucide-react";
+import { Folder, ChevronRight, ChevronLeft } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
 import "./DesktopFolderSurface.css";
+import "./desktop/desktopOrganiser.css";
 import { glide, glideIn, glideOut, staggerDelay, staggerStep, type Pose } from "../ui/motion";
 import type { LensConfig } from "../types/lens";
-import {
-  arrangeDesktop,
-  newGroupId,
-  placeItem,
-  readDesktopGroups,
-  setAllCollapsed,
-  setCollapsed,
-  UNSORTED_ID,
-  type DesktopGroupsConfig,
-} from "../utils/desktopGroups";
-
-interface DesktopItem {
-  name: string;
-  path: string;
-  isDir: boolean;
-  ext: string;
-  isShortcut: boolean;
-}
-
-function ItemIcon({ item }: { item: DesktopItem }) {
-  if (item.isDir) return <Folder size={16} strokeWidth={2.3} color="#38BDF8" />;
-  if (item.isShortcut) return <AppWindow size={16} strokeWidth={2.2} color="#60A5FA" />;
-  if (["png", "jpg", "jpeg", "webp", "svg", "gif"].includes(item.ext)) {
-    return <ImageIcon size={16} strokeWidth={2.2} color="#34D399" />;
-  }
-  if (["ts", "tsx", "js", "rs", "py", "json", "css", "html", "md", "bat", "ps1"].includes(item.ext)) {
-    return <FileCode2 size={16} strokeWidth={2.2} color="#38BDF8" />;
-  }
-  return <FileText size={16} strokeWidth={2.2} color="#A78BFA" />;
-}
+import { readDesktopGroups, type DesktopGroupsConfig } from "../utils/desktopGroups";
+import { ToastHost } from "../ui";
+import { oops, quiet } from "../ui/oops";
+import { toast } from "../ui/toastBus";
+import { DrawerHome, type UndoOffer } from "./desktop/DrawerHome";
+import { OrganisePanel, type GroupChange } from "./desktop/OrganisePanel";
+import { listDesktopItems, openDesktopItem, organiseHistory, organiseUndo, type OrganiseRun } from "./desktop/api";
+import { formatWhen, type DItem } from "./desktop/organiseModel";
 
 const ROUNDED_ARIAL = '"Arial Rounded MT Bold", "Arial Rounded", "Segoe UI Variable", sans-serif';
 
 type ConfigWithGroups = LensConfig & { desktopGroups?: unknown };
-
-const GROUP_COLORS = ["#60A5FA", "#38BDF8", "#A78BFA", "#34D399", "#FBBF24", "#FB7185"];
 
 type TabEdge = "left" | "right" | "free";
 /** At most this many items fly; the rest (scrolled out of view) simply appear. */
 const FLY_MAX = 40;
 /** A press that travels this far (px) moves the tab instead of opening it. */
 const DRAG_SLOP = 5;
+/** An Organise run is offered for undo in the drawer's footer for this long. */
+const UNDO_OFFER_MS = 24 * 60 * 60 * 1000;
 
 /** The items in view inside the drawer, in reading order. */
 function flyTargets(root: HTMLElement | null): HTMLElement[] {
@@ -111,9 +73,6 @@ function flyIn(root: HTMLElement | null, origin: [number, number] | null): Promi
 
 export const DesktopFolderSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  const [view, setView] = useState<"groups" | "list">("groups");
-  const [menu, setMenu] = useState<{ path: string; x: number; y: number } | null>(null);
-  const [newGroupName, setNewGroupName] = useState("");
   const groupsCfg: DesktopGroupsConfig = useMemo(
     () => readDesktopGroups((config as ConfigWithGroups | null)?.desktopGroups),
     [config]
@@ -124,32 +83,40 @@ export const DesktopFolderSurface: React.FC = () => {
     updateConfig({ ...(config as ConfigWithGroups), desktopGroups: next } as LensConfig);
   };
   const [expanded, setExpanded] = useState(false);
-  const [items, setItems] = useState<DesktopItem[]>([]);
+  // "home" is the drawer; "organise" is the wide Organise view.
+  const [mode, setMode] = useState<"home" | "organise">("home");
+  const [items, setItems] = useState<DItem[]>([]);
   // Lens leaves the desktop icons where they are until the person tucks them away.
   const [iconsHidden, setIconsHidden] = useState(false);
   const [edge, setEdge] = useState<TabEdge>("left");
   // Alt over the tab: it turns see-through and lets clicks reach the desktop icon underneath.
   const [peeking, setPeeking] = useState(false);
   const originRef = useRef<[number, number] | null>(null);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "folders" | "files" | "apps">("all");
+  // Undo for Organise: the latest file run (from the journal) and the latest group change.
+  const [lastRun, setLastRun] = useState<OrganiseRun | null>(null);
+  const [groupChange, setGroupChange] = useState<GroupChange | null>(null);
+  const busyRef = useRef(false);
 
   const refresh = () => {
-    invoke<DesktopItem[]>("list_desktop_items_cmd")
+    listDesktopItems()
       .then(setItems)
       .catch(() => {});
     invoke<boolean>("get_desktop_icons_hidden_cmd")
       .then(setIconsHidden)
       .catch(() => {});
   };
+  const refreshHistory = () =>
+    void organiseHistory()
+      .then((h) => setLastRun(h[0] ?? null))
+      .catch(() => setLastRun(null));
 
   // The drawer and its window (docs/SMOOTHNESS.md, G-10). The window changes size in one native
   // step, and never while anything is moving: opening grows the window first and then glides the
   // drawer in; closing glides the drawer out first and then shrinks the window around the tab.
   const drawerRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
-  const setNativeExpanded = (open: boolean) =>
-    invoke<[number, number] | null>("set_desktop_folder_expanded_cmd", { expanded: open })
+  const setNativeExpanded = (open: boolean, wide = false) =>
+    invoke<[number, number] | null>("set_desktop_folder_expanded_cmd", { expanded: open, wide })
       .then((o) => {
         originRef.current = o ?? null;
       })
@@ -175,15 +142,17 @@ export const DesktopFolderSurface: React.FC = () => {
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setMenu((m) => {
-        if (!m) collapse();
-        return null;
-      });
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (mode === "organise") {
+        if (!busyRef.current) switchMode("home");
+        return;
+      }
+      collapse();
     };
+    // Clicking away closes the drawer, but never in the middle of a suggestion or a move.
     const onBlur = () => {
       window.setTimeout(() => {
-        if (!document.hasFocus()) collapse();
+        if (!document.hasFocus() && !busyRef.current && mode === "home") collapse();
       }, 150);
     };
     window.addEventListener("keydown", onKey);
@@ -192,12 +161,13 @@ export const DesktopFolderSurface: React.FC = () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("blur", onBlur);
     };
-  }, [expanded]);
+  }, [expanded, mode]);
 
   const openDrawer = () => {
     refresh();
-    setQuery("");
+    refreshHistory();
     closingRef.current = false;
+    setMode("home");
     void setNativeExpanded(true).then(() => setExpanded(true));
   };
 
@@ -211,14 +181,30 @@ export const DesktopFolderSurface: React.FC = () => {
     // Whatever happens to the animations, the drawer always ends closed and the tab comes back.
     void flyIn(drawerRef.current, originRef.current)
       .then(() => glideOut(drawerRef.current, drawerPose(10)).finished)
-      .catch(() => {})
+      // An interrupted animation still ends with the drawer closed (below).
+      .catch(quiet)
       .finally(() => {
         closingRef.current = false;
         setExpanded(false);
+        setMode("home");
         void setNativeExpanded(false);
       });
   };
   collapseRef.current = collapse;
+
+  // Drawer <-> Organise: glide the panel out, resize the window in one step, glide the new view in.
+  const switchingRef = useRef(false);
+  const switchMode = (next: "home" | "organise") => {
+    if (switchingRef.current || next === mode) return;
+    switchingRef.current = true;
+    void glideOut(drawerRef.current, { scale: 0.98, opacity: 0 }, { duration: "fast" })
+      .finished.then(() => setNativeExpanded(true, next === "organise"))
+      .then(() => {
+        switchingRef.current = false;
+        setMode(next);
+        if (next === "home") refreshHistory();
+      });
+  };
 
   // Entry pose first, in the same frame the drawer mounts, then the glide.
   useLayoutEffect(() => {
@@ -226,6 +212,16 @@ export const DesktopFolderSurface: React.FC = () => {
     glideIn(drawerRef.current, drawerPose(12));
     flyOut(drawerRef.current, originRef.current);
   }, [expanded]);
+  // The view that replaced the other settles in (the drawer root is keyed per view).
+  const firstModeRef = useRef(true);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    if (firstModeRef.current) {
+      firstModeRef.current = false;
+      return;
+    }
+    glideIn(drawerRef.current, { scale: 0.98, opacity: 0 });
+  }, [mode]);
 
   // Dragging the tab (app/desktop_folder.rs owns it): a press that travels a few px starts a drag;
   // while the button is held the page asks the backend to follow the OS cursor once per frame
@@ -244,9 +240,10 @@ export const DesktopFolderSurface: React.FC = () => {
     if (!dragFrameRef.current) return;
     stopFollowing();
     setDragging(false);
+    // The backend's watchdog ends a drag whose end never arrives.
     invoke<{ edge: TabEdge } | null>("desktop_folder_drag_cmd", { phase })
       .then((l) => l && setEdge(l.edge))
-      .catch(() => {});
+      .catch(quiet);
   };
   useEffect(() => () => stopFollowing(), []);
   const onTabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -257,22 +254,22 @@ export const DesktopFolderSurface: React.FC = () => {
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      /* no capture: the backend's watchdog still ends the drag */
+      quiet(); // no capture: the backend's watchdog still ends the drag
     }
   };
   const onTabPointerMove = (e: React.PointerEvent) => {
     const p = pressRef.current;
     if (p && dragFrameRef.current) {
       // Also on every move event, in case frames are throttled while the window is moving.
-      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(() => {});
+      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(quiet); // the next frame tries again
       return;
     }
     if (!p || Math.hypot(e.screenX - p.x, e.screenY - p.y) < DRAG_SLOP) return;
     draggedRef.current = true;
     setDragging(true);
-    void invoke("desktop_folder_drag_cmd", { phase: "start", grabX: p.gx, grabY: p.gy }).catch(() => {});
+    void invoke("desktop_folder_drag_cmd", { phase: "start", grabX: p.gx, grabY: p.gy }).catch(quiet);
     const follow = () => {
-      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(() => {});
+      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(quiet); // the next frame tries again
       dragFrameRef.current = window.requestAnimationFrame(follow);
     };
     dragFrameRef.current = window.requestAnimationFrame(follow);
@@ -286,61 +283,57 @@ export const DesktopFolderSurface: React.FC = () => {
     openDrawer();
   };
 
-  const toggleNativeIcons = () => {
-    const next = !iconsHidden;
-    setIconsHidden(next);
-    invoke<boolean>("set_desktop_icons_hidden_cmd", { hide: next })
+  const setNativeIcons = (hide: boolean) => {
+    setIconsHidden(hide);
+    invoke<boolean>("set_desktop_icons_hidden_cmd", { hide })
       .then(setIconsHidden)
-      .catch(() => {});
+      .catch((e) => {
+        setIconsHidden(!hide);
+        oops(hide ? "tuck the icons away" : "show the icons")(e);
+      });
+  };
+  const toggleNativeIcons = () => setNativeIcons(!iconsHidden);
+
+  const openItem = (item: DItem) => {
+    void openDesktopItem(item.path).catch(oops(`open ${item.name}`));
+    collapse();
   };
 
-  /** "Quick hide all": fold every group and tuck the native desktop icons away. */
-  const quickHideAll = () => {
-    saveGroups(setAllCollapsed(groupsCfg, true));
-    if (!iconsHidden) {
-      setIconsHidden(true);
-      invoke<boolean>("set_desktop_icons_hidden_cmd", { hide: true })
-        .then(setIconsHidden)
-        .catch(() => {});
+  // Group changes from Organise remember the groups before, so one press puts them back.
+  const saveGroupsUndoable = (next: DesktopGroupsConfig, label: string) => {
+    const before = groupsCfg;
+    saveGroups(next);
+    setGroupChange({
+      label,
+      at: Date.now(),
+      undo: () => {
+        saveGroups(before);
+        setGroupChange(null);
+        toast.success("Groups are back as they were");
+      },
+    });
+  };
+
+  const undoRun = (run: OrganiseRun) => {
+    void organiseUndo(run.id)
+      .then((u) => {
+        if (u.skipped.length === 0) toast.success(u.restored === 1 ? "1 item is back on your Desktop" : `${u.restored} items are back on your Desktop`);
+        else toast(`${u.restored} back, ${u.skipped.length} left where they are: ${u.skipped[0].reason}`, { kind: "info" });
+        refresh();
+        refreshHistory();
+      })
+      .catch(oops("undo that"));
+  };
+
+  const undoOffer: UndoOffer | null = useMemo(() => {
+    const runFresh = lastRun && !lastRun.undone && Date.now() - lastRun.at < UNDO_OFFER_MS ? lastRun : null;
+    if (groupChange && (!runFresh || groupChange.at > runFresh.at)) {
+      return { label: groupChange.label, detail: `Groups · ${formatWhen(groupChange.at)}`, run: groupChange.undo };
     }
-  };
-
-  const arranged = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const visible = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
-    return arrangeDesktop(visible, groupsCfg);
-  }, [items, groupsCfg, query]);
-
-  const addGroup = () => {
-    const name = newGroupName.trim();
-    if (!name) return;
-    saveGroups({
-      ...groupsCfg,
-      groups: [
-        ...groupsCfg.groups,
-        {
-          id: newGroupId(),
-          name: name.slice(0, 40),
-          color: GROUP_COLORS[groupsCfg.groups.length % GROUP_COLORS.length],
-          collapsed: false,
-          rules: [],
-          paths: [],
-        },
-      ],
-    });
-    setNewGroupName("");
-  };
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => {
-      if (filter === "folders" && !item.isDir) return false;
-      if (filter === "apps" && !item.isShortcut) return false;
-      if (filter === "files" && (item.isDir || item.isShortcut)) return false;
-      if (!q) return true;
-      return item.name.toLowerCase().includes(q);
-    });
-  }, [items, filter, query]);
+    if (!runFresh) return null;
+    const n = runFresh.moves.length;
+    return { label: runFresh.label, detail: `${n === 1 ? "1 item moved" : `${n} items moved`} · ${formatWhen(runFresh.at)}`, run: () => undoRun(runFresh) };
+  }, [lastRun, groupChange]);
 
   if (!expanded) {
     return (
@@ -447,321 +440,44 @@ export const DesktopFolderSurface: React.FC = () => {
 
   return (
     <div
-      // Its own key: the drawer and the tab never share a DOM node, so the drawer's held exit pose
-      // (opacity 0) can never be left on the tab (that made the tab vanish after closing).
-      key="df-drawer"
+      // Its own key per view, never the tab's: the drawer and the tab never share a DOM node, so the
+      // drawer's held exit pose (opacity 0) can never be left on the tab (that made the tab vanish).
+      key={`df-drawer-${mode}`}
       ref={drawerRef}
       className="df-drawer"
       data-edge={edge}
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: ROUNDED_ARIAL,
-      }}
+      data-mode={mode}
     >
-      <div
-        className="lens-flyout-host df-drawer-panel"
-        style={{
-          flex: 1,
-          minHeight: 0,
-          background: "var(--lens-bg-surface)",
-          backdropFilter: "blur(var(--lens-blur, 20px)) saturate(1.3)",
-          boxShadow: "var(--lens-shadow-panel)",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            // Room on the right for the shared close button (src/ui/FlyoutClose.tsx).
-            padding: "11px 40px 9px 14px",
-            borderBottom: "1px solid var(--lens-border)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Folder size={16} strokeWidth={2.4} color="#38BDF8" />
-            <span style={{ fontFamily: ROUNDED_ARIAL, fontSize: 13.5, fontWeight: 700, color: "var(--lens-fg)" }}>
-              Desktop
-            </span>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button
-              type="button"
-              className="df-icon-btn"
-              aria-label={view === "groups" ? "Show as list" : "Show as groups"}
-              onClick={() => setView(view === "groups" ? "list" : "groups")}
-            >
-              {view === "groups" ? <ListIcon size={14} strokeWidth={2.4} /> : <LayoutGrid size={14} strokeWidth={2.4} />}
-            </button>
-            <button type="button" className="df-icon-btn" aria-label="Fold all groups and hide desktop icons" onClick={quickHideAll}>
-              <ChevronsDownUp size={14} strokeWidth={2.4} />
-            </button>
-            <button
-              type="button"
-              onClick={toggleNativeIcons}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "4px 8px",
-                borderRadius: 7,
-                background: iconsHidden ? "var(--lens-fg)" : "rgb(var(--lens-ink) / 0.08)",
-                color: iconsHidden ? "var(--lens-on-fg, #09090b)" : "var(--lens-fg)",
-                fontFamily: ROUNDED_ARIAL,
-                fontSize: 10.5,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              {iconsHidden ? <Eye size={12} /> : <EyeOff size={12} />}
-              <span>{iconsHidden ? "Show Icons" : "Condense"}</span>
-            </button>
-          </div>
-        </div>
-        <FlyoutClose onClose={collapse} />
-
-        {/* Search + Filter Pills */}
-        <div style={{ padding: "10px 12px 6px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              height: 30,
-              padding: "0 10px",
-              borderRadius: 9,
-              background: "rgb(0 0 0 / calc(0.42 * var(--lens-well-k, 1)))",
-              border: "1px solid rgb(var(--lens-ink) / 0.08)",
+      <div className="lens-flyout-host df-drawer-panel dfo-panel">
+        {mode === "home" ? (
+          <DrawerHome
+            items={items}
+            iconsHidden={iconsHidden}
+            onIconsHidden={setNativeIcons}
+            groups={groupsCfg}
+            onGroups={saveGroups}
+            onOpen={openItem}
+            onOrganise={() => switchMode("organise")}
+            undo={undoOffer}
+          />
+        ) : (
+          <OrganisePanel
+            items={items}
+            groups={groupsCfg}
+            onGroups={saveGroupsUndoable}
+            groupChange={groupChange}
+            onBack={() => switchMode("home")}
+            onChanged={() => {
+              refresh();
+              refreshHistory();
             }}
-          >
-            <Search size={13} strokeWidth={2.4} color="var(--lens-fg-secondary)" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter desktop items..."
-              style={{
-                flex: 1,
-                background: "transparent",
-                border: "none",
-                outline: "none",
-                fontFamily: ROUNDED_ARIAL,
-                fontSize: 12,
-                color: "var(--lens-fg)",
-              }}
-            />
-          </div>
-
-          {view === "list" && (
-          <div style={{ display: "flex", gap: 5 }}>
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "folders", label: "Folders" },
-                { id: "files", label: "Files" },
-                { id: "apps", label: "Shortcuts" },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilter(f.id)}
-                style={{
-                  flex: 1,
-                  padding: "4px 6px",
-                  borderRadius: 7,
-                  fontFamily: ROUNDED_ARIAL,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: filter === f.id ? "var(--lens-fg)" : "rgb(var(--lens-ink) / 0.05)",
-                  color: filter === f.id ? "var(--lens-on-fg, #09090b)" : "var(--lens-fg-secondary)",
-                  cursor: "pointer",
-                }}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          )}
-        </div>
-
-        {view === "groups" && (
-          <div className="df-groups" onClick={() => setMenu(null)}>
-            {arranged.map(({ group, items: groupItems }) => {
-              const isUnsorted = group.id === UNSORTED_ID;
-              const collapsed = !isUnsorted && group.collapsed && !query;
-              return (
-                <section key={group.id} className="df-group">
-                  <button
-                    type="button"
-                    className="df-group-head"
-                    aria-expanded={!collapsed}
-                    disabled={isUnsorted}
-                    onClick={() => saveGroups(setCollapsed(groupsCfg, group.id, !group.collapsed))}
-                  >
-                    {isUnsorted ? (
-                      <span style={{ width: 12 }} />
-                    ) : collapsed ? (
-                      <ChevronRight size={12} strokeWidth={2.6} />
-                    ) : (
-                      <ChevronDown size={12} strokeWidth={2.6} />
-                    )}
-                    <span className="df-group-dot" style={{ background: group.color }} />
-                    <span className="df-group-name">{group.name}</span>
-                    <span className="df-group-count">{groupItems.length}</span>
-                  </button>
-                  {!collapsed && groupItems.length > 0 && (
-                    <div className="df-grid">
-                      {groupItems.map((item) => (
-                        <button
-                          key={item.path}
-                          type="button"
-                          className="df-tile"
-                          onClick={() => {
-                            invoke("launch_app_cmd", { path: item.path }).catch(() => {});
-                            collapse();
-                          }}
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setMenu({ path: item.path, x: e.clientX, y: e.clientY });
-                          }}
-                        >
-                          <span className="df-tile-icon">
-                            <ItemIcon item={item} />
-                          </span>
-                          <span className="df-tile-name">{item.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {!collapsed && groupItems.length === 0 && !isUnsorted && (
-                    <div className="df-empty">Right-click any item to move it here.</div>
-                  )}
-                </section>
-              );
-            })}
-
-            <div className="df-new-group">
-              <input
-                value={newGroupName}
-                maxLength={40}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") addGroup();
-                }}
-                placeholder="New group…"
-                aria-label="New group name"
-              />
-              <button type="button" className="df-icon-btn" aria-label="Add group" onClick={addGroup}>
-                <Plus size={14} strokeWidth={2.6} />
-              </button>
-            </div>
-
-            {menu && (
-              <div
-                className="df-menu"
-                role="menu"
-                style={{
-                  left: Math.max(6, Math.min(menu.x, window.innerWidth - 186)),
-                  // label + one row per group + "Automatic", kept fully inside the drawer
-                  top: Math.max(6, Math.min(menu.y, window.innerHeight - (36 + (groupsCfg.groups.length + 1) * 29) - 10)),
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="df-menu-label">Move to</div>
-                {groupsCfg.groups.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      saveGroups(placeItem(groupsCfg, menu.path, g.id));
-                      setMenu(null);
-                    }}
-                  >
-                    <span className="df-group-dot" style={{ background: g.color }} />
-                    {g.name}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    saveGroups(placeItem(groupsCfg, menu.path, null));
-                    setMenu(null);
-                  }}
-                >
-                  <span className="df-group-dot" style={{ background: "transparent", border: "1px solid var(--lens-fg-muted)" }} />
-                  Automatic
-                </button>
-              </div>
-            )}
-          </div>
+            onBusy={(b) => {
+              busyRef.current = b;
+            }}
+          />
         )}
-
-        {/* Items List */}
-        {view === "list" && (
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 10px 10px 10px", display: "flex", flexDirection: "column", gap: 3 }}>
-          {filtered.map((item) => (
-            <button
-              key={item.path}
-              type="button"
-              className="df-row"
-              onClick={() => {
-                invoke("launch_app_cmd", { path: item.path }).catch(() => {});
-                collapse();
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "7px 9px",
-                borderRadius: 9,
-                background: "transparent",
-                textAlign: "left",
-                fontFamily: ROUNDED_ARIAL,
-                cursor: "pointer",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgb(var(--lens-ink) / 0.08)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-              }}
-            >
-              <ItemIcon item={item} />
-              <span
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  fontSize: 12.5,
-                  fontWeight: 500,
-                  color: "var(--lens-fg)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {item.name}
-              </span>
-              <ExternalLink size={12} color="var(--lens-fg-muted)" />
-            </button>
-          ))}
-          {filtered.length === 0 && (
-            <div style={{ padding: 24, textAlign: "center", fontSize: 12, color: "var(--lens-fg-muted)" }}>
-              No desktop items match.
-            </div>
-          )}
-        </div>
-        )}
+        <FlyoutClose onClose={collapse} />
+        <ToastHost />
       </div>
     </div>
   );

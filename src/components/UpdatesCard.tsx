@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useLensUpdate } from "../update/useLensUpdate";
-import { notesLines, updateNotice } from "../update/model";
+import { notesLines, progressOf, updateNotice } from "../update/model";
+import { useGlidingPercent } from "../update/UpdatePill";
 import { openExternal } from "../ai/open";
 import "../update/update.css";
 
@@ -31,6 +32,8 @@ const MODES: { id: string; label: string; desc: string }[] = [
 export const UpdatesCard: React.FC = () => {
   const [settings, setSettings] = useState<UpdateSettings | null>(null);
   const { status, check, download, restart } = useLensUpdate();
+  // Same glide as the Top Bar ring, so the two never show different numbers for long.
+  const cardPct = useGlidingPercent(status.state === "downloading" ? progressOf(status) : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busyRef = useRef(false);
@@ -143,15 +146,17 @@ export const UpdatesCard: React.FC = () => {
               {busy && state !== "downloading" ? "Checking…" : "Check now"}
             </button>
           )}
-          {/* A source build behind main updates by hand (git pull); there is nothing to download. */}
-          {state === "available" && !status.newVersion?.startsWith("main ") && (
-            <button data-weight="medium" type="button" className="cc-btn" disabled={busy} onClick={() => void run(download)}>
-              Download {status.newVersion}
+          {/* A source build "downloads" by getting main and building it while Lens keeps running. */}
+          {(state === "available" || state === "downloading") && (
+            <button data-weight="medium" type="button" className="cc-btn" disabled={busy || state === "downloading"} onClick={() => void run(download)}>
+              {state === "downloading"
+                ? `Getting the update${cardPct !== null ? ` ${cardPct}%` : "…"}`
+                : `Get ${status.newVersion ?? "the update"}`}
             </button>
           )}
           {(state === "ready" || state === "installing") && (
             <button data-weight="medium" type="button" className="cc-btn" disabled={busy || state === "installing"} onClick={() => void run(restart)}>
-              {state === "installing" ? "Updating…" : `Restart to update to ${status.newVersion ?? "the new version"}`}
+              {state === "installing" ? "Switching…" : `Switch to ${status.newVersion ?? "the new version"}`}
             </button>
           )}
         </div>

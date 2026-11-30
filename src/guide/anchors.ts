@@ -6,7 +6,7 @@ export const GUIDE_ANCHORS: Record<string, string> = {
   "dock.search": "Dock search / Ask field",
   "dock.sparkle": "Dock AI sparkle button",
   topbar: "The top bar (TopBarSurface root)",
-  "topbar.help": "The top bar's ? button that opens the Guide",
+  "topbar.magic": "The Lens orb on the top bar that opens Lens Magic (help and actions for what's on screen)",
   palette: "Command palette input",
   command: "Lens Command input",
   mini: "Lens Mini root",

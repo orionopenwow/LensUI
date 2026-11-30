@@ -527,12 +527,17 @@
   margin-bottom: 4px;
 }
 
+/* One row whatever the theme: a longer icon name must not wrap and push the page down when the
+   theme changes (tools/robust/theme-switch.mjs checks the layout holds still). The last pill
+   shortens instead. */
 .tux-hero-facts {
   display: flex;
   margin-top: 4px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
   margin-bottom: 4px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .tux-hero-facts span {
@@ -541,6 +546,15 @@
   border-radius: 999px;
   border: 1px solid var(--lens-border);
   color: var(--lens-fg-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tux-hero-facts span:last-child {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tux-hero-controls {
@@ -1031,6 +1045,34 @@
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
   min-width: 0;
+}
+
+.tux-section-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tux-section-desc {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--lens-fg-secondary);
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.tux-group + .tux-group {
+  margin-top: 14px;
+}
+
+.tux-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lens-fg-secondary);
+  padding: 0 4px 6px;
 }
 
 .tux-chevron {
@@ -1694,3 +1736,4 @@
 .cc-num { font-variant-numeric: tabular-nums; }
 .cc-btn-row { display: inline-flex; gap: 8px; flex: none; }
 .cc-rules { display: grid; gap: 6px; margin-top: 6px; }
+.sh-first-hint { margin: 0 0 14px; }

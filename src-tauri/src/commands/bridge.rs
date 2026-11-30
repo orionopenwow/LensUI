@@ -309,3 +309,57 @@ pub(crate) async fn mcp_uninstall_claude_desktop(confirm_hash: Option<String>) -
 pub(crate) fn claude_code_command() -> String {
     claude_config::claude_code_command(&bridge::exe_path())
 }
+
+/// One client on the Connect Claude card.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaudeClientSeen {
+    /// "claude-desktop" | "claude-code" | "other"…
+    pub client: String,
+    pub last_seen_ms: u64,
+}
+
+/// Everything the Connect Claude card needs in one call (docs/plans/desktop-browser.md §3).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaudeConnectStatus {
+    /// "Connections from AI apps" (`mcp.enabled`) is on.
+    pub server_on: bool,
+    pub state: claude_config::ClaudeConnectState,
+    pub seen: Vec<ClaudeClientSeen>,
+    /// "look_only" | "ask_before_changes" | "trusted_with_undo" | null (Custom).
+    pub preset_desktop: Option<String>,
+    pub preset_code: Option<String>,
+}
+
+#[tauri::command]
+pub(crate) async fn claude_connect_status(app: AppHandle) -> Result<ClaudeConnectStatus, String> {
+    use tauri::Manager;
+    let server_on = app.state::<crate::AppState>().config.lock().map(|c| c.mcp.enabled).unwrap_or(false);
+    let state = tauri::async_runtime::spawn_blocking(|| claude_config::connect_state(&bridge::exe_path())).await.map_err(|e| e.to_string())?;
+    let g = crate::control::lens::grants().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    Ok(ClaudeConnectStatus {
+        server_on,
+        state,
+        seen: crate::win_mcp::clients_seen().into_iter().map(|(client, last_seen_ms)| ClaudeClientSeen { client, last_seen_ms }).collect(),
+        preset_desktop: g.preset_of("claude-desktop").map(|p| p.id().to_string()),
+        preset_code: g.preset_of("claude-code").map(|p| p.id().to_string()),
+    })
+}
+
+/// Adds (or removes) Lens in Claude Code with `claude mcp add|remove --scope user`; returns
+/// what Claude Code printed so the card can show it.
+#[tauri::command]
+pub(crate) async fn claude_code_connect(install: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || claude_config::run_claude_code(install, &bridge::exe_path())).await.map_err(|e| e.to_string())?
+}
+
+/// "What Claude may do": applies one of the three presets to a client's grants (saved).
+#[tauri::command]
+pub(crate) fn control_grants_preset(client: String, preset: String) -> Result<String, String> {
+    let p = crate::control::grants::Preset::from_id(&preset).ok_or("Unknown preset.")?;
+    let mut g = crate::control::lens::grants().lock().unwrap_or_else(|e| e.into_inner());
+    g.apply_preset(&client, p);
+    g.save(&crate::control::lens::grants_path())?;
+    Ok(p.id().to_string())
+}

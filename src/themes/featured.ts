@@ -48,7 +48,7 @@ export const FEEL_LABEL: Record<LookFeel, string> = { calm: "Calm", crisp: "Cris
 export const FEATURED_LOOKS: FeaturedLook[] = [
   { id: "obsidian", character: "Matte black glass with white chrome. The Lens default.", font: "rounded-arial", glass: 0.96, blur: 20, dock: { style: "floating", magnification: "off", launch: "lift" }, feel: "calm", cursor: "obsidian" },
   { id: "alabaster-daylight", character: "Bright daylight, white cards and one clear blue.", font: "inter-sans", glass: 0.98, blur: 16, dock: { style: "floating", magnification: "subtle", launch: "lift" }, feel: "crisp", cursor: "outline" },
-  { id: "living-sky", character: "The real sky, live. Light by day, dark at night.", font: "inter-sans", glass: 0.8, blur: 28, dock: { style: "floating", magnification: "subtle", launch: "lift" }, feel: "calm", cursor: "glass" },
+  { id: "midnight", character: "A calm night sky, with stars drifting behind your desktop.", font: "inter-sans", glass: 0.8, blur: 28, dock: { style: "floating", magnification: "subtle", launch: "lift" }, feel: "calm", cursor: "glass" },
   { id: "catppuccin-mocha", character: "Cosy pastel mauve. Round, soft and bouncy.", font: "rounded-arial", glass: 0.92, blur: 24, dock: { style: "floating", magnification: "classic", launch: "bounce" }, feel: "playful", cursor: "accent" },
   { id: "hyprland-neon", character: "Tiling-rig neon: glowing cyan borders on near-black.", font: "tech-mono", glass: 0.78, blur: 30, dock: { style: "split", magnification: "off", launch: "none" }, feel: "crisp", cursor: "accent" },
   { id: "cyberpunk-amber", character: "Hard corners and electric yellow on black.", font: "tech-mono", glass: 1, blur: 0, dock: { style: "taskbar", magnification: "off", launch: "none" }, feel: "crisp", cursor: "retro" },

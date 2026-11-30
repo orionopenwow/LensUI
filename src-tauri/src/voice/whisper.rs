@@ -48,6 +48,28 @@ pub fn server_args(model: &str, port: u16, threads: u32, language: &str) -> Vec<
 }
 
 /// Checks the configured files before anything is started.
+/// Where "Turn on voice" looks for whisper.cpp and a model it (or the person) already has:
+/// Lens's own download folder first (`%APPDATA%\LensUI\tools\whisper`, where the verified
+/// download unpacks), then PATH. Models: English base first for English, multilingual otherwise.
+/// Pure: the folders and the file check are passed in.
+pub fn find_installed(tools: &std::path::Path, path_dirs: &[std::path::PathBuf], language: &str, exists: &dyn Fn(&std::path::Path) -> bool) -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
+    let mut servers = vec![
+        tools.join("whisper-cpp").join("Release").join("whisper-server.exe"),
+        tools.join("whisper-cpp").join("whisper-server.exe"),
+        tools.join("whisper-server.exe"),
+    ];
+    servers.extend(path_dirs.iter().map(|d| d.join("whisper-server.exe")));
+    let english = language == "en";
+    let order: &[&str] = if english {
+        &["ggml-base.en.bin", "ggml-small.en.bin", "ggml-tiny.en.bin", "ggml-base.bin", "ggml-small.bin", "ggml-tiny.bin"]
+    } else {
+        &["ggml-base.bin", "ggml-small.bin", "ggml-tiny.bin", "ggml-medium.bin"]
+    };
+    let server = servers.into_iter().find(|p| exists(p));
+    let model = order.iter().map(|n| tools.join(n)).find(|p| exists(p));
+    (server, model)
+}
+
 pub fn check_paths(server: &str, model: &str) -> Result<(), String> {
     if server.trim().is_empty() || model.trim().is_empty() {
         return Err("Set up speech recognition: choose whisper-server.exe and a ggml model in Voice settings.".into());
@@ -199,5 +221,25 @@ mod tests {
         assert!(check_paths(calc.to_str().unwrap(), model.to_str().unwrap()).is_err());
         assert!(check_paths(srv.to_str().unwrap(), calc.to_str().unwrap()).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod find_tests {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn finds_lens_download_then_path_and_the_right_model() {
+        let tools = Path::new("/lens/tools/whisper");
+        let have: Vec<PathBuf> = vec![tools.join("whisper-cpp/Release/whisper-server.exe"), tools.join("ggml-base.bin"), tools.join("ggml-base.en.bin"), PathBuf::from("/bin/whisper-server.exe")];
+        let exists = |p: &Path| have.iter().any(|h| h == p);
+        let (s, m) = find_installed(tools, &[PathBuf::from("/bin")], "en", &exists);
+        assert_eq!(s, Some(tools.join("whisper-cpp/Release/whisper-server.exe")));
+        assert_eq!(m, Some(tools.join("ggml-base.en.bin")));
+        let (_, m) = find_installed(tools, &[], "de", &exists);
+        assert_eq!(m, Some(tools.join("ggml-base.bin")), "other languages need the multilingual model");
+        let only_path = |p: &Path| p == Path::new("/bin/whisper-server.exe");
+        assert_eq!(find_installed(tools, &[PathBuf::from("/bin")], "en", &only_path), (Some(PathBuf::from("/bin/whisper-server.exe")), None));
     }
 }

@@ -52,8 +52,10 @@ Lens Browser window ("browser")                    one native window
   The handler runs on the UI thread; its cost is measured in docs/BENCHMARKS.md once run on Windows.
 * **Split view**: two tabs side by side. Drag a tab onto the page, or Ctrl+Shift+S; Ctrl+Shift+X
   swaps. The pages are two native webviews; the frame draws the divider in the gap between them.
-* **The approval card shows a replica, not a screenshot.** It redraws the exact element (its text
-  and colours, measured live) and the form's fields. A real cropped capture needs
+* **The approval card shows a drawing, not a screenshot.** Lens Browser asks with the shared
+  approval card (the same one as Command, voice and the Dock). For a click it draws the element
+  from its own label and colours, measured live, and lists the form's fields; payments, messages
+  and deletes use the card's money, message and bulk layouts. A real cropped capture needs
   `ICoreWebView2::CapturePreview` (native extras).
 * **Memory.** Microsoft's guidance is one WebView2 environment per app; every extra user-data
   folder adds its own browser and GPU processes. Separate sign-ins per space therefore cost a

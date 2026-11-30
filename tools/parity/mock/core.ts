@@ -62,6 +62,9 @@ if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom"
 if (params.get("accentStrength")) (config.theme as any).accentStrength = params.get("accentStrength");
 if (params.get("shape")) config.theme.shapeStyle = params.get("shape");
 if (params.get("dockStyle")) config.dock.style = params.get("dockStyle");
+// ?dockFinish=brushed&dockEdge=chamfer: Dock finishes (src/dock/finishes.ts, tools/parity/finishes).
+if (params.get("dockFinish")) config.dock.finish = params.get("dockFinish");
+if (params.get("dockEdge")) config.dock.edge = params.get("dockEdge");
 // ?magic=dashboard,studioV2,… turns on Magic preview flags (and Tester mode, which shows the
 // Settings › About › Magic (preview) section) for the Magic scaffold scenes.
 if (params.get("magic")) {
@@ -346,6 +349,26 @@ handlers.toggle_magic_start = () => {
 };
 handlers.magic_start_hide = () => null;
 handlers.open_windows_start = () => null;
+// Lens Magic (the Top Bar orb's flyout, docs/LENS_MAGIC.md): ?magicapp=browser|code|terminal|explorer|none
+// picks the app that was "in front" (sample titles only).
+{
+  const apps: Record<string, [string, string, string]> = {
+    browser: ["msedge", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "Sample: Weekend recipes - Microsoft Edge"],
+    code: ["Code", "C:\\Users\\Sample\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", "Sample: app.tsx - Visual Studio Code"],
+    terminal: ["WindowsTerminal", "C:\\Program Files\\WindowsApps\\WindowsTerminal.exe", "Sample: PowerShell"],
+    explorer: ["explorer", "C:\\Windows\\explorer.exe", "Downloads"],
+  };
+  const pick = params.get("magicapp") ?? "browser";
+  const app = apps[pick];
+  const cat: Record<string, string> = { browser: "browser", code: "code", terminal: "terminal", explorer: "explorer" };
+  handlers.lens_magic_context = () =>
+    app
+      ? { hwnd: 4242, appName: app[0], process: app[1], title: app[2], category: cat[pick], fullscreen: false, monitors: 2 }
+      : { hwnd: 0, appName: "", process: "", title: "", category: "other", fullscreen: false, monitors: 1 };
+  handlers.toggle_lens_magic = () => true;
+  handlers.lens_magic_hide = () => null;
+  handlers.magic_window_action = () => "Done.";
+}
 handlers.save_note_export = (a: any) => {
   if (!(config as any).magicWaves?.shelfNotes) throw new Error("Shelf to Notes is off");
   return `C:\\Users\\Sample\\Downloads\\${a?.stem ?? "note"}.${a?.ext ?? "md"}`;
@@ -619,5 +642,82 @@ if (params.get("music") === "1") {
     } catch {
       /* no storage in this context */
     }
+  }
+}
+
+// Desktop drawer and Organise (src/surfaces/desktop). The `desktopfolder` surface gets a cluttered
+// sample desktop; Organise moves happen in memory with a journal, so undo works in the harness.
+// ?ai=on makes Lens Magic available (Ollama on this PC) and answers with a fixed suggestion.
+{
+  const D = "C:\\Users\\u\\Desktop\\";
+  const now = Date.now();
+  const day = 86400000;
+  const f = (name: string, o: Record<string, unknown> = {}) => ({
+    name, path: D + name, isDir: false, ext: name.includes(".") ? name.split(".").pop()!.toLowerCase() : "", isShortcut: false, size: 240_000, modified: now - 2 * day, public: false, ...o,
+  });
+  const lnk = (name: string, pub = false) => f(name, { path: (pub ? "C:\\Users\\Public\\Desktop\\" : D) + name + ".lnk", ext: "lnk", isShortcut: true, size: 2_000, public: pub });
+  let desk = params.get("surface") === "desktopfolder" && params.get("desk") !== "empty" ? [
+    lnk("Google Chrome"), lnk("Spotify"), lnk("Visual Studio Code"), lnk("Steam", true),
+    f("Projects", { isDir: true, ext: "", size: 0, modified: now - 1 * day }),
+    f("Lens screenshots", { isDir: true, ext: "", size: 0, modified: now - 6 * day }),
+    f("Screenshot 2026-11-29 211403.png", { size: 1_400_000, modified: now - 1 * day }),
+    f("Screenshot 2026-11-28 090211.png", { size: 1_250_000, modified: now - 2 * day }),
+    f("holiday-lisbon-04.jpg", { size: 4_800_000, modified: now - 60 * day }),
+    f("logo-final-v3.svg", { size: 18_000, modified: now - 9 * day }),
+    f("Invoice 2026-10.pdf", { size: 210_000, modified: now - 35 * day }),
+    f("Tax return 2025.pdf", { size: 880_000, modified: now - 300 * day }),
+    f("Essay draft - history.docx", { size: 54_000, modified: now - 3 * day }),
+    f("Budget.xlsx", { size: 31_000, modified: now - 12 * day }),
+    f("notes.txt", { size: 2_100, modified: now }),
+    f("dock-theme.json", { size: 3_400, modified: now - 4 * day }),
+    f("build.ps1", { size: 1_800, modified: now - 4 * day }),
+    f("SteamSetup.exe", { size: 2_300_000, modified: now - 20 * day }),
+    f("OBS-Studio-31-Installer.exe", { size: 140_000_000, modified: now - 18 * day }),
+    f("photos-backup.zip", { size: 920_000_000, modified: now - 90 * day }),
+    f("podcast-ep12.mp3", { size: 48_000_000, modified: now - 7 * day }),
+    f("clip-2026-11-21.mp4", { size: 310_000_000, modified: now - 9 * day }),
+    f("random.bin", { size: 64_000, modified: now - 400 * day }),
+  ] : [];
+  const runs: any[] = [];
+  handlers.list_desktop_items_cmd = () => JSON.parse(JSON.stringify(desk));
+  handlers.get_desktop_icons_hidden_cmd = () => params.get("icons") !== "shown";
+  handlers.desktop_organise_history = () => [...runs].reverse();
+  handlers.desktop_reveal_cmd = () => null;
+  handlers.desktop_organise_apply = (a: any) => {
+    const moves = (a?.moves ?? []) as { from: string; folder: string }[];
+    const done = moves.map((m) => ({ from: m.from, to: D + m.folder.replace(/^lib:/, "").replace(/\//g, "\\") + "\\" + m.from.split("\\").pop() }));
+    desk = desk.filter((i) => !moves.some((m) => m.from === i.path));
+    for (const name of new Set(moves.filter((m) => !m.folder.startsWith("lib:")).map((m) => m.folder.split("/")[0]))) {
+      if (!desk.some((i) => i.name === name)) desk.push(f(name, { isDir: true, ext: "", size: 0, modified: Date.now() }));
+    }
+    const run = { id: `run-${runs.length + 1}`, label: a?.label ?? "", at: Date.now(), moves: done, created: [], undone: false };
+    if (done.length) runs.push(run);
+    return { run: done.length ? run : null, skipped: [] };
+  };
+  handlers.desktop_organise_undo = () => {
+    const r = runs.at(-1);
+    if (r) r.undone = true;
+    return { restored: r?.moves.length ?? 0, skipped: [] };
+  };
+  if (params.get("ai") === "on") {
+    const base = handlers.ai_status;
+    handlers.ai_status = () => ({ ...base(), active: "local" });
+    handlers.ai_ask = () => {
+      const id = "ai-desk-1";
+      const answer = JSON.stringify({
+        folders: [
+          { name: "Lens work", why: "Screenshots, theme and build files for Lens", items: ["Screenshot 2026-11-29 211403.png", "Screenshot 2026-11-28 090211.png", "dock-theme.json", "build.ps1", "logo-final-v3.svg"] },
+          { name: "Money", why: "Invoices, taxes and the budget", items: ["Invoice 2026-10.pdf", "Tax return 2025.pdf", "Budget.xlsx"] },
+          { name: "School", why: "Coursework", items: ["Essay draft - history.docx"] },
+          { name: "Installers", why: "Setup files you can delete once installed", items: ["SteamSetup.exe", "OBS-Studio-31-Installer.exe"] },
+          { name: "Memories", why: "Trips and backups", items: ["holiday-lisbon-04.jpg", "photos-backup.zip"] },
+        ],
+      });
+      setTimeout(() => {
+        emitLocal("lens://ai/delta", { id, text: answer });
+        emitLocal("lens://ai/done", { id, provider: "local", model: "llama3.2:3b" });
+      }, Number(params.get("aiDelay") ?? 300));
+      return id;
+    };
   }
 }

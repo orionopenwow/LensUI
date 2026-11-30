@@ -13,6 +13,14 @@
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 160ms ease, opacity 160ms ease;
+  /* Arrives softly instead of popping into the Top Bar. */
+  animation: lu-pill-in 220ms ease-out;
+}
+@keyframes lu-pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
 }
 .lu-pill.is-ready {
   /* Contrast-checked pair (src/themes/accentTokens.ts): readable on any accent. */
@@ -29,6 +37,45 @@
 .lu-pill:disabled {
   cursor: default;
   opacity: 0.7;
+}
+.lu-pill:disabled[aria-busy="true"] {
+  /* Switching is progress, not a dead button: keep it at full strength. */
+  opacity: 1;
+  cursor: progress;
+}
+.lu-pill.is-progress .lu-pill-text {
+  /* Digits don't jiggle as the percentage climbs. */
+  font-variant-numeric: tabular-nums;
+}
+.lu-pct {
+  /* Room for "98%", so 7% -> 98% never changes the pill's width. */
+  display: inline-block;
+  min-width: 3.4ch;
+}
+.lu-ring {
+  flex: none;
+}
+.lu-ring-track,
+.lu-ring-fill {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+.lu-ring-track {
+  opacity: 0.25;
+}
+.lu-ring-fill {
+  stroke-linecap: round;
+  /* The percentage already glides (useGlidingPercent); a short ease only smooths each frame. */
+  transition: stroke-dashoffset 120ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lu-ring-fill {
+    transition: none;
+  }
+  .lu-pill {
+    animation: none;
+  }
 }
 .lu-pill:focus-visible {
   outline: 2px solid var(--lens-focus-ring);

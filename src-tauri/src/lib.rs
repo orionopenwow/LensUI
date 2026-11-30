@@ -2,6 +2,8 @@ mod agent_cli;
 mod ai;
 mod config;
 mod report;
+mod size_flyout;
+mod backdrop_migration;
 mod voice;
 #[cfg(windows)]
 mod ffi;
@@ -475,6 +477,7 @@ pub fn run() {
             commands::browser::browser_captions,
             commands::browser::browser_seek,
             commands::browser::browser_pip,
+            commands::browser::browser_magic_capture,
             commands::browser::browser_download_reveal,
             commands::browser::browser_import_detect,
             commands::browser::browser_import_preview,
@@ -641,6 +644,10 @@ pub fn run() {
             commands::surfaces::desktop_folder_drag_cmd,
             commands::surfaces::desktop_folder_bring_back_cmd,
             commands::surfaces::desktop_folder_layout_cmd,
+            commands::desktop_organise::desktop_organise_apply,
+            commands::desktop_organise::desktop_organise_history,
+            commands::desktop_organise::desktop_organise_undo,
+            commands::desktop_organise::desktop_reveal_cmd,
             commands::surfaces::get_topbar_visible_cmd,
             commands::surfaces::sync_topbar_search_cmd,
             commands::surfaces::submit_topbar_search_cmd,
@@ -798,6 +805,8 @@ pub fn run() {
             commands::ai::ai_intent,
             commands::ai::ai_run_intent,
             commands::ai::ai_usage_log,
+            commands::voice::voice_setup_find,
+            commands::voice::voice_setup_use_found,
             commands::voice::voice_status,
             commands::voice::voice_set_config,
             commands::voice::voice_ptt,
@@ -832,6 +841,13 @@ pub fn run() {
             commands::bridge::mcp_install_claude_desktop,
             commands::bridge::mcp_uninstall_claude_desktop,
             commands::bridge::claude_code_command,
+            commands::bridge::claude_connect_status,
+            commands::size_flyout::size_flyout_last,
+            commands::size_flyout::size_flyout_hide,
+            commands::size_flyout::size_flyout_open_active,
+            commands::size_flyout::size_flyout_apply,
+            commands::bridge::claude_code_connect,
+            commands::bridge::control_grants_preset,
             commands::media::transcribe_settings_get,
             commands::media::transcribe_settings_save,
             commands::media::transcribe_setup_plan,
@@ -868,6 +884,9 @@ pub fn run() {
             commands::release::bug_report_preview,
             commands::release::bug_report_open_issue,
             commands::release::bug_report_save,
+            commands::wallpaper::backdrop_migration_notice,
+            commands::wallpaper::backdrop_migration_can_undo,
+            commands::wallpaper::backdrop_migration_undo,
             commands::playground::save_playground_state_cmd,
             commands::playground::load_playground_state_cmd,
             commands::playground::clear_playground_state_cmd,
@@ -1006,6 +1025,9 @@ pub fn run() {
             commands::desktop_widgets::desktop_widgets_hits,
             commands::desktop_widgets::desktop_widgets_status,
             commands::desktop_widgets::desktop_widgets_edit,
+            commands::lens_magic::toggle_lens_magic,
+            commands::lens_magic::lens_magic_context,
+            commands::lens_magic::lens_magic_hide,
             commands::magic_start::magic_start_available,
             commands::magic_start::toggle_magic_start,
             commands::magic_start::magic_start_hide,

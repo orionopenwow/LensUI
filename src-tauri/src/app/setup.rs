@@ -270,6 +270,9 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
         }
     }
     // Signal for the failsafe E2E (webview-killed): the main thread is no longer building windows.
+    // An update swap: the old Lens is still on screen and steps aside once this says so.
+    crate::source_update::signal_swap_ready();
+    crate::source_update::catch_up_after_swap();
     if all_built {
         eprintln!("[Lens UI] Start-up windows built.");
     } else {
@@ -295,6 +298,11 @@ pub(crate) fn run_setup(
     // The Dock, Top Bar and desktop tab exist from tauri.conf.json; watch them from the start, so
     // nothing later in setup can keep them from being guarded (B-31).
     crate::app::loadguard::start(&handle);
+    // Hold to size: the caption engine opens the size flyout through this handle.
+    crate::commands::size_flyout::init(&handle);
+    // 0.6: retired wallpaper scenes and living packs become Backdrop Lab presets, once, before any
+    // wallpaper window reads its settings (docs/plans/backdrops-0.6.md).
+    crate::backdrop_migration::run_once(&initial_config.theme.preset);
 
     // Windows marked "create": false in tauri.conf.json: build them now unless on-demand windows
     // are enabled. They are built on a background thread, one after the other, never inside
@@ -401,6 +409,8 @@ pub(crate) fn run_setup(
     });
     // Crash-loop guard: this start counts as good once the UI has been up for a while.
     crate::app::safe_start::mark_started_when_up();
+    // An old WebView2 runtime gets one notice (Lens still starts).
+    crate::app::webview_check::check(&handle);
     // Lens Cleaner: snapshot / low-space alert / weekly SAFE clean, each off until turned on.
     crate::commands::cleaner::start_background(handle.clone());
     // ThumbDesk: the badge on its Dock icon (idle unless it's installed and pinned).
@@ -514,7 +524,7 @@ pub(crate) fn run_setup(
                 Shortcut::new(Some(Modifiers::ALT), code),
                 move |_app, _s, ev| {
                     if ev.state == ShortcutState::Pressed {
-                        let _ = h.emit("lens://dock-activate-index", (i + 1) as u32);
+                        let _ = h.emit_to("dock", "lens://dock-activate-index", (i + 1) as u32);
                     }
                 },
             );

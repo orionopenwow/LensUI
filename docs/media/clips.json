@@ -191,7 +191,7 @@
   },
   {
     "id": "ai-dock",
-    "title": "Ask from the dock: local model first, nothing sent without consent",
+    "title": "Ask from the dock: local model first, the cloud only when you allow it",
     "gallery": "ai",
     "kind": "frames",
     "seconds": 5.9,

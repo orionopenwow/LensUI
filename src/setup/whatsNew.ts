@@ -34,14 +34,17 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         "title": "Fixed",
         "items": [
-          "Restart to update from a source folder just works",
+          "Updating a source folder is quiet and shows its progress",
           "Dock window previews you can actually reach",
           "Switching between an app's windows",
           "Clicking outside Search, Quick Settings or Settings on the Dock closes it",
           "The Top Bar's click-through halo is easier to see: a soft ring around the see-through circle",
           "Dock previews stay put on the way up",
           "Setup fills the screen again",
-          "Setup's controls sit where you expect"
+          "Setup's controls sit where you expect",
+          "Dock hover cards stay open when you move onto them",
+          "A revealed Dock no longer slides away while you reach for it",
+          "Extra Top Bars on other monitors hide and reveal on their own monitor, instead of all appearing when you touch the…"
         ],
         "details": [
           "It used to close Lens, open a PowerShell window and run git pull, which failed (with git's reason hidden) whenever the folder had a local edit, a file the build rewrites, or was on another branch.…",
@@ -51,7 +54,10 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "",
           "Moving from an icon up to its open preview card no longer swaps the card for the neighbouring app's when the pointer crosses that icon; sliding along the Dock still switches.",
           "The step list, Back and Next were unstyled on a real PC (the setup window never loaded its shared styles), so the slides sat in the top half of the screen. They now load with it; the footer stays…",
-          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…"
+          "Back and Next sit at the bottom corners with the steps as slim tabs between them (the current one a white line; click one to jump there), Skip setup is a quiet button top right, and the doubled…",
+          "Lens closed Dock menus whenever another app was in front, and the app you're using always is while a hover card is open, so the card vanished as the pointer reached it. Only an app taking the front…",
+          "It stays while the pointer is anywhere in a band along its edge, not only over the Dock itself.",
+          ""
         ]
       },
       {
@@ -64,7 +70,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Recent files show real files and folders",
           "Cleaner window titles",
           "Themes: three dark and three light recommended, including the new Lilac Dawn",
-          "The Desktop tab no longer hides your desktop icons when Lens starts"
+          "The Desktop tab no longer hides your desktop icons when Lens starts",
+          "\"Every display\" is the new name for \"Follow the pointer\", and the default"
         ],
         "details": [
           "The windows peeking in beside the current one are live pictures too, cut to what shows and dimmed. They are drawn by Windows itself: nothing is captured or polled.",
@@ -74,7 +81,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "The Dock, launcher and palette recent lists no longer show Windows protocol shortcuts (ms-screenclip---source=PrintScreen (428), ms-gamingoverlay--…), system, app-data or temp paths, download…",
           "Recent window rows drop browser and profile suffixes, notification counters and raw links, and cut long titles at a word with a closing quote; long file names keep their extension visible.",
           "Appearance (and Simple mode) opens on a Current theme card, Dock style previews show the real music card and glows, and light themes no longer lose the Quick settings icon.",
-          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…"
+          "Icons are tucked away only when you ask. Drag the tab anywhere (it snaps to edges and remembers its place), hold Alt to click through it to an icon underneath, and watch items fly out of the tab…",
+          "Push the pointer into the bottom (or top) edge of any display and the Dock and Top Bar come there. Existing setups switch to it once unless you picked a specific display; Main display is still in…"
         ]
       },
       {
@@ -93,7 +101,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "A first-run tour you can try",
           "Live wallpapers in setup",
           "A What's new you'll notice",
-          "Like Spotify songs from the Dock"
+          "Like Spotify songs from the Dock",
+          "Magic snip in Lens Browser: hold right-click, drag over anything"
         ],
         "details": [
           "Now Playing with Music off says so and offers Turn on Lens Music instead of \"Nothing is playing\". The Dock music card's glow pulses with the music at any volume, and the first time Spotify opens…",
@@ -109,7 +118,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
           "Setup now sweeps through everything Lens does, with working copies on the slides: a Dock that magnifies and bounces, a Top Bar with Search (it does sums), Quick Settings and power, the calendar and…",
           "Pick Aurora, Starfield, Constellation, Flow, Ink, Rain, Sky clock or Theme glow from previews that run for real; the ones that follow the mouse react to yours. Your Windows wallpaper is never changed.",
           "After an update, setup opens on a screen-wide rainbow banner with big cards for what was added, each with a line or two on what it does and a small × to put it away, and everything else folded…",
-          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked."
+          "The music pop-out shows a + beside the song when Spotify is playing; it turns into a check once the song is in Liked Songs. Now Playing's heart shows whether a song is already liked.",
+          "Hold the right mouse button on a page and the pointer turns into the Magic pointer; drag over an area (or let go to use the thing under the pointer). Lens reads what's there and offers what fits in…"
         ]
       }
     ]

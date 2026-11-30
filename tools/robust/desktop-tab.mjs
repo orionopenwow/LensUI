@@ -71,7 +71,7 @@ for (const reducedMotion of [false, true]) {
     await p.waitForTimeout(900);
     await expectDrawer(p, run, `cycle ${i + 1} open`);
     // Condense / Show icons, as the person did.
-    const toggle = p.locator(".df-drawer button", { hasText: /Condense|Show Icons/ }).first();
+    const toggle = p.locator(".df-drawer button", { hasText: /Condense|Show Icons|Tuck away|Show icons/i }).first();
     if (await toggle.count()) await toggle.click();
     else fail(run, `cycle ${i + 1}: no Condense button`);
     await p.waitForTimeout(200);

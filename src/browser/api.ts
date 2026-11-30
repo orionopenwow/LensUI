@@ -114,6 +114,8 @@ export interface BrowserSettings {
   searchUrl: string;
   blockTrackers: boolean;
   lensContextMenu: boolean;
+  /** Magic snip: hold the right button on a page, then drag over anything (on by default). */
+  magicHold?: boolean;
   pageMarks?: boolean;
   defaultZoom: number;
   /** Zoom remembered per site (host → factor). */
@@ -357,6 +359,10 @@ export const untrusted = (url: string, text: string) => invoke<string>("browser_
 export const captions = (lang?: string, tab?: string) => invoke<CaptionReply>("browser_captions", { lang: lang ?? null, tab: tab ?? null });
 export const seek = (seconds: number) => invoke<void>("browser_seek", { seconds });
 export const pip = () => invoke<boolean>("browser_pip");
+/** Magic snip: hand the area (page CSS px) to Snip. "capture" returns the picture; "studio" and
+ *  "record" open Snip's own studio or stop bar. */
+export const magicCapture = (rect: { x: number; y: number; w: number; h: number }, dpr: number, action: "studio" | "record" | "capture") =>
+  invoke<import("../snip/api").SnipInfo | null>("browser_magic_capture", { rect, dpr, action });
 export const downloadReveal = (id: number) => invoke<void>("browser_download_reveal", { id });
 
 export interface CaptionReply {

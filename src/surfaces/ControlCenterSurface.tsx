@@ -1,4 +1,5 @@
 import React, { Suspense, startTransition, useEffect, useRef, useState } from "react";
+import { Hint } from "../ui/Hint";
 import { topBarEnabled, withTopBarEnabled } from "../topbar/enabled";
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { HookStatus } from "../components/HookStatus";
@@ -27,7 +28,6 @@ import { AltDragCard } from "../components/AltDragCard";
 import { AppSummonCard } from "../components/AppSummonCard";
 import { UpdatesCard } from "../components/UpdatesCard";
 import { CrashReportsCard } from "../components/CrashReportsCard";
-import { PlaygroundCard } from "../components/PlaygroundCard";
 import { AiCard } from "../components/AiCard";
 import { CommandCard } from "../components/CommandCard";
 import { ClipboardCard } from "../components/ClipboardCard";
@@ -398,6 +398,14 @@ export const ControlCenterSurface: React.FC = () => {
           </header>
           <div ref={stageRef} key={tab} className="lens-tab-stage" data-swap={swap.current.dir === "none" ? undefined : swap.current.dir}>
           {modeUnchosen(config) && <ModeHint mode={mode} onChoose={setMode} />}
+          <Hint
+            id="settings-intro"
+            title="Looking for something?"
+            className="sh-first-hint"
+            action={{ label: "Ask the Guide", onClick: () => void openGuide() }}
+          >
+            Every setting says what it changes. The Lens orb on the Top Bar answers "how do I…?" from anywhere, and the Guide can point at any setting for you.
+          </Hint>
           {simpleCards && (
             <Suspense fallback={<Skeleton label="Loading" shape="page" rows={2} className="sh-page-loading" />}>
             <SimpleView
@@ -953,15 +961,6 @@ export const ControlCenterSurface: React.FC = () => {
 
           {tab === "desktop" && (
             <>
-              <div id="sec-living" className="sh-anchor">
-                <div className="cc-section-title">Living desktop</div>
-                <div className="cc-section-sub">
-                  Interactive and ambient scenes behind your desktop icons. Your wallpaper image is in
-                  Theme &amp; Look › Wallpaper.
-                </div>
-              </div>
-              <PlaygroundCard config={config} onUpdateConfig={updateConfig} />
-
               <div id="sec-sessions" className="sh-anchor">
                 <div className="cc-section-title">Desktop sessions</div>
                 <div className="cc-section-sub">

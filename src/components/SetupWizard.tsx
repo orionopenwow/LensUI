@@ -33,14 +33,13 @@ import { FEATURED_LOOKS, lookPack } from "../themes/featured";
 import { accentFromUrl } from "../themes/accentFromImage";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { PackCard } from "./ThemeGallery";
-import { DOCK_STYLES, DockScenePreview, dockStyleLabel, dockStyleOf } from "../dock/styles";
-import { enableAmbientBackdrop } from "../playground/ambient/controls";
+import { DockScenePreview, dockStyleLabel, dockStyleOf } from "../dock/styles";
 import { glideIn, swapDirection, swapIn } from "../ui/motion";
 import { CORE_APPS, iconUrl, pinEntry } from "../coreapps/registry";
 import { desktopIconOn, firstRunSetupClosed, openLensApps, setDesktopIcon } from "../apps/desktopIcon";
 import { lensAppIconUrl } from "../icons/lensApps";
 import { toast } from "../ui/toastBus";
-import { oops, quiet } from "../ui/oops";
+import { oops } from "../ui/oops";
 import {
   applyChoices,
   describeChoices,
@@ -50,7 +49,6 @@ import {
   NO_CHOICES,
   pagesFor,
   STORE_PIN,
-  WALLPAPER_CHOICES,
   withWallpaperScene,
   type SetupPage,
   suggestFromDesktop,
@@ -60,9 +58,9 @@ import {
   type SetupChoices,
   type SetupReason,
 } from "../setup/flow";
-import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryDock, TryMagicMouse, TryMusic, TryTopBar, WallpaperStage } from "../setup/Tour";
+import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryMagicMouse, TryMusic, TryTopBar } from "../setup/Tour";
 import { WhatsNewPage } from "../setup/WhatsNewPage";
-import { sceneById } from "../playground/registry";
+import { DesktopStudio } from "../setup/DesktopStudio";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
 // The setup window loads on its own (main.tsx lazy surface), so it brings the shared .wiz / .cc-*
 // / .tux-* styles itself instead of relying on Control Center having loaded them.
@@ -89,29 +87,19 @@ type Page = SetupPage;
 const PAGE_LABEL: Record<Page, string> = {
   welcome: "Welcome",
   whatsnew: "What's new",
-  dock: "Dock",
   colour: "Colours",
-  wallpaper: "Wallpaper",
+  desktop: "Your desktop",
   topbar: "Top Bar",
   store: "Lens Apps",
   browser: "Browser",
   magic: "Magic Mouse",
   music: "Music",
   ai: "AI",
-  widgets: "Widgets",
   apps: "Your apps",
   extras: "Extras",
   done: "Done",
 };
 
-/** The Dock layouts offered here; the rest are one click away in Settings › Dock & Bar. Swatch colours live in CSS (.wiz-swatch-N). */
-const SETUP_DOCKS = ["floating", "slim", "taskbar", "split", "unified"];
-const EDGES = [
-  { id: "bottom", label: "Bottom" },
-  { id: "left", label: "Left" },
-  { id: "right", label: "Right" },
-  { id: "top", label: "Top" },
-] as const;
 const SCHEMES: { id: ColourScheme; label: string }[] = [
   { id: "dark", label: "Dark" },
   { id: "light", label: "Light" },
@@ -286,13 +274,12 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const finish = () => {
     onUpdateConfig({ ...applyChoices(config, choices, version || config.setupSeenVersion || "") });
     // The live wallpaper goes to Lens's wallpaper settings (the Windows wallpaper is never changed).
-    // A picked scene wins over the "Animated backdrop" extra, which is the same window.
     if (choices.wallpaper) {
       const scene = choices.wallpaper;
       invoke<WallpaperState>("get_wallpaper_state_cmd")
-        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene, !!sceneById(scene)?.interactive) }))
+        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene) }))
         .catch((e) => toast.error(`Couldn't turn on the live wallpaper. ${String(e)}`));
-    } else if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
+    }
     if (desktopIcon && !iconAlreadyOn) setDesktopIcon(true).catch((e) => toast.error(`Couldn't put Lens Apps on the desktop. ${String(e)}`));
     onFinish();
     afterClose();
@@ -304,13 +291,12 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   /** "Skip this step" forgets what was picked on this slide and moves on. */
   const skipStep = () => {
     setChoices((c) => {
-      if (page === "dock") return { ...c, dockStyle: undefined, dockEdge: undefined };
+      if (page === "desktop")
+        return { ...c, dockStyle: undefined, dockEdge: undefined, dockFinish: undefined, dockRim: undefined, monitor: undefined, topBar: undefined, wallpaper: undefined, widgets: undefined };
       if (page === "colour") return { ...c, look: undefined, accent: undefined, scheme: undefined };
       if (page === "extras") return { ...c, extras: {} };
       if (page === "apps") return { ...c, pins: undefined };
       if (page === "store") return { ...c, pinStore: undefined };
-      if (page === "widgets") return { ...c, widgets: undefined };
-      if (page === "wallpaper") return { ...c, wallpaper: undefined };
       return c;
     });
     if (page === "store") {
@@ -378,7 +364,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             </div>
             {heading("Welcome to Lens", true)}
             <p className="wiz-lead">
-              Let's make Windows yours. Pick a Dock, your colours and a live wallpaper, then try everything Lens can do, right here on the slides. Nothing changes until you press Finish.
+              Let's make Windows yours. Pick your colours, build your Dock and desktop on a live preview, then try everything Lens can do, right here on the slides. Nothing changes until you press Finish.
             </p>
             <div className="tour-path" role="radiogroup" aria-label="How much to see">
               <button data-weight="medium" type="button" role="radio" aria-checked={tour} className={`tour-path-btn ${tour ? "is-on" : ""}`} onClick={() => setTour(true)}>
@@ -391,7 +377,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 <span className="tour-path-title">
                   <ArrowRight size={15} aria-hidden /> Quick setup
                 </span>
-                <span className="tour-path-desc">Just the choices: Dock, colours, wallpaper, apps. About a minute.</span>
+                <span className="tour-path-desc">Just the choices: colours, your Dock and desktop, apps. About a minute.</span>
               </button>
             </div>
             <ul className="wiz-chips" aria-label="What's next">
@@ -420,59 +406,6 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         )}
 
         {page === "whatsnew" && <WhatsNewPage version={version} seenVersion={reason === "forced" ? "" : seenVersion} notes={notes} heading={(t) => heading(t)} />}
-
-        {page === "dock" && (
-          <div className="wiz-slide wiz-slide-wide">
-            <div>
-              {eyebrow(stepOf)}
-              {heading("Pick a Dock")}
-              <p className="wiz-sub">Where your apps live. Floating is the default, and every style keeps your pinned apps.</p>
-            </div>
-            <div className="wiz-dock-grid" role="radiogroup" aria-label="Dock style">
-              {DOCK_STYLES.filter((d) => SETUP_DOCKS.includes(d.id)).map((d) => {
-                const on = previewDock === d.id;
-                return (
-                  <button
-                    data-weight="medium"
-                    key={d.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    className={`tux-dock-card ${on ? "active" : ""}`}
-                    onClick={() => setChoices((c) => ({ ...c, dockStyle: d.id === dockStyleOf(base) ? undefined : d.id }))}
-                  >
-                    <DockScenePreview styleId={d.id} accent={previewAccent} height={110} />
-                    <span className="tux-pack-name">
-                      <span className="tux-pack-label">{d.label}</span>
-                      {on && <span className="tux-pack-dot" />}
-                    </span>
-                    <span className="tux-pack-desc">{d.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="wiz-seg" role="radiogroup" aria-label="Screen edge">
-              <span className="wiz-seg-label">Edge</span>
-              {EDGES.map((e) => {
-                const on = (preview.dock.position || "bottom") === e.id;
-                return (
-                  <button
-                    data-weight="medium"
-                    key={e.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    className={`wiz-seg-btn ${on ? "on" : ""}`}
-                    onClick={() => setChoices((c) => ({ ...c, dockEdge: e.id === (base.dock.position || "bottom") ? undefined : e.id }))}
-                  >
-                    {e.label}
-                  </button>
-                );
-              })}
-            </div>
-            <TryDock />
-          </div>
-        )}
 
         {page === "colour" && (
           <div className="wiz-slide wiz-slide-wide">
@@ -553,14 +486,21 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           </div>
         )}
 
-        {page === "wallpaper" && (
-          <div className="wiz-slide wiz-slide-wide">
+        {page === "desktop" && (
+          <div className="wiz-slide wiz-slide-wide wiz-studio">
             <div>
-              {eyebrow(`${stepOf} · Live wallpaper`)}
-              {heading("A wallpaper that moves")}
-              <p className="wiz-sub">These are running for real. Hover one to preview it, click to pick it. They pause under full-screen apps and on battery, and your Windows wallpaper is never changed.</p>
+              {eyebrow(`${stepOf} · Make your desktop`)}
+              {heading("Make your desktop")}
+              <p className="wiz-sub">Build your Dock and desktop one piece at a time and watch it change. Skip anything you like; it all stays in Settings.</p>
             </div>
-            <WallpaperStage value={choices.wallpaper} onPick={(id) => setChoices((c) => ({ ...c, wallpaper: id }))} />
+            <DesktopStudio
+              preview={preview}
+              base={base}
+              choices={choices}
+              setChoices={setChoices}
+              widgetsOn={widgetsOn}
+              onWidgets={(on) => setChoices((c) => ({ ...c, widgets: on === widgetsAlreadyOn ? undefined : on }))}
+            />
           </div>
         )}
 
@@ -683,64 +623,6 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 </span>
               ))}
               <span className="wiz-get-pill">Get</span>
-            </div>
-          </div>
-        )}
-
-        {page === "widgets" && (
-          <div className="wiz-slide wiz-split">
-            <div className="wiz-split-text">
-              {eyebrow(`${stepOf} · Widgets`)}
-              {heading("Widgets on your desktop")}
-              <p className="wiz-lead">
-                A clock, today's list, your latest notes and what's playing, right on your desktop under your windows. They use only what's on this PC.
-              </p>
-              <div className="cc-card wiz-switches">
-                <SwitchRow
-                  icon={<Sparkles size={18} />}
-                  label="Put widgets on my desktop"
-                  desc={widgetsAlreadyOn && choices.widgets === undefined ? "They're already on." : "You'll see a clock, your notes and today's list, top left."}
-                  on={widgetsOn}
-                  onChange={(on) => setChoices((c) => ({ ...c, widgets: on === widgetsAlreadyOn ? undefined : on }))}
-                />
-              </div>
-              <div className="wiz-where-title">Where they live</div>
-              <ul className="wiz-points wiz-points-big">
-                <li>On your desktop, under your windows. Drag one to move it.</li>
-                <li>Right-click a widget to resize, edit or remove it, or add more.</li>
-                <li>Type /widgets in Command to add and arrange them.</li>
-                <li>Turn them off any time in Settings › About &amp; Testing › Magic.</li>
-              </ul>
-            </div>
-            <div className="wiz-split-art wiz-widget-art" aria-hidden>
-              <div className="wiz-w wiz-w-clock" data-i={0}>
-                <span className="wiz-clock-face">
-                  <span className="wiz-clock-h" />
-                  <span className="wiz-clock-m" />
-                  <span className="wiz-clock-s" />
-                </span>
-              </div>
-              <div className="wiz-w wiz-w-today" data-i={1}>
-                <div className="wiz-w-title">Today</div>
-                <div className="wiz-w-item done">Morning run</div>
-                <div className="wiz-w-item">Call the bank</div>
-                <div className="wiz-w-item">Lunch with Sam</div>
-              </div>
-              <div className="wiz-w wiz-w-music" data-i={2}>
-                <div className="wiz-w-title">Now playing</div>
-                <div className="wiz-eq">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              </div>
-              <div className="wiz-w wiz-w-note" data-i={3}>
-                <div className="wiz-w-title">Notes</div>
-                <div className="wiz-w-line" />
-                <div className="wiz-w-line short" />
-              </div>
             </div>
           </div>
         )}

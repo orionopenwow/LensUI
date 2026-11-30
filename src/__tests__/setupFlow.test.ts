@@ -1,4 +1,5 @@
 // Lens setup (docs/SETUP.md): when it opens, and that Skip and Finish write only what they say.
+import { presetById } from "../studio/backdrop/engine/presets";
 import { describe, expect, it, test } from "bun:test";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -202,7 +203,7 @@ describe("the first-run tour", () => {
     expect(full).toEqual([...FULL_FIRST_RUN]);
     const quick = pagesFor("first", { tour: false, notes: 0, extras: 4 });
     for (const p of TOUR_PAGES) expect(quick).not.toContain(p);
-    expect(quick).toEqual(["welcome", "dock", "colour", "wallpaper", "store", "widgets", "apps", "extras", "done"]);
+    expect(quick).toEqual(["welcome", "colour", "desktop", "store", "apps", "extras", "done"]);
   });
 
   test("after an update: What's new, new extras when there are any, then Done", () => {
@@ -211,17 +212,24 @@ describe("the first-run tour", () => {
     expect(pagesFor("forced", { tour: true, notes: 0, extras: 0 })).toEqual(["done"]);
   });
 
-  test("every live wallpaper on offer is a real Playground scene", () => {
-    for (const w of WALLPAPER_CHOICES) expect(sceneById(w.id)?.id).toBe(w.id);
+  test("every live wallpaper on offer is a real Backdrop Lab preset", () => {
+    for (const w of WALLPAPER_CHOICES) expect(presetById(w.id)?.name).toBe(w.label);
+    expect(sceneById("backdrop")?.interactive).toBeFalsy();
   });
 
   test("picking a wallpaper changes only the scene switches, and only at Finish", () => {
-    const s = { enabled: false, scene: "", interactive: false, file: "C:/w.jpg", fps: 30 };
-    expect(withWallpaperScene(s, "ink", true)).toEqual({ ...s, enabled: true, scene: "ink", interactive: true });
+    const s = { enabled: false, scene: "", interactive: true, file: "C:/w.jpg", fps: 30, sceneOptions: { backdrop: { fps: 30 } } };
+    expect(withWallpaperScene(s, "nature-moon-sea")).toEqual({
+      ...s,
+      enabled: true,
+      scene: "backdrop",
+      interactive: false,
+      sceneOptions: { backdrop: { fps: 30, preset: "nature-moon-sea", followTheme: false } },
+    });
     // The wallpaper is not part of the Lens config: applyChoices leaves the config alone for it.
     const base = sampleConfig();
-    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "aurora" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
-    expect(describeChoices({ extras: {}, wallpaper: "aurora" }, (x) => x, (x) => x)).toContain("Live wallpaper: Aurora");
+    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "nature-polar-curtain" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
+    expect(describeChoices({ extras: {}, wallpaper: "nature-polar-curtain" }, (x) => x, (x) => x)).toContain("Live wallpaper: Polar Curtain");
   });
 
   test("the search demo does sums without eval, and ignores anything else", () => {
@@ -286,5 +294,37 @@ describe("setup chrome follows the full-screen layout", () => {
     const tour = readFileSync(join(import.meta.dir, "..", "setup", "Tour.tsx"), "utf8");
     expect(tour).toContain('new URL("./lens-icon.png", import.meta.url)');
     expect(statSync(join(import.meta.dir, "..", "setup", "lens-icon.png")).size).toBeGreaterThan(1000);
+  });
+});
+
+describe("Make your desktop", () => {
+  test("Finish writes the Dock finish, rim, displays and Top Bar choices, and only those", () => {
+    const base = sampleConfig();
+    const next = applyChoices(
+      base,
+      { ...NO_CHOICES, dockFinish: "matte", dockRim: "chamfer", monitor: "primary", topBar: { floating: true, autoHide: "never" } },
+      "0.6.0",
+    );
+    expect(next.dock.finish).toBe("matte");
+    expect(next.dock.edge).toBe("chamfer");
+    expect((next.func as { targetMonitor?: string }).targetMonitor).toBe("primary");
+    expect(next.topBar.floating).toBe(true);
+    expect(next.topBar.autoHide).toBe("never");
+    const changed = changedPaths(markSeen(base, "0.6.0"), next).sort();
+    expect(changed).toEqual(["dock.edge", "dock.finish", "func.targetMonitor", "topBar.autoHide", "topBar.floating"].sort());
+  });
+
+  test("a Top Bar choice left undefined keeps the setting", () => {
+    const base = sampleConfig();
+    const next = applyChoices(base, { ...NO_CHOICES, topBar: { enabled: undefined } }, "0.6.0");
+    expect(next.topBar).toEqual(base.topBar);
+  });
+
+  test("the Done page says what changed in plain words", () => {
+    const lines = describeChoices({ ...NO_CHOICES, dockFinish: "matte", dockRim: "pillow", monitor: "cursor", topBar: { enabled: false } }, (id) => id, (id) => id);
+    expect(lines).toContain("Dock edge: Pillow");
+    expect(lines).toContain("Dock and Top Bar: every display");
+    expect(lines).toContain("Top Bar: off");
+    expect(lines.some((l) => l.startsWith("Dock finish: "))).toBe(true);
   });
 });

@@ -282,14 +282,15 @@ pub(crate) fn place_surface_cmd(app: AppHandle, label: String, x: f64, y: f64, w
 }
 
 #[tauri::command]
-pub(crate) fn set_desktop_folder_expanded_cmd(app: AppHandle, expanded: bool) -> Option<(f64, f64)> {
+pub(crate) fn set_desktop_folder_expanded_cmd(app: AppHandle, expanded: bool, wide: Option<bool>) -> Option<(f64, f64)> {
     let win = app.get_webview_window("desktopfolder")?;
     if expanded {
         dismiss_other_surfaces(&app, "desktopfolder");
     }
     // The tab sits wherever the person dragged it; the drawer grows out of it. The answer is the
     // tab's centre inside the window, where the drawer's items fly out from and back to.
-    let origin = crate::app::desktop_folder::place(&app, &win, expanded);
+    // `wide` is the Organise view: a bigger drawer with room for the preview next to the choices.
+    let origin = crate::app::desktop_folder::place(&app, &win, expanded, wide.unwrap_or(false));
     {
         let _ = win.set_always_on_top(expanded);
         if expanded {

@@ -3,15 +3,14 @@
 use crate::*;
 use std::sync::atomic::AtomicBool;
 
-/// The monitor Lens's bars and flyouts live on.
-/// With the default preference ("primary") this is exactly `app.primary_monitor()`.
+/// The monitor Lens's main bars and flyouts live on: the main display, or a display the person
+/// picked. "Every display" (`cursor`, the default, or empty) keeps them on the main display and
+/// gives every other display a Dock of its own (app/extra_docks.rs); nothing travels between
+/// screens.
 pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<Option<tauri::window::Monitor>> {
     let pref = preference.trim();
-    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") {
+    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") || pref.eq_ignore_ascii_case("cursor") {
         return app.primary_monitor();
-    }
-    if pref.eq_ignore_ascii_case("cursor") {
-        return follow_pointer_monitor(app);
     }
     if let Some(target) = win_monitors::target_monitor(pref) {
         if let Ok(all) = app.available_monitors() {
@@ -26,61 +25,6 @@ pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<O
     app.primary_monitor()
 }
 
-/// "Follow the pointer": the bars stay on the monitor they are on until the pointer is pushed
-/// into the top or bottom edge of another monitor (where the Top Bar or Dock would be revealed).
-/// Following every crossing made the Dock jump away while Settings was open on it.
-fn follow_pointer_monitor(app: &AppHandle) -> tauri::Result<Option<tauri::window::Monitor>> {
-    static STICKY: Mutex<Option<(i32, i32)>> = Mutex::new(None);
-    let all = app.available_monitors()?;
-    let cursor = win_monitors::cursor_pos();
-    let rect = |m: &tauri::window::Monitor| {
-        let (p, s) = (m.position(), m.size());
-        (p.x, p.y, p.x + s.width as i32, p.y + s.height as i32)
-    };
-    let under = cursor.and_then(|(cx, cy)| {
-        all.iter().find(|m| {
-            let (l, t, r, b) = rect(m);
-            cx >= l && cx < r && cy >= t && cy < b
-        })
-    });
-    let mut sticky = STICKY.lock().unwrap_or_else(|e| e.into_inner());
-    let current = sticky.and_then(|(x, y)| all.iter().find(|m| m.position().x == x && m.position().y == y));
-    let chosen = match (current, under, cursor) {
-        (Some(cur), Some(cand), Some((_, cy))) if cand.position() != cur.position() => {
-            let (_, t, _, b) = rect(cand);
-            if follow_switches(cy, t, b) { Some(cand) } else { Some(cur) }
-        }
-        (Some(cur), _, _) => Some(cur),
-        (None, Some(cand), _) => Some(cand),
-        (None, None, _) => None,
-    };
-    match chosen {
-        Some(m) => {
-            *sticky = Some((m.position().x, m.position().y));
-            Ok(Some(m.clone()))
-        }
-        None => app.primary_monitor(),
-    }
-}
-
-/// Pure: does a pointer at height `cy` on another monitor (top `top`, bottom `bottom`) ask for
-/// the bars there? Only at that monitor's very top or bottom edge.
-pub(crate) fn follow_switches(cy: i32, top: i32, bottom: i32) -> bool {
-    cy <= top + 3 || cy >= bottom - 4
-}
-
-#[cfg(test)]
-mod follow_tests {
-    use super::follow_switches;
-
-    #[test]
-    fn only_the_edges_of_another_monitor_move_the_bars() {
-        assert!(follow_switches(0, 0, 1080));
-        assert!(follow_switches(1079, 0, 1080));
-        assert!(!follow_switches(540, 0, 1080));
-        assert!(!follow_switches(1060, 0, 1080));
-    }
-}
 
 /// Current `func.targetMonitor`, for call sites that have no config in hand.
 /// Never call while holding the config lock.
@@ -92,7 +36,7 @@ pub(crate) fn lens_monitor_pref(app: &AppHandle) -> String {
 
 /// Where the Dock window belongs, in physical px `(x, y, w, h)`: a see-through strip along the
 /// Dock's edge, `win_previews::dock_depth_css()` deep (the measured pill plus flyout room).
-fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
+pub(crate) fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
     let depth_css = win_previews::dock_depth_css();
     let margin_bottom = (cfg.dock.grounded_margin_bottom as f64 * scale) as i32;
     // Bottom (default) keeps the original rectangle; other edges get a side/top strip.
@@ -196,7 +140,7 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 crate::app::place::set_click_through(&topbar, !shown);
                 let _ = topbar.unminimize();
                 crate::app::place::show_window(&topbar);
-                let _ = app.emit("lens://topbar-visible", shown);
+                let _ = app.emit_to("topbar", "lens://topbar-visible", shown);
             } else {
                 crate::app::place::hide_window(&topbar);
             }
@@ -265,7 +209,7 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 .outer_size()
                 .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
                 .unwrap_or(false);
-            let _ = crate::app::desktop_folder::place(app, &df, open);
+            let _ = crate::app::desktop_folder::place(app, &df, open, crate::app::desktop_folder::is_wide());
             if crate::app::loadguard::may_show("desktopfolder") {
                 let _ = df.show();
             }
@@ -536,6 +480,18 @@ pub(crate) fn spawn_watcher(
         // "closed" (the pointer left through click-through glass, an app launch took focus, the
         // webview reloaded). Each blocker only counts while it is plausibly in use.
         let mut menu_idle_since: Option<Instant> = None;
+        // The window in front when the Dock's menu flag turned on: another app *taking* the front
+        // closes Dock menus, an app that was already in front (always the case for hover cards,
+        // which never take focus) does not.
+        let mut menu_foreground: Option<isize> = None;
+        // "Every display": the other displays' Docks (app/extra_docks.rs) and the displays they
+        // were built for (re-synced when one is plugged in, removed, resized or rescaled).
+        let mut extra_dock_states: std::collections::BTreeMap<String, crate::app::extra_docks::DockState> = std::collections::BTreeMap::new();
+        let mut displays_key = String::new();
+        let mut displays_checked_at: Option<Instant> = None;
+        // "Top Bar on every monitor": each extra bar hides and reveals on its own monitor.
+        let mut extra_bars: std::collections::HashMap<String, ExtraBarState> = std::collections::HashMap::new();
+        let mut extra_bars_restated_at = Instant::now();
         let mut settings_unfocused_since: Option<Instant> = None;
         let mut search_idle_since: Option<Instant> = None;
         // Whether the Top Bar currently lets clicks through (None until first decided).
@@ -981,12 +937,12 @@ pub(crate) fn spawn_watcher(
                                     crate::app::place::set_click_through(&topbar_win, false);
                                     let _ = topbar_win.unminimize();
                                     let _ = topbar_win.show();
-                                    let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                                 } else {
                                     // A hidden bar must never take clicks: retried once, and the
                                     // ~2 s restatement below applies it again if Windows refused.
                                     crate::app::place::set_click_through(&topbar_win, true);
-                                    let _ = watcher_handle.emit("lens://topbar-visible", false);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", false);
                                 }
                             } else if topbar_visible
                                 && (!topbar_win.is_visible().unwrap_or(true)
@@ -995,7 +951,7 @@ pub(crate) fn spawn_watcher(
                                 crate::app::place::set_click_through(&topbar_win, false);
                                 let _ = topbar_win.unminimize();
                                 let _ = topbar_win.show();
-                                let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                         } else if topbar_restated_at.elapsed() >= Duration::from_millis(2000) {
                             // Every 2 s, restate the current state to the bar only, so a page
                             // that missed an event (it reloaded, an emit was dropped) cannot stay
@@ -1054,6 +1010,59 @@ pub(crate) fn spawn_watcher(
                         }
                     }
 
+                    // --- EXTRA TOP BARS ("Top Bar on every monitor") ---
+                    // Each follows the Top Bar's auto-hide on its own monitor: revealed by the
+                    // pointer at that monitor's top edge, hidden again when it leaves, held back
+                    // only by windows on that monitor. They used to take the main bar's state, so
+                    // touching the top of one screen brought the bars out on every screen, and a
+                    // hidden one still took clicks.
+                    if cfg.func.per_monitor_bars {
+                        let restate = extra_bars_restated_at.elapsed() >= Duration::from_millis(2000);
+                        if restate {
+                            extra_bars_restated_at = Instant::now();
+                        }
+                        let bar_h = ((cfg.top_bar.height as f64) * scale) as i32
+                            + if cfg.top_bar.floating { (10.0 * scale) as i32 } else { 0 };
+                        for (label, win) in watcher_handle.webview_windows() {
+                            if !label.starts_with("topbar-") {
+                                continue;
+                            }
+                            let (Ok(p), Ok(sz)) = (win.outer_position(), win.outer_size()) else { continue };
+                            let (l, t, r) = (p.x, p.y, p.x + sz.width as i32);
+                            let in_x = cursor.map(|(cx, _)| cx >= l && cx < r).unwrap_or(false);
+                            let at_edge = in_x && cursor.map(|(_, cy)| cy <= t + 4 && cy >= t - 4).unwrap_or(false);
+                            let inside = in_x && cursor.map(|(_, cy)| cy >= t && cy <= t + bar_h + 10).unwrap_or(false);
+                            let covered = cfg.top_bar.auto_hide != "never"
+                                && cfg.top_bar.auto_hide != "always"
+                                && pass_overlaps(&mut pass_rects, (l, t, r, t + bar_h));
+                            let st = extra_bars
+                                .entry(label.clone())
+                                .or_insert(ExtraBarState { visible: true, edge_since: None, leave_since: None });
+                            let was = st.visible;
+                            let vis = cfg.top_bar.enabled
+                                && extra_bar_step(st, &cfg.top_bar.auto_hide, covered, inside, at_edge, cfg.top_bar.reveal_delay_ms, cfg.top_bar.hide_delay_ms, Instant::now());
+                            st.visible = vis;
+                            if vis != was || restate {
+                                // Hidden bars never take clicks.
+                                crate::app::place::set_click_through(&win, !vis);
+                                let _ = watcher_handle.emit_to(label.as_str(), "lens://topbar-visible", vis);
+                            }
+                        }
+                    }
+
+                    // --- A DOCK ON EVERY DISPLAY ("Every display") ---
+                    if displays_checked_at.map(|t| t.elapsed() >= Duration::from_millis(2000)).unwrap_or(true) {
+                        displays_checked_at = Some(Instant::now());
+                        let key = format!("{}|{}", crate::app::extra_docks::displays_key(&watcher_handle), cfg.func.target_monitor.trim());
+                        if key != displays_key {
+                            if !displays_key.is_empty() {
+                                crate::app::extra_docks::sync(&watcher_handle, &cfg);
+                            }
+                            displays_key = key;
+                        }
+                    }
+                    crate::app::extra_docks::tick(&watcher_handle, &cfg, cursor, clicked, &mut pass_rects, &mut extra_dock_states);
+
                     // --- GROUNDED BOTTOM DOCK AUTO-HIDE & DYNAMIC CLICK-THROUGH ---
                     if let Some(dock_win) = watcher_handle
                         .get_webview_window("dock")
@@ -1099,6 +1108,12 @@ pub(crate) fn spawn_watcher(
                                         && cy <= mon_bottom + 2
                                 })
                                 .unwrap_or(false)
+                        };
+                        // A revealed Dock stays while the pointer is anywhere along its edge, not
+                        // only over the pill (DockZones::keep).
+                        let cursor_in_keep = match edge_zones {
+                            Some(z) => cursor.map(|(cx, cy)| z.keep.contains(cx, cy)).unwrap_or(false),
+                            None => cursor_in_mon_x && cursor.map(|(_, cy)| cy >= pill_top - (18.0 * scale) as i32 && cy <= mon_bottom + 2).unwrap_or(false),
                         };
                         let cursor_at_bottom_edge = if let Some(z) = edge_zones {
                             cursor.map(|(cx, cy)| z.reveal.contains(cx, cy)).unwrap_or(false)
@@ -1159,6 +1174,8 @@ pub(crate) fn spawn_watcher(
                         // Never hide the dock while Search, Context Menu, Hover Card, Settings, or Palette is
                         // in use. "In use" is checked here rather than trusted: see DockGuard below.
                         let mut menu_open = *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner());
+                        let fg_now = foreground_hwnd().unwrap_or(0);
+                        let foreground_changed = foreground_changed_since_open(menu_open, &mut menu_foreground, fg_now);
                     let dock_focused = is_foreground(&dock_win);
                         // The Dock window is a tall see-through strip, so "over the Dock" means over the
                         // pill or over the open flyout (both reported by the Dock in CSS px).
@@ -1231,6 +1248,7 @@ pub(crate) fn spawn_watcher(
                             palette_visible: palette_in_use,
                         click_outside: !cursor_over_dock_window && !cursor_over_pill && clicked,
                         foreground_other_app: foreground_is_other_app(),
+                        foreground_changed,
                         }, &mut menu_idle_since, &mut settings_unfocused_since);
                     if menu_open && (tick % 8 == 0 || guard.clear_stale_menu) {
                         eprintln!(
@@ -1241,7 +1259,7 @@ pub(crate) fn spawn_watcher(
                         if guard.clear_stale_menu {
                             *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = false;
                             menu_open = false;
-                            let _ = watcher_handle.emit("lens://dock-dismiss-menus", ());
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-dismiss-menus", ());
                         }
                         let dock_flyout_open = guard.blocks_hide;
 
@@ -1318,11 +1336,14 @@ pub(crate) fn spawn_watcher(
                             dock_edge_since = None;
                             dock_leave_since = None;
                         } else if dock_visible {
-                            if cursor_over_pill {
+                            if cursor_over_pill || cursor_in_keep {
                                 dock_leave_since = None;
                             } else {
                                 let since = *dock_leave_since.get_or_insert_with(Instant::now);
-                                if since.elapsed().as_millis() as u64 >= 420 {
+                                // On another display (a Dock on every display), it closes by
+                                // itself a little later instead of the moment you get there.
+                                let here = cursor.map(|(cx, cy)| cx >= mon_left && cx < mon_right && cy >= mon_top && cy < mon_bottom).unwrap_or(true);
+                                if since.elapsed().as_millis() >= crate::app::extra_docks::leave_ms(here) {
                                     next_dock_vis = false;
                                     dock_leave_since = None;
                                 }
@@ -1342,13 +1363,16 @@ pub(crate) fn spawn_watcher(
                             dock_visible = next_dock_vis;
                             if !dock_visible {
                                 // A hidden Dock has no hover card: its live previews go with it.
-                                win_previews::hide_previews();
+                                #[cfg(windows)]
+                                if let Ok(h) = dock_win.hwnd() {
+                                    win_previews::hide_previews_of(h.0 as isize);
+                                }
                             }
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         } else if tick % 30 == 0 && cfg.dock.auto_hide != "never" {
                             // Re-send the state every ~2 s so a Dock page that missed an event (reload,
                             // load-guard retry, sleep/resume) can't stay out of sync with the watcher.
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         }
                         if dock_visible
                             && (!dock_win.is_visible().unwrap_or(true)
@@ -1356,7 +1380,7 @@ pub(crate) fn spawn_watcher(
                         {
                             let _ = dock_win.unminimize();
                             crate::app::place::show_window(&dock_win);
-                            let _ = watcher_handle.emit("lens://dock-visible", true);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", true);
                         }
 
                         // Window depth = measured pill + flyout room, so a tall pill keeps its flyout room
@@ -1679,6 +1703,8 @@ pub(crate) struct DockGuardInput {
     /// taskbar took focus). WebView2 doesn't always tell the page (no blur, `hasFocus()` stays
     /// true), so this is the reliable signal that the person moved on.
     pub foreground_other_app: bool,
+    /// The foreground window is not the one that was in front when the menu flag turned on.
+    pub foreground_changed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1713,6 +1739,64 @@ pub(crate) fn foreground_is_other_app() -> bool {
     }
 }
 
+/// Auto-hide state of one extra Top Bar ("Top Bar on every monitor").
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ExtraBarState {
+    pub visible: bool,
+    pub edge_since: Option<std::time::Instant>,
+    pub leave_since: Option<std::time::Instant>,
+}
+
+/// Pure: one auto-hide step for an extra Top Bar, the same rules as the main bar on its own
+/// monitor. `covered`: a window overlaps the bar ("overlap"/Smart Dodge); `inside`: the pointer is
+/// on the bar; `at_edge`: the pointer is at that monitor's top edge. Returns whether it shows.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extra_bar_step(st: &mut ExtraBarState, auto_hide: &str, covered: bool, inside: bool, at_edge: bool, reveal_ms: u64, hide_ms: u64, now: std::time::Instant) -> bool {
+    let hide_when_idle = match auto_hide {
+        "never" => false,
+        "always" => true,
+        _ => covered,
+    };
+    if !hide_when_idle {
+        st.edge_since = None;
+        st.leave_since = None;
+        return true;
+    }
+    if st.visible {
+        if inside {
+            st.leave_since = None;
+            return true;
+        }
+        let since = *st.leave_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= hide_ms {
+            st.leave_since = None;
+            return false;
+        }
+        return true;
+    }
+    if at_edge {
+        let since = *st.edge_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= reveal_ms {
+            st.edge_since = None;
+            return true;
+        }
+        return false;
+    }
+    st.edge_since = None;
+    false
+}
+
+/// Pure: remembers the window in front when the menu flag turns on and says whether a different
+/// one is in front now. Forgets it when the menu closes.
+pub(crate) fn foreground_changed_since_open(menu_open: bool, at_open: &mut Option<isize>, fg_now: isize) -> bool {
+    if !menu_open {
+        *at_open = None;
+        return false;
+    }
+    let first = *at_open.get_or_insert(fg_now);
+    fg_now != first
+}
+
 pub(crate) fn dock_guard(
     i: DockGuardInput,
     menu_idle_since: &mut Option<std::time::Instant>,
@@ -1730,11 +1814,14 @@ pub(crate) fn dock_guard_at(
     let menu_in_use = i.dock_focused || i.cursor_over_pill || i.cursor_over_dock_window;
     let mut clear_stale_menu = false;
     let menu_blocks = if i.menu_open
-        && (i.click_outside || (i.foreground_other_app && !i.cursor_over_pill))
+        && (i.click_outside || (i.foreground_other_app && i.foreground_changed && !i.cursor_over_pill))
     {
-        // Clicking anywhere outside the Dock, or another app taking the foreground (like the
-        // Start menu, wherever the pointer is; only a press on the pill itself, which is how
-        // menus open, is spared), closes its menus at once.
+        // Clicking anywhere outside the Dock, or another app taking the foreground after the menu
+        // opened (like the Start menu, wherever the pointer is; only a press on the pill itself,
+        // which is how menus open, is spared), closes its menus at once. An app that was already
+        // in front doesn't: a hover card never takes focus, so the app you were using is always
+        // in front while you use it, and this rule closed every hover card the moment the pointer
+        // left the icon for it.
         *menu_idle_since = None;
         clear_stale_menu = true;
         false
@@ -1780,17 +1867,69 @@ mod hide_robustness_tests {
     fn another_app_taking_focus_closes_dock_menus() {
         let mut since = None;
         let mut s_since = None;
-        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, ..Default::default() };
+        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, foreground_changed: true, ..Default::default() };
         let g = dock_guard_at(away, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu && !g.blocks_hide);
-        // Another app in front while the pointer rests over the open panel: still closes.
-        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_dock_window: true, ..Default::default() };
+        // Another app took the front while the pointer rests over the open panel: still closes.
+        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_dock_window: true, ..Default::default() };
         let g = dock_guard_at(over_panel, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu);
         // Pointer on the pill (the click that opens a menu, before it takes focus): keep it open.
-        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_pill: true, ..Default::default() };
+        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_pill: true, ..Default::default() };
         let g = dock_guard_at(on_dock, &mut since, &mut s_since, Instant::now());
         assert!(!g.clear_stale_menu && g.blocks_hide);
+    }
+
+    #[test]
+    fn extra_top_bars_hide_and_reveal_on_their_own_monitor() {
+        let t0 = Instant::now();
+        let ms = |n: u64| t0 + Duration::from_millis(n);
+        let mut st = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        // "always": the pointer elsewhere hides it after the hide delay, not before.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(0));
+        assert!(st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(400));
+        assert!(!st.visible, "hidden once the pointer has been away for the hide delay");
+        // The pointer at another monitor's top edge (not this bar's): stays hidden.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(900));
+        assert!(!st.visible);
+        // At this monitor's top edge for the reveal delay: shows.
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1000));
+        assert!(!st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1110));
+        assert!(st.visible);
+        // "overlap": nothing covering it, it stays; covered, it hides like "always".
+        let mut o = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut o, "overlap", false, false, false, 100, 350, ms(0)));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(10));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(400));
+        assert!(!o.visible);
+        // "never": always shown.
+        let mut n = ExtraBarState { visible: false, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut n, "never", true, false, false, 100, 350, ms(0)));
+    }
+
+    #[test]
+    fn a_hover_card_survives_the_pointer_moving_onto_it() {
+        // Seen in Lens's log on Campton's PC: "fg other app=true over pill=false over panel=true
+        // clear=true". Chrome was in front before the card opened and stays in front (hover cards
+        // never take focus); the pointer leaving the icon for the card must not close it.
+        let mut since = None;
+        let mut s_since = None;
+        let mut at_open = None;
+        let chrome = 0x1234;
+        let changed = foreground_changed_since_open(true, &mut at_open, chrome);
+        let on_card = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: changed, cursor_over_dock_window: true, ..Default::default() };
+        let g = dock_guard_at(on_card, &mut since, &mut s_since, Instant::now());
+        assert!(!g.clear_stale_menu && g.blocks_hide);
+        // The Start menu takes the front while the card is open: now it closes.
+        let changed = foreground_changed_since_open(true, &mut at_open, 0x9999);
+        assert!(changed);
+        let g = dock_guard_at(DockGuardInput { foreground_changed: changed, ..on_card }, &mut since, &mut s_since, Instant::now());
+        assert!(g.clear_stale_menu);
+        // Menu closed: forgotten, so the next one starts fresh.
+        assert!(!foreground_changed_since_open(false, &mut at_open, 0x9999));
+        assert!(!foreground_changed_since_open(true, &mut at_open, 0x9999));
     }
 
     #[test]

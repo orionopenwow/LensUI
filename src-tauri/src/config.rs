@@ -112,6 +112,14 @@ pub struct DockConfig {
     /// Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified".
     #[serde(default = "default_dock_style")]
     pub style: String,
+    /// Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
+    /// look) or one of the ids in src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+    #[serde(default = "default_dock_finish")]
+    pub finish: String,
+    /// Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
+    /// "stepped" | "lip" | "groove" | "razor".
+    #[serde(default = "default_dock_edge")]
+    pub edge: String,
     /// Icon alignment for the Taskbar style: "center" | "left".
     #[serde(default = "default_dock_alignment")]
     pub alignment: String,
@@ -157,6 +165,14 @@ fn default_dock_magnification() -> String {
 
 fn default_dock_magnification_range() -> u32 {
     2
+}
+
+fn default_dock_finish() -> String {
+    "classic".into()
+}
+
+fn default_dock_edge() -> String {
+    "none".into()
 }
 
 fn default_dock_launch_animation() -> String {
@@ -215,7 +231,9 @@ pub struct FuncConfig {
     /// Clipboard history (text only, memory only). OFF by default.
     #[serde(default)]
     pub clipboard_history: bool,
-    /// Which monitor the bars live on: "primary" / "" or a monitor id like \\.\DISPLAY2.
+    /// Which monitor the bars live on: "cursor" (Every display, the default: they come to the
+    /// display the pointer is pushed into), "primary" (Main display) or a monitor id like
+    /// \\.\DISPLAY2. Empty counts as "cursor".
     #[serde(default)]
     pub target_monitor: String,
     /// Create Control Center, Palette, Widgets, Quick Settings, Launcher and Overview only when first
@@ -257,6 +275,10 @@ pub struct WindowControlsConfig {
     #[serde(default = "default_frame_style")]
     pub frame_style: String, // "accent-glow" | "obsidian-hairline" | "neon" | "none"
     pub excluded_processes: Vec<String>,
+    /// Hold (or right-click) the green dot for the size flyout (0.6, off until it has passed a
+    /// real PC; docs/plans/window-size-flyout.md).
+    #[serde(default)]
+    pub hold_to_size: bool,
 }
 
 fn default_true() -> bool {
@@ -509,6 +531,8 @@ impl Default for LensConfig {
                 separators_after: vec![],
                 live_previews: true,
                 style: default_dock_style(),
+                finish: default_dock_finish(),
+                edge: default_dock_edge(),
                 alignment: default_dock_alignment(),
                 system_area: default_dock_system_area(),
                 magnification: default_dock_magnification(),
@@ -536,7 +560,7 @@ impl Default for LensConfig {
                 dock_number_hotkeys: false,
                 tiling_hotkeys: false,
                 clipboard_history: false,
-                target_monitor: "primary".into(),
+                target_monitor: "cursor".into(),
                 lazy_windows: false,
                 win_key_launcher: false,
                 alt_tab_overview: false,
@@ -557,6 +581,7 @@ impl Default for LensConfig {
                     "StartMenuExperienceHost.exe".into(),
                     "lens-ui.exe".into(),
                 ],
+                hold_to_size: false,
             },
             icon_style: IconStyleConfig::default(),
             folder_style: FolderStyleConfig::default(),

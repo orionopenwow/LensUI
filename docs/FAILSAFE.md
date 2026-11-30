@@ -220,6 +220,7 @@ Safety net until Lens restarts.
 | Safe Mode question answered "quit" | same | Exits with code 0; not counted as a failure |
 | Every WebView2 renderer killed | `tests/e2e/failsafe.mjs`, `loadguard` unit tests | The Lens process survives; the Dock page is reloaded |
 | The HKCU Run key refuses writes | `tests/e2e/failsafe.mjs` | The command reports an error; Lens keeps running |
+| A first start with setup pending: the full-screen setup opens, settings are saved six times, then setup's hand-off opens the Lens Browser welcome | `tests/e2e/failsafe.mjs` (`first-run-windows`, with `LENS_E2E_FIRST_RUN_WINDOWS=1`) | Lens stays up and keeps answering through every save and after the welcome opens. The cause of the old failure here was a main-thread stack overflow on a settings save in the debug build (`0xC00000FD`); Windows builds now link an 8 MB main-thread stack (`src-tauri/build.rs`) |
 | A callback panics; an OS call hangs, crashes or keeps failing | `guard`, `call`, `breaker` unit tests | Caught and counted; typed error; the feature is paused after three faults; an honest error never pauses anything |
 | Any order of show, hide and late acknowledgements | `surface_state` unit tests (every sequence of six requests) | The machine stays consistent; only the current hide can hide the window |
 | Dev or asset server unreachable | `app/loadguard.rs`, `app/autostart_guard.rs` (B-21) | The window stays hidden and click-through, is retried with backoff; then the taskbar comes back |

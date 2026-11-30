@@ -250,6 +250,22 @@
         "create": false
       },
       {
+        "label": "sizeflyout",
+        "title": "Lens Size and place",
+        "url": "index.html?surface=sizeflyout",
+        "width": 340,
+        "height": 380,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "visible": false,
+        "focus": true,
+        "create": false
+      },
+      {
         "label": "magicsearch",
         "title": "Lens Magic Search",
         "url": "index.html?surface=magicsearch",
@@ -406,6 +422,22 @@
         "visible": false,
         "decorations": false,
         "transparent": true,
+        "create": false
+      },
+      {
+        "label": "lensmagic",
+        "title": "Lens Magic",
+        "url": "index.html?surface=lensmagic",
+        "width": 420,
+        "height": 620,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "visible": false,
+        "focus": false,
         "create": false
       },
       {

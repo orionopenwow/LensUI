@@ -46,6 +46,10 @@ export async function runLensAppSlash(id: string): Promise<string> {
     await invoke("restart_to_update_cmd");
     return `Restarting into Lens ${status.newVersion ?? ""}…`;
   }
+  if (status && viewOf(status).action === "download") {
+    await invoke("download_update_cmd").catch(() => {});
+    return "Getting the update; the Top Bar shows its progress…";
+  }
   await openSettingsAt("about#updates");
   await invoke("check_for_update_cmd").catch(() => {});
   return "Checking for updates…";

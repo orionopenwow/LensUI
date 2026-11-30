@@ -42,6 +42,7 @@ import {
 import { themeFromPalette } from "./theme";
 import { virtualCards } from "./virtual";
 import "./wallpapers.css";
+import { oops } from "../ui/oops";
 
 type Panel = null | "folders" | "schedule" | "tags" | "collections" | "delete";
 
@@ -250,7 +251,7 @@ export const WallpaperPicker: React.FC<{ windowControls?: React.ReactNode; onOpe
     async (card: Card) => {
       try {
         const prev = await wallpapersApi.host();
-        const undo = { label: "Undo", onClick: () => void wallpapersApi.setHost(prev).catch(() => {}) };
+        const undo = { label: "Undo", onClick: () => void wallpapersApi.setHost(prev).catch(oops("undo the wallpaper change")) };
         if (card.kind === "preset") {
           const preset = presetById(card.id.slice("preset:".length));
           if (!preset) return;
@@ -561,7 +562,7 @@ export const WallpaperPicker: React.FC<{ windowControls?: React.ReactNode; onOpe
               <button data-weight="medium" type="button" className="wsw-btn" data-act="theme" onClick={() => void themeFrom(focus)} disabled={focus.kind === "living" || focus.kind === "video"}>
                 <Palette size={13} aria-hidden /> Make a theme from this
               </button>
-              <button data-weight="medium" type="button" className="wsw-btn" disabled={!isFile} onClick={() => void wallpapersApi.reveal(focus.id).catch(() => {})}>
+              <button data-weight="medium" type="button" className="wsw-btn" disabled={!isFile} onClick={() => void wallpapersApi.reveal(focus.id).catch(oops("show the file"))}>
                 <FolderOpen size={13} aria-hidden /> Open folder
               </button>
               <button data-weight="heavy" type="button" className="wsw-btn danger" disabled={!isFile} onClick={() => setPanel("delete")}>
