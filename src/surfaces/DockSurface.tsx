@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import "../dock/islands/islands.css";
+import "../dock/finishes.css";
+import { dockFinishClasses, dockEdgeClasses } from "../dock/finishes";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
 import { TabHint, acceptTab } from "../search/TabHint";
 import { PluginSlot } from "../components/PluginSlot";
@@ -1000,7 +1002,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize

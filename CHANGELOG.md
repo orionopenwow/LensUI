@@ -8,6 +8,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
+  any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
+  Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
+  Clay, Flat, Prism, Hairline, Pods), Glass & light (Frost, Daylight, Glass Shelf), Retro &
+  skeuomorphic (Beige Box, Brushed, Gel, Machined) and Futuristic and tactile materials (Neon,
+  Carbon, Anodized, Ribbed, Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold
+  inlay, Enamel pins, Foundry cast iron). Each has light and dark versions and keeps app icons in
+  full colour. Classic, today's look, stays the default.
+- **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
+  layer over any finish, Classic included.
 - **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
 - **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
   PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with

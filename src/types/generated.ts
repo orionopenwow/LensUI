@@ -1351,6 +1351,16 @@ export interface DockConfig {
   livePreviews: boolean;
   /** Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified". */
   style: string;
+  /**
+   * Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
+   * look) or one of the ids in src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+   */
+  finish: string;
+  /**
+   * Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
+   * "stepped" | "lip" | "groove" | "razor".
+   */
+  edge: string;
   /** Icon alignment for the Taskbar style: "center" | "left". */
   alignment: string;
   /** Where the clock and system icons live: "auto" | "dock" | "topbar". */
