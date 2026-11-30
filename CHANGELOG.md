@@ -52,6 +52,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
+  dots read their background from a strip of title bar beside them, and where an app put a button,
+  pill, search box, account picture or tab there, the whole box took that element's colour (an
+  olive box on a dark title bar). The overlay now reads the title bar under itself while hidden
+  (new windows, after every maximise, snap or resize), learns which strips beside it are plain
+  title bar row by row, and only follows those; content appearing in a strip later is ignored.
+  Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
+  the dots keep the window's scale, child-window event storms no longer make the dots trail, and
+  the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
 - **Settings › Appearance no longer jumps when you change theme.** A longer icon name in a light theme wrapped the Current theme facts onto a second line, and "Also use this accent in Windows" appeared and disappeared with the accent type. The facts stay on one line and the option stays put (greyed out with Windows' own accent). Found by the theme-switch check, which failed on main too.
 - **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
 - **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
@@ -74,15 +83,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and removes a Lens shell override. It never writes HKLM or the profile list.
 
 ### Fixed
-- **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
-  dots read their background from a strip of title bar beside them, and where an app put a button,
-  pill, search box, account picture or tab there, the whole box took that element's colour (an
-  olive box on a dark title bar). The overlay now reads the title bar under itself while hidden
-  (new windows, after every maximise, snap or resize), learns which strips beside it are plain
-  title bar row by row, and only follows those; content appearing in a strip later is ignored.
-  Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
-  the dots keep the window's scale, child-window event storms no longer make the dots trail, and
-  the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
 - **Updating a source folder is quiet and shows its progress.** It used to close Lens, open a
   PowerShell window and run `git pull`, which failed (with git's reason hidden) whenever the folder
   had a local edit, a file the build rewrites, or was on another branch. Now the Top Bar says
