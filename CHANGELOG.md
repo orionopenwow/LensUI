@@ -112,6 +112,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
+  while the percentage climbs, fades in instead of popping up, and stays at full strength while
+  Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
+  Updates instead of showing a long error. The Updates page counts up in step with the Top Bar
+  ring, and the ring's time estimate is now remembered after the first update.
 - **Lens Magic and Lens Mini open in the right place on every display.** On a display set with
   mixed scaling, the Lens Magic flyout on another display's Top Bar (and Lens Mini from another
   display's Dock) worked out the button's position wrongly and opened at the display's edge.
