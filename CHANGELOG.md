@@ -112,6 +112,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Snip no longer freezes the desktop; it now works like Snipping Tool.** Snip used to put a web
+  page over the whole screen, and on multi-display PCs with mixed scaling that locked up Lens,
+  stopped every Lens window and the mouse. The selection is now a native overlay, one window per
+  display on its own thread: the screen freezes and dims at once, pick Rectangle, Window, Full
+  screen or Freeform (plus Scrolling and Record) from the toolbar, and Esc, right-click or ✕ always
+  gets out. The snip goes straight to the clipboard and opens in the editor, now an ordinary window
+  you can move, with blur, markup, send and a new **Magic** section (copy text, summarise,
+  translate, explain code, open links, copy tables as CSV). If the overlay can't open, Windows'
+  Snipping Tool opens instead.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title
