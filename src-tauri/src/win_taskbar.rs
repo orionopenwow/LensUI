@@ -35,6 +35,11 @@ pub fn hold_taskbar_for_update() {
     EXITING.store(true, Ordering::SeqCst);
 }
 
+/// The swap failed: the next `restore_taskbar_for_exit` shows the taskbar again.
+pub fn release_taskbar_hold() {
+    HELD_FOR_UPDATE.store(false, Ordering::SeqCst);
+}
+
 #[cfg(windows)]
 pub fn set_native_taskbar_hidden(hide: bool) {
     // One change at a time, and the exit check inside the lock: a hide that already passed the

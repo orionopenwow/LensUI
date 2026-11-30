@@ -760,15 +760,89 @@ pub fn start_prepare(repo: &Path, version: Option<String>, publish: impl Fn(Upda
     Ok(())
 }
 
-/// "Update ready" clicked: put the desktop back and start the new build (a hidden helper waits
-/// for this Lens to exit first).
+/// Set by the old Lens when it starts the new one: the file the new Lens writes once its start-up
+/// windows are built, so the old one can step aside without a gap (`signal_swap_ready`).
+pub const SWAP_READY_ENV: &str = "LENS_SWAP_READY_FILE";
+
+/// Pure (unit-tested): the exe to start, even if this process reports the renamed image.
+pub fn new_exe_path(current: &Path) -> PathBuf {
+    let s = current.to_string_lossy();
+    match s.strip_suffix(".old") {
+        Some(base) => PathBuf::from(base),
+        None => current.to_path_buf(),
+    }
+}
+
+/// Called by a Lens started for an update swap once its start-up windows are built.
+pub fn signal_swap_ready() {
+    if let Ok(path) = std::env::var(SWAP_READY_ENV) {
+        if !path.trim().is_empty() {
+            let _ = std::fs::write(path, b"ready");
+        }
+    }
+}
+
+/// "Update ready" clicked: an instant swap. This Lens lets go of everything system-wide (hooks,
+/// hotkeys, tray, pointer, window styling; the taskbar stays hidden) but leaves its Dock and bars
+/// on screen, starts the new build straight away, and exits only once the new one says its
+/// windows are built, so the new Dock replaces the old one in place instead of the desktop going
+/// empty for the ten seconds Lens takes to start. If the new Lens doesn't come up, this one
+/// shows the taskbar again and the previous build is started instead.
 pub fn restart_into_build(app: &tauri::AppHandle) -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let repo = repo_root().ok_or("This Lens isn't running from its source folder any more.")?;
-    relaunch_after_exit(&exe, &repo)?;
-    crate::commands::power::restore_before_update_swap(app);
-    app.exit(0);
-    Ok("Restarting into the new Lens…".into())
+    let exe = new_exe_path(&std::env::current_exe().map_err(|e| e.to_string())?);
+    if !exe.exists() {
+        return Err("The new build isn't there any more. Check now in Settings › Updates offers it again.".into());
+    }
+    let ready = std::env::temp_dir().join(format!("lens-swap-ready-{}", std::process::id()));
+    let _ = std::fs::remove_file(&ready);
+    crate::commands::power::release_for_update_swap(app);
+    let mut cmd = Command::new(&exe);
+    cmd.current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .env(SWAP_READY_ENV, &ready)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            crate::commands::power::finish_failed_update_swap(app);
+            return Err(format!("Couldn't start the new Lens ({e})."));
+        }
+    };
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let outcome = loop {
+            if ready.exists() {
+                // Let the new windows paint their first frame before the old ones go.
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                break true;
+            }
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                break false;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(45) {
+                // Running but slow to say so: hand over anyway; it keeps the taskbar hidden.
+                break true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        };
+        let _ = std::fs::remove_file(&ready);
+        if outcome {
+            crate::tester::log("info", "update", &format!("Swapped into the new build in {:.1}s", started.elapsed().as_secs_f64()));
+        } else {
+            crate::tester::log("error", "update", "The new build exited during the swap; starting the previous one");
+            crate::commands::power::finish_failed_update_swap(&app);
+            let previous = PathBuf::from(format!("{}.old", exe.display()));
+            if previous.exists() {
+                if let Some(repo) = repo_root() {
+                    let _ = relaunch_after_exit(&previous, &repo);
+                }
+            }
+        }
+        app.exit(0);
+    });
+    Ok("Switching to the new Lens…".into())
 }
 
 #[cfg(test)]
@@ -886,6 +960,13 @@ mod tests {
         assert!(build_percent(BuildPhase::Interface, 9999.0, 1.0) <= build_percent(BuildPhase::Compiling, 0.0, 280.0));
         assert_eq!(build_percent(BuildPhase::Finished, 0.0, 1.0), 98);
         assert!(build_message(BuildPhase::Compiling).contains("keep working"));
+    }
+
+    #[test]
+    fn the_swap_starts_the_new_exe_even_from_the_renamed_one() {
+        let p = PathBuf::from(r"C:\LensUI\src-tauri\target\release\lens-ui.exe");
+        assert_eq!(new_exe_path(&p), p);
+        assert_eq!(new_exe_path(&PathBuf::from(r"C:\LensUI\src-tauri\target\release\lens-ui.exe.old")), p);
     }
 
     #[test]

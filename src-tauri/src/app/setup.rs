@@ -270,6 +270,8 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
         }
     }
     // Signal for the failsafe E2E (webview-killed): the main thread is no longer building windows.
+    // An update swap: the old Lens is still on screen and steps aside once this says so.
+    crate::source_update::signal_swap_ready();
     if all_built {
         eprintln!("[Lens UI] Start-up windows built.");
     } else {
