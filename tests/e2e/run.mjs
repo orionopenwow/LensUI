@@ -717,7 +717,17 @@ const SCENARIOS = [
       if (r4.y + r4.h > r0.sy + r0.sh || r4.y < r0.sy) throw new Error(`off screen after a fling: y=${r4.y} h=${r4.h}`);
 
       // 5. A click after all that opens the drawer; Escape closes it; the tab is back and drawn.
-      [cx, cy] = centre(r4);
+      // The fling ran the cursor into the bottom edge, which reveals an auto-hidden Dock over the
+      // tab: move away and let it hide, then wait for the tab to be the top window again.
+      ps(`${U} [W.D]::SetCursorPos(${Math.round(r0.sx + r0.sw / 2)},${Math.round(r0.sy + r0.sh / 3)}) | Out-Null`);
+      const r5 = await settled((r) => r.y + r.h <= r0.sy + r0.sh, 1500);
+      [cx, cy] = centre(r5);
+      let onTop = under(cx, cy);
+      for (let i = 0; i < 12 && onTop !== "Lens Desktop Folder"; i++) {
+        await sleep(500);
+        onTop = under(cx, cy);
+      }
+      if (onTop !== "Lens Desktop Folder") throw new Error(`after the fling something covers the tab at ${cx},${cy}: "${onTop}" (${JSON.stringify(r5)})`);
       click(cx, cy);
       await sleep(1200);
       const open = await settled((r) => r.w >= 300);
