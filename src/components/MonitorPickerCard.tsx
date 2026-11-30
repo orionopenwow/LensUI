@@ -58,9 +58,9 @@ export const MonitorPickerCard: React.FC<Props> = ({ config, onUpdateConfig, sho
     <div className="cc-card" style={{ gap: 10, padding: "12px 14px" }}>
       <div className="cc-label">Monitor</div>
       <div className="cc-desc">
-        Where the Dock and Top Bar live. If that display is unplugged they move to the main one. With Every
-        display, push the pointer into the bottom (or top) edge of any display and the Dock and Top Bar come
-        to that display.
+        Where the Dock and Top Bar live. With Every display, each display has its own Dock that hides and shows
+        at that display's edge (the Top Bar stays on the main display; switch on Top Bar on every monitor for
+        one on each). If a chosen display is unplugged they move to the main one.
       </div>
       <div className="cc-chip-grid" role="radiogroup" aria-label="Monitor for the Dock and Top Bar">
         <button data-weight="light"
@@ -104,7 +104,7 @@ export const MonitorPickerCard: React.FC<Props> = ({ config, onUpdateConfig, sho
             <div className="cc-label">Top Bar on every monitor</div>
             <div className="cc-desc">
               Show a Top Bar on each display. Applies after restarting Lens.
-              {target.toLowerCase() === "cursor" ? " With Every display, the main bar moves and the others swap places so every display keeps one." : ""}
+              {target.toLowerCase() === "cursor" ? "" : ""}
             </div>
           </div>
           <button data-weight="light"
