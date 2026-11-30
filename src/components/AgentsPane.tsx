@@ -33,6 +33,7 @@ import {
   executeNaturalLanguagePlan,
   parseNaturalLanguageActions,
 } from "../utils/nlActionRouter";
+import { oops } from "../ui/oops";
 
 interface AgentsPaneProps {
   config: LensConfig;
@@ -848,7 +849,7 @@ export const AgentsPane: React.FC<AgentsPaneProps> = ({ config, onUpdateConfig }
                     type="button"
                     className="cc-chip"
                     style={{ padding: "5px 10px", fontSize: 11.5, display: "inline-flex", alignItems: "center", gap: 5 }}
-                    onClick={() => invoke("launch_app_cmd", { path: tribeUrlInput }).catch(() => {})}
+                    onClick={() => invoke("launch_app_cmd", { path: tribeUrlInput }).catch(oops("open that"))}
                   >
                     <ExternalLink size={12} />
                     <span>Open URL</span>
@@ -971,7 +972,7 @@ export const AgentsPane: React.FC<AgentsPaneProps> = ({ config, onUpdateConfig }
                   type="button"
                   className="cc-chip"
                   style={{ padding: "6px 8px", fontSize: 11.5 }}
-                  onClick={() => invoke("launch_app_cmd", { path: "https://claude.ai/code" }).catch(() => {})}
+                  onClick={() => invoke("launch_app_cmd", { path: "https://claude.ai/code" }).catch(oops("open that"))}
                 >
                   Claude Code ↗
                 </button>
@@ -1182,7 +1183,7 @@ export const AgentsPane: React.FC<AgentsPaneProps> = ({ config, onUpdateConfig }
                 type="button"
                 className="cc-btn-ghost"
                 style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                onClick={() => invoke("open_training_folder_cmd").catch(() => {})}
+                onClick={() => invoke("open_training_folder_cmd").catch(oops("open the training folder"))}
               >
                 <FolderOpen size={13} />
                 <span>Open Folder</span>

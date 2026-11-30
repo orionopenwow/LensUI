@@ -6,6 +6,7 @@ import { DEFAULT_SNIP_SETTINGS, snipHistoryClear, snipPinsRelease, snipRecentCle
 import { HistoryView } from "../snip/HistoryView";
 import { snipComboNote } from "../keys/shortcuts";
 import "../snip/snip.css";
+import { oops } from "../ui/oops";
 
 const MODES = [
   ["region", "Region"],
@@ -158,7 +159,7 @@ export const SnipCard: React.FC<{ demo?: SnipStatus }> = ({ demo }) => {
             <Chips value={s.recordFps} options={[[15, "15"], [30, "30"], [60, "60"]]} label="Frames per second" onPick={(v) => save({ recordFps: Number(v) })} />
           </Row>
           <Row label="Microphone" desc="Off unless you pick one.">
-            <select className="snip-input" style={{ width: 220 }} value={s.recordMic} aria-label="Microphone" onFocus={() => !mics.length && !demo && snipRecordMics().then(setMics).catch(() => {})} onChange={(e) => save({ recordMic: e.target.value })}>
+            <select className="snip-input" style={{ width: 220 }} value={s.recordMic} aria-label="Microphone" onFocus={() => !mics.length && !demo && snipRecordMics().then(setMics).catch(oops("list the microphones"))} onChange={(e) => save({ recordMic: e.target.value })}>
               <option value="">No microphone</option>
               {[...new Set([s.recordMic, ...mics].filter(Boolean))].map((m) => <option key={m} value={m}>{m}</option>)}
             </select>

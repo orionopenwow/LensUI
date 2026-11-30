@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Layers, Plus, Trash2, X } from "lucide-react
 import type { LensConfig } from "../types/lens";
 import { TILING_LAYOUTS, useTilingStyles } from "./TilingCard";
 import type * as Gen from "../types/generated";
+import { oops } from "../ui/oops";
 
 /** Mirrors win_workspaces::WorkspaceDef / WorkspacesConfig (LensConfig.workspaces). */
 export type WorkspaceDef = Gen.WorkspaceDef;
@@ -335,7 +336,7 @@ export const WorkspaceStrip: React.FC = () => {
         className="topbar-icon-btn"
         style={{ height: 22, padding: "0 5px" }}
         aria-label="All desktops"
-        onClick={() => invoke("switch_virtual_desktop_cmd", { direction: "overview" }).catch(() => {})}
+        onClick={() => invoke("switch_virtual_desktop_cmd", { direction: "overview" }).catch(oops("open the desktop overview"))}
       >
         <Layers size={13} strokeWidth={2.2} />
       </button>

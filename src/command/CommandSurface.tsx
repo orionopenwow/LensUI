@@ -46,6 +46,7 @@ import { dashboardTemplates, isDashboardPhrase, isDashboardStub, openDashboard }
 import { immersiveTemplates, isImmersivePhrase, isImmersiveStub, openImmersive } from "../music/command";
 import { isSearchThat, magicSearchQuery, openMagicSearch } from "../magic/search/command";
 import { editDesktopWidgets, isEditWidgetsPhrase } from "../deskwidgets/api";
+import { oops } from "../ui/oops";
 
 const MODE_ICON: Record<Mode, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
   ask: Sparkles,
@@ -490,7 +491,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (typeof __LENS_ADMIN__ !== "undefined" && __LENS_ADMIN__ && !template && isMissionControlPhrase(rest)) {
       setText("");
       await hide();
-      void invoke("mc_open").catch(() => {});
+      void invoke("mc_open").catch(oops("open Mission Control"));
       return;
     }
 
@@ -509,7 +510,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
       if (isLensAppStub(template)) {
         // /report opens Report a problem; /update checks, or restarts into an update that's ready.
         hide();
-        void runLensAppSlash(template.id).catch(() => {});
+        void runLensAppSlash(template.id).catch(oops("run that Lens App"));
         return setText("");
       }
       if (isWallpaperStub(template)) {
@@ -532,7 +533,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
           return setText(arg);
         case "clean":
           // Lens Cleaner opens on demand; nothing is deleted until you click (docs/CLEANER.md).
-          await invoke("open_surface", { label: "cleaner" }).catch(() => {});
+          await invoke("open_surface", { label: "cleaner" }).catch(oops("open Clean up"));
           hide();
           return setText("");
         case "shelf":
@@ -656,12 +657,12 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     },
     onStop: (key) => {
       const item = thread.find((i) => i.key === key);
-      if (item?.kind === "answer" && item.reqId) aiCancel(item.reqId).catch(() => {});
+      if (item?.kind === "answer" && item.reqId) aiCancel(item.reqId).catch(oops("stop the answer"));
       dispatch({ type: "cancel", key });
     },
     onTool: (callId, approve) => {
       dispatch({ type: "toolDecision", callId, approve });
-      aiConfirmTool(callId, approve).catch(() => {});
+      aiConfirmTool(callId, approve).catch(oops(approve ? "run that step" : "decline that step"));
     },
     onBridge: (key, run) => {
       const item = thread.find((i) => i.key === key);

@@ -43,6 +43,7 @@ import { RemotePill } from "../music/RemotePill";
 import "./TopBarSurface.css";
 import { haloAllowed, useTopbarClickThrough } from "../topbar/clickThrough";
 import { TopBarDashboardButton } from "../dashboard/TopBarDashboardButton";
+import { oops } from "../ui/oops";
 
 export const TopBarSurface: React.FC = () => {
   const { config, winTheme } = useLensState();
@@ -379,7 +380,7 @@ export const TopBarSurface: React.FC = () => {
         </div>
 
         {config?.tester?.enabled && (
-          <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(() => {})} />
+          <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))} />
         )}
         {config?.tester?.enabled && <RemotePill />}
         {!systemInDock && (

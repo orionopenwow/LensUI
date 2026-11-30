@@ -16,6 +16,7 @@ import {
 } from "./packs";
 import "./context.css";
 import { fillStyle } from "../ui/motion";
+import { oops } from "../ui/oops";
 
 interface Props {
   /** Open on this pack. */
@@ -113,7 +114,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
       <div className="rc-places" role="tablist" aria-label="Packs">
         {packs.map((p) => (
           <button key={p.id} type="button" role="tab" aria-selected={p.id === id} className={`cc-chip ${p.id === id ? "active" : ""}`}
-            onClick={() => { setId(p.id); if (!demo) packGet(p.id).then(setView).catch(() => {}); }}>
+            onClick={() => { setId(p.id); if (!demo) packGet(p.id).then(setView).catch(oops("open the pack")); }}>
             {p.name}
             {p.active && <span className="rc-dot" aria-label="active" />}
           </button>
@@ -149,7 +150,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
               {BUDGET_PRESETS.slice(0, 6).map((b) => (
                 <button key={b} type="button" role="radio" aria-checked={view.pack.budget_tokens === b}
                   className={`cc-chip ${view.pack.budget_tokens === b ? "active" : ""}`}
-                  onClick={() => !demo && packSetBudget(view.pack.id, b, view.pack.auto_trim).catch(() => {})}>
+                  onClick={() => !demo && packSetBudget(view.pack.id, b, view.pack.auto_trim).catch(oops("change the pack"))}>
                   {formatTokens(b)}
                 </button>
               ))}
@@ -162,7 +163,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
             </div>
             <button type="button" role="switch" aria-checked={view.pack.auto_trim} aria-label="Auto-trim"
               className={`cc-toggle ${view.pack.auto_trim ? "on" : ""}`}
-              onClick={() => !demo && packSetBudget(view.pack.id, view.pack.budget_tokens, !view.pack.auto_trim).catch(() => {})} />
+              onClick={() => !demo && packSetBudget(view.pack.id, view.pack.budget_tokens, !view.pack.auto_trim).catch(oops("change the pack"))} />
           </div>
 
           <ol className="rc-list rc-pack-items" aria-label="Items in this pack">
@@ -187,7 +188,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
                     {trim ? `${formatTokens(trim.from_tokens)} → ${formatTokens(trim.to_tokens)}` : formatTokens(it.approx_tokens)}
                   </span>
                   <button type="button" className="rc-iconbtn" aria-label={`Remove ${it.title} from the pack`}
-                    onClick={() => !demo && packRemoveItem(view.pack.id, it.id).catch(() => {})}>
+                    onClick={() => !demo && packRemoveItem(view.pack.id, it.id).catch(oops("remove the item"))}>
                     <X size={14} />
                   </button>
                 </li>
@@ -200,7 +201,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
             <div className="rc-pick">
               {notIn.slice(0, 30).map((s) => (
                 <button key={s.id} type="button" className="rc-pick-item"
-                  onClick={() => !demo && packAddItems(view.pack.id, [s.id]).catch(() => {})}>
+                  onClick={() => !demo && packAddItems(view.pack.id, [s.id]).catch(oops("add the item"))}>
                   <Plus size={12} /> <span>{s.title}</span> <span className="rc-tok">{formatTokens(s.approx_tokens)}</span>
                 </button>
               ))}
@@ -230,7 +231,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
 
           <div className="rc-footer">
             <button type="button" className={`cc-chip ${view.active ? "active" : ""}`} aria-pressed={view.active}
-              onClick={() => !demo && packSetActive(view.active ? null : view.pack.id).then(() => packActive()).catch(() => {})}>
+              onClick={() => !demo && packSetActive(view.active ? null : view.pack.id).then(() => packActive()).catch(oops("change the active pack"))}>
               {view.active ? "Active context in Lens Command" : "Use as active context"}
             </button>
             <span className="rc-spacer" />
@@ -241,7 +242,7 @@ export const PackEditor: React.FC<Props> = ({ packId, demo }) => {
               <Download size={14} /> .json
             </button>
             <button type="button" className="cc-btn" aria-label="Delete pack"
-              onClick={() => { if (!demo && window.confirm(`Delete the pack “${view.pack.name}”? Its Shelf items stay.`)) packDelete(view.pack.id).catch(() => {}); }}>
+              onClick={() => { if (!demo && window.confirm(`Delete the pack “${view.pack.name}”? Its Shelf items stay.`)) packDelete(view.pack.id).catch(oops("delete the pack")); }}>
               <Trash2 size={14} />
             </button>
           </div>

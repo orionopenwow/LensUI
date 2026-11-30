@@ -1097,15 +1097,21 @@ fn execute(cmd: VoiceCommand, heard: String, confidence: f32) {
                 refused(heard, &cmd, "Lens doesn't allow one of those.".into());
                 return;
             }
+            // The shared safety gate sees every step, the same way it sees MCP and the assistant.
+            let gate = gate_tools(calls.iter().map(|(t, _)| *t));
+            if gate.is_block() {
+                refused(heard, &cmd, gate_refusal(&gate));
+                return;
+            }
             let label = cmd.label();
-            if calls.iter().any(|(t, _)| tools::risk_of(t) == Risk::Confirm) {
+            if gate.is_ask() || calls.iter().any(|(t, _)| tools::risk_of(t) == Risk::Confirm) {
                 voice().pending = Some(Pending::Chain(calls, label.clone()));
                 result(ResultEvent {
                     status: "confirm",
                     heard,
                     command: Some("chain".into()),
                     label: format!("{}?", label),
-                    message: format!("{}? Say yes or no.", label),
+                    message: confirm_line(&label, &gate),
                     confidence,
                     ..Default::default()
                 });
@@ -1130,7 +1136,16 @@ fn execute(cmd: VoiceCommand, heard: String, confidence: f32) {
                     return;
                 }
             };
-            match tools::risk_of(tool) {
+            let gate = gate_tools([tool]);
+            if gate.is_block() {
+                refused(heard, &cmd, gate_refusal(&gate));
+                return;
+            }
+            let risk = match tools::risk_of(tool) {
+                Risk::Low if gate.is_ask() => Risk::Confirm,
+                r => r,
+            };
+            match risk {
                 Risk::Blocked => refused(heard, &cmd, "Lens doesn't allow that.".into()),
                 Risk::Confirm => {
                     let label = tools::describe(tool, &args);
@@ -1140,7 +1155,7 @@ fn execute(cmd: VoiceCommand, heard: String, confidence: f32) {
                         heard,
                         command: Some(cmd.id().to_string()),
                         label: format!("{}?", label),
-                        message: format!("{}? Say yes or no.", label),
+                        message: confirm_line(&label, &gate),
                         confidence,
                         ..Default::default()
                     });
@@ -1152,6 +1167,46 @@ fn execute(cmd: VoiceCommand, heard: String, confidence: f32) {
                 },
             }
         }
+    }
+}
+
+/// Asks the shared safety gate (`agentsafe`) about every tool a spoken command would run, as the
+/// "voice" client. The worst answer wins: one block refuses the whole command, one ask turns it
+/// into a "say yes or no" confirmation.
+fn gate_tools<'a>(tools: impl IntoIterator<Item = &'a str>) -> crate::agentsafe::gate::GateDecision {
+    worst_of(tools.into_iter().map(|t| crate::control::safety::check_legacy("voice", t, true)))
+}
+
+/// Pure: the strictest of several gate answers (block > ask > allow; first of each kind kept).
+pub(crate) fn worst_of(ds: impl IntoIterator<Item = crate::agentsafe::gate::GateDecision>) -> crate::agentsafe::gate::GateDecision {
+    let mut worst = crate::agentsafe::gate::GateDecision::allow();
+    for d in ds {
+        if d.is_block() {
+            return d;
+        }
+        if d.is_ask() && !worst.is_ask() {
+            worst = d;
+        }
+    }
+    worst
+}
+
+fn gate_refusal(d: &crate::agentsafe::gate::GateDecision) -> String {
+    let why = d.text();
+    if why.is_empty() {
+        "Lens's safety check stopped that.".into()
+    } else {
+        format!("Lens's safety check stopped that: {}.", why)
+    }
+}
+
+/// "Close Notepad? Say yes or no." plus the gate's reasons when it asked.
+pub(crate) fn confirm_line(label: &str, d: &crate::agentsafe::gate::GateDecision) -> String {
+    let why = if d.is_ask() { crate::control::safety::reasons_json(d).iter().filter_map(|r| r.get("detail").and_then(Value::as_str).map(str::to_string)).collect::<Vec<_>>().join(" · ") } else { String::new() };
+    if why.is_empty() {
+        format!("{}? Say yes or no.", label)
+    } else {
+        format!("{}? {}. Say yes or no.", label, why)
     }
 }
 
@@ -1666,5 +1721,49 @@ mod bench {
             fired, total, pct(&mut early_ms, 0.5), pct(&mut early_ms, 0.95), pct(&mut final_ms, 0.5), pct(&mut final_ms, 0.95)
         );
         assert!(early_ms.is_empty() || pct(&mut early_ms, 0.95) < 700.0);
+    }
+}
+
+#[cfg(test)]
+mod gate_tests {
+    //! Voice goes through the shared safety gate (gaps-0.6 G1).
+    use super::*;
+    use crate::agentsafe::gate::{decide_with, GateDecision, GateInput};
+    use crate::agentsafe::profile::Grants;
+    use crate::agentsafe::state::Settings;
+    use crate::agentsafe::{Reason, Severity, Verdict};
+
+    fn ask() -> GateDecision {
+        GateDecision { verdict: Verdict::Ask(vec![Reason::new("x.ask", Severity::Medium, "Waits for you")]), hold_to_confirm: false }
+    }
+    fn block() -> GateDecision {
+        GateDecision { verdict: Verdict::Block(vec![Reason::new("x.block", Severity::Critical, "Never")]), hold_to_confirm: false }
+    }
+
+    #[test]
+    fn the_strictest_answer_wins() {
+        assert_eq!(worst_of([]).kind(), "allow");
+        assert_eq!(worst_of([GateDecision::allow(), ask()]).kind(), "ask");
+        assert_eq!(worst_of([ask(), block(), GateDecision::allow()]).kind(), "block");
+    }
+
+    #[test]
+    fn confirm_line_carries_the_gate_reasons() {
+        assert_eq!(confirm_line("Close Notepad", &GateDecision::allow()), "Close Notepad? Say yes or no.");
+        assert_eq!(confirm_line("Close Notepad", &ask()), "Close Notepad? Waits for you. Say yes or no.");
+    }
+
+    fn voice_says(action: &str, untrusted: bool) -> GateDecision {
+        let i = GateInput { client: "voice", action, granted: true, untrusted, ..Default::default() };
+        decide_with(&Settings::default(), &Grants::default(), &i, 1_000)
+    }
+
+    #[test]
+    fn what_the_person_says_runs_and_risky_steps_still_wait() {
+        assert_eq!(voice_says("window", false).kind(), "allow");
+        assert_eq!(voice_says("settings_write", false).kind(), "allow");
+        assert_eq!(voice_says("close_app", false).kind(), "ask", "closing an app waits for a yes");
+        assert_eq!(voice_says("login", false).kind(), "block", "voice never signs in");
+        assert_eq!(voice_says("pay", false).kind(), "block");
     }
 }

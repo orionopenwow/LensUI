@@ -9,6 +9,7 @@ import {
 } from "./templates";
 import { VARIABLES } from "./parser";
 import "../context.css";
+import { oops } from "../../ui/oops";
 
 export const SAMPLE: ClipInput = {
   title: "Designing Calm Technology",
@@ -138,7 +139,7 @@ export const ClipperCard: React.FC<Props> = ({ initial }) => {
               <span className="rc-icon"><FolderCheck size={16} /></span>
               <span className="rc-name">{f}</span>
               <button type="button" className="rc-iconbtn" aria-label={`Stop saving into ${f}`}
-                onClick={() => { setFolders(folders.filter((x) => x !== f)); if (!initial) clipperFolderRevoke(f).catch(() => {}); }}>
+                onClick={() => { setFolders(folders.filter((x) => x !== f)); if (!initial) clipperFolderRevoke(f).catch(oops("remove the folder")); }}>
                 <Trash2 size={14} />
               </button>
             </li>

@@ -62,7 +62,6 @@ import {
 import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryMagicMouse, TryMusic, TryTopBar } from "../setup/Tour";
 import { WhatsNewPage } from "../setup/WhatsNewPage";
 import { DesktopStudio } from "../setup/DesktopStudio";
-import { sceneById } from "../playground/registry";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
 // The setup window loads on its own (main.tsx lazy surface), so it brings the shared .wiz / .cc-*
 // / .tux-* styles itself instead of relying on Control Center having loaded them.
@@ -280,7 +279,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     if (choices.wallpaper) {
       const scene = choices.wallpaper;
       invoke<WallpaperState>("get_wallpaper_state_cmd")
-        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene, !!sceneById(scene)?.interactive) }))
+        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene) }))
         .catch((e) => toast.error(`Couldn't turn on the live wallpaper. ${String(e)}`));
     } else if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
     if (desktopIcon && !iconAlreadyOn) setDesktopIcon(true).catch((e) => toast.error(`Couldn't put Lens Apps on the desktop. ${String(e)}`));

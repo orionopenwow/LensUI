@@ -29,6 +29,48 @@ up and migrates `%APPDATA%\LensUI` where it can.
   full colour. Classic, today's look, stays the default.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
+- **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
+- **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
+  PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with
+  what uses it and when, and a test fails the build when code adds a host that isn't listed.
+- **Search quick wins.** Every search box understands filter chips (`Files: budget`,
+  `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
+  everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
+  answers: days until or since a date, time in a city or between cities, and percentages. See
+  docs/SEARCH.md.
+- **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
+  (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
+  to try. No file picking needed.
+- **Connect Claude in one click.** Settings › AI & Command › Connect Claude has one button each
+  for Claude Desktop and Claude Code. It turns on Connections from AI apps, adds Lens to Claude
+  Desktop's config (the same backed-up edit as before) or runs `claude mcp add` for Claude Code,
+  and then shows whether Claude is connected and when it last used Lens. **What Claude may do**
+  offers three presets: Look only, Ask before changes (the default) and Trusted with undo.
+- **Hold to size (preview, off by default).** Turn on Settings › Windows › Hold the green button
+  for sizes. Then press and hold (or right-click) a window's green button to get halves, thirds,
+  two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
+  moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
+
+### Changed
+- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
+- **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
+- **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
+  Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
+  Rain becomes Moon Sea, and so on), a living theme becomes the closest regular theme, and the
+  cursor-reactive extras go off. One notification says what changed; Settings › Appearance ›
+  Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
+  next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
+  still work and pick the matching look.
+
+### Security
+- **Voice goes through the shared safety check.** Every step a spoken command would run is now
+  asked of the same check that MCP clients and the assistant use. Anything it refuses is refused
+  out loud, and anything it wants confirmed becomes a "say yes or no" with the reason.
+- **`lens://` links from web pages always wait for you.** Any page can open a `lens://` link, so
+  a question that arrives that way is scanned like page text (instructions aimed at the AI are set
+  aside) and never runs without a click in Lens, even with a local model.
+- **Magic Search scans web results.** The snippets it cites now go through the safety check
+  before the model reads them.
 
 ### Fixed
 - **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
@@ -40,6 +82,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
   the dots keep the window's scale, child-window event storms no longer make the dots trail, and
   the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
+- **Settings › Appearance no longer jumps when you change theme.** A longer icon name in a light theme wrapped the Current theme facts onto a second line, and "Also use this accent in Windows" appeared and disappeared with the accent type. The facts stay on one line and the option stays put (greyed out with Windows' own accent). Found by the theme-switch check, which failed on main too.
+- **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
+- **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.
+- **Errors you can see.** Buttons that failed without a word (open a folder, switch to a window,
+  approve a step in Command, pack and wallpaper actions, and others) now say what went wrong.
+  Windows without their own message area (Top Bar, Command) send the error to Lens notifications.
+  A new check stops silent error handlers from being added.
 
 ## [0.5.0] - 2026-11-28
 

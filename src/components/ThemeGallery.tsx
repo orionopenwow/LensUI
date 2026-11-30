@@ -20,7 +20,7 @@ interface Props {
 
 const TIER_ORDER: ThemePack["tier"][] = ["Core", "Linux Suite", "Studio", "Light", "Living", "Community", "Custom"];
 
-type FilterId = "all" | "featured" | "dark" | "light" | "linux" | "studio" | "living" | "claude" | "custom";
+type FilterId = "all" | "featured" | "dark" | "light" | "linux" | "studio" | "claude" | "custom";
 const FILTERS: { id: FilterId; label: string; test: (p: ThemePack) => boolean }[] = [
   { id: "all", label: "All", test: () => true },
   { id: "featured", label: "Featured", test: (p) => isFeatured(p.id) },
@@ -28,7 +28,6 @@ const FILTERS: { id: FilterId; label: string; test: (p: ThemePack) => boolean }[
   { id: "light", label: "Light", test: (p) => p.scheme === "light" },
   { id: "linux", label: "Linux classics", test: (p) => p.tier === "Linux Suite" },
   { id: "studio", label: "Studio", test: (p) => p.tier === "Studio" },
-  { id: "living", label: "Living", test: (p) => p.tier === "Living" },
   { id: "claude", label: "Claude Code", test: (p) => p.collection === CLAUDE_COLLECTION },
   { id: "custom", label: "Custom", test: (p) => p.tier === "Custom" },
 ];

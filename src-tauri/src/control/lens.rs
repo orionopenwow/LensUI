@@ -49,7 +49,7 @@ pub fn control_dir() -> PathBuf {
     crate::config::config_dir().join("control")
 }
 
-fn grants_path() -> PathBuf {
+pub fn grants_path() -> PathBuf {
     control_dir().join("grants.json")
 }
 

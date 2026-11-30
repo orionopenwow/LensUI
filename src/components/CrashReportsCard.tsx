@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { oops } from "../ui/oops";
 
 interface CrashReportInfo {
   name: string;
@@ -50,7 +51,7 @@ export const CrashReportsCard: React.FC = () => {
           <button data-weight="medium"
             type="button"
             className="cc-btn-ghost"
-            onClick={() => invoke("open_crashes_folder_cmd").catch(() => {})}
+            onClick={() => invoke("open_crashes_folder_cmd").catch(oops("open the crash reports folder"))}
           >
             Open Folder
           </button>

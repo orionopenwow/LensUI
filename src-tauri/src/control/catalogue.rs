@@ -79,6 +79,9 @@ pub const RULES: &[Rule] = &[
     // Other stores
     r("wallpaper", "Wallpaper & Playground", C::ChangeLook, L),
     r("wallpaper.accentHex", "Internal", C::Destructive, B),
+    // The 0.6 Backdrop Lab migration's own marks (backdrop_migration.rs).
+    r("wallpaper.backdropsVersion", "Internal", C::Destructive, B),
+    r("wallpaper.keepRetired", "Internal", C::Destructive, B),
     r("windowStyling", "Window styling", C::ChangeLook, L),
     r("cursorFx", "Pointer effects", C::ChangeLook, L),
     r("cursorFx.keystrokes", "Pointer effects", C::ChangeSettings, K),
@@ -174,6 +177,7 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("windowControls.order", "Window button order", "Order of the window buttons.", r#"{"enum":["yellow-green-red","green-yellow-red","red-yellow-green"]}"#),
     ("windowControls.position", "Window button side", "Which side window buttons sit on. Left is used where a title bar is free there; apps with tabs or tools in the title bar keep them on the right.", r#"{"enum":["top-right","top-left"]}"#),
     ("windowControls.excludedProcesses", "Apps without window buttons", "Apps Lens never draws its window buttons over, by file name (notepad.exe). Anti-cheat games and fullscreen apps are always left alone.", "{}"),
+    ("windowControls.holdToSize", "Hold the green button for sizes", "Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes and other monitors. A plain click still maximises.", "{}"),
     ("windowControls.frameStyle", "Window frame", "The frame style drawn around app windows.", r#"{"enum":["accent-glow","obsidian-hairline","neon","none"]}"#),
     ("iconStyle.theme", "Icon style", "How app icons are styled.", r#"{"enum":["obsidian-squircle","frosted-glass","monochrome","accent-duotone","native"]}"#),
     ("iconStyle.shape", "Icon shape", "The shape of icon backplates.", r#"{"enum":["squircle","rounded","circle","borderless"]}"#),
@@ -183,7 +187,7 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("func.runOnStartup", "Start with Windows", "Starts Lens when you sign in.", "{}"),
     ("func.clipboardHistory", "Clipboard history", "Keeps a private clipboard history on this PC.", "{}"),
     ("func.popoutCloseDelay", "Pop-out close delay", "How long Quick Settings and Settings on the Dock wait before closing when the pointer leaves.", r#"{"enum":["short","normal","long"]}"#),
-    ("wallpaper.scene", "Playground scene", "The living wallpaper scene (empty = show the wallpaper image).", r#"{"enum":["","sand","ink","flow","constellation","aurora","rain","starfield","sky-clock"]}"#),
+    ("wallpaper.scene", "Playground scene", "The live wallpaper (empty = show the wallpaper image). Since 0.6 every animated wallpaper is Backdrop Lab (backdrop); older scene names become the closest Backdrop Lab look unless you chose Undo for now.", r#"{"enum":["","backdrop","sand","ink","flow","constellation","aurora","rain","starfield","sky-clock"]}"#),
     ("wallpaper.fit", "Wallpaper fit", "How the wallpaper image fills the screen.", r#"{"enum":["cover","contain","fill","center"]}"#),
     ("wallpaper.blur", "Wallpaper blur", "Blur applied to the wallpaper, in pixels.", r#"{"minimum":0,"maximum":40}"#),
     ("wallpaper.dim", "Wallpaper dim", "Darkening over the wallpaper, in percent.", r#"{"minimum":0,"maximum":80}"#),

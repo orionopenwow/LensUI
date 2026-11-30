@@ -218,7 +218,7 @@ pub const PINNED: [PinnedDownload; 3] = [
         label: "whisper.cpp 1.7.6 for Windows (x64, CPU)",
         url: "https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip",
         approx_mb: 4,
-        sha256: UNPINNED,
+        sha256: "0d2eca299c248f965bd0341bcb219db4b433c7f0c0ce2200d4df85765e8156a9",
         file_name: "whisper-bin-x64.zip",
         is_zip: true,
         license: "MIT",
@@ -227,8 +227,8 @@ pub const PINNED: [PinnedDownload; 3] = [
         id: "model-base-en",
         label: "Whisper base model, English only (fast)",
         url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
-        approx_mb: 142,
-        sha256: UNPINNED,
+        approx_mb: 148,
+        sha256: "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
         file_name: "ggml-base.en.bin",
         is_zip: false,
         license: "MIT",
@@ -237,8 +237,8 @@ pub const PINNED: [PinnedDownload; 3] = [
         id: "model-base",
         label: "Whisper base model, multilingual",
         url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
-        approx_mb: 142,
-        sha256: UNPINNED,
+        approx_mb: 148,
+        sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
         file_name: "ggml-base.bin",
         is_zip: false,
         license: "MIT",
@@ -360,8 +360,10 @@ mod tests {
     fn placeholders_fail_closed() {
         let plan = download_plan(&[]);
         assert_eq!(plan.items.len(), 3);
-        assert!(!plan.verified, "placeholder checksums must keep the download disabled");
-        assert!(run_download(&[], true).is_err());
+        assert!(plan.verified, "every shipped download is pinned (0.6.0)");
+        assert!(PINNED.iter().all(is_pinned));
+        let placeholder = PinnedDownload { sha256: UNPINNED, ..PINNED[0].clone() };
+        assert!(!is_pinned(&placeholder), "a placeholder checksum keeps the download disabled");
         assert!(run_download(&[], false).unwrap_err().contains("confirmation"));
         let fake = PinnedDownload { sha256: "ab".repeat(32).leak(), ..PINNED[0].clone() };
         assert!(is_pinned(&fake));

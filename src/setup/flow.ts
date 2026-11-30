@@ -118,7 +118,7 @@ export const FIND_LATER: { label: string; desc: string; where: string }[] = [
   },
   {
     label: "Voice transcription",
-    desc: "Off until its downloads are pinned to checked versions.",
+    desc: "One click downloads checked versions of whisper.cpp and a model (about 150 MB), then works offline.",
     where: "Settings › AI & Command",
   },
 ];
@@ -419,27 +419,31 @@ export function pagesFor(reason: SetupReason, opts: { tour: boolean; notes: numb
 }
 
 // ── Live wallpaper ────────────────────────────────────────────────────────────────────────────
-// The wallpaper page shows Lens's live wallpapers running for real (Playground scenes, docs/
-// PLAYGROUND.md). They draw behind the desktop icons in Lens's own wallpaper window; the Windows
-// wallpaper itself is never changed, and turning the scene off in Settings brings it back.
+// The wallpaper page shows Backdrop Lab looks running for real (docs/BACKDROP_LAB.md; in 0.6
+// Backdrop Lab is the one animated desktop, docs/plans/backdrops-0.6.md). They draw behind the
+// desktop icons in Lens's own wallpaper window; the Windows wallpaper itself is never changed, and
+// turning the wallpaper off in Settings brings it back.
 
 export interface WallpaperChoice {
-  /** Playground scene id. */
+  /** Backdrop Lab preset id. */
   id: string;
   label: string;
   blurb: string;
 }
 
-/** The scenes offered here, calm and colourful first. All of them are in Settings › Appearance › Wallpaper. */
+/** The scene every choice plays in (Backdrop Lab as the live wallpaper). */
+export const BACKDROP_SCENE = "backdrop";
+
+/** Backdrop Lab looks offered here, calm and colourful first. All of them are in Backdrop Lab. */
 export const WALLPAPER_CHOICES: readonly WallpaperChoice[] = [
-  { id: "aurora", label: "Aurora", blurb: "Slow ribbons of light in your colours." },
-  { id: "starfield", label: "Starfield", blurb: "Drift through deep space." },
-  { id: "constellation", label: "Constellation", blurb: "Stars that link up around your pointer." },
-  { id: "flow", label: "Flow", blurb: "Silky currents that follow the mouse." },
-  { id: "ink", label: "Ink", blurb: "Swirl colour with your pointer." },
-  { id: "rain", label: "Rain", blurb: "A quiet rainy window." },
-  { id: "sky-clock", label: "Sky clock", blurb: "The sky as it is right now, as a clock." },
-  { id: "ambient", label: "Theme glow", blurb: "A faint motion in your theme's colours." },
+  { id: "lens-nebula", label: "Lens Nebula", blurb: "A slow violet nebula, Lens's own." },
+  { id: "nature-polar-curtain", label: "Polar Curtain", blurb: "Green curtains of light on a dark sky." },
+  { id: "nature-moon-sea", label: "Moon Sea", blurb: "A moonlit sea that barely moves." },
+  { id: "soft-lagoon", label: "Lagoon", blurb: "Soft teal currents." },
+  { id: "nature-afternoon-wall", label: "Afternoon Wall", blurb: "Warm sun on a wall, late in the day." },
+  { id: "light-gallery-beam", label: "Gallery Beam", blurb: "A beam of light in a dark room." },
+  { id: "pattern-midnight-tiles", label: "Midnight Tiles", blurb: "Deep blue tiles catching the light." },
+  { id: "glass-night-drive", label: "Night Drive", blurb: "City light streaking past glass." },
 ];
 
 /** Minimal shape of the wallpaper settings this needs (src/surfaces/wallpaperTypes.ts). */
@@ -447,11 +451,14 @@ export interface SceneSettingsLike {
   enabled: boolean;
   scene: string;
   interactive: boolean;
+  sceneOptions?: unknown;
 }
 
-/** The wallpaper settings with `scene` showing (pure; the rest of the settings stay as they are). */
-export function withWallpaperScene<T extends SceneSettingsLike>(s: T, scene: string, interactive: boolean): T {
-  return { ...s, enabled: true, scene, interactive };
+/** The wallpaper settings showing Backdrop Lab with `preset` (pure; the rest stay as they are). */
+export function withWallpaperScene<T extends SceneSettingsLike>(s: T, preset: string): T {
+  const all = (s.sceneOptions && typeof s.sceneOptions === "object" ? s.sceneOptions : {}) as Record<string, Record<string, unknown>>;
+  const backdrop = { ...(all[BACKDROP_SCENE] ?? {}), preset, followTheme: false };
+  return { ...s, enabled: true, scene: BACKDROP_SCENE, interactive: false, sceneOptions: { ...all, [BACKDROP_SCENE]: backdrop } };
 }
 
 // ── What's new highlights ─────────────────────────────────────────────────────────────────────

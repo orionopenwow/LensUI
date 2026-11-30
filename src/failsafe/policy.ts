@@ -34,6 +34,7 @@ export const OVERLAY_SURFACES: ReadonlySet<string> = new Set([
   "voicehud",
   "bubble",
   "magicsearch",
+  "sizeflyout",
   "edgeshelf",
   "notifications",
   "snip",

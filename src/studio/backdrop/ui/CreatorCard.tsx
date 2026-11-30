@@ -12,6 +12,7 @@ import { loadCurrent, saveCurrent } from "../store";
 import { makeTheme, restoreWallpaper, setLiveWallpaper } from "../apply";
 import { LiveCanvas } from "./LiveCanvas";
 import "./lab.css";
+import { oops } from "../../../ui/oops";
 
 const PICKS = ["lens-nebula", "soft-lagoon", "light-gallery-beam", "nature-polar-curtain", "nature-moon-sea", "nature-afternoon-wall", "pattern-midnight-tiles", "glass-night-drive"];
 
@@ -82,7 +83,7 @@ export const CreatorCard: React.FC<{ config: LensConfig | null; updateConfig: (c
             >
               Make a theme
             </Button>
-            <Button size="sm" variant="ghost" className="bd-b" onClick={() => invoke("toggle_surface", { label: "studio" }).catch(() => {})}>
+            <Button size="sm" variant="ghost" className="bd-b" onClick={() => invoke("toggle_surface", { label: "studio" }).catch(oops("open Lens Studio"))}>
               <ExternalLink size={13} aria-hidden /> Open Backdrop Lab
             </Button>
           </div>

@@ -31,6 +31,7 @@ pub(crate) mod media;
 pub(crate) mod clip;
 pub(crate) mod selection_bar;
 pub(crate) mod magic_search;
+pub(crate) mod size_flyout;
 pub(crate) mod magic;
 pub(crate) mod magic_mouse;
 pub(crate) mod shelf;

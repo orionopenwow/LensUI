@@ -52,6 +52,25 @@ pub(crate) fn set_wallpaper_settings_cmd(
     Ok(win_wallpaper::current_state())
 }
 
+/// The 0.6 Backdrop Lab notice, once (docs/plans/backdrops-0.6.md).
+#[tauri::command]
+pub(crate) fn backdrop_migration_notice() -> Option<crate::backdrop_migration::BackdropNotice> {
+    crate::backdrop_migration::take_notice()
+}
+
+#[tauri::command]
+pub(crate) fn backdrop_migration_can_undo() -> bool {
+    crate::backdrop_migration::can_undo()
+}
+
+/// Undo for now: puts the old wallpaper back. Returns the living pack to restore ("" for none).
+#[tauri::command]
+pub(crate) fn backdrop_migration_undo(app: AppHandle) -> Result<String, String> {
+    let pack = crate::backdrop_migration::undo()?;
+    sync_wallpaper(&app);
+    Ok(pack)
+}
+
 #[tauri::command]
 pub(crate) fn list_wallpapers_cmd() -> Vec<win_wallpaper::WallpaperFile> {
     win_wallpaper::list_wallpapers()

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useLensState, useRunningWindows, useSurfaceGlide } from "../hooks/useLensState";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
+import { TabHint, acceptTab } from "../search/TabHint";
 import { LazyPathIcon, ResultIcon, resultBadge } from "../search/ResultIcon";
 import type { InstalledApp, PinnedApp } from "../types/lens";
 import "./LauncherSurface.css";
@@ -267,6 +268,7 @@ export const LauncherSurface: React.FC = () => {
       else hide();
       return;
     }
+    if (acceptTab(e, query, search.completion, (t) => (setQuery(t), setSelected(0)))) return;
     if (searching) {
       const lastR = Math.max(0, results.length - 1);
       if (e.key === "ArrowDown") {
@@ -331,6 +333,7 @@ export const LauncherSurface: React.FC = () => {
               setSelected(0);
             }}
           />
+          <TabHint query={query} completion={search.completion} />
           <span className="ln-count">{navCount}</span>
         </div>
 

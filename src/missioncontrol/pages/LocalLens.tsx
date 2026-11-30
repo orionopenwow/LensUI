@@ -3,6 +3,7 @@ import { call } from "../api";
 import { L } from "../loaders";
 import { ago } from "../model/pulse";
 import { Btn, LoadState, Mono, Muted, Page, Pill, Section, useConfirm, useLoad } from "../ui";
+import { oops } from "../../ui/oops";
 
 interface LogLine {
   seq: number;
@@ -54,7 +55,7 @@ export function LocalLens() {
                 <Pill tone="ok">Lens {l.version}</Pill>
                 <Muted>pid {l.pid} · up {ago(l.startedMs).replace(" ago", "")} · {l.windows.length} windows</Muted>
                 {l.safeMode ? <Pill tone="bad">Safe Mode: {l.safeReason}</Pill> : null}
-                <Btn onClick={() => call("open_surface", { label: "testerhub" }).catch(() => {})}>Open Tester Hub</Btn>
+                <Btn onClick={() => call("open_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))}>Open Tester Hub</Btn>
               </div>
             </Section>
             <Section
