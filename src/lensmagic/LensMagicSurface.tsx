@@ -1,6 +1,7 @@
 // Lens Magic (surface "lensmagic", docs/LENS_MAGIC.md): the flyout under the Top Bar's orb.
-// Top to bottom: who it's helping (the app you were in) · the Ask box (with voice) · commands for
-// that app and its window · quick actions · tips with "Show me" · shortcuts and the Guide.
+// Top to bottom: who it's helping (the app you were in) and which AI answers · the Ask box (with
+// voice) · commands for that app and its window · your routines · quick actions · tips with
+// "Show me" · shortcuts, the Guide and "About Lens Magic".
 //
 // Everything that asks the AI is handed to Lens Command with the text to run, so it uses the
 // person's chosen AI, the safety check and approvals exactly as if they had typed it there. Typing
@@ -10,7 +11,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import {
   AppWindow, ArrowRight, ArrowUpRight, BellOff, BookOpen, ChevronDown, ClipboardList, Command, CornerDownLeft, Keyboard,
-  LayoutGrid, Lightbulb, Maximize2, Mic, MonitorUp, Palette, PanelLeft, PanelRight, Pin, Scissors, Search, Sparkles, X,
+  LayoutGrid, Lightbulb, Maximize2, Mic, MonitorUp, Palette, PanelLeft, PanelRight, Pin, Play, Scissors, Search, Sparkles, X,
   type LucideIcon, Archive,
 } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
@@ -34,6 +35,9 @@ import { Toggle } from "../ui/Toggle";
 import { hintsOn, setHintsOn } from "../ui/hints";
 import "../ui/ui.css";
 import "./lensMagic.css";
+import { useRoutineRun } from "./useRoutineRun";
+import { engineLabel } from "./engine";
+import { magicGet, matchRoutine, MAGIC_UPDATED, type MagicRoutine } from "./magicApi";
 
 export const OPEN_EVENT = "lens://lensmagic-open";
 
@@ -109,6 +113,9 @@ export const LensMagicSurface: React.FC = () => {
   const [listening, setListening] = useState(false);
   const [openSeq, setOpenSeq] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [routines, setRoutines] = useState<MagicRoutine[]>([]);
+  const [runningRoutine, setRunningRoutine] = useState<string | null>(null);
+  const routineRun = useRoutineRun();
 
   const onOpen = useCallback((c: LensMagicContext | null) => {
     setCtx(c ?? NO_CONTEXT);
@@ -129,7 +136,20 @@ export const LensMagicSurface: React.FC = () => {
     invoke<{ engine_ready: boolean; config: { enabled: boolean } }>("voice_status")
       .then((v) => setVoiceReady(!!v?.config?.enabled && !!v?.engine_ready))
       .catch(() => setVoiceReady(false));
+    magicGet()
+      .then((m) => setRoutines(m.routines))
+      .catch(quiet);
+    setRunningRoutine(null);
+    routineRun.reset();
     window.setTimeout(() => inputRef.current?.focus(), 30);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const un = listen<{ routines: MagicRoutine[] }>(MAGIC_UPDATED, (e) => setRoutines(e.payload.routines ?? []));
+    return () => {
+      void un.then((f) => f());
+    };
   }, []);
 
   useEffect(() => {
@@ -168,7 +188,20 @@ export const LensMagicSurface: React.FC = () => {
     logFail("Lens Magic", what)(e);
   };
 
+  /** Runs a routine here, so its steps (and any Allow it needs) show in the flyout. */
+  const runRoutine = (r: MagicRoutine) => {
+    setQuery("");
+    setRunningRoutine(r.name);
+    void routineRun.run(r.id);
+  };
+  const typedRoutine = useMemo(() => matchRoutine(query, routines), [query, routines]);
+  const routineAsks = routineRun.asks;
+
   const submit = () => {
+    if (typedRoutine) {
+      runRoutine(typedRoutine);
+      return;
+    }
     const t = askText(query);
     if (t) runInCommand(t).catch(fail("ask Lens"));
   };
@@ -223,7 +256,22 @@ export const LensMagicSurface: React.FC = () => {
             <LensCloud />
           </span>
           <div className="lmg-title">
-            <div className="lmg-name">Lens Magic</div>
+            <div className="lmg-name">
+              Lens Magic
+              <button
+                type="button"
+                className="lmg-engine"
+                data-tip="Which AI answers · change in Settings"
+                onClick={() => {
+                  void hide("pick AI");
+                  invoke("open_surface", { label: "settings" })
+                    .then(() => emit("lens://settings-tab", "ai#engine"))
+                    .catch(quiet);
+                }}
+              >
+                {engineLabel(config?.ai)}
+              </button>
+            </div>
             <div className="lmg-ctx" data-lmg-context>
               <AppWindow size={12} strokeWidth={2.4} aria-hidden /> {contextLine(ctx)}
             </div>
@@ -267,7 +315,19 @@ export const LensMagicSurface: React.FC = () => {
           </Hint>}
           {query.trim() ? (
             <section className="lmg-section" aria-label="Answers">
-              <button type="button" className="lmg-row lmg-row-ask is-active" onClick={submit}>
+              {typedRoutine && (
+                <button type="button" className="lmg-row is-active" onClick={() => runRoutine(typedRoutine)}>
+                  <span className="lmg-row-icon" aria-hidden>
+                    <Play size={15} strokeWidth={2.4} />
+                  </span>
+                  <span className="lmg-row-text">
+                    <span className="lmg-row-label">Run {typedRoutine.name}</span>
+                    <span className="lmg-row-hint">{typedRoutine.steps.length} step{typedRoutine.steps.length === 1 ? "" : "s"} · your routine</span>
+                  </span>
+                  <CornerDownLeft size={13} strokeWidth={2.4} aria-hidden />
+                </button>
+              )}
+              <button type="button" className={`lmg-row lmg-row-ask ${typedRoutine ? "" : "is-active"}`} onClick={() => { const t = askText(query); if (t) runInCommand(t).catch(fail("ask Lens")); }}>
                 <span className="lmg-row-icon lmg-row-orb" aria-hidden="true">
                   <LensCloud />
                 </span>
@@ -328,6 +388,36 @@ export const LensMagicSurface: React.FC = () => {
                   </div>
                 )}
               </section>
+
+              {(routines.length > 0 || runningRoutine) && (
+                <section className="lmg-section" aria-label="Your routines">
+                  <div className="lmg-h">Your routines</div>
+                  <div className="lmg-starters">
+                    {routines.slice(0, 6).map((r) => (
+                      <button key={r.id} type="button" className="lmg-chip lmg-chip-routine" onClick={() => runRoutine(r)} disabled={routineRun.state.phase === "streaming"}>
+                        <Play size={11} strokeWidth={2.8} aria-hidden /> {r.name}
+                      </button>
+                    ))}
+                  </div>
+                  {runningRoutine && routineRun.state.phase !== "idle" && (
+                    <div className="lmg-routine-out" role="status">
+                      {routineRun.state.text || `Running ${runningRoutine}…`}
+                      {routineRun.state.phase === "error" && routineRun.state.error ? `\n${routineRun.state.error}` : ""}
+                      {routineAsks.map((t) => (
+                        <span key={t.call_id} className="lmg-routine-ask">
+                          <span>{t.summary}</span>
+                          <button type="button" className="lmg-pill" onClick={() => void routineRun.decide(t.call_id, true)}>
+                            Allow
+                          </button>
+                          <button type="button" className="lmg-pill" onClick={() => void routineRun.decide(t.call_id, false)}>
+                            Skip
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
 
               <section className="lmg-section" aria-label="Quick actions">
                 <div className="lmg-h">Quick actions</div>
@@ -438,6 +528,18 @@ export const LensMagicSurface: React.FC = () => {
             }}
           >
             <BookOpen size={14} strokeWidth={2.4} aria-hidden /> Guide
+          </button>
+          <button
+            type="button"
+            className="lmg-foot-btn"
+            onClick={() => {
+              void hide("about Lens Magic");
+              invoke("open_surface", { label: "settings" })
+                .then(() => emit("lens://settings-tab", "ai#meet"))
+                .catch(quiet);
+            }}
+          >
+            <Sparkles size={14} strokeWidth={2.4} aria-hidden /> About
           </button>
           <button
             type="button"

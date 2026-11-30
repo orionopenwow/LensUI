@@ -18,13 +18,17 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `api.coingecko.com` | Crypto prices widget | Only for a crypto widget you approved |
 | `api.frankfurter.app` | Currency rates in Lens Calculator | Only when you convert a currency |
 | `api.github.com` | Lens Apps release info; GitHub release widget | When Lens Apps checks an app, or a GitHub widget you added refreshes |
+| `api.groq.com` | Groq as your AI provider (Lens Magic, your own key) | Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown |
+| `api.mistral.ai` | Mistral as your AI provider (Lens Magic, your own key) | Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown |
 | `api.open-meteo.com` | Weather widget and weather-aware living themes | Only for a weather widget you approved, or a living theme with weather on; sends the location you typed (the living theme rounds it to about 10 km) |
+| `api.openai.com` | OpenAI as your AI provider (Lens Magic, your own key) | Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown |
 | `api.spotify.com` | Spotify playback and info | Only while Spotify is connected |
 | `api.x.com` | X feed (Feeds) | Only while X is connected in Feeds |
 | `bsky.social` | Bluesky feed (Feeds) | Only while Bluesky is connected in Feeds |
 | `easylist.to` | Lens Browser ad and tracker filter lists | Weekly while ad blocking is on (on by default) |
 | `en.wikipedia.org` | Magic Search Wikipedia results | Only when you run a Magic Search; the search text is sent |
 | `fsn1-speed.hetzner.com` | Network speed test | Only when you run a speed test and pick this server |
+| `generativelanguage.googleapis.com` | Google Gemini as your AI provider (Lens Magic, your own key) | Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown |
 | `github.com` | Updates, Lens Apps downloads, voice/transcription download (whisper.cpp) | Update check at most once a day once the update key is set; downloads only after you press Download or Install |
 | `html.duckduckgo.com` | Magic Search web results | Only when you run a Magic Search; the search text is sent |
 | `huggingface.co` | Whisper speech models for voice and transcription | Only after you press Download; checked against a pinned SHA-256 |
@@ -32,6 +36,7 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `oauth.reddit.com` | Reddit feed (Feeds) | Only while Reddit is connected in Feeds |
 | `oauth2.googleapis.com` | YouTube sign-in tokens (Feeds) | Only while YouTube is connected in Feeds |
 | `objects.githubusercontent.com` | Where GitHub release downloads redirect | Same as github.com downloads |
+| `openrouter.ai` | OpenRouter as your AI provider (Lens Magic, your own key) | Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown |
 | `platform.twitter.com` | X timeline embed (Dashboard X lane) | Only after you OK the X lane (Magic Dashboard, off by default) |
 | `proof.ovh.net` | Network speed test | Only when you run a speed test and pick this server |
 | `raw.githubusercontent.com` | Lens Apps screenshots and icons | When you open Lens Apps |
@@ -46,12 +51,15 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 
 | Host | What | When |
 |---|---|---|
+| `aistudio.google.com` | Get a Google Gemini API key | When you click |
 | `app.element.io` | Messages hub web app | When you open it |
 | `app.slack.com` | Messages hub web app | When you open it |
 | `bsky.app` | Bluesky post links | When you open a post |
 | `chat.google.com` | Messages hub web app | When you open it |
 | `claude.ai` | Open Claude | When you click |
 | `console.anthropic.com` | Get a Claude API key | When you click |
+| `console.groq.com` | Get a Groq API key | When you click |
+| `console.mistral.ai` | Get a Mistral API key | When you click |
 | `developer.spotify.com` | Make a Spotify app ID | When you click |
 | `discord.com` | Messages hub web app | When you open it |
 | `duckduckgo.com` | Search engine choice in Lens Browser | When you search in Lens Browser with it chosen |
@@ -60,6 +68,7 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `messages.google.com` | Messages hub web app | When you open it |
 | `orionopenwow.github.io` | Lens website | When you click |
 | `outlook.live.com` | Messages hub web app | When you open it |
+| `platform.openai.com` | Get a OpenAI API key | When you click |
 | `search.brave.com` | Search engine choice in Lens Browser | When you search with it chosen |
 | `sourceforge.net` | Equalizer APO download page | When you click |
 | `teams.microsoft.com` | Messages hub web app | When you open it |

@@ -566,7 +566,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
               {eyebrow(`${stepOf} · Optional`)}
               {heading("AI, only if you want it")}
               <p className="wiz-lead">Ask Lens to change things in plain words. Every step shows first, and anything bigger asks you. It's off, and nothing touches the network until you turn it on.</p>
-              <p className="wiz-sub">Turn it on in Settings › AI &amp; Command. Local by default.</p>
+              <p className="wiz-sub">Turn it on in Settings › Lens Magic. Local by default.</p>
             </div>
             <TryAI />
           </div>

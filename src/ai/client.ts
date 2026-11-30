@@ -1,4 +1,4 @@
-// Lens Intelligence client: typed wrappers for the ai_* commands, a streaming React hook, and
+// Lens Magic client: typed wrappers for the ai_* commands, a streaming React hook, and
 // the listener for UI-layer actions the backend asks for (`lens://ai/apply`).
 //
 //   const ai = useAiRequest();
@@ -15,6 +15,7 @@ import {
   reduceAiEvent,
   type AiApplyPayload,
   type AiConfig,
+  type CloudPreset,
   type AiDeltaEvent,
   type AiDoneEvent,
   type AiEvent,
@@ -33,8 +34,9 @@ export * from "./contract";
 export const aiStatus = () => invoke<AiStatus>("ai_status");
 export const aiSetConfig = (cfg: AiConfig) => invoke<void>("ai_set_config", { cfg });
 /** The key goes straight to the DPAPI store; it is never returned. Clear the input afterwards. */
-export const aiSetSecret = (provider: "claude" | "local", secret: string) => invoke<void>("ai_set_secret", { provider, secret });
-export const aiClearSecret = (provider: "claude" | "local") => invoke<void>("ai_clear_secret", { provider });
+export type KeyedProvider = "claude" | "local" | "openai" | "gemini" | "openrouter" | "groq" | "mistral";
+export const aiSetSecret = (provider: KeyedProvider, secret: string) => invoke<void>("ai_set_secret", { provider, secret });
+export const aiClearSecret = (provider: KeyedProvider) => invoke<void>("ai_clear_secret", { provider });
 /** Starts a request and resolves with its id; output arrives as lens://ai/* events. */
 export const aiAsk = (req: AiRequest) => invoke<string>("ai_ask", { req });
 export const aiCancel = (id: string) => invoke<boolean>("ai_cancel", { id });
@@ -53,6 +55,7 @@ export const aiIntent = (text: string) => invoke<Intent | null>("ai_intent", { t
  */
 export const aiRunIntent = (intent: Intent) => invoke<string>("ai_run_intent", { intent });
 /** Metadata-only usage log (provider, model, tokens, which context fields were sent). */
+export const aiCloudPresets = () => invoke<CloudPreset[]>("ai_cloud_presets");
 export const aiUsageLog = (limit = 50) => invoke<Record<string, unknown>[]>("ai_usage_log", { limit });
 
 // --- events ----------------------------------------------------------------------------------

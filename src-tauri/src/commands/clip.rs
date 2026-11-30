@@ -406,7 +406,7 @@ pub(crate) fn selection_to_shelf(app: AppHandle, shelf: Option<String>) -> Resul
     let read = selection_read();
     let Some(text) = read.text else {
         return Err(match read.refusal {
-            Some(Refusal::Off) => "Turn on the selection bar in Settings › AI & Command › Selection bar.".into(),
+            Some(Refusal::Off) => "Turn on the selection bar in Settings › Lens Magic › Selection bar.".into(),
             Some(Refusal::Password) => "Password fields are never read.".into(),
             Some(Refusal::NotInList) | Some(Refusal::InDenyList) => "Lens doesn't read selections in this app (see the app list).".into(),
             _ => "Couldn't read a selection here. Copy it and use the Shelf instead.".into(),

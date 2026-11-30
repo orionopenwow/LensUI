@@ -79,6 +79,7 @@ const ORDER = ["first-five-minutes", "make-it-yours", "windows-like-a-pro", "liv
 const rank = (slug) => (ORDER.includes(slug) ? ORDER.indexOf(slug) : 99);
 userPages.sort((a, b) => rank(a.slug) - rank(b.slug));
 const REF = [
+  ["docs/LENS_MAGIC.md", "Lens Magic"],
   ["docs/DOCK_STYLES.md", "Dock styles"], ["docs/WINDOW_STYLING.md", "Window styling"], ["docs/PRODUCTIVITY.md", "Productivity input"],
   ["docs/PLAYGROUND.md", "Playground"], ["docs/CURSORS.md", "Pointer suite"], ["docs/AI.md", "AI core"], ["docs/AI_SURFACES.md", "AI surfaces"],
   ["docs/COMMAND.md", "Lens Command"], ["docs/SHELF.md", "Shelf"], ["docs/BROWSER_BRIDGE.md", "Browser bridge"], ["docs/TRANSCRIPTION.md", "Transcription"],

@@ -226,7 +226,7 @@ const FEATURES: { name: string; where: string; words: string }[] = [
   { name: "Timer", where: "Lens's own apps · /timer", words: "stopwatch countdown alarm" },
   { name: "Notes", where: "Lens's own apps · /notes", words: "write text memo" },
   { name: "Calculator", where: "Type a sum in Search", words: "maths math sum" },
-  { name: "AI & Command", where: "Settings › AI & Command", words: "claude assistant ask" },
+  { name: "Lens Magic", where: "Settings › Lens Magic", words: "claude assistant ask" },
   { name: "Run setup again", where: "Settings › About & Testing › Setup", words: "tour onboarding welcome" },
 ];
 

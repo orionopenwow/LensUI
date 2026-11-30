@@ -821,6 +821,9 @@ footer.site .fine a { text-decoration: underline; text-underline-offset: 2px; }
 /* Lens Browser: why it's different */
 .why-h { margin: 40px 0 16px; text-align: center; font-size: 1.3rem; }
 .why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.feature .why.why-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 980px) { .feature .why.why-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .feature .why.why-4 { grid-template-columns: 1fr; } }
 .why li { display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; row-gap: 2px; padding: 16px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .why-ic { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--sunk); color: var(--fg); }
 .why-ic svg { width: 22px; height: 22px; }

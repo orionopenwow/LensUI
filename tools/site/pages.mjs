@@ -1,5 +1,6 @@
 // HTML for the hand-designed pages: Home (hero desk, one section per idea with a real exhibit) and
 // Download. Text lives here and in content/features.mjs; theme values come from the real packs.
+import { MAGIC_PROMISES, MAGIC_SUBLINE, MAGIC_TAGLINE } from "./content/lensmagic.mjs";
 import { esc } from "./lib/markdown.mjs";
 import { WORKS_ON } from "./content/features.mjs";
 import { THUMBDESK } from "./content/thumbdesk.mjs";
@@ -146,6 +147,16 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
     </div>
     <div class="sc-tabs" id="sc-tabs" role="tablist" aria-label="What the demo shows"></div>
   </div>` : ""}
+</section>
+
+<section id="f-lensmagic" class="sec xsec feature" aria-labelledby="f-lensmagic-h">
+  <div class="inner">
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Lens Magic</p><h2 id="f-lensmagic-h">${esc(MAGIC_TAGLINE)}</h2><p>${esc(MAGIC_SUBLINE)} The AI built into Lens lives where you already work: the Top Bar orb, the dock, Lens Browser, search and right-click.</p></div>
+    <ul class="why why-4">
+      ${MAGIC_PROMISES.map(([t, d], i) => `<li><span class="why-ic">${[IC.magic, IC.browser, IC.dock, IC.magic][i] ?? IC.magic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+    </ul>
+    <p class="center"><a class="btn ghost" href="docs/ref-lens-magic.html">How Lens Magic works</a></p>
+  </div>
 </section>
 
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">

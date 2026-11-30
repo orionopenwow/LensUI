@@ -119,7 +119,7 @@ export const FIND_LATER: { label: string; desc: string; where: string }[] = [
   {
     label: "Voice transcription",
     desc: "One click downloads checked versions of whisper.cpp and a model (about 150 MB), then works offline.",
-    where: "Settings › AI & Command",
+    where: "Settings › Lens Magic",
   },
 ];
 

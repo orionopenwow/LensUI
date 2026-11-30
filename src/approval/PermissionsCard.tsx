@@ -70,7 +70,7 @@ const ChipList: React.FC<{ items: string[]; placeholder: string; label: string; 
 };
 
 /**
- * AI & Command › Permissions: what each AI app may do ("This task can"), the site trusts it was
+ * Lens Magic › Permissions: what each AI app may do ("This task can"), the site trusts it was
  * given ("Approve similar actions"), and what Lens never remembers.
  */
 export const PermissionsCard: React.FC<{ initial?: PermissionsData }> = ({ initial }) => {

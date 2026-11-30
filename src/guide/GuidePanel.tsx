@@ -29,7 +29,7 @@ export interface GuidePanelProps {
   context?: GuideContext;
   initialQuery?: string;
   initialLesson?: string;
-  /** AI is enabled in Settings › AI & Command (otherwise the Guide runs offline). */
+  /** AI is enabled in Settings › Lens Magic (otherwise the Guide runs offline). */
   aiEnabled?: boolean;
   onClose?: () => void;
   /** Smaller paddings for Mini and Command. */
@@ -410,7 +410,7 @@ const Results: React.FC<{
           <BookOpen size={16} strokeWidth={2.2} aria-hidden="true" />
           <div>
             The guide doesn't cover “{query}” yet.
-            {aiEnabled ? " You can still ask AI; it will say if Lens doesn't have this." : " Try other words, or turn on AI in Settings › AI & Command for conversational answers."}
+            {aiEnabled ? " You can still ask AI; it will say if Lens doesn't have this." : " Try other words, or turn on AI in Settings › Lens Magic for conversational answers."}
           </div>
         </div>
       ) : answerFirst ? null : (

@@ -141,7 +141,7 @@ pub fn early_open_url(args: &[String]) -> Option<i32> {
         }
         Err(_) => {
             // Lens is running but its bridge is off: never start a second Lens.
-            eprintln!("Lens: Lens is running with its link bridge off (Settings › AI & Command › Browser bridge).");
+            eprintln!("Lens: Lens is running with its link bridge off (Settings › Lens Magic › Browser bridge).");
             Some(2)
         }
     }

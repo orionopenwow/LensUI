@@ -41,7 +41,7 @@ export function answerGate(status: AiStatus | null, pref: ProviderPref, consente
     gate === "no-provider"
       ? "No AI is set up, so there's no quick answer. Results below are still here."
       : gate === "needs-key"
-        ? `${provider?.label ?? "The AI"} needs a key in Settings › AI before it can answer.`
+        ? `${provider?.label ?? "The AI"} needs a key in Settings › Lens Magic before it can answer.`
         : gate === "blocked"
           ? "Your AI privacy setting keeps everything on this PC, and no local model is running."
           : cloud
