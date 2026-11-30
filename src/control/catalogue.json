@@ -73,7 +73,7 @@
     "Command & Shelf": 1,
     "Desktop": 1,
     "Do Not Disturb": 3,
-    "Dock": 24,
+    "Dock": 26,
     "Hot corners": 8,
     "Icons & folders": 4,
     "Internal": 6,
@@ -93,7 +93,7 @@
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 221,
+  "count": 223,
   "entries": [
     {
       "capability": "change_settings",
@@ -873,6 +873,22 @@
     {
       "capability": "change_look",
       "category": "Dock",
+      "default": "none",
+      "description": "Sets the edge option under Dock.",
+      "example": "{\"args\":{\"changes\":{\"dock.edge\":\"none\"}},\"tool\":\"lens_set\"}",
+      "label": "Edge",
+      "path": "dock.edge",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Dock",
       "default": false,
       "description": "Sets the file drop open option under Dock.",
       "example": "{\"args\":{\"changes\":{\"dock.fileDropOpen\":true}},\"tool\":\"lens_set\"}",
@@ -882,6 +898,22 @@
       "risk": "low",
       "schema": {
         "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Dock",
+      "default": "classic",
+      "description": "Sets the finish option under Dock.",
+      "example": "{\"args\":{\"changes\":{\"dock.finish\":\"classic\"}},\"tool\":\"lens_set\"}",
+      "label": "Finish",
+      "path": "dock.finish",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
       },
       "store": "config"
     },
