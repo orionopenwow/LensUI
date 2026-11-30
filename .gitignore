@@ -80,3 +80,4 @@ tools/parity/mission/shots/
 # Build-Lens-UI.bat logs and installer smoke-test output
 build-logs/
 installer-out/
+tools/parity/finishes/shots/

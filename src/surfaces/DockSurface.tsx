@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import "../dock/islands/islands.css";
+import "../dock/finishes.css";
+import { dockFinishClasses, dockEdgeClasses } from "../dock/finishes";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
 import { TabHint, acceptTab } from "../search/TabHint";
 import { PluginSlot } from "../components/PluginSlot";
@@ -18,6 +20,7 @@ import type { AiContext } from "../ai/surfaceApi";
 import { toDockResults } from "../search/dockAdapter";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { captureFlip, useLingering, type FlipCapture } from "../ui/motion";
 import { createSearchCloseGlide } from "../dock/searchClose";
 import { attentionFor, useAttention } from "../dock/attention";
@@ -537,7 +540,9 @@ export const DockSurface: React.FC = () => {
     syncSettingsVis();
     const t1 = window.setTimeout(syncSettingsVis, 350);
     const t2 = window.setTimeout(syncSettingsVis, 1000);
-    const unlisten = listen<boolean>("lens://dock-visible", (e) => {
+    // Per window: with a Dock on every display, each one has its own visibility and menus.
+    const me = getCurrentWindow();
+    const unlisten = me.listen<boolean>("lens://dock-visible", (e) => {
       setDockVisible(e.payload);
       // Nothing stays open on a hidden Dock.
       if (!e.payload) {
@@ -573,7 +578,7 @@ export const DockSurface: React.FC = () => {
     };
     // The watcher clears a menu/hover/search flag that has gone stale (pointer away, Dock
     // unfocused) so auto-hide can resume; close the matching UI here so both sides agree.
-    const unlistenDismiss = listen("lens://dock-dismiss-menus", () => {
+    const unlistenDismiss = me.listen("lens://dock-dismiss-menus", () => {
       setHoverCard(null);
       closeMenu();
       closeInDockLauncher();
@@ -663,7 +668,7 @@ export const DockSurface: React.FC = () => {
 
   // Alt+1..9 (registered by the backend when enabled) activates the Nth dock app.
   useEffect(() => {
-    const unlisten = listen<number>("lens://dock-activate-index", (e) =>
+    const unlisten = getCurrentWindow().listen<number>("lens://dock-activate-index", (e) =>
       activateRef.current(Number(e.payload))
     );
     return () => {
@@ -997,7 +1002,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize

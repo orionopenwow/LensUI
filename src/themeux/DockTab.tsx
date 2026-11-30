@@ -36,6 +36,7 @@ import {
   toggleSeparatorAfter,
 } from "../dock/advanced";
 import { dockStyleLabel } from "../dock/styles";
+import { DockFinishPicker } from "../dock/DockFinishPicker";
 
 interface Props {
   config: LensConfig;
@@ -119,6 +120,15 @@ export const DockTab: React.FC<Props> = ({ config, accent, updateConfig, section
             </button>
           ))}
         </div>
+      </div>
+
+      {/* 1b. Finish and edge: the material, independent of the layout above */}
+      <div className="cc-card" data-dock-section="finish">
+        <div className="tux-row-text">
+          <div className="cc-label">Finish</div>
+          <div className="cc-desc">What the Dock is made of. Works with every style, both light and dark themes.</div>
+        </div>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
       </div>
 
       {/* 2. Position */}

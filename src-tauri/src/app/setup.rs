@@ -521,7 +521,7 @@ pub(crate) fn run_setup(
                 Shortcut::new(Some(Modifiers::ALT), code),
                 move |_app, _s, ev| {
                     if ev.state == ShortcutState::Pressed {
-                        let _ = h.emit("lens://dock-activate-index", (i + 1) as u32);
+                        let _ = h.emit_to("dock", "lens://dock-activate-index", (i + 1) as u32);
                     }
                 },
             );

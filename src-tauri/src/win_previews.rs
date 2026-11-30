@@ -717,6 +717,14 @@ mod sys {
                 0
             }
             WM_APP_HIDE => {
+                // `wparam` names the window asking (0: anyone). With a Dock on every display, one
+                // Dock closing its card must not take away the previews another Dock just showed.
+                if wparam != 0 {
+                    let owner = WATCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|w| w.owner.hwnd);
+                    if owner.is_some_and(|o| o as usize != wparam) {
+                        return 0;
+                    }
+                }
                 clear_tiles();
                 *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 KillTimer(hwnd, WATCH_TIMER);
@@ -973,15 +981,15 @@ mod sys {
         rx.recv_timeout(Duration::from_millis(600)).unwrap_or(all)
     }
 
-    pub fn hide() {
+    pub fn hide(owner: isize) {
         let ctl = CONTROL.load(Ordering::SeqCst);
         if ctl != 0 {
             unsafe {
                 // A full message queue refuses the post; the tiles would then stay until the
                 // watchdog noticed. Try once more, then say so (B-18).
-                if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                     std::thread::sleep(Duration::from_millis(15));
-                    if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                    if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                         eprintln!("[Lens UI] previews: the hide request was refused twice; the preview watchdog removes them");
                     }
                 }
@@ -1021,11 +1029,20 @@ pub fn show_previews(tiles: Vec<PreviewTile>, _background_hex: &str, _owner: Opt
 /// Removes every preview tile. Safe to call at any time, including when nothing is shown.
 #[cfg(windows)]
 pub fn hide_previews() {
-    sys::hide();
+    sys::hide(0);
+}
+
+/// Hides the previews only if the window `owner` (a native handle) showed them.
+#[cfg(windows)]
+pub fn hide_previews_of(owner: isize) {
+    sys::hide(owner);
 }
 
 #[cfg(not(windows))]
 pub fn hide_previews() {}
+
+#[cfg(not(windows))]
+pub fn hide_previews_of(_owner: isize) {}
 
 #[cfg(test)]
 mod tests {
