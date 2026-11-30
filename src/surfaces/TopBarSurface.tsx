@@ -11,6 +11,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { logFail, quiet, retryOnce } from "../failsafe/calls";
 import { useMinuteClock } from "../hooks/useMinuteClock";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ChevronLeft,
   ChevronRight,
@@ -137,7 +138,8 @@ export const TopBarSurface: React.FC = () => {
       .then((v) => setVisible(v))
       // Stays "shown" until the watcher's next lens://topbar-visible says otherwise.
       .catch(quiet);
-    const unlisten = listen<boolean>("lens://topbar-visible", (e) => {
+    // Per window: each Top Bar (Top Bar on every monitor) has its own auto-hide state.
+    const unlisten = getCurrentWindow().listen<boolean>("lens://topbar-visible", (e) => {
       setVisible(e.payload);
     });
     const unlistenSearch = listen<boolean>("lens://topbar-search-open", (e) => {

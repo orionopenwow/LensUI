@@ -46,6 +46,8 @@ pub(crate) fn setup(app: &tauri::App, cfg: &LensConfig) {
     if cfg.func.per_monitor_bars {
         build_extra_topbars(&handle, cfg);
     }
+    // "Every display": a Dock on each of the other displays.
+    crate::app::extra_docks::sync(&handle, cfg);
 }
 
 /// The monitor (index in `list_monitors()`) the main Top Bar was on when the extra bars were
