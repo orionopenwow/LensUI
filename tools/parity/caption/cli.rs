@@ -242,6 +242,7 @@ fn run_app(a: &[String]) -> (i32, u64) {
     let opened = screen(active, false, true);
     let truth: Vec<Option<u32>> = (0..h as usize).map(|y| p::row_median(&opened, sw as usize, y, left as usize, w as usize)).collect();
     let mut map = p::calibrate(&truth, strips.len(), strip_on(&opened));
+    let truth = p::checked_truth(&truth, &map, |_| true);
     let shown_rows = p::fill_rows(&truth, 0x18181B);
     // 2. Deactivates (and hover content appears) with the overlay showing: read again.
     let later = screen(inactive, true, true);

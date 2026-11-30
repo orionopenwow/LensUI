@@ -112,6 +112,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
+  bars could sit on light lines or a darker band when Lens read the title bar's colour while the
+  window was still animating (after a maximise or snap). Lens now checks that read against the title
+  bar beside the buttons and only paints colours that match it.
 - **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
   while the percentage climbs, fades in instead of popping up, and stays at full strength while
   Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
