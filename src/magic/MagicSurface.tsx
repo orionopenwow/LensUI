@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
 import { useAiRequest } from "../ai/client";
-import { INITIAL_RUN, pendingApprovals, type AiRunState, type AiToolStep } from "../ai/contract";
+import { INITIAL_RUN, pendingApprovals, type AiRunState } from "../ai/contract";
 import { MarkdownLite } from "../ai/MarkdownLite";
 import { ActionIcon } from "../context/ActionIcon";
 import { shouldRun } from "./lensPanModel";
@@ -26,6 +26,9 @@ import {
   rowsFor, toneOf, visibleRows, appName, type Caps, type KeyState, type Mode, type Row,
 } from "./model";
 import "./magic.css";
+import { ApprovalCard } from "../approval/ApprovalCard";
+import { ProposalApproval } from "../approval/LocalApproval";
+import type { ApprovalRequest } from "../approval/model";
 import { logFail, quiet, retryOnce } from "../failsafe/calls";
 
 const EXTRA_ICONS: Record<string, LucideIcon> = {
@@ -69,73 +72,27 @@ const UNDO: Record<string, { label: string; action: string }> = {
   "monitor:next": { label: "Move back", action: "monitor:prev" },
 };
 
-function HoldButton({ label, kbd, onDone, hold }: { label: string; kbd: string; onDone: () => void; hold: boolean }) {
-  const [p, setP] = useState(0);
-  const t = useRef<number | null>(null);
-  const start = () => {
-    if (!hold) return onDone();
-    const t0 = performance.now();
-    const tick = () => {
-      const v = Math.min(1, (performance.now() - t0) / 700);
-      setP(v);
-      if (v >= 1) {
-        t.current = null;
-        setP(0);
-        onDone();
-      } else t.current = requestAnimationFrame(tick);
-    };
-    t.current = requestAnimationFrame(tick);
+/** Magic's own "are you sure" (close a window, send to the assistant) on the shared card. */
+function confirmRequest(r: { row: Row; title: string; detail: string; verb: string }, app: string): ApprovalRequest {
+  return {
+    id: `magic-${r.row.id}`,
+    origin: "app",
+    source: "Lens Magic",
+    createdMs: 0,
+    preview: {
+      question: r.title,
+      reason: r.detail,
+      verb: r.verb,
+      kind: "none",
+      details: [{ label: "On", value: app }],
+      reversible: false,
+      risk: "confirm",
+      holdToConfirm: r.row.risk === "confirm",
+      capabilities: [],
+      denyLabel: "Cancel",
+      noUndoLine: true,
+    },
   };
-  const stop = () => {
-    if (t.current) cancelAnimationFrame(t.current);
-    t.current = null;
-    setP(0);
-  };
-  return (
-    <button
-      type="button"
-      className="magic-btn is-primary"
-      onPointerDown={start}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onKeyDown={(e) => e.key === "Enter" && onDone()}
-      style={{ "--hold": p } as React.CSSProperties}
-    >
-      <span className="magic-hold-fill" aria-hidden />
-      <span>{label}</span>
-      <kbd className="magic-key">{hold ? "hold" : kbd}</kbd>
-    </button>
-  );
-}
-
-function Approval({ step, onAnswer }: { step: AiToolStep; onAnswer: (ok: boolean) => void }) {
-  const args = Object.entries(step.args ?? {}).slice(0, 4);
-  return (
-    <div className="magic-approval" role="group" aria-label="Needs your OK">
-      <div className="magic-approval-head">
-        <span className="magic-dot is-warn" aria-hidden />
-        <span>Needs your OK</span>
-        <span className="magic-mono magic-muted">{step.tool}</span>
-      </div>
-      <div className="magic-approval-q">{step.summary}</div>
-      {args.length ? (
-        <dl className="magic-details">
-          {args.map(([k, v]) => (
-            <React.Fragment key={k}>
-              <dt>{k}</dt>
-              <dd>{typeof v === "string" ? v : JSON.stringify(v)}</dd>
-            </React.Fragment>
-          ))}
-        </dl>
-      ) : null}
-      <div className="magic-actions">
-        <button type="button" className="magic-btn" onClick={() => onAnswer(false)}>
-          Deny <kbd className="magic-key">Esc</kbd>
-        </button>
-        <HoldButton label="Approve" kbd="⏎" hold={step.risk !== "low"} onDone={() => onAnswer(true)} />
-      </div>
-    </div>
-  );
 }
 
 export const MagicSurface: React.FC<{ initial?: MagicInitial }> = ({ initial }) => {
@@ -521,7 +478,7 @@ export const MagicSurface: React.FC<{ initial?: MagicInitial }> = ({ initial }) 
               {run.status === "error" ? <p className="magic-error">{run.error}</p> : <MarkdownLite text={run.text || (streaming ? "…" : "")} />}
             </div>
             {pending.map((s) => (
-              <Approval key={s.call_id} step={s} onAnswer={(ok) => void ai.confirm(s.call_id, ok)} />
+              <ProposalApproval key={s.call_id} proposal={{ call_id: s.call_id, tool: s.tool, args: s.args, summary: s.summary, risk: s.risk }} onDecide={(ok) => ai.confirm(s.call_id, ok)} />
             ))}
             {!streaming && run.text ? (
               <div className="magic-actions">
@@ -570,21 +527,16 @@ export const MagicSurface: React.FC<{ initial?: MagicInitial }> = ({ initial }) 
         ) : null}
 
         {result?.type === "confirm" ? (
-          <div className="magic-approval" role="alertdialog" aria-label="Needs your OK">
-            <div className="magic-approval-head">
-              <span className="magic-dot is-warn" aria-hidden />
-              <span>Needs your OK</span>
-              <span className="magic-mono magic-muted">{t.app || "lens"}</span>
-            </div>
-            <div className="magic-approval-q">{result.title}</div>
-            <div className="magic-muted">{result.detail}</div>
-            <div className="magic-actions">
-              <button type="button" className="magic-btn" onClick={() => setResult(null)}>
-                Cancel <kbd className="magic-key">Esc</kbd>
-              </button>
-              <HoldButton label={result.verb} kbd="⏎" hold={result.row.risk === "confirm"} onDone={() => void confirmYes()} />
-            </div>
-          </div>
+          <ApprovalCard
+            key={`${open?.seq ?? 0}-${result.row.id}`}
+            compact
+            request={confirmRequest(result, t?.app || "Lens Magic")}
+            onDeny={() => setResult(null)}
+            onApprove={async () => {
+              await confirmYes();
+              return true;
+            }}
+          />
         ) : null}
 
         {result?.type === "workspace" ? (

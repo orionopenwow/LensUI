@@ -50,6 +50,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
   next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
   still work and pick the matching look.
+- **Lens Browser and Lens Magic ask with the shared approval card.** The browser agent's "Needs
+  your OK" and Magic's assistant steps and "Close this window?" now use the same card as Command,
+  voice and the Dock: payments show the amount big with only the card's last four digits and need
+  a hold, messages show who they go to and the exact text, and a click shows a drawing of the
+  button from the page's own label and colours.
 
 ### Security
 - **Voice goes through the shared safety check.** Every step a spoken command would run is now
