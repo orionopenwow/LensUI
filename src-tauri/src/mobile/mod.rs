@@ -665,14 +665,21 @@ fn handle(serial: u64, cmd: &Cmd, held: &mut input::Held, tx: &mpsc::Sender<Stri
     }
     #[cfg(test)]
     {
+        // Unit tests record the command instead of running it: reaching the Windows input and
+        // window code from a test pulls it into the test binary, which then needs the app manifest
+        // to start (STATUS_ENTRYPOINT_NOT_FOUND).
         let _ = (serial, &held);
         SEEN.lock().unwrap().push(format!("{:?}", cmd));
         if matches!(cmd, Cmd::List) {
             let _ = tx.send(r#"{"t":"windows","list":[{"id":"w1","title":"Test window","app":"test","front":true}]}"#.into());
         }
-        return;
     }
-    #[allow(unreachable_code)]
+    #[cfg(not(test))]
+    run(serial, cmd, held, tx);
+}
+
+#[cfg(not(test))]
+fn run(serial: u64, cmd: &Cmd, held: &mut input::Held, tx: &mpsc::Sender<String>) {
     let app = APP.get();
     match cmd {
         Cmd::Hello { .. } | Cmd::Ping | Cmd::Forget => {}
@@ -780,10 +787,17 @@ pub fn lens_action(app: &AppHandle, a: &str) {
     }
 }
 
+#[cfg(not(test))]
 fn pinned() -> Vec<crate::config::PinnedApp> {
     crate::config::load_config().dock.pinned_apps
 }
 
+#[cfg(test)]
+fn apps_json() -> String {
+    "[]".into()
+}
+
+#[cfg(not(test))]
 fn apps_json() -> String {
     let running: Vec<String> = crate::win_windows::list_running_windows().into_iter().map(|w| w.exe_path.to_lowercase()).collect();
     let list: Vec<serde_json::Value> = pinned()
@@ -798,6 +812,7 @@ fn apps_json() -> String {
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())
 }
 
+#[cfg(not(test))]
 fn windows_json() -> String {
     let list: Vec<serde_json::Value> = crate::win_windows::list_running_windows()
         .into_iter()
@@ -811,6 +826,7 @@ fn windows_json() -> String {
     format!(r#"{{"t":"windows","list":{}}}"#, serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()))
 }
 
+#[cfg(not(test))]
 fn launch(app: &AppHandle, id: &str) {
     let Some(i) = id.strip_prefix('a').and_then(|n| n.parse::<usize>().ok()) else { return };
     let Some(p) = pinned().into_iter().nth(i) else { return };
@@ -827,6 +843,12 @@ fn launch(app: &AppHandle, id: &str) {
 
 static LAST_NOW: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
 
+#[cfg(test)]
+fn now_json() -> (String, String, Option<String>) {
+    (r#"{"t":"now","title":"","playing":false}"#.into(), String::new(), None)
+}
+
+#[cfg(not(test))]
 fn now_json() -> (String, String, Option<String>) {
     let n = crate::win_media::get_media_now_playing();
     let volume = crate::win_quick_settings::get_quick_settings_state().volume;

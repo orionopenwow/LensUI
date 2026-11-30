@@ -4,6 +4,8 @@
 //!
 //! Every press is tracked (`Held`) so a dropped connection never leaves a button or modifier
 //! stuck down: `release_all` runs when a phone disconnects.
+// Unit tests don't run the input calls (see mobile::handle), so some are unused there.
+#![cfg_attr(test, allow(dead_code))]
 
 use super::proto::{Button, Key, Mods};
 
