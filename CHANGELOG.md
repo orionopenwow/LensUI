@@ -50,8 +50,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Search quick wins.** Every search box understands filter chips (`Files: budget`,
   `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
   everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
-  answers: days until or since a date, time in a city or between cities, and percentages. See
-  docs/SEARCH.md.
+  answers: days until or since a date, time in a city or between cities, and percentages. The
+  Launcher's home view offers the chips as buttons under **Search only**. See docs/SEARCH.md.
 - **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
   (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
   to try. No file picking needed.
