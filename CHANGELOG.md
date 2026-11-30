@@ -102,6 +102,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Lens Magic and Lens Mini open in the right place on every display.** On a display set with
+  mixed scaling, the Lens Magic flyout on another display's Top Bar (and Lens Mini from another
+  display's Dock) worked out the button's position wrongly and opened at the display's edge.
+- **Lyrics on the desktop work.** The lyrics line window wasn't allowed to call Lens, so it never
+  got the song or its lyrics. A test now checks that every Lens window is allowed.
 - **Snip no longer freezes a multi-display PC.** The snip overlay used to open as one window over
   every display, and its page asked for the frozen picture on Lens's main thread, so on a big
   display set Lens stalled under an always-on-top window that took every click. Snip now opens on
