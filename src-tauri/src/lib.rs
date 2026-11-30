@@ -1132,6 +1132,8 @@ pub fn run() {
             mission::commands::mc_apply,
         ]);
         move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            // Sync commands run inside this call, on the main thread: time them (app::mainwatch).
+            let _main = crate::app::mainwatch::command_started(invoke.message.command());
             #[cfg(feature = "admin")]
             if invoke.message.command().starts_with("mc_") {
                 return mission_handler(invoke);

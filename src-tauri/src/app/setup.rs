@@ -297,6 +297,9 @@ pub(crate) fn run_setup(
 
     // The Dock, Top Bar and desktop tab exist from tauri.conf.json; watch them from the start, so
     // nothing later in setup can keep them from being guarded (B-31).
+    // Names whatever holds the main thread, and keeps the load guard from reloading pages that
+    // only could not answer because of it.
+    crate::app::mainwatch::start(&handle);
     crate::app::loadguard::start(&handle);
     // Hold to size: the caption engine opens the size flyout through this handle.
     crate::commands::size_flyout::init(&handle);

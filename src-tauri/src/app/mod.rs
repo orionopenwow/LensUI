@@ -19,6 +19,7 @@ pub(crate) mod outside_click;
 pub(crate) mod desktop_folder;
 pub(crate) mod webview_check;
 pub(crate) mod extra_docks;
+pub(crate) mod mainwatch;
 
 use crate::*;
 

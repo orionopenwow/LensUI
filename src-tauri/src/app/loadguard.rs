@@ -470,7 +470,18 @@ fn keep_alive(app: &AppHandle, label: &'static str, original: Option<&tauri::Url
         }
         tick(label, "probing");
         if gone.is_none() && needs_probe(beat_age(label), check, false) && !answers_probe(app, label, probe_wait) {
-            gone = Some("stopped answering (no heartbeat, no answer to a direct probe)");
+            // A page's heartbeat and the probe both go through the main thread. When that thread
+            // is (or just was) stuck, every page misses them at once: that is not a dead page,
+            // and reloading the Dock, Top Bar and desktop tab then only loses their state.
+            let busy = main_thread_busy(app, probe_wait * 2 + check);
+            match liveness(false, busy) {
+                Liveness::MainThreadBusy => {
+                    eprintln!("[Lens UI] The {label} page did not answer while the main thread was busy; not reloading it.");
+                    beat(label);
+                }
+                Liveness::Dead => gone = Some("stopped answering (no heartbeat, no answer to a direct probe)"),
+                Liveness::Alive => {}
+            }
         }
         let Some(what) = gone else { continue };
         if revives >= MAX_REVIVES {
@@ -491,6 +502,32 @@ fn keep_alive(app: &AppHandle, label: &'static str, original: Option<&tauri::Url
             eprintln!("[Lens UI] The {label} page is not watched for renderer exits yet; the heartbeat probe covers it.");
         }
     }
+}
+
+/// What a missed heartbeat means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Liveness {
+    Alive,
+    /// The page could not answer because the main thread (which carries every page's IPC) was
+    /// stuck: leave the page alone.
+    MainThreadBusy,
+    Dead,
+}
+
+/// Pure: the verdict for a page after a probe. Only a page that missed the probe while the main
+/// thread was free is dead.
+pub(crate) fn liveness(answered: bool, main_thread_busy: bool) -> Liveness {
+    match (answered, main_thread_busy) {
+        (true, _) => Liveness::Alive,
+        (false, true) => Liveness::MainThreadBusy,
+        (false, false) => Liveness::Dead,
+    }
+}
+
+/// Whether the main thread is stuck now or was within `window` (the watch in app::mainwatch),
+/// or does not answer a direct ping within a second.
+fn main_thread_busy(app: &AppHandle, window: Duration) -> bool {
+    crate::app::mainwatch::stalled_within(window) || main_thread_answers(app, Duration::from_secs(1)).is_none()
 }
 
 /// Brings the Windows taskbar back and tells the person once per run.
@@ -574,6 +611,15 @@ mod tests {
         assert!(!bounded(Duration::from_millis(50), || thread::sleep(Duration::from_millis(400))));
         assert!(started.elapsed() < Duration::from_millis(300), "returned after the limit, not after the call");
         assert!(bounded(Duration::from_secs(2), || {}));
+    }
+
+    #[test]
+    fn a_page_is_only_dead_if_it_missed_the_probe_while_the_main_thread_was_free() {
+        assert_eq!(liveness(true, false), Liveness::Alive);
+        assert_eq!(liveness(true, true), Liveness::Alive);
+        // Campton's log: Dock, Top Bar and desktop tab all "stopped answering" during one stall.
+        assert_eq!(liveness(false, true), Liveness::MainThreadBusy);
+        assert_eq!(liveness(false, false), Liveness::Dead);
     }
 
     #[test]
