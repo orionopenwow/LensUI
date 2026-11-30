@@ -31,6 +31,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
 ### Changed
+- **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
+  screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
+  against the windows on that display, and its apps, hover cards, menus and live previews open on
+  that screen. Plugging in, unplugging or rescaling a display adds, closes or moves its Dock within
+  a couple of seconds, without touching the others. The Top Bars on other displays also stop
+  reacting to each other's auto-hide. Settings and Search opened from another display's Dock still
+  open on the main display for now.
 - **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
