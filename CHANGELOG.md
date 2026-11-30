@@ -112,6 +112,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Lens Magic and Lens Mini open in the right place on every display.** On a display set with
+  mixed scaling, the Lens Magic flyout on another display's Top Bar (and Lens Mini from another
+  display's Dock) worked out the button's position wrongly and opened at the display's edge.
+- **Lyrics on the desktop work.** The lyrics line window wasn't allowed to call Lens, so it never
+  got the song or its lyrics. A test now checks that every Lens window is allowed.
+- **Snip no longer freezes a multi-display PC.** The snip overlay used to open as one window over
+  every display, and its page asked for the frozen picture on Lens's main thread, so on a big
+  display set Lens stalled under an always-on-top window that took every click. Snip now opens on
+  the display under the pointer (All screens still captures every display), the heavy work runs
+  off the main thread, Esc always closes it, and the overlay takes itself down if its page doesn't
+  answer within a few seconds.
 - **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
   dots read their background from a strip of title bar beside them, and where an app put a button,
   pill, search box, account picture or tab there, the whole box took that element's colour (an
