@@ -30,6 +30,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
+- **winget manifests with every release.** The release build writes the three winget manifests
+  for the installer and attaches them to the release, ready to submit (docs/RELEASING.md).
+- **A notice when WebView2 is too old.** Every Lens window is a WebView2 page; if this PC's
+  runtime is older than 120, Lens still starts and one notice says so, with where to get the
+  current one.
+- **The failsafe suite covers a first start.** A new scenario starts Lens with setup pending and
+  the real first-run windows (setup, then the Lens Browser welcome), saves settings while they are
+  open and checks Lens stays up. The earlier failure there was a main-thread stack overflow on a
+  settings save, fixed by the 8 MB stack Windows builds already link.
+
 ### Changed
 - **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.

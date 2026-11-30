@@ -406,6 +406,8 @@ pub(crate) fn run_setup(
     });
     // Crash-loop guard: this start counts as good once the UI has been up for a while.
     crate::app::safe_start::mark_started_when_up();
+    // An old WebView2 runtime gets one notice (Lens still starts).
+    crate::app::webview_check::check(&handle);
     // Lens Cleaner: snapshot / low-space alert / weekly SAFE clean, each off until turned on.
     crate::commands::cleaner::start_background(handle.clone());
     // ThumbDesk: the badge on its Dock icon (idle unless it's installed and pinned).
