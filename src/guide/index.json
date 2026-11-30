@@ -9100,7 +9100,7 @@
    "id": "doc.ambient.0",
    "kind": "doc",
    "title": "Ambient backdrops",
-   "text": "Every theme pack gets a very slow, very faint animated backdrop in its own colours: Obsidian's black waves roll, Nord's aurora drifts, Tokyo Night's contour lines reshape, Alabaster's paper catches a moving wash of light. It's the Lens wallpaper, so it sits behind the desktop icons. - Off for existing users. New users see a pre-ticked Animated backdrop (subtle) box on the Setup Wizard's Pick a look step; it is applied only when they press Finish (Escape or skipping setup changes nothing). - One switch in Theme & Look's current-theme hero; Motion (Still / Subtle / Lively) and a Scene override under Customise › Wallpaper. - Theme cards in Theme & Look and the gallery show each pack's backdrop running at ~6–8 fps while on screen.",
+   "text": "Retired in 0.6. Theme glow (\"Animated backdrop\") is no longer offered: its switch left Settings › Appearance and setup, and the first start of 0.6 moves anyone who had it on to the closest Backdrop Lab look (BACKDROP LAB.md). The theme gallery still uses these scenes for its small previews. The rest of this page describes the feature as it was. Every theme pack gets a very slow, very faint animated backdrop in its own colours: Obsidian's black waves roll, Nord's aurora drifts, Tokyo Night's contour lines reshape, Alabaster's paper catches a moving wash of light. It's the Lens wallpaper, so it sits behind the desktop icons. - Off for existing users. New users see a pre-ticked Animated backdrop (subtle) box on the Setup Wizard's Pick a look step; it is applied only when they press Finish (Escape or skipping setup changes nothing). - One switch in Theme & Look's current-theme hero; Motion (",
    "path": [
     "Docs",
     "Ambient backdrops"
@@ -14522,7 +14522,7 @@
    "id": "doc.search.2",
    "kind": "doc",
    "title": "Lens Search: Filter chips",
-   "text": "Start with a category and a colon to search only that kind of result, for example Files: budget or Images: holiday . Categories: Apps, Windows, Files, Folders, Settings, Commands, Documents, Presentations, Spreadsheets, Images, Video and Code. A category with nothing after it lists everything in it A to Z ( Settings: shows every Windows Settings page Lens knows).",
+   "text": "Start with a category and a colon to search only that kind of result, for example Files: budget or Images: holiday . Categories: Apps, Windows, Files, Folders, Settings, Commands, Documents, Presentations, Spreadsheets, Images, Video and Code. A category with nothing after it lists everything in it A to Z ( Settings: shows every Windows Settings page Lens knows). With nothing typed, the Launcher shows the most used chips under Search only ; pressing one fills the box with it.",
    "path": [
     "Docs",
     "Lens Search",
@@ -14876,7 +14876,7 @@
    "id": "doc.setup.4",
    "kind": "doc",
    "title": "Lens setup: Live wallpaper",
-   "text": "The pick is not part of the Lens config. At Finish the setup reads the wallpaper settings and turns on the scene ( withWallpaperScene : enabled , scene , interactive ; everything else stays). It draws in Lens's own wallpaper window behind the icons; the Windows wallpaper is never changed, and Settings › Appearance › Wallpaper turns it off. A picked scene wins over the \"Animated backdrop\" extra (the same window). Skip writes nothing.",
+   "text": "The pick is not part of the Lens config. At Finish the setup reads the wallpaper settings and turns on the scene ( withWallpaperScene : enabled , scene , interactive ; everything else stays). It draws in Lens's own wallpaper window behind the icons; the Windows wallpaper is never changed, and Settings › Appearance › Wallpaper turns it off. Skip writes nothing. (The \"Animated backdrop\" extra is gone in 0.6, with Theme glow.)",
    "path": [
     "Docs",
     "Lens setup",

@@ -34,13 +34,12 @@ import { accentFromUrl } from "../themes/accentFromImage";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { PackCard } from "./ThemeGallery";
 import { DockScenePreview, dockStyleLabel, dockStyleOf } from "../dock/styles";
-import { enableAmbientBackdrop } from "../playground/ambient/controls";
 import { glideIn, swapDirection, swapIn } from "../ui/motion";
 import { CORE_APPS, iconUrl, pinEntry } from "../coreapps/registry";
 import { desktopIconOn, firstRunSetupClosed, openLensApps, setDesktopIcon } from "../apps/desktopIcon";
 import { lensAppIconUrl } from "../icons/lensApps";
 import { toast } from "../ui/toastBus";
-import { oops, quiet } from "../ui/oops";
+import { oops } from "../ui/oops";
 import {
   applyChoices,
   describeChoices,
@@ -275,13 +274,12 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const finish = () => {
     onUpdateConfig({ ...applyChoices(config, choices, version || config.setupSeenVersion || "") });
     // The live wallpaper goes to Lens's wallpaper settings (the Windows wallpaper is never changed).
-    // A picked scene wins over the "Animated backdrop" extra, which is the same window.
     if (choices.wallpaper) {
       const scene = choices.wallpaper;
       invoke<WallpaperState>("get_wallpaper_state_cmd")
         .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene) }))
         .catch((e) => toast.error(`Couldn't turn on the live wallpaper. ${String(e)}`));
-    } else if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
+    }
     if (desktopIcon && !iconAlreadyOn) setDesktopIcon(true).catch((e) => toast.error(`Couldn't put Lens Apps on the desktop. ${String(e)}`));
     onFinish();
     afterClose();

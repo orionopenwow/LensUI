@@ -23,7 +23,7 @@ import { ThemeGallery, PackCard } from "../components/ThemeGallery";
 import { ThemeScheduleCard } from "../components/ThemeScheduleCard";
 import { WallpaperCard } from "../components/WallpaperCard";
 import { SwitcherCard } from "../wallpapers/SwitcherCard";
-import { AmbientPreview, AnimatedBackdropSwitch, packPalette } from "../playground/ambient/controls";
+import { AmbientPreview, packPalette } from "../playground/ambient/controls";
 import { SavedThemesCard } from "../components/SavedThemesCard";
 import { ThemeSharingCard } from "../plugins/ThemeSharingCard";
 import { AccessibilityCard } from "../components/AccessibilityCard";
@@ -355,7 +355,6 @@ export const CurrentThemeHero: React.FC<{
               </div>
             )}
           </div>
-          <AnimatedBackdropSwitch />
           {modified && pack && (
             <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onApplyPack(applyThemePack(config, pack.id))}>
               <RotateCcw size={12} /> Reset to {pack.label}

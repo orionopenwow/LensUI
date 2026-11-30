@@ -50,8 +50,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Search quick wins.** Every search box understands filter chips (`Files: budget`,
   `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
   everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
-  answers: days until or since a date, time in a city or between cities, and percentages. See
-  docs/SEARCH.md.
+  answers: days until or since a date, time in a city or between cities, and percentages. The
+  Launcher's home view offers the chips as buttons under **Search only**. See docs/SEARCH.md.
 - **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
   (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
   to try. No file picking needed.
@@ -83,7 +83,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   a couple of seconds, without touching the others. The Top Bars on other displays also stop
   reacting to each other's auto-hide. Settings and Search opened from another display's Dock still
   open on the main display for now.
-- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
+- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab. The Animated backdrop (Theme glow) switch is gone from Appearance and from setup's extras, and the simple Settings view offers a moving Backdrop Lab wallpaper instead of a living one.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
   Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
