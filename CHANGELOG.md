@@ -112,6 +112,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
+  card as it springs back.
 - **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
   while the percentage climbs, fades in instead of popping up, and stays at full strength while
   Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
