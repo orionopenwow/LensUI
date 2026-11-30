@@ -23,6 +23,8 @@ Start with a category and a colon to search only that kind of result, for exampl
 `Files: budget` or `Images: holiday`. Categories: Apps, Windows, Files, Folders, Settings,
 Commands, Documents, Presentations, Spreadsheets, Images, Video and Code. A category with nothing
 after it lists everything in it A to Z (`Settings:` shows every Windows Settings page Lens knows).
+With nothing typed, the Launcher shows the most used chips under **Search only**; pressing one
+fills the box with it.
 
 ## Tab to complete
 

@@ -1,5 +1,10 @@
 # Ambient backdrops
 
+> **Retired in 0.6.** Theme glow ("Animated backdrop") is no longer offered: its switch left
+> Settings › Appearance and setup, and the first start of 0.6 moves anyone who had it on to the
+> closest Backdrop Lab look ([BACKDROP_LAB.md](./BACKDROP_LAB.md)). The theme gallery still uses
+> these scenes for its small previews. The rest of this page describes the feature as it was.
+
 Every theme pack gets a **very slow, very faint animated backdrop** in its own colours: Obsidian's
 black waves roll, Nord's aurora drifts, Tokyo Night's contour lines reshape, Alabaster's paper
 catches a moving wash of light. It's the Lens wallpaper, so it sits behind the desktop icons.

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppWindow, Camera, Clock, Crop, Lasso, Monitor as MonitorIcon, MousePointer2, ScrollText, Video, X } from "lucide-react";
 import type { SessionInfo } from "./api";
 import { snipElements } from "./api";
-import { boundsOf, contains, cssToPhysical, normalize, physicalToCss, snapEdges, snapTarget, type Rect } from "./geom";
+import { allScreens, boundsOf, contains, cssToPhysical, normalize, physicalToCss, snapEdges, snapTarget, type Rect } from "./geom";
 import { Tip } from "./Tip";
 
 export type SelectMode = "region" | "window" | "monitor" | "all" | "freeform" | "scroll" | "record";
@@ -222,7 +222,7 @@ export const Select: React.FC<Props> = ({ session, initialMode, delay, onDelay, 
     setMode(m);
     setFixed(null);
     setDrag(null);
-    if (m === "all") finish({ kind: "all", rect: session.origin });
+    if (m === "all") finish({ kind: "all", rect: allScreens(session.monitors, session.origin) });
   };
 
   const css = selection ? physicalToCss(selection, origin, dpr) : null;

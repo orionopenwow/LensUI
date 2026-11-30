@@ -84,3 +84,13 @@ export function boundsOf(points: { x: number; y: number }[]): Rect | null {
   const y = Math.floor(Math.min(...ys));
   return { x, y, w: Math.ceil(Math.max(...xs)) - x + 1, h: Math.ceil(Math.max(...ys)) - y + 1 };
 }
+
+/** Every display together (physical px): "All screens", now that the overlay covers one display. */
+export function allScreens(monitors: { rect: Rect }[], fallback: Rect): Rect {
+  if (!monitors.length) return fallback;
+  const x = Math.min(...monitors.map((m) => m.rect.x));
+  const y = Math.min(...monitors.map((m) => m.rect.y));
+  const r = Math.max(...monitors.map((m) => m.rect.x + m.rect.w));
+  const b = Math.max(...monitors.map((m) => m.rect.y + m.rect.h));
+  return { x, y, w: r - x, h: b - y };
+}

@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { LensCloud } from "../presence/LensCloud";
 import { loadProgress } from "../guide/progress";
 import { logFail, quiet } from "../failsafe/calls";
+import { screenPoint } from "../ui/screenPoint";
 
 /** The flyout sends this the first time it opens, so the button can drop its "new" ring. */
 export const USED_EVENT = "lens://lensmagic-used";
@@ -27,9 +28,12 @@ export const LensMagicButton: React.FC = () => {
   }, []);
   const open = () => {
     const r = ref.current?.getBoundingClientRect();
-    // The button's centre on screen in physical pixels, so the flyout opens right under it.
-    const anchorX = r ? Math.round((window.screenX + r.left + r.width / 2) * (window.devicePixelRatio || 1)) : null;
-    invoke("toggle_lens_magic", { anchorX }).catch(logFail("Top Bar", "open Lens Magic"));
+    // The button's centre on screen in physical pixels, so the flyout opens right under it (also on
+    // a Top Bar on another display with other scaling).
+    const anchor = r ? screenPoint(r.left + r.width / 2, r.top).then((p) => p.x) : Promise.resolve(null);
+    void anchor
+      .then((anchorX) => invoke("toggle_lens_magic", { anchorX }))
+      .catch(logFail("Top Bar", "open Lens Magic"));
   };
   return (
     <button

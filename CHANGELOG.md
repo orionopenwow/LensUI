@@ -50,8 +50,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Search quick wins.** Every search box understands filter chips (`Files: budget`,
   `Images:`, `Settings:` to browse them all), Tab to complete in the Launcher and Dock, about 40
   everyday phrases that lead to the right Windows setting ("make text bigger"), and new instant
-  answers: days until or since a date, time in a city or between cities, and percentages. See
-  docs/SEARCH.md.
+  answers: days until or since a date, time in a city or between cities, and percentages. The
+  Launcher's home view offers the chips as buttons under **Search only**. See docs/SEARCH.md.
 - **Turn on voice.** Settings › Voice finds whisper.cpp on this PC or downloads checked copies
   (about 150 MB), tests the microphone, asks how you want to start a command and suggests three
   to try. No file picking needed.
@@ -83,7 +83,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   a couple of seconds, without touching the others. The Top Bars on other displays also stop
   reacting to each other's auto-hide. Settings and Search opened from another display's Dock still
   open on the main display for now.
-- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab.
+- **Living themes and Playground leave Settings.** The nine living packs are no longer listed in the theme gallery (old settings and files that name one still load it), the Living desktop section is gone from Settings › Desktop, and the wallpaper library lists Backdrop Lab looks only. The Sky featured look is now Midnight. Lens Command and voice play Backdrop Lab looks by name ("play the lagoon backdrop", "night drive"); old scene names such as "show the aurora scene" play the look that replaced them. The Guide's living desktop lesson now covers Backdrop Lab. The Animated backdrop (Theme glow) switch is gone from Appearance and from setup's extras, and the simple Settings view offers a moving Backdrop Lab wallpaper instead of a living one.
 - **Customise reads at a glance.** Settings › Appearance › Customise is now three groups (Lens itself, Your desktop, Your theme). Each row says what it changes under its title and sums up the current choice in plain words, such as "Classic buttons: minimise, maximise, close · thin border" instead of "Hairline · Classic · Y-G-R". Accessibility moved to its own strip above Customise. Theme glow and the Living themes block are gone, now that moving wallpapers live in Backdrop Lab. Search still finds each row by its old name.
 - **Backdrop Lab is the one animated desktop.** On the first start of 0.6, a Playground scene,
   Theme glow or living wallpaper becomes the closest Backdrop Lab look (Aurora becomes Polar Curtain,
@@ -112,6 +112,28 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
+  Lens and recompile while every window reloaded. The new version is now checked out and built
+  beside the dev build while it keeps running, then Update ready switches to it in a second.
+- **An update cut short leaves a Lens that starts.** If the PC signed out or slept during an update
+  build, the source folder was left with no `lens-ui.exe`. A copy of the running Lens now stays in
+  place until the new one replaces it, and the build no longer stops when Lens goes away.
+- **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
+  while the percentage climbs, fades in instead of popping up, and stays at full strength while
+  Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
+  Updates instead of showing a long error. The Updates page counts up in step with the Top Bar
+  ring, and the ring's time estimate is now remembered after the first update.
+- **Lens Magic and Lens Mini open in the right place on every display.** On a display set with
+  mixed scaling, the Lens Magic flyout on another display's Top Bar (and Lens Mini from another
+  display's Dock) worked out the button's position wrongly and opened at the display's edge.
+- **Lyrics on the desktop work.** The lyrics line window wasn't allowed to call Lens, so it never
+  got the song or its lyrics. A test now checks that every Lens window is allowed.
+- **Snip no longer freezes a multi-display PC.** The snip overlay used to open as one window over
+  every display, and its page asked for the frozen picture on Lens's main thread, so on a big
+  display set Lens stalled under an always-on-top window that took every click. Snip now opens on
+  the display under the pointer (All screens still captures every display), the heavy work runs
+  off the main thread, Esc always closes it, and the overlay takes itself down if its page doesn't
+  answer within a few seconds.
 - **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
   dots read their background from a strip of title bar beside them, and where an app put a button,
   pill, search box, account picture or tab there, the whole box took that element's colour (an
@@ -121,6 +143,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Native buttons wider than Windows' standard three are fully covered (no sliver beside the dots),
   the dots keep the window's scale, child-window event storms no longer make the dots trail, and
   the dots hide the moment a window is hidden, closed or moved to another virtual desktop.
+  The dots no longer flicker: a coalesced update is posted rather than timed (timers starved under a
+  steady stream of window events), and a late or spurious hide event no longer blinks them off.
 - **Settings › Appearance no longer jumps when you change theme.** A longer icon name in a light theme wrapped the Current theme facts onto a second line, and "Also use this accent in Windows" appeared and disappeared with the accent type. The facts stay on one line and the option stays put (greyed out with Windows' own accent). Found by the theme-switch check, which failed on main too.
 - **The theme-switch perf check failed on slower CI runners** (main too): its baseline came from a fast runner (0 long tasks per switch, 51 ms). It is re-baselined from the slower runner's numbers (2 long tasks, 77 ms per switch at 4x CPU throttle), as the budget file's rule says.
 - **Four Command and voice actions said they were done but changed nothing:** switching the Dock style ("make the dock slim"), showing all windows, playing a wallpaper look and calm mode. Each now does what it says, and a test fails if an action is added without a handler.

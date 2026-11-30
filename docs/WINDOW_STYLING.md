@@ -249,9 +249,12 @@ What is guaranteed now:
 - **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
   plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
   keep the window's scale and place, and a click on the padding counts as the nearest button.
-- **Behaviour**: events from child windows are ignored and the rest are coalesced into one sync
-  per 16 ms (bursts used to queue a full sync each, so the dots trailed and tore); a window that is
-  hidden, closed, minimised or cloaked (moved to another virtual desktop) hides its dots at once.
+- **Behaviour**: events from child windows are ignored and the rest are coalesced into one posted
+  sync (a message, not a timer: WM_TIMER starves under a steady event stream, which made the
+  dots flicker) (bursts used to queue a full sync each, so the dots trailed and tore); a window that is
+  hidden, closed, minimised or cloaked (moved to another virtual desktop) hides its dots at once,
+  after checking the window really is gone (events arrive late, and some apps send them while
+  staying on screen).
 - After a new window, activation, a move or resize, the colour is re-read on every 220 ms tick for
   1.4 s; after a setting or theme change, for 2.5 s. One settled window is re-read per tick in
   turn, so a caption that changes later is caught within a few seconds.

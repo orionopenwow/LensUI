@@ -149,11 +149,20 @@ with the percentage and the Updates card the step:
    that main now adds move to `.dev\update-backup\<time>\`. A folder on another branch is switched
    to main (the branch stays), and commits that would be left behind (a diverged main, a detached
    HEAD) are kept on a `lens-backup/...` branch first.
-2. **Build.** A dev build (`tauri dev`) rebuilds and reloads by itself. A standalone build runs
-   `tools/build/build-lens.ps1 -NoBundle -KeepRunning -LowMemory` hidden and at below-normal
-   priority (fewer parallel jobs, and the compiler gives way to the desktop so it doesn't stutter);
-   the running exe is renamed to
-   `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it. Progress is read
+2. **Build.** `tools/build/build-lens.ps1 -NoBundle -KeepRunning -LowMemory` runs hidden and at
+   below-normal priority (fewer parallel jobs, and the compiler gives way to the desktop so it
+   doesn't stutter). The running exe is renamed to `lens-ui.exe.old` (Windows allows that) and a
+   copy is put back at `lens-ui.exe`, so the folder always has a Lens that starts even if the build
+   never finishes (the PC signs out or sleeps); the build replaces the copy. The build's output goes
+   to a file, so it carries on even if Lens goes away.
+   A **dev build** (`tauri dev`) is never changed in place: editing its files makes `tauri dev`
+   kill Lens and recompile while every window reloads. Step 1 is skipped for it; instead main is
+   checked out in a side folder (a git worktree at `%LOCALAPPDATA%\LensUI\update-tree`, reused
+   each time) and built there into this folder's `src-tauri\target\release` (sharing its compiled
+   dependencies), while the dev build runs on untouched. After the switch (step 3) Lens runs as
+   that release build, `tauri dev` ends with the old Lens, and the new Lens then moves the dev
+   folder to main with the same careful tidy as step 1. Launch-Lens-UI.bat starts the dev build
+   again. Progress is read
    from the build log every second; the long compile follows the clock against the last compile's
    time (`.dev\last-compile-secs`), easing towards 97% so it never stalls or claims to be done early.
 3. **Update ready.** The pill says so; clicking it swaps without a gap: this Lens lets go of
@@ -161,7 +170,7 @@ with the percentage and the Updates card the step:
    Dock, bars and wallpaper on screen and the taskbar hidden, starts the new exe at once and exits
    only when the new one reports its start-up windows built (`LENS_SWAP_READY_FILE`), so the new
    Dock replaces the old one in place. If the new Lens exits instead, the taskbar comes back and
-   the previous build (`lens-ui.exe.old`) is started. Nothing switches before that click. If Lens
+   the previous build (`lens-ui.exe.old`, or Launch-Lens-UI.bat for a dev build) is started. Nothing switches before that click. If Lens
    closes or crashes while it builds, the build's helper starts the new (or, on failure, the
    previous) exe itself, so the desktop is never left without Lens.
 
