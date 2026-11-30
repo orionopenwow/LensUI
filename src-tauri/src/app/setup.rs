@@ -270,6 +270,8 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
         }
     }
     // Signal for the failsafe E2E (webview-killed): the main thread is no longer building windows.
+    // An update swap: the old Lens is still on screen and steps aside once this says so.
+    crate::source_update::signal_swap_ready();
     if all_built {
         eprintln!("[Lens UI] Start-up windows built.");
     } else {
@@ -406,6 +408,8 @@ pub(crate) fn run_setup(
     });
     // Crash-loop guard: this start counts as good once the UI has been up for a while.
     crate::app::safe_start::mark_started_when_up();
+    // An old WebView2 runtime gets one notice (Lens still starts).
+    crate::app::webview_check::check(&handle);
     // Lens Cleaner: snapshot / low-space alert / weekly SAFE clean, each off until turned on.
     crate::commands::cleaner::start_background(handle.clone());
     // ThumbDesk: the badge on its Dock icon (idle unless it's installed and pinned).

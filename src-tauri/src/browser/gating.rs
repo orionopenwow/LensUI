@@ -5,12 +5,14 @@
 //! * `Auto` — reading, scrolling, typing into an ordinary field, opening a link.
 //! * `AskFirst` — anything that commits: submitting a form, booking, sending, posting,
 //!   deleting, or confirming. The user sees the "Needs your OK" card and must hold to approve.
-//! * `Blocked` — never done by the agent, whatever the user's toggles say: payments and
-//!   purchases, signing in, typing into password / card / one-time-code fields, typing
-//!   something that looks like a card number, and CAPTCHAs.
+//! * `Blocked` — never done by the agent, whatever the user's toggles say: signing in, typing
+//!   into password / card / one-time-code fields, typing something that looks like a card
+//!   number, and CAPTCHAs. Payments and purchases are blocked too, unless the person holds
+//!   "Pay or buy" to Ask first for this task in Lens Browser; then each one waits for a held
+//!   approval. Over MCP (`lens_browser_act`) the defaults apply, so payments stay blocked.
 //!
-//! The per-task "This task can" toggles can only make things stricter (switching `fill_forms`
-//! off turns typing into `Blocked`); they can never unblock a blocked category.
+//! Apart from that one held opt-in, the per-task "This task can" toggles only make things
+//! stricter (switching `fill_forms` off turns typing into `Blocked`).
 
 use serde::{Deserialize, Serialize};
 

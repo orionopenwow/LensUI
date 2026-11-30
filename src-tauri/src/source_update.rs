@@ -87,6 +87,17 @@ fn hidden(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
+/// The background build: hidden, and below normal priority so the compiler (and everything it
+/// starts, which inherits the class) gives way to the desktop instead of making it stutter.
+fn hidden_and_polite(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000 | 0x0000_4000); // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+    }
+    cmd
+}
+
 fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(repo).args(["-c", "core.fileMode=false"]).args(args);
@@ -466,11 +477,17 @@ pub fn build_phase(log: &str) -> BuildPhase {
 /// Pure (unit-tested): overall progress (0-100) for a build phase. While compiling, which is most
 /// of the time, it follows the clock against how long the last compile took, easing towards
 /// 97% so it keeps moving on a slower run and never claims to be done before it is.
+/// The short phases before it creep through their own small band (`compile_secs` is then the
+/// time spent in that phase), so the ring never sits still for long.
 pub fn build_percent(phase: BuildPhase, compile_secs: f64, expected_compile_secs: f64) -> u8 {
+    let creep = |lo: f64, hi: f64| {
+        let frac = 1.0 - (-compile_secs.max(0.0) / 25.0).exp();
+        (lo + (hi - lo) * frac).floor().min(hi - 1.0) as u8
+    };
     match phase {
-        BuildPhase::Starting => 7,
-        BuildPhase::Dependencies => 10,
-        BuildPhase::Interface => 14,
+        BuildPhase::Starting => creep(7.0, 10.0),
+        BuildPhase::Dependencies => creep(10.0, 14.0),
+        BuildPhase::Interface => creep(14.0, 20.0),
         BuildPhase::Compiling => {
             let expected = expected_compile_secs.max(30.0);
             let frac = 1.0 - (-1.6 * compile_secs.max(0.0) / expected).exp();
@@ -524,22 +541,43 @@ pub fn build_failure(lines: &[String]) -> (String, Option<String>) {
     (why, log)
 }
 
-/// Step 2 for a release build: build-lens.ps1, hidden, its progress read from its log.
+/// Runs the build for an update and makes sure the desktop is never left without Lens: if this
+/// Lens is gone when the build ends (closed, or crashed while the PC was busy), the helper puts
+/// the right exe in place and starts it. Lens normally reads the result itself.
+const BUILD_WRAPPER: &str = r#"param([string]$Repo, [string]$Exe, [int]$LensPid)
+& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools\build\build-lens.ps1') -NoBundle -KeepRunning -LowMemory
+$code = $LASTEXITCODE
+if ($code -eq 0) { Remove-Item -LiteralPath (Join-Path $Repo '.dev\update-pending') -ErrorAction SilentlyContinue }
+if (-not (Get-Process -Id $LensPid -ErrorAction SilentlyContinue)) {
+  if (-not (Test-Path -LiteralPath $Exe) -and (Test-Path -LiteralPath "$Exe.old")) { Move-Item -LiteralPath "$Exe.old" -Destination $Exe -Force }
+  if (Test-Path -LiteralPath $Exe) { Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe) }
+}
+exit $code
+"#;
+
+/// Step 2 for a release build: build-lens.ps1 (-LowMemory: fewer parallel jobs), hidden and at
+/// below-normal priority, its progress read from its log.
 fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> Result<(), String> {
     step(build_message(BuildPhase::Starting), build_percent(BuildPhase::Starting, 0.0, 1.0));
+    let wrapper = std::env::temp_dir().join("lens-update-build.ps1");
+    std::fs::write(&wrapper, BUILD_WRAPPER).map_err(|e| format!("Couldn't prepare the build ({e})."))?;
     let moved = move_running_exe_aside(exe)?;
-    let script = repo.join("tools").join("build").join("build-lens.ps1");
     let mut cmd = Command::new("powershell.exe");
     cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
-        .arg(&script)
-        .args(["-NoBundle", "-KeepRunning"])
+        .arg(&wrapper)
+        .arg("-Repo")
+        .arg(repo)
+        .arg("-Exe")
+        .arg(exe)
+        .arg("-LensPid")
+        .arg(std::process::id().to_string())
         .current_dir(repo)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         // Never piped without a reader: a full pipe would stall the build.
         .stderr(Stdio::null());
     let started = std::time::SystemTime::now();
-    let mut child = match hidden(&mut cmd).spawn() {
+    let mut child = match hidden_and_polite(&mut cmd).spawn() {
         Ok(c) => c,
         Err(e) => {
             put_back(&moved);
@@ -554,6 +592,7 @@ fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> R
         // Progress: read the log every second, whatever the console output does.
         let watcher = scope.spawn(|| {
             let mut compile_start: Option<std::time::Instant> = None;
+            let mut phase_start = (BuildPhase::Starting, std::time::Instant::now());
             let mut last = (BuildPhase::Starting, 0u8);
             let mut took = None;
             while !done.load(Ordering::SeqCst) {
@@ -563,7 +602,14 @@ fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> R
                 if phase >= BuildPhase::Compiling && compile_start.is_none() {
                     compile_start = Some(std::time::Instant::now());
                 }
-                let secs = compile_start.map(|t| t.elapsed().as_secs_f64()).unwrap_or(0.0);
+                if phase != phase_start.0 {
+                    phase_start = (phase, std::time::Instant::now());
+                }
+                let secs = if phase >= BuildPhase::Compiling {
+                    compile_start.map(|t| t.elapsed().as_secs_f64()).unwrap_or(0.0)
+                } else {
+                    phase_start.1.elapsed().as_secs_f64()
+                };
                 if phase == BuildPhase::Finished && took.is_none() {
                     took = Some(secs);
                 }
@@ -611,13 +657,20 @@ fn build_release(repo: &Path, exe: &Path, step: &(dyn Fn(&str, u8) + Sync)) -> R
     Err(msg)
 }
 
-/// Waits for this Lens to exit, then starts the new build. Hidden; outlives Lens.
-const RELAUNCH: &str = r#"param([int]$LensPid, [string]$Exe)
+/// Waits for this Lens to exit, starts the new build at once, and gives the taskbar back if the
+/// new Lens isn't running a little later (this Lens left it hidden so it wouldn't flash). Hidden;
+/// outlives Lens.
+const RELAUNCH: &str = r#"param([int]$LensPid, [string]$Exe, [string]$Repo)
 Wait-Process -Id $LensPid -Timeout 60 -ErrorAction SilentlyContinue
-Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe)
+$p = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe) -PassThru
+Start-Sleep -Seconds 20
+if (-not $p -or $p.HasExited) {
+  $restore = Join-Path $Repo 'Restore-Windows-Taskbar.bat'
+  if (Test-Path -LiteralPath $restore) { & cmd.exe /d /c "`"$restore`"" | Out-Null }
+}
 "#;
 
-fn relaunch_after_exit(exe: &Path) -> Result<(), String> {
+fn relaunch_after_exit(exe: &Path, repo: &Path) -> Result<(), String> {
     let script = std::env::temp_dir().join("lens-relaunch.ps1");
     std::fs::write(&script, RELAUNCH).map_err(|e| format!("Couldn't prepare the restart ({e})."))?;
     let mut cmd = Command::new("powershell.exe");
@@ -627,6 +680,8 @@ fn relaunch_after_exit(exe: &Path) -> Result<(), String> {
         .arg(std::process::id().to_string())
         .arg("-Exe")
         .arg(exe)
+        .arg("-Repo")
+        .arg(repo)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -705,14 +760,89 @@ pub fn start_prepare(repo: &Path, version: Option<String>, publish: impl Fn(Upda
     Ok(())
 }
 
-/// "Update ready" clicked: put the desktop back and start the new build (a hidden helper waits
-/// for this Lens to exit first).
+/// Set by the old Lens when it starts the new one: the file the new Lens writes once its start-up
+/// windows are built, so the old one can step aside without a gap (`signal_swap_ready`).
+pub const SWAP_READY_ENV: &str = "LENS_SWAP_READY_FILE";
+
+/// Pure (unit-tested): the exe to start, even if this process reports the renamed image.
+pub fn new_exe_path(current: &Path) -> PathBuf {
+    let s = current.to_string_lossy();
+    match s.strip_suffix(".old") {
+        Some(base) => PathBuf::from(base),
+        None => current.to_path_buf(),
+    }
+}
+
+/// Called by a Lens started for an update swap once its start-up windows are built.
+pub fn signal_swap_ready() {
+    if let Ok(path) = std::env::var(SWAP_READY_ENV) {
+        if !path.trim().is_empty() {
+            let _ = std::fs::write(path, b"ready");
+        }
+    }
+}
+
+/// "Update ready" clicked: an instant swap. This Lens lets go of everything system-wide (hooks,
+/// hotkeys, tray, pointer, window styling; the taskbar stays hidden) but leaves its Dock and bars
+/// on screen, starts the new build straight away, and exits only once the new one says its
+/// windows are built, so the new Dock replaces the old one in place instead of the desktop going
+/// empty for the ten seconds Lens takes to start. If the new Lens doesn't come up, this one
+/// shows the taskbar again and the previous build is started instead.
 pub fn restart_into_build(app: &tauri::AppHandle) -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    relaunch_after_exit(&exe)?;
-    crate::commands::power::restore_before_exit(app);
-    app.exit(0);
-    Ok("Restarting into the new Lens…".into())
+    let exe = new_exe_path(&std::env::current_exe().map_err(|e| e.to_string())?);
+    if !exe.exists() {
+        return Err("The new build isn't there any more. Check now in Settings › Updates offers it again.".into());
+    }
+    let ready = std::env::temp_dir().join(format!("lens-swap-ready-{}", std::process::id()));
+    let _ = std::fs::remove_file(&ready);
+    crate::commands::power::release_for_update_swap(app);
+    let mut cmd = Command::new(&exe);
+    cmd.current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .env(SWAP_READY_ENV, &ready)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            crate::commands::power::finish_failed_update_swap(app);
+            return Err(format!("Couldn't start the new Lens ({e})."));
+        }
+    };
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let outcome = loop {
+            if ready.exists() {
+                // Let the new windows paint their first frame before the old ones go.
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                break true;
+            }
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                break false;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(45) {
+                // Running but slow to say so: hand over anyway; it keeps the taskbar hidden.
+                break true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        };
+        let _ = std::fs::remove_file(&ready);
+        if outcome {
+            crate::tester::log("info", "update", &format!("Swapped into the new build in {:.1}s", started.elapsed().as_secs_f64()));
+        } else {
+            crate::tester::log("error", "update", "The new build exited during the swap; starting the previous one");
+            crate::commands::power::finish_failed_update_swap(&app);
+            let previous = PathBuf::from(format!("{}.old", exe.display()));
+            if previous.exists() {
+                if let Some(repo) = repo_root() {
+                    let _ = relaunch_after_exit(&previous, &repo);
+                }
+            }
+        }
+        app.exit(0);
+    });
+    Ok("Switching to the new Lens…".into())
 }
 
 #[cfg(test)]
@@ -825,8 +955,18 @@ mod tests {
         assert!((70..=85).contains(&p(280.0)), "about 80% when the usual time is up: {}", p(280.0));
         assert!(p(5000.0) <= 97, "never 100% before it's built");
         assert!(build_percent(BuildPhase::Starting, 0.0, 1.0) < build_percent(BuildPhase::Dependencies, 0.0, 1.0));
+        assert!(build_percent(BuildPhase::Starting, 30.0, 1.0) > build_percent(BuildPhase::Starting, 0.0, 1.0), "the checks creep too");
+        assert!(build_percent(BuildPhase::Starting, 9999.0, 1.0) < build_percent(BuildPhase::Dependencies, 0.0, 1.0), "never past the next phase");
+        assert!(build_percent(BuildPhase::Interface, 9999.0, 1.0) <= build_percent(BuildPhase::Compiling, 0.0, 280.0));
         assert_eq!(build_percent(BuildPhase::Finished, 0.0, 1.0), 98);
         assert!(build_message(BuildPhase::Compiling).contains("keep working"));
+    }
+
+    #[test]
+    fn the_swap_starts_the_new_exe_even_from_the_renamed_one() {
+        let p = PathBuf::from(r"C:\LensUI\src-tauri\target\release\lens-ui.exe");
+        assert_eq!(new_exe_path(&p), p);
+        assert_eq!(new_exe_path(&PathBuf::from(r"C:\LensUI\src-tauri\target\release\lens-ui.exe.old")), p);
     }
 
     #[test]

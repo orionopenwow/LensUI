@@ -153,7 +153,7 @@ export const UpdatesCard: React.FC = () => {
           )}
           {(state === "ready" || state === "installing") && (
             <button data-weight="medium" type="button" className="cc-btn" disabled={busy || state === "installing"} onClick={() => void run(restart)}>
-              {state === "installing" ? "Restarting…" : `Restart into ${status.newVersion ?? "the new version"}`}
+              {state === "installing" ? "Switching…" : `Switch to ${status.newVersion ?? "the new version"}`}
             </button>
           )}
         </div>

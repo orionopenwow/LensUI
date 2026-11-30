@@ -32,7 +32,17 @@ export const DockFinishPicker: React.FC<{
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef({ config, updateConfig });
   latest.current = { config, updateConfig };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const queued = useRef<string | null>(null);
+  // Closing Settings within FINISH_SETTLE_MS of a pick still saves it.
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      const id = queued.current;
+      const { config: c, updateConfig: u } = latest.current;
+      if (id && dockFinishOf(c) !== id) u(withDockFinish(c, id));
+    },
+    [],
+  );
   useEffect(() => {
     if (pending && pending === current) setPending(null);
   }, [pending, current]);
@@ -40,8 +50,10 @@ export const DockFinishPicker: React.FC<{
 
   const pick = (id: string) => {
     setPending(id);
+    queued.current = id;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      queued.current = null;
       const { config: c, updateConfig: u } = latest.current;
       if (dockFinishOf(c) !== id) u(withDockFinish(c, id));
     }, FINISH_SETTLE_MS);

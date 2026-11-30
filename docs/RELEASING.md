@@ -45,6 +45,21 @@ a draft release (not a pre-release, so `/releases/latest` finds it once publishe
 it; the in-app updater stays off in that build and points to the Releases page. Once the key is
 set up, the next tag produces a normal signed release.
 
+## winget
+
+`release.yml` writes three winget manifests for the NSIS installer
+(`tools/release/gen-winget.mjs`, package `OrionOpenWOW.LensDesktop`, per-user, silent install) and
+attaches them to the draft release as `winget-OrionOpenWOW.LensDesktop*.yaml`. Publishing them
+needs a person's GitHub account, so after the release is published:
+
+1. Download the three `winget-*.yaml` files from the release and drop the `winget-` prefix.
+2. Check them: `winget validate --manifest <folder>` and, on a test PC,
+   `winget install --manifest <folder>`.
+3. Submit: `wingetcreate submit <folder>` (or a pull request to `microsoft/winget-pkgs` under
+   `manifests/o/OrionOpenWOW/LensDesktop/<version>/`).
+
+Until the first submission is accepted, the README keeps saying winget comes later.
+
 ## Installer smoke test
 
 `.github/workflows/installer.yml` builds both installers and runs `tools/installer/smoke.ps1` on a
@@ -135,12 +150,20 @@ with the percentage and the Updates card the step:
    to main (the branch stays), and commits that would be left behind (a diverged main, a detached
    HEAD) are kept on a `lens-backup/...` branch first.
 2. **Build.** A dev build (`tauri dev`) rebuilds and reloads by itself. A standalone build runs
-   `tools/build/build-lens.ps1 -NoBundle -KeepRunning` hidden; the running exe is renamed to
+   `tools/build/build-lens.ps1 -NoBundle -KeepRunning -LowMemory` hidden and at below-normal
+   priority (fewer parallel jobs, and the compiler gives way to the desktop so it doesn't stutter);
+   the running exe is renamed to
    `lens-ui.exe.old` (Windows allows that) so the new one can be written beside it. Progress is read
    from the build log every second; the long compile follows the clock against the last compile's
    time (`.dev\last-compile-secs`), easing towards 97% so it never stalls or claims to be done early.
-3. **Update ready.** The pill says so; clicking it puts the desktop back and starts the new exe (a
-   few seconds). Nothing restarts before that click.
+3. **Update ready.** The pill says so; clicking it swaps without a gap: this Lens lets go of
+   everything system-wide (hooks, hotkeys, tray, MCP server, pointer, window styling) but keeps its
+   Dock, bars and wallpaper on screen and the taskbar hidden, starts the new exe at once and exits
+   only when the new one reports its start-up windows built (`LENS_SWAP_READY_FILE`), so the new
+   Dock replaces the old one in place. If the new Lens exits instead, the taskbar comes back and
+   the previous build (`lens-ui.exe.old`) is started. Nothing switches before that click. If Lens
+   closes or crashes while it builds, the build's helper starts the new (or, on failure, the
+   previous) exe itself, so the desktop is never left without Lens.
 
 If any step fails, Lens stays as it was and says why in plain words (the build's full log is in
 `build-logs\`). A pulled but unbuilt update stays offered.

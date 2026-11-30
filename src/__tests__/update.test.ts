@@ -71,7 +71,8 @@ describe("update state", () => {
   test("a source update says which step it is on", () => {
     expect(installingPill("Getting the latest changes from GitHub…")).toBe("Getting the update…");
     expect(installingPill("Building the new Lens: compiling (a few minutes; keep working)…")).toBe("Building the update…");
-    expect(installingPill("The new Lens is built. Restarting…")).toBe("Restarting…");
+    expect(installingPill("The new Lens is built. Restarting…")).toBe("Switching…");
+    expect(installingPill("Switching to the new Lens…")).toBe("Switching…");
     expect(installingPill("Installing Lens 0.5.1…")).toBe("Updating…");
     expect(viewOf({ ...st("installing"), message: "Building the new Lens…" }).pill).toBe("Building the update…");
   });
