@@ -202,7 +202,7 @@ describe("the first-run tour", () => {
     expect(full).toEqual([...FULL_FIRST_RUN]);
     const quick = pagesFor("first", { tour: false, notes: 0, extras: 4 });
     for (const p of TOUR_PAGES) expect(quick).not.toContain(p);
-    expect(quick).toEqual(["welcome", "dock", "colour", "wallpaper", "store", "widgets", "apps", "extras", "done"]);
+    expect(quick).toEqual(["welcome", "colour", "desktop", "store", "apps", "extras", "done"]);
   });
 
   test("after an update: What's new, new extras when there are any, then Done", () => {
@@ -286,5 +286,37 @@ describe("setup chrome follows the full-screen layout", () => {
     const tour = readFileSync(join(import.meta.dir, "..", "setup", "Tour.tsx"), "utf8");
     expect(tour).toContain('new URL("./lens-icon.png", import.meta.url)');
     expect(statSync(join(import.meta.dir, "..", "setup", "lens-icon.png")).size).toBeGreaterThan(1000);
+  });
+});
+
+describe("Make your desktop", () => {
+  test("Finish writes the Dock finish, rim, displays and Top Bar choices, and only those", () => {
+    const base = sampleConfig();
+    const next = applyChoices(
+      base,
+      { ...NO_CHOICES, dockFinish: "matte", dockRim: "chamfer", monitor: "primary", topBar: { floating: true, autoHide: "never" } },
+      "0.6.0",
+    );
+    expect(next.dock.finish).toBe("matte");
+    expect(next.dock.edge).toBe("chamfer");
+    expect((next.func as { targetMonitor?: string }).targetMonitor).toBe("primary");
+    expect(next.topBar.floating).toBe(true);
+    expect(next.topBar.autoHide).toBe("never");
+    const changed = changedPaths(markSeen(base, "0.6.0"), next).sort();
+    expect(changed).toEqual(["dock.edge", "dock.finish", "func.targetMonitor", "topBar.autoHide", "topBar.floating"].sort());
+  });
+
+  test("a Top Bar choice left undefined keeps the setting", () => {
+    const base = sampleConfig();
+    const next = applyChoices(base, { ...NO_CHOICES, topBar: { enabled: undefined } }, "0.6.0");
+    expect(next.topBar).toEqual(base.topBar);
+  });
+
+  test("the Done page says what changed in plain words", () => {
+    const lines = describeChoices({ ...NO_CHOICES, dockFinish: "matte", dockRim: "pillow", monitor: "cursor", topBar: { enabled: false } }, (id) => id, (id) => id);
+    expect(lines).toContain("Dock edge: Pillow");
+    expect(lines).toContain("Dock and Top Bar: every display");
+    expect(lines).toContain("Top Bar: off");
+    expect(lines.some((l) => l.startsWith("Dock finish: "))).toBe(true);
   });
 });

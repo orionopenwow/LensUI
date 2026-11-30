@@ -132,7 +132,7 @@ export const TryTag: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
 // ── Dock you can try ──────────────────────────────────────────────────────────────────────────
 
-const DOCK_ICONS = [
+export const DOCK_ICONS = [
   { id: "apps", label: "Lens Apps", src: lensAppIconUrl("apps") },
   { id: "browser", label: "Lens Browser", src: lensAppIconUrl("browser") },
   { id: "music", label: "Lens Music", src: lensAppIconUrl("music") },
@@ -529,7 +529,7 @@ export const WallpaperStage: React.FC<{ value?: string; onPick: (id: string | un
 
 /** Still thumbnails: run a couple of seconds of the scene (with a pointer sweep for the ones that
  *  follow the mouse) so the frame shows what it looks like, then stay still. */
-function warmThumb(r: Runner | null) {
+export function warmThumb(r: Runner | null) {
   if (!r) return;
   try {
     for (let i = 0; i <= 12; i++) r.push({ kind: "move", x: 20 + i * 12, y: 30 + Math.sin(i / 2) * 22, button: -1, buttons: 0, delta: 0, alt: false });
