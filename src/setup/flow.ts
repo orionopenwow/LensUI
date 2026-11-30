@@ -59,7 +59,7 @@ export function whatsNewSince(seen: string, current: string, releases: WhatsNewR
 
 // --- Optional extras ------------------------------------------------------------------------
 
-export type ExtraId = "runOnStartup" | "hideNativeTaskbar" | "ambientBackdrop" | "livePreviews" | "tester";
+export type ExtraId = "runOnStartup" | "hideNativeTaskbar" | "livePreviews" | "tester";
 
 export interface Extra {
   id: ExtraId;
@@ -90,14 +90,6 @@ export const EXTRAS: Extra[] = [
     windows: "Hides the taskbar while Lens runs. It comes back when Lens closes, even after a crash.",
     since: "0.3.0",
     where: "Settings › Dock & Bar",
-  },
-  {
-    id: "ambientBackdrop",
-    label: "Animated backdrop",
-    desc: "A very slow, faint motion behind your desktop icons in your theme's colours.",
-    windows: "Your Windows wallpaper is never changed.",
-    since: "0.3.0",
-    where: "Settings › Appearance › Wallpaper",
   },
   {
     id: "tester",
@@ -134,8 +126,6 @@ export function extraIsOn(config: LensConfig, id: ExtraId): boolean {
       return !!config.dock.livePreviews;
     case "tester":
       return !!config.tester?.enabled;
-    case "ambientBackdrop":
-      return false;
   }
 }
 
