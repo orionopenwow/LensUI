@@ -9,6 +9,8 @@ import { hideSurface } from "../failsafe/calls";
 import { THEME_PACKS, applyThemePack, packSwatch } from "../themes/packs";
 import { chooseTheme } from "../themes/choiceUndo";
 import { listen } from "@tauri-apps/api/event";
+import { dockEdgeClasses, dockFinishClasses } from "../dock/finishes";
+import "../dock/finishes.css";
 import {
   Wifi,
   Bluetooth,
@@ -270,7 +272,7 @@ export const QuickSettingsSurface: React.FC = () => {
   };
 
   return (
-    <div className={`qs-shell ${anchorMode === "bottom-right" ? "is-bottom-right" : ""}`}>
+    <div className={`qs-shell ${anchorMode === "bottom-right" ? `is-bottom-right ${dockFinishClasses(config?.dock?.finish)} ${dockEdgeClasses(config?.dock?.edge)}` : ""}`}>
       <div ref={panelRef} className={`qs-panel lens-flyout-host ${anchorMode === "bottom-right" ? "lens-glide-dock" : "lens-glide-top"} ${glidePhase}`}>
         <FlyoutClose onClose={() => void hideSurface("quicksettings")} />
         {/* Usable Flick Switcher only in Quick / Theme / All — zero title bar or header strip in dedicated popouts! */}

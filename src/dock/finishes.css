@@ -58,6 +58,16 @@
   --df-tile-border: transparent;
   --df-tile-shadow: none;
   --df-img-filter: drop-shadow(0 2px 4px rgb(0 0 0 / calc(0.35 * var(--lens-shade-k))));
+  /* Flyouts (tooltips, menus, previews): the solid colour under the plate fill, and their shadow. */
+  --df-flyout-base: var(--df-sample, var(--lens-pack-base, #08080b));
+  --df-flyout-shadow: 0 14px 34px rgb(0 0 0 / calc(0.6 * var(--lens-shade-k)));
+  /* The search panel joined to the Dock: one flat fill. */
+  --df-panel: color-mix(in srgb, var(--lens-pack-elevated, #141418) var(--lens-glass-opacity-pct), transparent);
+}
+/* Materials that keep their colour in every theme: the joined search panel is that colour. */
+.df-ink-dark,
+.df-ink-light {
+  --df-panel: var(--df-sample);
 }
 
 /* The plate: the Dock pill (Minimal: only while it shows its plate), the Split system pill, each
@@ -107,7 +117,10 @@
 
 /* ---------- Ink: text and hairlines that suit the plate's material ---------- */
 
-:root .dock-stage.df-ink-dark :is(.dock-pill:not(.is-expanded-launcher):not(.is-fused-top), .dock-split-pill),
+/* The plate and everything inside it (tooltips, notices, the joined search panel), plus the menus,
+ * preview cards and the Dock-anchored Quick Settings panel, which live outside it. */
+:root .dock-stage.df-ink-dark :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
+.qs-shell.is-bottom-right.df-ink-dark .qs-panel,
 .df-ink-dark .dfp-plate {
   --lens-ink: 0 0 0;
   --lens-fg: #18181b;
@@ -125,9 +138,12 @@
   --lens-positive: #15803d;
   --lens-danger: #be123c;
   --lens-link: #1d4ed8;
+  --lens-badge-active: #065f46;
+  --lens-badge-open: #1d4ed8;
   color: var(--lens-fg);
 }
-:root .dock-stage.df-ink-light :is(.dock-pill:not(.is-expanded-launcher):not(.is-fused-top), .dock-split-pill),
+:root .dock-stage.df-ink-light :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
+.qs-shell.is-bottom-right.df-ink-light .qs-panel,
 .df-ink-light .dfp-plate {
   --lens-ink: 255 255 255;
   --lens-fg: #fafafa;
@@ -145,6 +161,8 @@
   --lens-positive: #4ade80;
   --lens-danger: #fb7185;
   --lens-link: #60a5fa;
+  --lens-badge-active: #34d399;
+  --lens-badge-open: #93c5fd;
   color: var(--lens-fg);
 }
 /* The Launcher glyph is drawn in the theme accent, which is checked against the theme's surface,
@@ -152,8 +170,9 @@
 :root .dock-stage:is(.df-ink-dark, .df-ink-light) .dock-launcher-btn {
   color: var(--lens-fg);
 }
-/* Popups that live inside the plate keep the theme's own surfaces, so they get its tokens back. */
-:root .dock-stage.df-on :is(.dock-pill, .dock-split-pill) :is(.dock-tooltip, .dock-launcher-drawer, .dock-ctx-menu, .dock-hover-card, [role="dialog"], [role="menu"], [role="listbox"]) {
+/* Popups that are not Dock surfaces (the AI answer, menus inside it) keep the theme's own look, so
+ * they get its tokens back. The Dock's own flyouts below take the finish instead. */
+:root .dock-stage.df-on :is(.dock-pill, .dock-split-pill) :is([role="dialog"], [role="menu"], [role="listbox"]):not(.ai-drop-menu):not(.dock-launcher-drawer *) {
   --lens-ink: var(--df-t-ink);
   --lens-fg: var(--df-t-fg);
   --lens-fg-strong: var(--df-t-fg-strong);
@@ -174,11 +193,47 @@
   text-shadow: none;
 }
 
+/* ---------- Flyouts: the Dock's own popups wear its finish ---------- */
+
+/* Tooltips, the app menu, hover previews (windows and music), notices, the find chip, the AI drop
+ * menu and the voice Dock's cards. They get the plate's material and border, the edge treatment,
+ * and its ink, on a solid base so text stays readable over any wallpaper: glass finishes show their
+ * sheen over the theme surface (or their sample colour), never a see-through popup. */
+:root .dock-stage.df-on:not(.df-bare) :is(.dock-tooltip, .dock-ctx-menu, .dock-hover-card, .dock-notice, .dock-find-chip, .ai-drop-menu, .vdk-flyout, .vdk-approve) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--df-flyout-shadow);
+  text-shadow: none;
+}
+:root .dock-stage.df-on:not(.df-bare) .dock-hover-card.is-music .dmc {
+  background: transparent;
+}
+/* Quick Settings opened from the Dock (bottom-right) wears the Dock's finish and edge too. Its
+ * borders stay the panel's own (they are drawn per side to meet the screen edges). */
+.qs-shell.is-bottom-right.df-on:not(.df-bare) .qs-panel {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--lens-shadow-panel);
+}
+/* The search panel joined to the Dock: both halves share one flat fill across the joint, so a
+ * material reads as its solid colour there (gradients would break at the seam). */
+:root .dock-stage.df-on:not(.dock-style-islands) .dock-pill.is-expanded-launcher,
+:root .dock-stage.df-on .dock-pill.is-expanded-launcher > .dock-launcher-drawer {
+  background: var(--df-panel);
+}
+
 /* ======================================================================================
  * Everyday: quiet finishes for all-day use. Most follow the theme pack's own colours.
  * ====================================================================================== */
 
 .df-matte {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
   --df-plate-bg: color-mix(in srgb, var(--lens-pack-elevated, #141418), rgb(var(--lens-ink)) 7%);
   --df-plate-border: 1px solid rgb(var(--lens-ink) / 0.06);
   --df-plate-shadow: 0 8px 24px rgb(0 0 0 / calc(0.4 * var(--lens-shade-k)));
@@ -197,6 +252,8 @@
 }
 
 .df-slate {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
   --df-plate-bg: color-mix(in oklab, var(--lens-pack-elevated, #141418), #5b6b82 24%);
   --df-plate-border: 1px solid color-mix(in srgb, #8796ac 38%, transparent);
   --df-plate-shadow: 0 8px 22px rgb(0 0 0 / calc(0.36 * var(--lens-shade-k)));
@@ -206,6 +263,8 @@
 }
 
 .df-trench {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
   --df-plate-bg: color-mix(in srgb, var(--lens-surface-solid), #000 22%);
   --df-plate-shadow:
     inset 0 0 0 4px color-mix(in srgb, var(--lens-pack-elevated, #141418), rgb(var(--lens-ink)) 9%),
@@ -235,6 +294,8 @@
 
 
 .df-tint {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
   --df-plate-bg: color-mix(in oklab, var(--lens-pack-elevated, #141418), var(--lens-accent-ui) 20%);
   --df-plate-border: 1px solid color-mix(in srgb, var(--lens-accent-ui) 38%, transparent);
   --df-tile-hover-border: color-mix(in srgb, var(--lens-accent-ui) 55%, transparent);
@@ -373,6 +434,8 @@
 }
 
 .df-flat {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
   --df-plate-bg: var(--lens-pack-elevated, #141418);
   --df-plate-border: 1px solid transparent;
   --df-plate-shadow: none;
@@ -403,6 +466,8 @@
 }
 
 .df-pods {
+  --df-flyout-bg: var(--df-tile-bg);
+  --df-flyout-border: 1px solid rgb(255 255 255 / 0.1);
   --df-sample: #1d1e22;
   --df-plate-bg: transparent;
   --df-plate-border: 1px solid transparent;
@@ -746,6 +811,7 @@
   :root .dock-stage.df-on .dock-pill,
   :root .dock-stage.df-on .dock-split-pill,
   :root .dock-stage.df-on .dock-item,
+  :root .dock-stage.df-on :is(.dock-tooltip, .dock-ctx-menu, .dock-hover-card, .dock-notice, .dock-find-chip, .ai-drop-menu, .vdk-flyout, .vdk-approve),
   .df-on .dfp-plate,
   .df-on .dfp-tile {
     outline: none;
