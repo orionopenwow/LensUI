@@ -510,7 +510,7 @@ mod tests {
         assert!(desk.join("Documents/report.pdf").exists());
         assert!(!desk.join("Docs").exists(), "no empty folders left for skipped items");
         assert!(!desk.join("project/inner").exists());
-        assert_eq!(run.created, vec![root.join("Pictures/From Desktop").to_string_lossy().to_string()]);
+        assert_eq!(run.created, vec![root.join("Pictures").join("From Desktop").to_string_lossy().to_string()]);
 
         let undo = undo_in(&run);
         assert_eq!(undo.restored, 2);
