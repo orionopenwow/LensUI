@@ -159,7 +159,7 @@ const siteEntries = gi.entries.map((e) => {
   return { id: e.id, kind: e.kind, title: e.title, text: (e.text ?? "").slice(0, 480), path: e.path, examples: e.examples, href, doc, clip: clips.some((c) => c.id === clip) ? clip : null };
 });
 // Feature → stage pane (selecting it through the chips) or a home section.
-const ANCHOR = { dock: "docks", themes: "themes", windows: "scene/tiling", "living-desktop": "scene/backdrops", pointers: "stage", command: "scene/everyday", voice: "scene/voice", browser: "scene/browser-ai", ai: "byo", snip: "scene/snip", guide: "stage", tester: "trust", mobile: "f-mobile" };
+const ANCHOR = { dock: "docks", themes: "themes", windows: "scene/tiling", "living-desktop": "scene/backdrops", pointers: "stage", command: "scene/everyday", voice: "scene/voice", browser: "scene/browser-ai", ai: "byo", snip: "scene/snip", guide: "stage", tester: "platforms", mobile: "f-mobile" };
 const featureEntries = FEATURES.map((f) => ({ id: `site.feature.${f.id}`, kind: "card", title: f.title, text: `${f.lede} ${f.bullets.join(" ")}`, path: ["Lens", f.title], href: `#${ANCHOR[f.id] ?? "stage"}`, clip: f.clips.find((id) => clips.some((c) => c.id === id)) ?? null }));
 write("data/guide-index.json", JSON.stringify({ version: 1, source: guideFile, entries: [...featureEntries, ...siteEntries, ...searchDocs.map((d) => ({ ...d, text: d.text.slice(0, 300) }))] }));
 
@@ -207,5 +207,6 @@ writeFileSync(join(site, ".nojekyll"), "");
 
 // Old URLs from the first version of the site point somewhere useful.
 const moved = (to) => `<!DOCTYPE html><meta charset="utf-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">This page moved.</a></p>`;
-for (const [from, to] of [["features.html", "./#features"], ["try.html", "./#stage"], ["vision.html", "./#trust"], ["changelog.html", "download.html#releases"]]) write(from, moved(to));
+for (const [from, to] of [["features.html", "./#features"], ["try.html", "./#stage"], ["changelog.html", "download.html#releases"]]) write(from, moved(to));
+write("vision.html", moved(visionHref));
 console.log(`[site] ${userPages.length + REF.length + 4} pages · ${clips.length} clips · ${packs.length} packs · guide index ${siteEntries.length + featureEntries.length + searchDocs.length} entries · tester notes: ${latestSrc}`);

@@ -102,6 +102,8 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   ),
   // Test-only: Lens's app-icon sheet for the visual suite (src/icons/lensApps.ts).
   iconsheet: lazy(() => import("./icons/IconSheetSurface").then((m) => ({ default: m.IconSheetSurface }))),
+  // Test-only: the Lens orb at every size, for the visual suite (src/styles/lens-cloud.css).
+  orbsheet: lazy(() => import("./presence/OrbSheetSurface").then((m) => ({ default: m.OrbSheetSurface }))),
   // Lens Mission Control (docs/MISSION_CONTROL.md): dev builds only. `__LENS_ADMIN__` is false in
   // every `vite build`, so this entry and its chunk are not in any release bundle.
   ...(typeof __LENS_ADMIN__ !== "undefined" && __LENS_ADMIN__

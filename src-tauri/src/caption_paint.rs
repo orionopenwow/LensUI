@@ -342,6 +342,50 @@ pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(us
         .collect()
 }
 
+/// How far (per channel) a row read under the overlay may sit from its checked neighbours and still
+/// be believed when no strip beside the overlay confirms it. Gradients and Mica move a row or two
+/// at most; a frame caught mid-animation, the app's own content or a stale overlay is far off.
+pub const TRUTH_TOL: u32 = 6;
+
+/// Checks the read under the overlay before it is painted (the "light lines behind the dots"
+/// report). That read is only the title bar if the screen showed the title bar at that moment;
+/// a window still animating into a maximise or snap, an app repainting, or an overlay the screen
+/// had not dropped yet put other pixels there, and a row whose strip never matched kept that
+/// colour for good (`follow` has nothing to correct it with). So a row is believed when a strip
+/// beside the overlay matched it (`map[y]`), when no strip could be read on that row at all
+/// (`readable(y)` false: a window in front), or when it lies within [`TRUTH_TOL`] of the checked
+/// rows around it. Any other row takes the colour between its checked neighbours. With no row
+/// checked there is nothing to compare against, and the read is kept as it is.
+pub fn checked_truth(truth: &[Option<u32>], map: &[Option<u8>], mut readable: impl FnMut(usize) -> bool) -> Vec<Option<u32>> {
+    let ok: Vec<Option<u32>> = (0..truth.len()).map(|y| if map.get(y).copied().flatten().is_some() { truth[y] } else { None }).collect();
+    if ok.iter().all(Option::is_none) {
+        return truth.to_vec();
+    }
+    (0..truth.len())
+        .map(|y| {
+            let t = truth[y]?;
+            if ok[y].is_some() || !readable(y) {
+                return Some(t);
+            }
+            let above = (0..y).rev().find_map(|i| ok[i].map(|c| (i, c)));
+            let below = (y + 1..truth.len()).find_map(|i| ok[i].map(|c| (i, c)));
+            let expect = match (above, below) {
+                (Some((ya, ca)), Some((yb, cb))) => {
+                    let f = (y - ya) as f32 / (yb - ya) as f32;
+                    let mix = |sh: u32| {
+                        let (a, b) = (((ca >> sh) & 0xFF) as f32, ((cb >> sh) & 0xFF) as f32);
+                        ((a + (b - a) * f).round() as u32) << sh
+                    };
+                    mix(16) | mix(8) | mix(0)
+                }
+                (Some((_, c)), None) | (None, Some((_, c))) => c,
+                (None, None) => return Some(t),
+            };
+            Some(if close_rgb(t, expect, TRUTH_TOL) { t } else { expect })
+        })
+        .collect()
+}
+
 /// Fills rows without a colour from the nearest row that has one (`fallback` when none has).
 pub fn fill_rows(rows: &[Option<u32>], fallback: u32) -> Vec<u32> {
     if rows.iter().all(Option::is_none) {
@@ -1108,6 +1152,58 @@ mod tests {
         assert_eq!(rows, vec![0x111111, 0x121212]);
         // Nothing calibrated: nothing to follow, the colours stay.
         assert_eq!(follow(&[0xABCDEF], &mut [None], |_, _| Some(0)), vec![0xABCDEF]);
+    }
+
+    #[test]
+    fn a_read_under_the_overlay_that_is_not_the_title_bar_is_not_painted() {
+        // The reported screenshot: a plain dark-green title bar, but the read under the overlay
+        // caught other pixels (light lines on rows 3..15, the app's green content on rows 20..34).
+        let h = 34;
+        let bar = 0x162312;
+        let truth: Vec<Option<u32>> = (0..h)
+            .map(|y| {
+                Some(match y {
+                    4 | 8 | 9 => 0xD8E6D2,
+                    3 | 5..=7 | 10 | 13 | 14 => 0x7F8D79,
+                    20..=22 => 0x1C3611,
+                    23..=33 => 0x314827,
+                    _ => bar,
+                })
+            })
+            .collect();
+        let strip = scene(bar, 0, 0..0, 0..0);
+        let map = calibrate(&truth, 4, &strip);
+        let rows = fill_rows(&checked_truth(&truth, &map, |_| true), 0);
+        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        // And nothing is left for `follow` to never correct: later reads keep it plain.
+        let mut map = calibrate(&rows.iter().map(|&c| Some(c)).collect::<Vec<_>>(), 4, &strip);
+        assert!(map.iter().all(Option::is_some));
+        assert!(follow(&rows, &mut map, &strip).iter().all(|&c| c == bar));
+    }
+
+    #[test]
+    fn checked_truth_keeps_real_title_bars() {
+        let h = 31;
+        // App content beside the buttons on every candidate: the plain read under the buttons stays.
+        let bar = 0x202020;
+        let truth = vec![Some(bar); h];
+        let map = calibrate(&truth, 4, scene(bar, 0x3A4E1A, 7..30, 0..4));
+        assert_eq!(checked_truth(&truth, &map, |_| true), truth);
+        // A gradient whose middle rows have no clean strip: those rows keep their own colour.
+        let grad: Vec<Option<u32>> = (0..h as u32).map(|y| Some(0x10_10_10 + y * 0x01_01_01)).collect();
+        let map: Vec<Option<u8>> = (0..h).map(|y| if (8..24).contains(&y) { None } else { Some(0) }).collect();
+        assert_eq!(checked_truth(&grad, &map, |_| true), grad);
+        // A row no strip could be read on (a window in front beside the overlay) is believed.
+        let odd = {
+            let mut t = vec![Some(bar); 3];
+            t[1] = Some(0xFFFFFF);
+            t
+        };
+        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |y| y != 1), odd);
+        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |_| true), vec![Some(bar); 3]);
+        // Rows another window covers under the overlay stay unknown; nothing checked keeps the read.
+        assert_eq!(checked_truth(&[Some(bar), None], &[Some(0), None], |_| true), vec![Some(bar), None]);
+        assert_eq!(checked_truth(&odd, &[None, None, None], |_| true), odd);
     }
 
     #[test]
