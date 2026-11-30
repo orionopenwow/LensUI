@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { LensConfig } from "../types/lens";
 import { exportLensTheme, exportLensThemeAsCustomPack, importLensTheme } from "../themes/lenstheme";
 import { applyThemeFileBackdrop } from "../studio/backdrop/apply";
+import { oops } from "../ui/oops";
 
 interface ThemeFileInfo {
   name: string;
@@ -118,7 +119,7 @@ export const SavedThemesCard: React.FC<Props> = ({ config, onUpdateConfig }) => 
         <button data-weight="medium"
           type="button"
           className="cc-btn-ghost"
-          onClick={() => invoke("open_themes_folder_cmd").catch(() => {})}
+          onClick={() => invoke("open_themes_folder_cmd").catch(oops("open the themes folder"))}
         >
           Open Folder
         </button>

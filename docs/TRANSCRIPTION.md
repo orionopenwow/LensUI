@@ -18,8 +18,8 @@ The card offers two routes. Lens never downloads anything silently.
 1. **Use your own tools.** Point Lens at `whisper-cli.exe` and a `ggml-*.bin` model. Lens also finds `whisper-cli`, `ffmpeg` and `yt-dlp` on `PATH`. A model dropped into `%APPDATA%\LensUI\tools\whisper\` is picked up automatically.
 2. **Verified download (opt-in).** The card lists every file before anything happens: its URL, approximate size, licence and destination. Nothing is fetched until you click **Download**. Each file must then match its **pinned SHA-256**, or Lens deletes it.
    - Downloads use Windows' own `curl.exe` (HTTPS only, including redirects, with a size ceiling), and `tar.exe` unpacks the zip.
-   - The checksums in `media/setup.rs` (`PINNED`) are still placeholders (`UNPINNED-…`). This session couldn't reach the release hosts to compute them.
-   - A placeholder **fails closed**: the plan reports `verified: false`, the button stays disabled, and `run_download` refuses.
+   - The checksums in `media/setup.rs` (`PINNED`) are pinned for whisper.cpp 1.7.6 (x64 zip from GitHub) and the `ggml-base.en` / `ggml-base` models (SHA-256 from their Hugging Face file pages), as of 0.6.0.
+   - A placeholder (`UNPINNED-…`) **fails closed**: the plan reports `verified: false`, the button stays disabled, and `run_download` refuses.
 
 ### Pinning a new release (maintainers)
 

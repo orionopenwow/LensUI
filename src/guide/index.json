@@ -406,6 +406,24 @@
    "source": "src/themeux/ThemeTab.tsx"
   },
   {
+   "id": "setting.theme.themetab.accessibility",
+   "kind": "setting",
+   "title": "Accessibility",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Accessibility"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Accessibility"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "setting.theme.themetab.customise",
    "kind": "setting",
    "title": "Customise",
@@ -467,15 +485,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Day & night themes",
-    "section": "schedule"
+    "label": "Day & night themes"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -487,7 +503,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Day"
    ],
@@ -495,8 +510,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Day",
-    "section": "schedule"
+    "label": "Day"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -508,7 +522,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Night"
    ],
@@ -516,8 +529,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Night",
-    "section": "schedule"
+    "label": "Night"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -529,7 +541,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Schedule",
     "Day & night themes",
     "Switch at"
    ],
@@ -537,8 +548,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeScheduleCard",
-    "label": "Switch at",
-    "section": "schedule"
+    "label": "Switch at"
    },
    "source": "src/components/ThemeScheduleCard.tsx"
   },
@@ -550,15 +560,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Switcher"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "SwitcherCard",
-    "label": "Switcher",
-    "section": "wallpaper"
+    "label": "Switcher"
    },
    "source": "src/wallpapers/SwitcherCard.tsx"
   },
@@ -570,15 +578,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Lens Wallpaper",
-    "section": "wallpaper"
+    "label": "Lens Wallpaper"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -590,7 +596,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Wallpapers"
    ],
@@ -598,8 +603,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Wallpapers",
-    "section": "wallpaper"
+    "label": "Wallpapers"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -611,7 +615,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Fit"
    ],
@@ -619,8 +622,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Fit",
-    "section": "wallpaper"
+    "label": "Fit"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -628,11 +630,10 @@
    "id": "setting.theme.wallpapercard.pause-when-a-window-fills-the-screen",
    "kind": "setting",
    "title": "Pause when a window fills the screen",
-   "text": "Stops video and HTML wallpapers while you can't see them.",
+   "text": "Stops moving wallpapers while you can't see them.",
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Pause when a window fills the screen"
    ],
@@ -640,8 +641,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Pause when a window fills the screen",
-    "section": "wallpaper"
+    "label": "Pause when a window fills the screen"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -653,7 +653,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Pause on battery"
    ],
@@ -661,8 +660,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Pause on battery",
-    "section": "wallpaper"
+    "label": "Pause on battery"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -674,7 +672,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Wallpaper accent"
    ],
@@ -682,8 +679,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Wallpaper accent",
-    "section": "wallpaper"
+    "label": "Wallpaper accent"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -695,7 +691,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Follow wallpaper accent"
    ],
@@ -703,8 +698,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Follow wallpaper accent",
-    "section": "wallpaper"
+    "label": "Follow wallpaper accent"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
@@ -716,7 +710,6 @@
    "path": [
     "Settings",
     "Appearance",
-    "Wallpaper",
     "Lens Wallpaper",
     "Accent from my Windows wallpaper"
    ],
@@ -724,30 +717,28 @@
     "surface": "settings",
     "tab": "theme",
     "card": "WallpaperCard",
-    "label": "Accent from my Windows wallpaper",
-    "section": "wallpaper"
+    "label": "Accent from my Windows wallpaper"
    },
    "source": "src/components/WallpaperCard.tsx"
   },
   {
-   "id": "card.theme.accessibilitycard",
-   "kind": "card",
-   "title": "Accessibility & language",
-   "text": "Accessibility & language. Accessibility. motion, contrast and language. Applied by applyThemeToDocument (data-motion, data-contrast on <html>) and by the i18n module",
+   "id": "setting.theme.wallpapercard.your-live-desktop-moved-to-backdrop-lab",
+   "kind": "setting",
+   "title": "Your live desktop moved to Backdrop Lab",
+   "text": "Lens 0.6 swapped your old scene for the closest Backdrop Lab look.",
    "path": [
     "Settings",
     "Appearance",
-    "Accessibility",
-    "Accessibility & language"
+    "Lens Wallpaper",
+    "Your live desktop moved to Backdrop Lab"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
-    "card": "AccessibilityCard",
-    "label": "Accessibility & language",
-    "section": "a11y"
+    "card": "WallpaperCard",
+    "label": "Your live desktop moved to Backdrop Lab"
    },
-   "source": "src/components/AccessibilityCard.tsx"
+   "source": "src/components/WallpaperCard.tsx"
   },
   {
    "id": "card.theme.cursorsuitecard",
@@ -763,8 +754,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Mouse pointer",
-    "section": "pointer"
+    "label": "Mouse pointer"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -783,8 +773,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Tone",
-    "section": "pointer"
+    "label": "Tone"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -803,8 +792,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Size",
-    "section": "pointer"
+    "label": "Size"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -823,8 +811,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Magnifier",
-    "section": "pointer"
+    "label": "Magnifier"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -843,8 +830,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Colour",
-    "section": "pointer"
+    "label": "Colour"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -863,8 +849,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "High visibility",
-    "section": "pointer"
+    "label": "High visibility"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -883,8 +868,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Follow theme pack",
-    "section": "pointer"
+    "label": "Follow theme pack"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -903,8 +887,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Enhance pointer precision",
-    "section": "pointer"
+    "label": "Enhance pointer precision"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -923,8 +906,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Snap to default button",
-    "section": "pointer"
+    "label": "Snap to default button"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -943,8 +925,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Swap left and right buttons",
-    "section": "pointer"
+    "label": "Swap left and right buttons"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -963,8 +944,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "ClickLock",
-    "section": "pointer"
+    "label": "ClickLock"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -983,8 +963,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Show location when I press Ctrl",
-    "section": "pointer"
+    "label": "Show location when I press Ctrl"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1003,8 +982,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Hide while typing",
-    "section": "pointer"
+    "label": "Hide while typing"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1023,8 +1001,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Focus follows mouse",
-    "section": "pointer"
+    "label": "Focus follows mouse"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1043,8 +1020,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "Bring it to the front",
-    "section": "pointer"
+    "label": "Bring it to the front"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1063,8 +1039,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "On battery",
-    "section": "pointer"
+    "label": "On battery"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1083,8 +1058,7 @@
     "surface": "settings",
     "tab": "theme",
     "card": "CursorSuiteCard",
-    "label": "When Windows animations are off",
-    "section": "pointer"
+    "label": "When Windows animations are off"
    },
    "source": "src/components/CursorSuiteCard.tsx"
   },
@@ -1096,15 +1070,13 @@
    "path": [
     "Settings",
     "Appearance",
-    "Saved & shared themes",
     "Saved themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "SavedThemesCard",
-    "label": "Saved themes",
-    "section": "saved"
+    "label": "Saved themes"
    },
    "source": "src/components/SavedThemesCard.tsx"
   },
@@ -1116,17 +1088,33 @@
    "path": [
     "Settings",
     "Appearance",
-    "Saved & shared themes",
     "Share Themes"
    ],
    "target": {
     "surface": "settings",
     "tab": "theme",
     "card": "ThemeSharingCard",
-    "label": "Share Themes",
-    "section": "saved"
+    "label": "Share Themes"
    },
    "source": "src/plugins/ThemeSharingCard.tsx"
+  },
+  {
+   "id": "card.theme.accessibilitycard",
+   "kind": "card",
+   "title": "Accessibility & language",
+   "text": "Accessibility & language. Accessibility. motion, contrast and language. Applied by applyThemeToDocument (data-motion, data-contrast on <html>) and by the i18n module",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Accessibility & language"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "AccessibilityCard",
+    "label": "Accessibility & language"
+   },
+   "source": "src/components/AccessibilityCard.tsx"
   },
   {
    "id": "setting.dock.docktab.dock-style",
@@ -1415,185 +1403,6 @@
     "label": "Close pop-outs when the pointer leaves"
    },
    "source": "src/themeux/DockTab.tsx"
-  },
-  {
-   "id": "card.sessions.playgroundcard",
-   "kind": "card",
-   "title": "Playground",
-   "text": "Living wallpapers behind your icons. Hand-marked scenes react to your cursor on the empty desktop; icons and windows work as usual. Playground · Calm · Sand canvas · Frame rate · Click ripples · Scene per workspace · Idle mode · Idle scene. Playground. Playground — interactive and ambient scenes as the Lens wallpaper",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.calm",
-   "kind": "setting",
-   "title": "Calm",
-   "text": "Freeze the scene into a still picture and stop all animation and cursor tracking.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Calm"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Calm"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.sand-canvas",
-   "kind": "setting",
-   "title": "Sand canvas",
-   "text": "Your drawing is kept between restarts. Right-drag erases; the mouse wheel changes the brush. Painting with the left button also draws Windows' selection box, so pick Alt + left or Middle button if that bothers you.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Sand canvas"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Sand canvas"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.frame-rate",
-   "kind": "setting",
-   "title": "Frame rate",
-   "text": "A soft ripple where you click empty desktop. Drawn in the wallpaper only.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Frame rate"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Frame rate"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.click-ripples",
-   "kind": "setting",
-   "title": "Click ripples",
-   "text": "A soft ripple where you click empty desktop. Drawn in the wallpaper only.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Click ripples"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Click ripples"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.scene-per-workspace",
-   "kind": "setting",
-   "title": "Scene per workspace",
-   "text": "Each Lens workspace can show its own scene when you switch to it.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Scene per workspace"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Scene per workspace"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.idle-mode",
-   "kind": "setting",
-   "title": "Idle mode",
-   "text": "After a while without input, show a scene full screen. Any key or mouse move brings your desktop back. Never during games, fullscreen apps, presentations, calls or while the microphone is in use.",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Idle mode"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Idle mode"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.idle-scene",
-   "kind": "setting",
-   "title": "Idle scene",
-   "text": "No desktop scene is set, so idle mode shows .",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Idle scene"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Idle scene"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
-  },
-  {
-   "id": "setting.sessions.playgroundcard.budget",
-   "kind": "setting",
-   "title": "Budget",
-   "text": "",
-   "path": [
-    "Settings",
-    "Desktop",
-    "Living desktop",
-    "Playground",
-    "Budget"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Budget"
-   },
-   "source": "src/components/PlaygroundCard.tsx"
   },
   {
    "id": "card.sessions.tilingcard",
@@ -2307,7 +2116,7 @@
    "id": "card.system.windowappscard",
    "kind": "card",
    "title": "Apps and window buttons",
-   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
+   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Hold the green button for sizes · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
    "path": [
     "Settings",
     "Windows & Keys",
@@ -2339,6 +2148,26 @@
     "tab": "system",
     "card": "WindowAppsCard",
     "label": "Buttons on the"
+   },
+   "source": "src/components/WindowAppsCard.tsx"
+  },
+  {
+   "id": "setting.system.windowappscard.hold-the-green-button-for-sizes",
+   "kind": "setting",
+   "title": "Hold the green button for sizes",
+   "text": "Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes like 1920 × 1080, and moving it to another monitor. A plain click still maximises. Preview: new in 0.6.",
+   "path": [
+    "Settings",
+    "Windows & Keys",
+    "Window styling",
+    "Apps and window buttons",
+    "Hold the green button for sizes"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "system",
+    "card": "WindowAppsCard",
+    "label": "Hold the green button for sizes"
    },
    "source": "src/components/WindowAppsCard.tsx"
   },
@@ -2458,6 +2287,26 @@
     "label": "From your browser and files"
    },
    "source": "src/bridge/BridgeInbox.tsx"
+  },
+  {
+   "id": "card.ai.connectclaudecard",
+   "kind": "card",
+   "title": "Claude Desktop and Claude Code",
+   "text": "One click lets Claude see and arrange your desktop through Lens. Every change goes through Lens's approval card and the safety check, and is logged. Claude Desktop and Claude Code. Connect claude",
+   "path": [
+    "Settings",
+    "AI & Command",
+    "Connect Claude",
+    "Claude Desktop and Claude Code"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "ai",
+    "card": "ConnectClaudeCard",
+    "label": "Claude Desktop and Claude Code",
+    "section": "claude"
+   },
+   "source": "src/bridge/ConnectClaudeCard.tsx"
   },
   {
    "id": "card.ai.aicard",
@@ -3002,7 +2851,7 @@
    "id": "setting.ai.connectionscard.connect-to-claude",
    "kind": "setting",
    "title": "Connect to Claude",
-   "text": "Adds Lens to Claude Desktop's tools (a backup of Claude's config is kept), or use the Claude Code command below. Turn on “Allow AI apps to connect” in AI Apps too.",
+   "text": "The quickest way is Connect Claude at the top of this page. Here you can review the exact change to Claude Desktop's config first (a backup is kept), or copy the Claude Code command.",
    "path": [
     "Settings",
     "AI & Command",
@@ -6706,6 +6555,158 @@
    "source": "src/surfaces/ControlCenterSurface.tsx"
   },
   {
+   "id": "setting.theme.customise.shapes",
+   "kind": "setting",
+   "title": "Shape of Lens",
+   "text": "How cards, tiles and the clock look across Lens. Called Shape style before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Shape of Lens"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Shape of Lens"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.fonts",
+   "kind": "setting",
+   "title": "Text size and font",
+   "text": "The font Lens uses and how big text and panels are. Called Fonts & scale before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Text size and font"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Text size and font"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.icons",
+   "kind": "setting",
+   "title": "Dock and app icons",
+   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders. Called Icons & folders before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Dock and app icons"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock and app icons"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.wallpaper",
+   "kind": "setting",
+   "title": "Wallpaper",
+   "text": "What's behind your desktop icons: your Windows wallpaper, your own pictures, or a moving backdrop from Backdrop Lab.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Wallpaper"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Wallpaper"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.pointer",
+   "kind": "setting",
+   "title": "Mouse pointer",
+   "text": "Pointer style, size and effects.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Mouse pointer"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Mouse pointer"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.frames",
+   "kind": "setting",
+   "title": "Other apps' windows",
+   "text": "Borders, title-bar buttons and their order on your apps' windows, not just Lens's. Called Window frames & buttons before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Other apps' windows"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Other apps' windows"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.schedule",
+   "kind": "setting",
+   "title": "Light and dark through the day",
+   "text": "Switch between a light and a dark theme automatically. Called Schedule before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Light and dark through the day"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Light and dark through the day"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
+   "id": "setting.theme.customise.saved",
+   "kind": "setting",
+   "title": "Save or share your look",
+   "text": "Keep this look to come back to, or send it to someone as a file. Called Saved & shared themes before Lens 0.6.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Save or share your look"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Save or share your look"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
    "id": "pack.obsidian",
    "kind": "pack",
    "title": "Obsidian",
@@ -7246,158 +7247,6 @@
    "source": "src/dock/styles.ts"
   },
   {
-   "id": "scene.aurora",
-   "kind": "scene",
-   "title": "Aurora",
-   "text": "Slow curtains of light drifting over a quiet horizon, tinted by your accent. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Aurora"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/aurora.ts"
-  },
-  {
-   "id": "scene.constellation",
-   "kind": "scene",
-   "title": "Constellation",
-   "text": "Slow-drifting stars that join into constellations around your cursor. Click to scatter them. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Constellation"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/constellation.ts"
-  },
-  {
-   "id": "scene.flow",
-   "kind": "scene",
-   "title": "Flow Field",
-   "text": "Thousands of threads drift along an invisible current in your accent colour; the cursor parts them. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Flow Field"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/flowfield.ts"
-  },
-  {
-   "id": "scene.ink",
-   "kind": "scene",
-   "title": "Ink",
-   "text": "Coloured ink in water. Move the cursor across the desktop to stir it; click for a drop. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Ink"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/fluid.ts"
-  },
-  {
-   "id": "scene.rain",
-   "kind": "scene",
-   "title": "Rain on Glass",
-   "text": "A rainy window over soft city lights in your theme colours. Quiet and slow. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Rain on Glass"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/rain.ts"
-  },
-  {
-   "id": "scene.sand",
-   "kind": "scene",
-   "title": "Falling Sand",
-   "text": "Paint sand, water, stone, fire and vines on your desktop; they fall, flow, burn and grow. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Falling Sand"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/sand.ts"
-  },
-  {
-   "id": "scene.sky-clock",
-   "kind": "scene",
-   "title": "Sky Clock",
-   "text": "A sky that follows the real time of day: sunrise, sun, sunset, moon and stars. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Sky Clock"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/skyclock.ts"
-  },
-  {
-   "id": "scene.starfield",
-   "kind": "scene",
-   "title": "Starfield",
-   "text": "A slow drift through deep space with the odd shooting star. The cursor gently steers. A Playground scene for your desktop wallpaper.",
-   "path": [
-    "Settings",
-    "Desktops & Widgets",
-    "Living desktop",
-    "Starfield"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "sessions",
-    "card": "PlaygroundCard",
-    "label": "Playground"
-   },
-   "source": "src/playground/scenes/starfield.ts"
-  },
-  {
    "id": "command.arrange_windows",
    "kind": "command",
    "title": "Arrange windows",
@@ -7890,7 +7739,7 @@
    "id": "command.set_wallpaper_scene",
    "kind": "command",
    "title": "Set wallpaper scene",
-   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “show the aurora scene”, “falling sand”.",
+   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “show the aurora scene”, “play the lagoon backdrop”, “moon sea”.",
    "path": [
     "Lens Command",
     "Do"
@@ -7900,7 +7749,8 @@
    },
    "examples": [
     "show the aurora scene",
-    "falling sand"
+    "play the lagoon backdrop",
+    "moon sea"
    ],
    "source": "src-tauri/src/ai/intent.rs"
   },
@@ -7918,6 +7768,23 @@
    },
    "examples": [
     "show desktop"
+   ],
+   "source": "src-tauri/src/ai/intent.rs"
+  },
+  {
+   "id": "command.sky",
+   "kind": "command",
+   "title": "Sky",
+   "text": "Type it in Lens Command or the palette and Lens does it, no AI model needed. For example: “rain”.",
+   "path": [
+    "Lens Command",
+    "Do"
+   ],
+   "target": {
+    "surface": "command"
+   },
+   "examples": [
+    "rain"
    ],
    "source": "src-tauri/src/ai/intent.rs"
   },
@@ -9584,6 +9451,23 @@
   {
    "id": "doc.backdrop-lab.7",
    "kind": "doc",
+   "title": "Backdrop Lab: Since 0.6: the one animated desktop",
+   "text": "Playground scenes, Theme glow and living wallpapers retired in 0.6 (docs/plans/backdrops-0.6.md). On the first start of 0.6, src-tauri/src/backdrop migration.rs swaps each for the closest look (table SCENE MAP ), turns the cursor-reactive extras off, backs up the old settings to %APPDATA%\\LensUI\\backups\\pre-0.6-wallpaper.json and leaves one notice. A living theme pack becomes the closest regular pack ( PACK MAP , applied by src/studio/backdrop/migration.ts ). Undo for now in Settings › Appearance › Wallpaper restores the backup and keeps the retired scenes until the next update. Any later choice of a retired scene (voice, AI, an old theme file) is mapped when the settings are saved. Setup's wallpaper step offers eight Backdrop Lab looks.",
+   "path": [
+    "Docs",
+    "Backdrop Lab",
+    "Since 0.6: the one animated desktop"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/BACKDROP_LAB.md",
+    "heading": "Since 0.6: the one animated desktop"
+   },
+   "source": "docs/BACKDROP_LAB.md"
+  },
+  {
+   "id": "doc.backdrop-lab.8",
+   "kind": "doc",
    "title": "Backdrop Lab: 5. Make a theme",
    "text": "backdropToPack takes the darkest stop (lightest for light backdrops) as the base and nudges its lightness until the pack's text reads at ≥ 7:1 (≥ 4.5:1 guaranteed), picks the most colourful stop that stands out by ≥ 3:1 as the accent, and registers a custom pack. The .lenstheme file gets an extra backdrop field with the code, and the backdrop becomes the live wallpaper. Every preset passes this in tests.",
    "path": [
@@ -9599,7 +9483,7 @@
    "source": "docs/BACKDROP_LAB.md"
   },
   {
-   "id": "doc.backdrop-lab.8",
+   "id": "doc.backdrop-lab.9",
    "kind": "doc",
    "title": "Backdrop Lab: 6. Export and share",
    "text": "- PNG up to 4K, plus square, phone (9:19.5), two-monitor span and ultrawide. - Video loop: WebM (VP9/VP8) or MP4 where the WebView supports it, 1–3 whole loops (≤ 30 s), with progress, time remaining and Cancel. Frames are rendered at exact loop times, so files repeat seamlessly. - Share: Lens link, .lensbg file, share card PNG, copy CSS fallback. All settings-only (< 1 KB), nothing uploaded. - Files go to Pictures\\Lens\\Backdrops with never-overwriting names ( studio save export , which also checks the bytes match the extension). Still wallpapers go to Lens's own wallpapers folder.",
@@ -9616,7 +9500,7 @@
    "source": "docs/BACKDROP_LAB.md"
   },
   {
-   "id": "doc.backdrop-lab.9",
+   "id": "doc.backdrop-lab.10",
    "kind": "doc",
    "title": "Backdrop Lab: 6b. Ask for one",
    "text": "- Lens Command: /backdrop calm blue aurora opens the Lab on that look ( /backdrop alone just opens it). - Voice and the assistant: “Lens, make me a calm blue aurora backdrop” or “create a pink gradient” map to the low-risk make backdrop tool, which opens the Lab on the look. Nothing is applied until the person picks Set as live wallpaper . - Theme files: applying a .lenstheme that carries a backdrop (from Make a theme ) also plays that backdrop as the live wallpaper.",
@@ -9633,7 +9517,7 @@
    "source": "docs/BACKDROP_LAB.md"
   },
   {
-   "id": "doc.backdrop-lab.10",
+   "id": "doc.backdrop-lab.11",
    "kind": "doc",
    "title": "Backdrop Lab: 7. Performance",
    "text": "- Preview: up to 60 fps at ≤ 1.25× DPR; thumbnails share one GPU context and redraw a few tiles per tick. - Wallpaper: 30 fps cap, adaptive resolution, paused whenever the Playground runner pauses. - Measured in the harness ( tools/parity/backdrop/shots/perf.json ): software WebGL (SwiftShader) only, so the absolute numbers are CPU-rendered and far above a real GPU. The GPU/CPU share on real hardware (target: < 2 % GPU, < 1 % CPU at 1080p on mid hardware) still has to be measured on Windows with the Tester Hub; tools/perf has a playground-backdrop fluidity budget for the main thread.",
@@ -9650,7 +9534,7 @@
    "source": "docs/BACKDROP_LAB.md"
   },
   {
-   "id": "doc.backdrop-lab.11",
+   "id": "doc.backdrop-lab.12",
    "kind": "doc",
    "title": "Backdrop Lab: 8. Next",
    "text": "Cut for this pass (listed so nothing is lost): 1. Per-monitor and span on real multi-monitor setups. The engine already supports span ( setSpan(origin, world) : one continuous field across windows), but the wallpaper host attaches one window to the primary monitor. Needs a window per monitor in win wallpaper.rs with mixed-DPI tests. 2. Real-Windows E2E for apply / switch / resume / multi-monitor with pixel checks around the swap (the browser-side flash check exists; tests/e2e needs a wallpaper step). 3. Video-loop fallback when WebGL2 is missing (today: still gradient). 5. Cursor parallax on the desktop: the shader supports it ( setCursor ), the scene keeps it at 0 until the desktop input hook is opt-in per scene with a game guard. 6. Use the gradient in Snip “beautify”, Lens Browser new-tab, Top Bar / Dock tint and the Lens Music visualiser. 7. QR code on the share card; WebCodecs encod",
@@ -14516,6 +14400,90 @@
    "source": "docs/RIGHTCLICK.md"
   },
   {
+   "id": "doc.search.0",
+   "kind": "doc",
+   "title": "Lens Search",
+   "text": "The Launcher, the Dock search and the Command Palette share one search engine ( src/search/ ), so they find and order things the same way. Everything here runs on this PC; only ? and the \"Search the web\" row open your browser.",
+   "path": [
+    "Docs",
+    "Lens Search"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SEARCH.md",
+    "heading": "Lens Search"
+   },
+   "source": "docs/SEARCH.md"
+  },
+  {
+   "id": "doc.search.1",
+   "kind": "doc",
+   "title": "Lens Search: What you can type",
+   "text": "Type What happens --- --- An app, window, file, folder or setting name Fuzzy match with typo tolerance; things you pick often rise to the top 2+2 3 , 15% of 80 , 5 km to mi Calculator and unit conversion; Enter copies the answer days until 25 Dec , days since 1 Jan 2025 , in 30 days , 2 weeks ago Dates time in Tokyo , 3pm Tokyo in London Time zones (about 80 cities and countries) 20 is what percent of 80 , change from 50 to 75 Percentages make text bigger , turn off notifications , free up space Search by meaning: about 40 everyday phrases lead to the Windows Settings page you meant ipconfig Runs a command after a second Enter ? something Searches the web in your browser",
+   "path": [
+    "Docs",
+    "Lens Search",
+    "What you can type"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SEARCH.md",
+    "heading": "What you can type"
+   },
+   "source": "docs/SEARCH.md"
+  },
+  {
+   "id": "doc.search.2",
+   "kind": "doc",
+   "title": "Lens Search: Filter chips",
+   "text": "Start with a category and a colon to search only that kind of result, for example Files: budget or Images: holiday . Categories: Apps, Windows, Files, Folders, Settings, Commands, Documents, Presentations, Spreadsheets, Images, Video and Code. A category with nothing after it lists everything in it A to Z ( Settings: shows every Windows Settings page Lens knows).",
+   "path": [
+    "Docs",
+    "Lens Search",
+    "Filter chips"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SEARCH.md",
+    "heading": "Filter chips"
+   },
+   "source": "docs/SEARCH.md"
+  },
+  {
+   "id": "doc.search.3",
+   "kind": "doc",
+   "title": "Lens Search: Tab to complete",
+   "text": "When the top result starts with what you typed, a Tab hint shows the full name beside the box; press Tab to fill it in. Typing the start of a category name ( fil ) and pressing Tab turns it into a chip ( Files: ). In the Dock, Tab still switches to Ask when there's nothing to complete. Tab completion is in the Launcher and the Dock search; the Command Palette takes its text from the Top Bar or Dock, so chips work there but the Tab hint doesn't show.",
+   "path": [
+    "Docs",
+    "Lens Search",
+    "Tab to complete"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SEARCH.md",
+    "heading": "Tab to complete"
+   },
+   "source": "docs/SEARCH.md"
+  },
+  {
+   "id": "doc.search.4",
+   "kind": "doc",
+   "title": "Lens Search: Where the code is",
+   "text": "engine.ts (ranking and the special rows), quick.ts (chips, Tab, meaning table), answers.ts (dates, time zones, percentages), calc.ts (calculator and units), useUnifiedSearch.ts (sources and the shared hook). Tests: searchQuick.test.ts , searchAnswers.test.ts . Plan for the rest: docs/plans/search-0.6.md .",
+   "path": [
+    "Docs",
+    "Lens Search",
+    "Where the code is"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SEARCH.md",
+    "heading": "Where the code is"
+   },
+   "source": "docs/SEARCH.md"
+  },
+  {
    "id": "doc.settings-hub.0",
    "kind": "doc",
    "title": "Settings hub",
@@ -15683,7 +15651,7 @@
    "id": "doc.themes-audit.0",
    "kind": "doc",
    "title": "Theme audit",
-   "text": "Generated by bun tools/themes/audit.ts from src/themes/distance.ts and src/themes/featured.ts . Do not edit by hand; src/ tests /featuredThemes.test.ts fails when it is out of date. 88 packs were compared pair by pair. The distance adds up how far apart two packs are in surface colour and accent (OKLab), light or dark, corner radius and shape style, window chrome (frame, buttons, icons) and animated backdrop. Under 0.30 two packs read as the same theme with a tweak.",
+   "text": "Generated by bun tools/themes/audit.ts from src/themes/distance.ts and src/themes/featured.ts . Do not edit by hand; src/ tests /featuredThemes.test.ts fails when it is out of date. 79 packs were compared pair by pair. The distance adds up how far apart two packs are in surface colour and accent (OKLab), light or dark, corner radius and shape style, window chrome (frame, buttons, icons) and animated backdrop. Under 0.30 two packs read as the same theme with a tweak.",
    "path": [
     "Docs",
     "Theme audit"
@@ -15699,7 +15667,7 @@
    "id": "doc.themes-audit.1",
    "kind": "doc",
    "title": "Theme audit: The featured twelve",
-   "text": "Each is a whole look: palette, accent, glass, corners, window frame and buttons, icons, font, its own animated backdrop and a pointer family. No two share a backdrop. A look never changes the Dock: themes are colours and materials only. Look Character Surface · accent Corners Glass Frame · buttons Icons Font Backdrop Pointer Feel --- --- --- --- --- --- --- --- --- --- --- Obsidian Matte black glass with white chrome. The Lens default. #09090B · #FAFAFA 8px 96%, 20px blur obsidian-hairline · traffic-classic obsidian-squircle, squircle Rounded waves obsidian Calm Alabaster Daylight Bright daylight, white cards and one clear blue. #EEEEF0 · #2563EB (light) 10px 98%, 16px blur obsidian-hairline · traffic-classic native, squircle Modern sans paper outline Crisp Sky The real sky, live. Light by day, dark at night. #0B1230 · #A9B8EE 16px 80%, 28px blur obsidian-hairline · traffic-muted frosted",
+   "text": "Each is a whole look: palette, accent, glass, corners, window frame and buttons, icons, font, its own animated backdrop and a pointer family. No two share a backdrop. A look never changes the Dock: themes are colours and materials only. Look Character Surface · accent Corners Glass Frame · buttons Icons Font Backdrop Pointer Feel --- --- --- --- --- --- --- --- --- --- --- Obsidian Matte black glass with white chrome. The Lens default. #09090B · #FAFAFA 8px 96%, 20px blur obsidian-hairline · traffic-classic obsidian-squircle, squircle Rounded waves obsidian Calm Alabaster Daylight Bright daylight, white cards and one clear blue. #EEEEF0 · #2563EB (light) 10px 98%, 16px blur obsidian-hairline · traffic-classic native, squircle Modern sans paper outline Crisp Midnight A calm night sky, with stars drifting behind your desktop. #050507 · #818CF8 8px 80%, 28px blur accent-glow · traffic-muted",
    "path": [
     "Docs",
     "Theme audit",
@@ -15716,7 +15684,7 @@
    "id": "doc.themes-audit.2",
    "kind": "doc",
    "title": "Theme audit: Contrast",
-   "text": "Text on the surface and on raised cards must reach 4.5:1; the accent must reach 3:1 against both. Look Text on surface Text on cards Accent on surface Accent on cards --- --- --- --- --- Obsidian 19.1:1 17.6:1 19.1:1 17.6:1 Alabaster Daylight 15.3:1 17.7:1 4.5:1 5.2:1 Sky 17.6:1 15.9:1 9.4:1 8.5:1 Catppuccin Mocha 15.7:1 13.9:1 8.1:1 7.1:1 Hyprland Neon 18.7:1 17.2:1 10.4:1 9.6:1 Cyberpunk Amber 18.8:1 17.3:1 16.3:1 14.9:1 Paper Minimal 15.7:1 17.7:1 4.6:1 5.2:1 Lens Expressive 18.8:1 17.3:1 18.8:1 17.3:1 Lens Dot Matrix 18.2:1 16.5:1 17.3:1 15.6:1 Everforest 11.9:1 10.4:1 6.2:1 5.4:1 Solarized Matte 14.4:1 12.6:1 4.8:1 4.2:1 Gruvbox Warm 14.1:1 12.3:1 5.8:1 5.1:1",
+   "text": "Text on the surface and on raised cards must reach 4.5:1; the accent must reach 3:1 against both. Look Text on surface Text on cards Accent on surface Accent on cards --- --- --- --- --- Obsidian 19.1:1 17.6:1 19.1:1 17.6:1 Alabaster Daylight 15.3:1 17.7:1 4.5:1 5.2:1 Midnight 19.5:1 18.2:1 6.8:1 6.4:1 Catppuccin Mocha 15.7:1 13.9:1 8.1:1 7.1:1 Hyprland Neon 18.7:1 17.2:1 10.4:1 9.6:1 Cyberpunk Amber 18.8:1 17.3:1 16.3:1 14.9:1 Paper Minimal 15.7:1 17.7:1 4.6:1 5.2:1 Lens Expressive 18.8:1 17.3:1 18.8:1 17.3:1 Lens Dot Matrix 18.2:1 16.5:1 17.3:1 15.6:1 Everforest 11.9:1 10.4:1 6.2:1 5.4:1 Solarized Matte 14.4:1 12.6:1 4.8:1 4.2:1 Gruvbox Warm 14.1:1 12.3:1 5.8:1 5.1:1",
    "path": [
     "Docs",
     "Theme audit",
@@ -15733,7 +15701,7 @@
    "id": "doc.themes-audit.3",
    "kind": "doc",
    "title": "Theme audit: Contrast, every pack",
-   "text": "What each pack really paints: its surface (with the accent tint mixed in) and its raised cards, under the text tones of its scheme (tokens.css). Body text (primary and secondary) must reach 4.5:1 on both; muted text (hints, icons) and the accent must reach 3:1. Dark packs with lighter bases get brighter secondary and muted tones (marked ↑). Packs that follow the Windows accent are checked for text only. src/ tests /themeContrast.test.ts fails on any pack below these lines. 88 packs, 0 below a line. Pack Scheme Surface · card Text Secondary Muted Accent --- --- --- --- --- --- --- Alabaster Daylight light #EEEEF0 · #FFFFFF 15.3:1 6.7:1 5.1:1 4.5:1 Amber Monitor dark #0A0500 · #15100B 18.1:1 7.4:1 3.9:1 10.3:1 Aurora (Claude) dark #14123A · #1F1D43 15.3:1 6.2:1 3.3:1 5.1:1 Base16 Cupcake light #FBF1F2 · #FFFFFF 16.0:1 7.0:1 5.4:1 3.0:1 Base16 Eighties dark ↑ #2D2D2D · #363636 11.6:1 7.0:1 ",
+   "text": "What each pack really paints: its surface (with the accent tint mixed in) and its raised cards, under the text tones of its scheme (tokens.css). Body text (primary and secondary) must reach 4.5:1 on both; muted text (hints, icons) and the accent must reach 3:1. Dark packs with lighter bases get brighter secondary and muted tones (marked ↑). Packs that follow the Windows accent are checked for text only. src/ tests /themeContrast.test.ts fails on any pack below these lines. 79 packs, 0 below a line. Pack Scheme Surface · card Text Secondary Muted Accent --- --- --- --- --- --- --- Alabaster Daylight light #EEEEF0 · #FFFFFF 15.3:1 6.7:1 5.1:1 4.5:1 Amber Monitor dark #0A0500 · #15100B 18.1:1 7.4:1 3.9:1 10.3:1 Aurora (Claude) dark #14123A · #1F1D43 15.3:1 6.2:1 3.3:1 5.1:1 Base16 Cupcake light #FBF1F2 · #FFFFFF 16.0:1 7.0:1 5.4:1 3.0:1 Base16 Eighties dark ↑ #2D2D2D · #363636 11.6:1 7.0:1 ",
    "path": [
     "Docs",
     "Theme audit",
@@ -15784,7 +15752,7 @@
    "id": "doc.themes-audit.6",
    "kind": "doc",
    "title": "Theme audit: More themes, by family",
-   "text": "The other 76 packs, filed under the featured look each is closest to. Community packs keep their credit and link in the gallery.",
+   "text": "The other 67 packs, filed under the featured look each is closest to. Community packs keep their credit and link in the gallery.",
    "path": [
     "Docs",
     "Theme audit",
@@ -15800,17 +15768,17 @@
   {
    "id": "doc.themes-audit.7",
    "kind": "doc",
-   "title": "Theme audit: Like Obsidian (5)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- City Night 0.48 Golden Hour (0.33) Claude Dark 0.49 Claude Dark Brand (0.26) GitHub Dark 0.51 Daltonized Dark (0.14) Daltonized Dark 0.52 GitHub Dark (0.14) Claude Midnight 0.88 Claude Dark Brand (0.59)",
+   "title": "Theme audit: Like Obsidian (1)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Claude Dark 0.49 Claude Dark Brand (0.26)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Obsidian (5)"
+    "Like Obsidian (1)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Obsidian (5)"
+    "heading": "Like Obsidian (1)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -15834,17 +15802,17 @@
   {
    "id": "doc.themes-audit.9",
    "kind": "doc",
-   "title": "Theme audit: Like Sky (7)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Night Reef 0.27 Braille Stars (0.16) Tides of Light 0.31 Weather Window (0.24) Braille Stars 0.32 Night Reef (0.16) Weather Window 0.32 Tides of Light (0.24) Moonlight 0.35 Tides of Light (0.32) Golden Hour 0.45 Desert Day (0.31) Seasons 0.49 Tides of Light (0.31)",
+   "title": "Theme audit: Like Midnight (4)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Daltonized Dark 0.37 GitHub Dark (0.14) GitHub Dark 0.48 Daltonized Dark (0.14) Windows Mesh 0.50 Daltonized Dark (0.46) Claude Midnight 0.74 Claude Dark Brand (0.59)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Sky (7)"
+    "Like Midnight (4)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Sky (7)"
+    "heading": "Like Midnight (4)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -15852,7 +15820,7 @@
    "id": "doc.themes-audit.10",
    "kind": "doc",
    "title": "Theme audit: Like Catppuccin Mocha (15)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Rosé Pine Moon 0.13 Catppuccin Mocha (0.13) Catppuccin Macchiato 0.21 Catppuccin Frappé (0.13) Rosé Pine 0.28 Rosé Pine Moon (0.26) Catppuccin Frappé 0.31 Catppuccin Macchiato (0.13) Tokyo Night 0.39 One Dark (0.28) Aurora (Claude) 0.39 Braille Stars (0.30) Plotter Tide, Night 0.42 Ember (0.31) Deep Water 0.45 Catppuccin Macchiato (0.37) Dracula Glass 0.47 Halftone Dusk (0.42) Halftone Dusk 0.48 Dither Dunes Night (0.28) Sequoia Frost 0.50 GitHub Dark Dimmed (0.45) Snow Pines 0.50 Golden Hour (0.35) Graphite 0.53 Weather Window (0.38) Desert Day 0.55 Golden Hour (0.31) Windows Mesh 0.57 Daltonized Dark (0.46)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Rosé Pine Moon 0.13 Catppuccin Mocha (0.13) Catppuccin Macchiato 0.21 Catppuccin Frappé (0.13) Rosé Pine 0.28 Rosé Pine Moon (0.26) Night Reef 0.30 Braille Stars (0.16) Catppuccin Frappé 0.31 Catppuccin Macchiato (0.13) Braille Stars 0.32 Night Reef (0.16) Tokyo Night 0.39 One Dark (0.28) Aurora (Claude) 0.39 Braille Stars (0.30) Plotter Tide, Night 0.42 Ember (0.31) Deep Water 0.45 Catppuccin Macchiato (0.37) Dracula Glass 0.47 Halftone Dusk (0.42) Halftone Dusk 0.48 Dither Dunes Night (0.28) Sequoia Frost 0.50 GitHub Dark Dimmed (0.45) Snow Pines 0.50 Plotter Tide, Night (0.35) Graphite 0.53 Claude Dark (0.41)",
    "path": [
     "Docs",
     "Theme audit",
@@ -15868,17 +15836,17 @@
   {
    "id": "doc.themes-audit.11",
    "kind": "doc",
-   "title": "Theme audit: Like Hyprland Neon (3)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Northern Lights 0.50 Tides of Light (0.33) Midnight 0.58 Daltonized Dark (0.37) High Contrast 0.68 CGA-4 (0.44)",
+   "title": "Theme audit: Like Hyprland Neon (1)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- High Contrast 0.68 CGA-4 (0.44)",
    "path": [
     "Docs",
     "Theme audit",
-    "Like Hyprland Neon (3)"
+    "Like Hyprland Neon (1)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/THEMES_AUDIT.md",
-    "heading": "Like Hyprland Neon (3)"
+    "heading": "Like Hyprland Neon (1)"
    },
    "source": "docs/THEMES_AUDIT.md"
   },
@@ -15886,7 +15854,7 @@
    "id": "doc.themes-audit.12",
    "kind": "doc",
    "title": "Theme audit: Like Cyberpunk Amber (8)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Paper-White Mono 0.31 Cyberpunk Amber (0.31) Amber Monitor 0.32 Cyberpunk Amber (0.32) Green Phosphor 0.44 Cyberpunk Amber (0.44) Departure Board 0.53 Desert Day (0.32) High Contrast Pro 0.56 High Contrast (0.52) Block Clouds 0.65 Snow Pines (0.36) White-Label Cyberpunk 0.74 Synthwave (0.28) CGA-4 0.81 High Contrast (0.44)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Paper-White Mono 0.31 Cyberpunk Amber (0.31) Amber Monitor 0.32 Cyberpunk Amber (0.32) Green Phosphor 0.44 Cyberpunk Amber (0.44) Departure Board 0.53 Amber Monitor (0.36) High Contrast Pro 0.56 High Contrast (0.52) Block Clouds 0.65 Snow Pines (0.36) White-Label Cyberpunk 0.74 Synthwave (0.28) CGA-4 0.81 High Contrast (0.44)",
    "path": [
     "Docs",
     "Theme audit",
@@ -15920,7 +15888,7 @@
    "id": "doc.themes-audit.14",
    "kind": "doc",
    "title": "Theme audit: Like Everforest (7)",
-   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Nord Frost 0.33 Base16 Ocean (0.31) Monokai Pro 0.36 Blueprint (0.29) Base16 Ocean 0.40 Base16 Eighties (0.24) One Dark 0.41 Base16 Eighties (0.23) Monokai 0.47 Monokai Pro (0.45) Blueprint 0.47 Monokai Pro (0.29) Nature 0.55 Seasons (0.35)",
+   "text": "Pack Distance from the featured look Its closest pack overall --- --- --- Nord Frost 0.33 Base16 Ocean (0.31) Monokai Pro 0.36 Blueprint (0.29) Base16 Ocean 0.40 Base16 Eighties (0.24) One Dark 0.41 Base16 Eighties (0.23) Monokai 0.47 Monokai Pro (0.45) Blueprint 0.47 Monokai Pro (0.29) Nature 0.55 Deep Water (0.48)",
    "path": [
     "Docs",
     "Theme audit",
@@ -16325,7 +16293,7 @@
    "id": "doc.transcription.1",
    "kind": "doc",
    "title": "Transcription (local, whisper.cpp): Setting it up",
-   "text": "The card offers two routes. Lens never downloads anything silently. 1. Use your own tools. Point Lens at whisper-cli.exe and a ggml- .bin model. Lens also finds whisper-cli , ffmpeg and yt-dlp on PATH . A model dropped into %APPDATA%\\LensUI\\tools\\whisper\\ is picked up automatically. 2. Verified download (opt-in). The card lists every file before anything happens: its URL, approximate size, licence and destination. Nothing is fetched until you click Download . Each file must then match its pinned SHA-256 , or Lens deletes it. - Downloads use Windows' own curl.exe (HTTPS only, including redirects, with a size ceiling), and tar.exe unpacks the zip. - The checksums in media/setup.rs ( PINNED ) are still placeholders ( UNPINNED-… ). This session couldn't reach the release hosts to compute them. - A placeholder fails closed : the plan reports verified: false , the button stays disabled, and ru",
+   "text": "The card offers two routes. Lens never downloads anything silently. 1. Use your own tools. Point Lens at whisper-cli.exe and a ggml- .bin model. Lens also finds whisper-cli , ffmpeg and yt-dlp on PATH . A model dropped into %APPDATA%\\LensUI\\tools\\whisper\\ is picked up automatically. 2. Verified download (opt-in). The card lists every file before anything happens: its URL, approximate size, licence and destination. Nothing is fetched until you click Download . Each file must then match its pinned SHA-256 , or Lens deletes it. - Downloads use Windows' own curl.exe (HTTPS only, including redirects, with a size ceiling), and tar.exe unpacks the zip. - The checksums in media/setup.rs ( PINNED ) are pinned for whisper.cpp 1.7.6 (x64 zip from GitHub) and the ggml-base.en / ggml-base models (SHA-256 from their Hugging Face file pages), as of 0.6.0. - A placeholder ( UNPINNED-… ) fails closed : t",
    "path": [
     "Docs",
     "Transcription (local, whisper.cpp)",
@@ -16492,6 +16460,23 @@
   {
    "id": "doc.voice.1",
    "kind": "doc",
+   "title": "Lens voice control: Setting up",
+   "text": "Settings › Voice shows Turn on voice until a speech engine is set (turning the switch on opens it too). It: 1. Looks for whisper.cpp and a ggml model in Lens's own tools folder ( %APPDATA%\\LensUI\\tools\\whisper ) and whisper-server.exe on PATH ( voice setup find , voice/whisper.rs::find installed ). 2. If anything is missing, shows what it will download (whisper.cpp 1.7.6 and the base model, about 150 MB, each checked against a pinned SHA-256 in media/setup.rs ) and downloads only after you press Download and set up . 3. Saves the found paths ( voice setup use found ), runs the microphone level test, asks how you start a command (hold key, or also the wake phrase), and only then turns voice on. 4. Suggests three commands to try (“open Notepad”, “close Notepad”, “show all windows”), with a typed fallback. I'll choose files myself closes it and leaves the manual path fields below.",
+   "path": [
+    "Docs",
+    "Lens voice control",
+    "Setting up"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/VOICE.md",
+    "heading": "Setting up"
+   },
+   "source": "docs/VOICE.md"
+  },
+  {
+   "id": "doc.voice.2",
+   "kind": "doc",
    "title": "Lens voice control: How it works",
    "text": "Piece Where Tested --- --- --- State machine: push-to-talk hold/toggle, wake phrase, debounce, barge-in, confirm timeout, mute/pause, typed commands src-tauri/src/voice/state.rs 10 tests Grammar: wake phrase, filler/hallucination cleanup, aliases, voice-only commands, spoken numbers, fuzzy app names, ask fallback, did-you-mean voice/grammar.rs , numbers.rs , fuzzy.rs , catalog.rs 158-phrase table; 13 tests across the four files Safety: never types into password fields, elevated or credential windows, or Lens itself; always-listening auto-pause voice/safety.rs 3 tests Undo: inverse of window actions, volume, mute, brightness, DND, theme, accent, dock style and workspace voice/undo.rs 1 test Move window to next/previous monitor voice/geometry.rs 3 tests Audio: level meter, energy VAD with calibration, WAV encoding, pre-roll ring voice/audio.rs 5 tests Mic capture (WASAPI shared, Windows co",
    "path": [
@@ -16507,7 +16492,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.2",
+   "id": "doc.voice.3",
    "kind": "doc",
    "title": "Lens voice control: Shared grammar and gating with AI",
    "text": "New intents in ai/intent.rs are used by voice, the palette's \"Do it\" and ai run intent alike: window action , move window , open overview , set accent , set dock style , next wallpaper , set wallpaper scene , set calm mode , lock screen . They are registered in ai/tools.rs with these risks: - low: window action , move window , open overview , set dock style , next wallpaper , set wallpaper scene , set calm mode - confirm: lock screen close app and create note stay confirm . Dictation and paste are voice-only . They are not AI tools, because the registry still blocks type text and press keys for AI, and every use goes through safety::dictation allowed .",
@@ -16524,7 +16509,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.3",
+   "id": "doc.voice.4",
    "kind": "doc",
    "title": "Lens voice control: The Dock is the voice UI",
    "text": "When voice is active, the Dock itself becomes the voice capture module . The floating HUD is only the fallback when no Dock shows it (auto-hidden Dock, Dock off). The Dock reports itself with voice set dock ui(true) , and the state event's dock ui hides the HUD. - Morph ( src/dock/voice/VoiceDock.tsx , dockMorph.ts ): - Triggers: pressing the hold key, tapping the Dock mic, or hearing \"Lens…\" in the partials (wake mode). - Width: the pill keeps its exact width (the same rule as search). App icons compress to a strip at the end (fewer and smaller when narrow). - Freed space: an accent waveform plus a live transcript . Bright words are confirmed (seen in two partials in a row); monospace words are still changing. The newest words stay visible. - Recognised: a chip (\"Minimise · Google Chrome\") with a 1.5 s Undo key chip (a countdown underline), then the Dock morphs back. - Confirm-risk: an ",
@@ -16541,7 +16526,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.4",
+   "id": "doc.voice.5",
    "kind": "doc",
    "title": "Lens voice control: Conversation mode",
    "text": "An optional large panel or full-screen view for spoken Q&A (Settings › Voice › Conversation view: Off / Panel / Full screen; default Panel). - Opening it: say \"let's talk\" / \"conversation mode\", or ask a question by voice while the view isn't Off. - Closing it: say \"that's all\" / \"end the conversation\", press Esc , or click ✕. - Layout: - top: \"Lens is speaking · 1:01\" with a coloured status dot; - the question in muted text; - the answer in large type, revealed word by word in sync with speech (spoken words bright, upcoming dimmed); - a monospace source line (\"Reading …\", the tool step, or \"Answered on this PC · model\"); - bottom: an audio-reactive aurora in theme-accent colours with mute mic / stop / close. - Speech: - voice say speaks through Windows' voices and reports each word ( SpeakProgress , read from a small PowerShell host via stdin/stdout, with nothing interpolated). lens://v",
@@ -16558,10 +16543,10 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.6",
+   "id": "doc.voice.7",
    "kind": "doc",
    "title": "Lens voice control: Voice commands",
-   "text": "Say \"Lens, …\" (wake mode) or hold the key (push-to-talk). Fillers (\"um\", \"please\", \"can you\"), recogniser punctuation and spoken numbers are fine. - Windows: - minimise / maximise / restore this or app - pin this on top, unpin - close this window, close app (asks first) - snap left/right/top-left…, centre this - move this to the next / other / main monitor - move this window to workspace N - arrange windows, grid layout, side by side - show desktop, minimise everything - Apps: open / launch app , switch to / go to / bring up app , find file , where is file . - Desktop: - workspace N, next / previous workspace - overview, show all windows, task view - next wallpaper, show the aurora scene, falling sand - calm mode on/off, freeze the wallpaper - Look: - dark / light mode - theme pack (all 18 packs) - accent colour (26 named colours or #hex) - make the dock slim / taskbar / studio / minimal",
+   "text": "Say \"Lens, …\" (wake mode) or hold the key (push-to-talk). Fillers (\"um\", \"please\", \"can you\"), recogniser punctuation and spoken numbers are fine. - Windows: - minimise / maximise / restore this or app - pin this on top, unpin - close this window, close app (asks first) - snap left/right/top-left…, centre this - move this to the next / other / main monitor - move this window to workspace N - arrange windows, grid layout, side by side - show desktop, minimise everything - Apps: open / launch app , switch to / go to / bring up app , find file , where is file . - Desktop: - workspace N, next / previous workspace - overview, show all windows, task view - next wallpaper, play the lagoon backdrop, night drive (any Backdrop Lab look by name) - calm mode on/off, freeze the wallpaper - Look: - dark / light mode - theme pack (all 18 packs) - accent colour (26 named colours or #hex) - make the dock",
    "path": [
     "Docs",
     "Lens voice control",
@@ -16575,7 +16560,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.7",
+   "id": "doc.voice.8",
    "kind": "doc",
    "title": "Lens voice control: Latency",
    "text": "- Interpretation: 0.067 ms per phrase with 302 installed-app names to fuzzy-match (optimised build on this sandbox; the interpretation is fast test asserts under 5 ms per phrase in debug builds). The script-intent path adds effectively nothing to recognition time. - End of speech to action: depends on whisper.cpp. voice::bench::end of speech to action is an ignored test that: - starts whisper-server; - recognises and interprets every fixture WAV; - prints p50/p95/max and misrecognitions; - asserts p95 < 400 ms. Generate fixtures with Windows' voices ( scripts/voice/make-fixtures.ps1 ), then run: - Not measured yet: there's no Windows audio or whisper.cpp in CI or this sandbox. Expect ggml-tiny.en or ggml-base.en to fit the 400 ms budget on a mid-range 8-thread CPU for 1–3 s commands. If base.en misses it, use tiny.en, or q5 quantised models.",
@@ -16592,7 +16577,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.8",
+   "id": "doc.voice.9",
    "kind": "doc",
    "title": "Lens voice control: Robustness rules (all tested in `state.rs`, `grammar.rs`, `safety.rs`)",
    "text": "- Short presses and key bounce: a press under 220 ms is a slip (with a \"hold the key\" hint). A second press within 120 ms of a release is bounce. Key auto-repeat is ignored. - Double triggers: the same transcript within 1.5 s is dropped. - Barge-in: speech heard while Lens is thinking is ignored (TV, its own voice). A push-to-talk press always takes over. - Limits: - utterances: 15 s push-to-talk, 6 s wake - thinking: 10 s - unanswered confirmations: denied after 8 s - Low confidence: below 0.6 confidence (recogniser times grammar), Lens asks \"Did you mean …?\", and yes runs it. - Silence and noise: Whisper's silence hallucinations (\"Thank you.\", \"[BLANK AUDIO]\") never become commands. - Watchdog: a mic that stops delivering frames for 2 s is restarted, up to 3 times. After an error, Lens waits 5 s before retrying (no tight retry loop). - Threads: mic, recognition and commands each run on",
@@ -16609,7 +16594,7 @@
    "source": "docs/VOICE.md"
   },
   {
-   "id": "doc.voice.10",
+   "id": "doc.voice.11",
    "kind": "doc",
    "title": "Lens voice control: Needs real hardware",
    "text": "- WASAPI capture with AUTOCONVERTPCM on real mics, including USB, Bluetooth headsets (16 kHz HFP), and device unplug/replug (watchdog). - The GetDevice(id) round trip with ids from voice list mics (PnP SWD\\MMDEVAPI\\{0.0.1…} → MMDevice id). - whisper-server start-up time, warm latency, and the bench p95 on a mid-range CPU (tiny.en / base.en). - Global shortcut press/release for hold-to-talk while other apps have focus, and conflicts with other apps' hotkeys. - UIA IsPassword in Chrome/Edge (accessibility tree on demand), Electron apps, Office and UWP. The 150 ms limit holds on busy apps. - SendInput Unicode typing into common apps, and refusal for elevated windows (UIPI). - Mic-in-use detection via the CapabilityAccessManager consent store during Teams/Zoom/Discord calls. - Wake mode false accepts over an hour of normal room audio, and CPU use (one Whisper run per speech segment). - Power",
@@ -17082,6 +17067,140 @@
    "source": "docs/WINDOW_STYLING.md"
   },
   {
+   "id": "doc.claims.0",
+   "kind": "doc",
+   "title": "Claims register",
+   "text": "Every strong claim Lens makes about itself in the README, the privacy policy and the website (\"never\", \"nothing\", \"always\", \"no telemetry\"), and what makes it true. A claim with no proof is reworded or removed. src/ tests /claims.test.ts fails when one of those files gains such a sentence that isn't listed here, and checks the claims marked test directly. Before each release, re-read this list against the changelog (docs/RELEASING.md). The Claim column holds a fragment of the sentence, exactly as written; the lint matches on it. Claim Where Proof --- --- --- Lens sends nothing anywhere unless you turn something on README test networkInventory.test.ts : every host in shipped code is listed in tools/privacy/hosts.json with when it is contacted; the update check is named as the exception. always rest while battery saver is on README, site test src-tauri/src/tests/win wallpaper.rs ( pause re",
+   "path": [
+    "Docs",
+    "Claims register"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/claims.md",
+    "heading": "Claims register"
+   },
+   "source": "docs/claims.md"
+  },
+  {
+   "id": "doc.claims.1",
+   "kind": "doc",
+   "title": "Claims register: Fixed by this register (0.6)",
+   "text": "- \"One-click setup of the speech model stays off until its download checksums are pinned\": the checksums are pinned, so the README now says the download is checked against them. - \"Passwords, payments and CAPTCHAs are never touched\": paying can be switched to Ask first for one task, so it now says so. - \"nothing happens without your OK\" (AI): low-risk steps run without a card; now \"anything risky waits for your OK\". - \"The dock never gets wider\": no test backs it; reworded to what is shown. - \"Lens only contacts the internet for something you turned on or pressed\": the update check is on by default (hourly on the main channel), so the policy and README name it. - Four Command and voice actions reported success without doing anything; now wired and guarded by aiApplyBridge.test.ts .",
+   "path": [
+    "Docs",
+    "Claims register",
+    "Fixed by this register (0.6)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/claims.md",
+    "heading": "Fixed by this register (0.6)"
+   },
+   "source": "docs/claims.md"
+  },
+  {
+   "id": "doc.network.0",
+   "kind": "doc",
+   "title": "Every network address in Lens",
+   "text": "<!-- Generated by tools/privacy/gen-network.mjs from tools/privacy/hosts.json. Edit that file, then re-run. -- Lens has no telemetry, analytics or ads. This is every internet host named in Lens's shipped code, what uses it and when. Besides these, Lens contacts only what you point it at: sites you open in Lens Browser (and their icons), feeds and servers you add, the AI provider you set up, and apps you install through Lens Apps (winget). A test fails the build when code names a host that isn't listed here. Plain-language summary: PRIVACY.md.",
+   "path": [
+    "Docs",
+    "Every network address in Lens"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Every network address in Lens"
+   },
+   "source": "docs/network.md"
+  },
+  {
+   "id": "doc.network.1",
+   "kind": "doc",
+   "title": "Every network address in Lens: Lens connects to these",
+   "text": "Host What When --- --- --- accounts.google.com Sign in to YouTube subscriptions (Feeds) Only when you connect YouTube in Feeds accounts.spotify.com Connect Spotify Only when you connect Spotify with your own app ID api.anthropic.com Claude as your AI provider Only with your own key and an AI privacy mode that allows it; sends the prompt and the context shown api.coingecko.com Crypto prices widget Only for a crypto widget you approved api.frankfurter.app Currency rates in Lens Calculator Only when you convert a currency api.github.com Lens Apps release info; GitHub release widget When Lens Apps checks an app, or a GitHub widget you added refreshes api.open-meteo.com Weather widget and weather-aware living themes Only for a weather widget you approved, or a living theme with weather on; sends the location you typed (the living theme rounds it to about 10 km) api.spotify.com Spotify playbac",
+   "path": [
+    "Docs",
+    "Every network address in Lens",
+    "Lens connects to these"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Lens connects to these"
+   },
+   "source": "docs/network.md"
+  },
+  {
+   "id": "doc.network.2",
+   "kind": "doc",
+   "title": "Every network address in Lens: Opened only when you click (in your browser or Lens Browser)",
+   "text": "Host What When --- --- --- app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address) When you choose Find similar on a picture mail.google.com Messages hub web app When you open it messages.google.com Messages hub web app When you open it orionopenwow.github.io Lens website When you click outlook.live.com Messages hub web app When you open ",
+   "path": [
+    "Docs",
+    "Every network address in Lens",
+    "Opened only when you click (in your browser or Lens Browser)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Opened only when you click (in your browser or Lens Browser)"
+   },
+   "source": "docs/network.md"
+  },
+  {
+   "id": "doc.network.3",
+   "kind": "doc",
+   "title": "Every network address in Lens: Links in text",
+   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.unicode.org Link in the in-app guide When you click",
+   "path": [
+    "Docs",
+    "Every network address in Lens",
+    "Links in text"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Links in text"
+   },
+   "source": "docs/network.md"
+  },
+  {
+   "id": "doc.network.4",
+   "kind": "doc",
+   "title": "Every network address in Lens: Sample content, never contacted",
+   "text": "Host What When --- --- --- calmtech.com Sample content in previews and tests Never contacted www.calmtech.com Sample content in previews Never contacted",
+   "path": [
+    "Docs",
+    "Every network address in Lens",
+    "Sample content, never contacted"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Sample content, never contacted"
+   },
+   "source": "docs/network.md"
+  },
+  {
+   "id": "doc.network.5",
+   "kind": "doc",
+   "title": "Every network address in Lens: Named but never contacted",
+   "text": "Host What When --- --- --- jsonfeed.org JSON Feed version check (a string compare, no request) Never contacted schema.tauri.app Config schema reference Never contacted by Lens",
+   "path": [
+    "Docs",
+    "Every network address in Lens",
+    "Named but never contacted"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/network.md",
+    "heading": "Named but never contacted"
+   },
+   "source": "docs/network.md"
+  },
+  {
    "id": "lesson.first-five-minutes",
    "kind": "lesson",
    "title": "First 5 minutes with Lens",
@@ -17132,12 +17251,12 @@
   {
    "id": "lesson.living-desktop",
    "kind": "lesson",
-   "title": "Your living desktop",
-   "text": "Playground scenes, click ripples, calm mode and idle mode. Pick a Playground scene. Paint on your desktop. One click to Calm. Idle mode",
+   "title": "Your moving desktop",
+   "text": "A moving Backdrop Lab wallpaper behind your icons, and when it rests. Open Wallpaper. Play a Backdrop Lab look. Let it rest when you can't see it",
    "path": [
     "Guide",
     "Lessons",
-    "Your living desktop"
+    "Your moving desktop"
    ],
    "target": {
     "surface": "lesson",
@@ -17469,8 +17588,8 @@
   },
   {
    "id": "living-desktop",
-   "title": "Your living desktop",
-   "summary": "Playground scenes, click ripples, calm mode and idle mode.",
+   "title": "Your moving desktop",
+   "summary": "A moving Backdrop Lab wallpaper behind your icons, and when it rests.",
    "minutes": 3,
    "order": 4,
    "requires": null,
@@ -17478,41 +17597,29 @@
    "steps": [
     {
      "n": 1,
-     "title": "Pick a Playground scene",
-     "text": "Choose a scene in Desktops & Widgets › Living desktop. Falling Sand and Ink react to your pointer; Aurora, Rain on Glass and Starfield are calm.",
-     "show": "settings:sessions:Playground",
+     "title": "Open Wallpaper",
+     "text": "Wallpaper is in Settings › Appearance › Customise, under Your desktop. It says what's behind your icons now: your Windows wallpaper, your own picture, or a Backdrop Lab look.",
+     "show": "settings:theme:Wallpaper",
      "target": {
       "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
+      "tab": "theme",
+      "label": "Wallpaper"
      }
     },
     {
      "n": 2,
-     "title": "Paint on your desktop",
-     "text": "With Falling Sand, move to empty desktop and paint. Right-drag erases and the wheel changes the brush. If Windows' selection box gets in the way, switch the paint button to Alt + left or the middle button.",
-     "anchor": "wallpaper"
+     "title": "Play a Backdrop Lab look",
+     "text": "In Backdrop Lab (Settings › Appearance › Creator), press Inspire until you like what you see, then Set as live wallpaper. Undo puts your previous wallpaper back. Open Backdrop Lab to make your own look."
     },
     {
      "n": 3,
-     "title": "One click to Calm",
-     "text": "Calm freezes the scene into a still picture and stops following the pointer. Scenes also pause on their own when a game or full-screen app is in front.",
-     "show": "settings:sessions:Playground",
+     "title": "Let it rest when you can't see it",
+     "text": "Pause when a window fills the screen stops a moving wallpaper while an app covers it, and Pause on battery saves power when you're unplugged. It always rests while Windows battery saver is on.",
+     "show": "settings:theme:Pause when a window fills the screen",
      "target": {
       "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
-     }
-    },
-    {
-     "n": 4,
-     "title": "Idle mode",
-     "text": "Idle mode shows a scene like a screensaver after a few minutes without input. It never starts over full-screen apps, games, presentations or calls.",
-     "show": "settings:sessions:Playground",
-     "target": {
-      "surface": "settings",
-      "tab": "sessions",
-      "label": "Playground"
+      "tab": "theme",
+      "label": "Pause when a window fills the screen"
      }
     }
    ],

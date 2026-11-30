@@ -41,7 +41,7 @@ const readme = `<!-- The feature tour below is generated from tools/site/content
 
 <p align="center">${gif(HERO_CLIP, "The Lens dock on a dark desktop: icons grow under the pointer and an app bounces as it launches")}</p>
 
-> **Status: beta, not yet tested on many real machines.** Everything compiles and runs its tests on Windows in CI, and every surface renders in automated screenshot tests, but most features have only been tried on a few PCs. The installers are not yet code-signed. New features are off by default. Keep [\`Restore-Windows-Taskbar.bat\`](./Restore-Windows-Taskbar.bat) handy while you try it.
+> **Status: beta, not yet tested on many real machines.** Everything compiles and runs its tests on Windows in CI, and every surface renders in automated screenshot tests, but most features have only been tried on a few PCs. The installers are not yet code-signed, so Windows may show "Windows protected your PC": choose **More info › Run anyway** (signing is planned for 0.7). New features are off by default, and apart from the update check (which you can turn off) Lens sends nothing anywhere unless you turn something on: see [PRIVACY.md](./PRIVACY.md). Keep [\`Restore-Windows-Taskbar.bat\`](./Restore-Windows-Taskbar.bat) handy while you try it.
 >
 > The clips in this README are rendered from the real Lens interface in a headless browser; the Windows side (other apps, the real desktop) is simulated in them. Recordings from real Windows machines will replace them.
 
@@ -72,20 +72,35 @@ Expected support, based on the Windows features each part uses; real-machine tes
 
 ## Install
 
-Starting with 0.3.0, the installers (\`.exe\` and \`.msi\`) are on [GitHub Releases](${REPO}/releases). They are not yet code-signed, so Windows SmartScreen warns the first time you run one; choose **More info › Run anyway**. Lens updates itself from there, and every update is signed. winget and a portable \`.zip\` come later.
+1. Download **\`Lens UI_<version>_x64-setup.exe\`** from the latest [GitHub Release](${REPO}/releases/latest).
+2. Run it. The installers are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info › Run anyway**.
+3. It installs for your account only (no administrator prompt) and adds Lens to the Start menu. If the Microsoft Edge WebView2 Runtime is missing (rare on Windows 10, built into Windows 11), the installer fetches it.
+4. Lens opens a short setup on first launch. Nothing changes until you press **Finish**.
+
+To remove Lens, uninstall it from **Settings › Apps** like any app. The uninstaller first puts back everything Lens changed in Windows (taskbar, desktop icons, start-with-Windows, shell mode, folder icons and the rest of the list in Settings › Remove all Lens changes) and writes what it did to \`%TEMP%\\LensUI-uninstall.log\`. Tick **Delete the application data** to also remove your Lens settings.
+
+The \`.msi\` on the same page is for IT deployment (per-machine, needs admin). It doesn't run the clean-up step, so use **Remove all Lens changes** in Settings before uninstalling it. winget and a portable \`.zip\` come later.
 
 ### Build from source
 
-Requirements: Windows 10 (1809 or newer) or Windows 11, the [Rust toolchain](https://www.rust-lang.org/tools/install) (stable, MSVC) and [Bun](https://bun.sh).
+You only need this to change Lens. Requirements:
+
+- Windows 10 (1809 or newer) or Windows 11, 16 GB of RAM recommended (8 GB works with \`-LowMemory\`), about 10 GB free disk space
+- [Rust](https://rustup.rs) (stable, MSVC toolchain, 1.80 or newer) and [Bun](https://bun.sh)
+- Visual Studio C++ Build Tools with the Windows SDK:
+  \`winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"\`
 
 \`\`\`bat
-git clone ${REPO.toLowerCase()}
-cd lensui
-bun install
-bun run tauri dev
+git clone https://github.com/orionopenwow/LensUI
+cd LensUI
+Build-Lens-UI.bat
 \`\`\`
 
-Or double-click \`Launch-Lens-UI.bat\` for development mode and \`Build-Lens-UI.bat\` for a standalone build (written to \`src-tauri\\target\\release\\bundle\`).
+\`Build-Lens-UI.bat\` checks every requirement first and says what to install, builds the installer into \`src-tauri\\target\\release\\bundle\\nsis\`, and keeps the full log in \`build-logs\\\`. If the build fails it names the problem and the fix (missing linker or SDK, out of memory, a running Lens locking the exe, disk space, network). Options: \`-CheckOnly\` (just the check), \`-LowMemory\`, \`-Msi\` (also the .msi), \`-Full\` (exactly the shipping profile; slowest).
+
+The first build compiles about 530 packages and takes 10 to 30 minutes. The last one, \`lens-ui\` itself (\`530/532\`), is one large compile that can be silent for several minutes. That is normal; the build script prints a line every minute while it works.
+
+For development, \`bun install\` then \`bun run tauri dev\`, or double-click \`Launch-Lens-UI.bat\`.
 
 After the first launch, open Settings and press **Run self-test**. If anything looks wrong, attach the report to an [issue](${REPO}/issues). Testers: Settings › About & Testing has today's checklist and a one-click report.
 
@@ -93,7 +108,7 @@ After the first launch, open Settings and press **Run self-test**. If anything l
 
 - [User guide](./docs/guide-for-users/README.md): short how-tos for every area, generated from Lens's own settings.
 - [Website](${SITE}): the real dock with super search, a guided tour, live themes, Ask Lens and the open-source apps.
-- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Playground](./docs/PLAYGROUND.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md) · [Shell mode](./docs/SHELL_MODE.md)
+- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Backdrop Lab](./docs/BACKDROP_LAB.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md)
 - Project: [Master plan](./docs/MASTERPLAN.md) · [Roadmap](./docs/ROADMAP.md) · [Design system](./DESIGN.md) · [Releasing](./docs/RELEASING.md) · [Tester Hub](./docs/TESTER_HUB.md) · [Media](./docs/media/README.md)
 
 ## Contributing

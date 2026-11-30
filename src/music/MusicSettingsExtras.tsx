@@ -11,6 +11,7 @@ import { encodeQr, qrSvg } from "./qr";
 import { remoteLine } from "./remoteText";
 import { defaultLanguage } from "./translate";
 import { setupSteps, type SetupStep } from "./setup";
+import { oops } from "../ui/oops";
 
 type Save = (patch: Partial<MusicConfig>) => void;
 
@@ -310,7 +311,7 @@ export const MusicEqualizerRows: React.FC = () => {
         </div>
       )}
       <Row label="Spatial sound" desc="Windows Sonic and other spatial sound formats are switched per device in Windows; apps can't change them. This opens the page where you can.">
-        <button type="button" data-weight="medium" className="cc-btn cc-btn-ghost" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(() => {})}>Sound settings</button>
+        <button type="button" data-weight="medium" className="cc-btn cc-btn-ghost" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(oops("open Sound settings"))}>Sound settings</button>
       </Row>
       {error && <div className="cc-desc lm-card-note error" role="alert">{error}</div>}
     </div>

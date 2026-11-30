@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import type { LensConfig, RunningWindow } from "../types/lens";
 import type { WindowRule } from "../types/generated";
 import { appKey, buildRows, protectionQueries, summaryLine, withButtons } from "../windowapps/model";
+import { Toggle } from "../ui/Toggle";
 import "./WindowAppsCard.css";
 
 interface Props {
@@ -107,6 +108,21 @@ export const WindowAppsCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="cc-row">
+        <div>
+          <div className="cc-label" id="wa-hold-to-size">Hold the green button for sizes</div>
+          <div className="cc-desc">
+            Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes like 1920 × 1080, and
+            moving it to another monitor. A plain click still maximises. Preview: new in 0.6.
+          </div>
+        </div>
+        <Toggle
+          labelledBy="wa-hold-to-size"
+          checked={!!wc.holdToSize}
+          onChange={(on) => onUpdateConfig({ ...config, windowControls: { ...wc, holdToSize: on } })}
+        />
       </div>
 
       <div className="cc-desc wa-summary" role="status">

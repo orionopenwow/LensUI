@@ -5,6 +5,7 @@ import { installFromFolder, installFromZip } from "../plugins/install";
 import type { PendingApproval, PluginInfo } from "../plugins/types";
 import { PERMISSION_INFO, PLUGINS_CHANGED_EVENT, SLOT_LABELS } from "../plugins/types";
 import "../plugins/plugins.css";
+import { oops } from "../ui/oops";
 
 /** Control Center card: install, enable, inspect and remove plugins; answer approvals. */
 export const PluginManagerCard: React.FC = () => {
@@ -77,7 +78,7 @@ export const PluginManagerCard: React.FC = () => {
         <button type="button" className="cc-btn-ghost" disabled={busy} onClick={() => zipInput.current?.click()}>
           Install from .zip
         </button>
-        <button type="button" className="cc-btn-ghost" onClick={() => invoke("open_plugins_folder_cmd").catch(() => {})}>
+        <button type="button" className="cc-btn-ghost" onClick={() => invoke("open_plugins_folder_cmd").catch(oops("open the plug-ins folder"))}>
           Open plugins folder
         </button>
         <input ref={folderInput} type="file" multiple className="lens-visually-hidden" onChange={onFolder} aria-label="Choose a plugin folder" />

@@ -62,7 +62,8 @@ its behaviour in `src-tauri/windows/hooks.nsh`.
 
 1. Update the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
    (all three must match; the workflow refuses a tag that disagrees with `tauri.conf.json`).
-2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version.
+2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version. Re-read [claims.md](claims.md) against those notes: if
+   behaviour a claim describes changed, fix the claim or the code first.
 3. Merge to `main`, then tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
 4. `.github/workflows/release.yml` runs on `windows-latest`:
    - rebuilds `lens_dwm_hook.dll` from source,

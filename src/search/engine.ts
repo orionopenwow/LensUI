@@ -5,6 +5,8 @@
 import { scoreFields } from "./fuzzy";
 import { calculate, type CalcResult } from "./calc";
 import { usageBoost, type SearchUsage, getUsage } from "./usage";
+import { MEANING_KINDS, meaningQuery } from "./quick";
+import { instantAnswer } from "./answers";
 
 export type SearchKind =
   | "nl"
@@ -59,6 +61,9 @@ const KIND_BOOST: Record<SearchKind, number> = {
   file: 0,
 };
 
+/** Where a setting found by meaning ranks: with word-prefix matches, below exact and prefix ones. */
+const MEANT_SCORE = 780;
+
 export function itemScore(query: string, item: SearchItem, usage: SearchUsage, nowSec: number): number {
   const base = scoreFields(query, [
     [item.title, 1],
@@ -79,10 +84,12 @@ export function itemScore(query: string, item: SearchItem, usage: SearchUsage, n
 export function rankItems(
   query: string,
   items: SearchItem[],
-  opts: { limit?: number; usage?: SearchUsage; nowSec?: number } = {}
+  opts: { limit?: number; usage?: SearchUsage; nowSec?: number; byMeaning?: boolean } = {}
 ): RankedItem[] {
   const q = query.trim();
   if (!q) return [];
+  // "make text bigger" also searches settings and commands for what it means (search-0.6.md A3).
+  const meant = opts.byMeaning === false ? null : meaningQuery(q);
   const usage = opts.usage ?? getUsage();
   const nowSec = opts.nowSec ?? Date.now() / 1000;
   const top: RankedItem[] = [];
@@ -101,7 +108,10 @@ export function rankItems(
       seen.add(it.key);
       continue;
     }
-    const s = itemScore(q, it, usage, nowSec);
+    let s = itemScore(q, it, usage, nowSec);
+    if (meant && MEANING_KINDS.has(it.kind) && it.title.toLowerCase() === meant.toLowerCase()) {
+      s = Math.max(s, MEANT_SCORE + KIND_BOOST[it.kind] + usageBoost(it.key, q, usage, nowSec));
+    }
     if (s > 0) {
       scored.push({ ...it, score: s });
       seen.add(it.key);
@@ -137,6 +147,8 @@ export function copyableNumber(value: string): string {
   const m = value.match(/^-?[\d,]*\.?\d+(e[+-]?\d+)?/i);
   return m ? m[0].replace(/,/g, "") : value;
 }
+
+const CALC_BADGE: Record<CalcResult["kind"], string> = { math: "Calculate", units: "Convert", date: "Date", time: "Time" };
 
 export const WEB_SEARCH_URL = "https://www.google.com/search?q=";
 
@@ -198,7 +210,7 @@ export function specialItems(query: string, h: SpecialHandlers): { items: Search
   }
 
   const items: SearchItem[] = [];
-  const calc = calculate(raw);
+  const calc = calculate(raw) ?? instantAnswer(raw);
   if (calc) {
     items.push({
       key: "calc",
@@ -206,8 +218,8 @@ export function specialItems(query: string, h: SpecialHandlers): { items: Search
       special: "top",
       title: calc.value,
       subtitle: `${calc.expression} · Enter copies the answer`,
-      badge: calc.kind === "units" ? "Convert" : "Calculate",
-      run: () => h.copy(copyableNumber(calc.value)),
+      badge: CALC_BADGE[calc.kind],
+      run: () => h.copy(calc.kind === "date" || calc.kind === "time" ? calc.value : copyableNumber(calc.value)),
     });
   }
   if (raw.length >= 2) {

@@ -2,6 +2,17 @@
 
 "Lens, minimise this." Voice is **off by default** and local only: speech is recognised on the PC by whisper.cpp, audio is never written to disk or sent anywhere, and Lens has no cloud speech option. Research and the architecture choice are in [VOICE_RESEARCH.md](VOICE_RESEARCH.md).
 
+## Setting up
+
+Settings › Voice shows **Turn on voice** until a speech engine is set (turning the switch on opens it too). It:
+
+1. Looks for whisper.cpp and a ggml model in Lens's own tools folder (`%APPDATA%\LensUI\tools\whisper`) and `whisper-server.exe` on PATH (`voice_setup_find`, `voice/whisper.rs::find_installed`).
+2. If anything is missing, shows what it will download (whisper.cpp 1.7.6 and the base model, about 150 MB, each checked against a pinned SHA-256 in `media/setup.rs`) and downloads only after you press **Download and set up**.
+3. Saves the found paths (`voice_setup_use_found`), runs the microphone level test, asks how you start a command (hold key, or also the wake phrase), and only then turns voice on.
+4. Suggests three commands to try (“open Notepad”, “close Notepad”, “show all windows”), with a typed fallback.
+
+**I'll choose files myself** closes it and leaves the manual path fields below.
+
 ## How it works
 
 | Piece | Where | Tested |
@@ -151,7 +162,7 @@ Say "Lens, …" (wake mode) or hold the key (push-to-talk). Fillers ("um", "plea
 - **Desktop:**
   - workspace N, next / previous workspace
   - overview, show all windows, task view
-  - next wallpaper, show the aurora scene, falling sand
+  - next wallpaper, play the lagoon backdrop, night drive (any Backdrop Lab look by name)
   - calm mode on/off, freeze the wallpaper
 - **Look:**
   - dark / light mode
@@ -256,11 +267,12 @@ Say "Lens, …" (wake mode) or hold the key (push-to-talk). Fillers ("um", "plea
    - `ask {text}` → open Lens Command in Ask mode with the text. AI privacy rules apply as usual.
    - `read_back` → `voiceSpeak(lastAnswerText)`.
 6. **`lens://ai/apply`** handlers for the new UI-layer tools (where the existing apply bridge lives):
-   - `open_overview` → `show_overview_cmd`
-   - `set_dock_style {style}` → `updateConfig({ dock: { ...dock, style } })`
+   - `open_overview` → `open_surface("overview")`
+   - `set_dock_style {style}` → `configForStyle(config, style)` (as picking the card in Settings)
    - `next_wallpaper` → the wallpaper rotation's next
-   - `set_wallpaper_scene {scene}` → Playground `playground.scene = scene`
-   - `set_calm_mode {enabled?}` → Playground calm toggle
+   - `set_wallpaper_scene {scene}` → plays that Backdrop Lab preset live (old scene ids play the look that replaced them)
+   - `set_calm_mode {enabled?}` → the wallpaper host's calm setting
+   (src/__tests__/aiApplyBridge.test.ts fails if an action has no handler.)
 7. **Backup / remove-all-changes:** add `voice.json` to `win_backup`'s file list. Voice changes nothing in Windows, so there is nothing to restore.
 8. **CI (optional):** add the voice gallery to the parity job:
    `node tools/parity/voice/build.mjs && node tools/parity/voice/shoot.mjs` (fails on any page or console error).

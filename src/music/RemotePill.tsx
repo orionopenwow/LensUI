@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Smartphone } from "lucide-react";
 import { EVENT_REMOTE, music, type RemoteInfo } from "./api";
 import "./remotePill.css";
+import { oops } from "../ui/oops";
 
 export const RemotePill: React.FC = () => {
   const [info, setInfo] = useState<RemoteInfo | null>(null);
@@ -23,7 +24,7 @@ export const RemotePill: React.FC = () => {
       data-weight="medium"
       className="th-badge lm-remote-pill"
       aria-label={`Lens Remote is on at ${info.address}, ${info.phones} phone(s) paired. Open Music settings`}
-      onClick={() => invoke("open_dock_popout_tab_cmd", { tab: "music" }).catch(() => {})}
+      onClick={() => invoke("open_dock_popout_tab_cmd", { tab: "music" }).catch(oops("open Music"))}
     >
       <Smartphone size={11} strokeWidth={2.6} aria-hidden="true" /> Remote on
     </button>

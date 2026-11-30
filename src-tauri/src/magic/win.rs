@@ -588,6 +588,20 @@ pub fn window_action(hwnd: isize, action: &str) -> Result<String, String> {
             set_rect(h, Rect { x: t.x, y: t.y, w: t.w, h: t.h });
             Ok(format!("Snapped to {}.", arg))
         }
+        "size" => {
+            // Hold to size: an exact visible size, centred on the window's monitor.
+            let (w, hh) = match crate::size_flyout::parse_target(&format!("size:{}", arg))? {
+                crate::size_flyout::Target::Size(w, hh) => (w, hh),
+                _ => return Err("Give a size like 1280x720.".into()),
+            };
+            let ms = super::monitors();
+            let r = rect_of(h);
+            let m = ms.get(monitor_index_for(r, &ms)).ok_or("No monitor found.")?;
+            let work = crate::win_tiler::TileRect { x: m.work.x, y: m.work.y, w: m.work.w, h: m.work.h };
+            let t = crate::size_flyout::exact_rect(w, hh, work).ok_or("That size is too small.")?;
+            set_rect(h, Rect { x: t.x, y: t.y, w: t.w, h: t.h });
+            Ok(if t.w < w || t.h < hh { format!("Made it {} × {} (the most that fits).", t.w, t.h) } else { format!("Made it {} × {}.", w, hh) })
+        }
         "monitor" => {
             let ms = super::monitors();
             if ms.len() < 2 {
@@ -595,7 +609,15 @@ pub fn window_action(hwnd: isize, action: &str) -> Result<String, String> {
             }
             let r = rect_of(h);
             let from = monitor_index_for(r, &ms);
-            let to = step_monitor(ms.len(), from, arg != "prev");
+            // "monitor:2" picks one by number (as the size flyout lists them); next/prev step.
+            let to = match arg.parse::<usize>() {
+                Ok(n) if n >= 1 && n <= ms.len() => n - 1,
+                Ok(_) => return Err("There's no monitor with that number.".into()),
+                Err(_) => step_monitor(ms.len(), from, arg != "prev"),
+            };
+            if to == from {
+                return Ok("It's already on that monitor.".into());
+            }
             set_rect(h, move_between(r, ms[from].work, ms[to].work));
             Ok(format!("Moved to monitor {}.", to + 1))
         }

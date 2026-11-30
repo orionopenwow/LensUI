@@ -229,9 +229,11 @@ export const MERGED_PACKS: Readonly<Record<string, string>> = {
 
 export const isMergedPack = (id: string): boolean => Object.prototype.hasOwnProperty.call(MERGED_PACKS, id);
 
-/** Every pack people can pick: built-in packs (without the merged ones) followed by registered custom packs. */
+/** Every pack people can pick: built-in packs (without the merged ones) followed by registered custom packs.
+ *  Living packs retired in 0.6 (docs/plans/backdrops-0.6.md): their ids still resolve through
+ *  `packById` for old settings and files, but they are no longer listed. */
 export function allPacks(): ThemePack[] {
-  return [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
+  return [...THEME_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
 }
 
 /** The plain definition written into a `.lenstheme` file for a custom pack. */

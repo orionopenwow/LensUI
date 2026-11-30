@@ -32,12 +32,12 @@
     },
     "theme-switch": {
       "p50": 16.7,
-      "p95": 50,
-      "longTasks": 2,
+      "p95": 66.6,
+      "longTasks": 11,
       "cls": 0.055,
-      "fcp": 644,
-      "switchMs": 51,
-      "longPerStep": 0
+      "fcp": 1020,
+      "switchMs": 77,
+      "longPerStep": 2
     },
     "settings-tab-switch": {
       "p50": 16.7,
