@@ -8,6 +8,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,
+  or with folders Lens Magic suggests from item names (any AI you pick, off until you turn it on,
+  names only, never contents). Choose Lens groups (nothing moves), folders on the Desktop, or your
+  Windows folders (Pictures, Documents, Videos, Music, Downloads). Every move is shown first; untick
+  or retarget any item, rename or add folders, then approve. Nothing is ever overwritten or deleted,
+  and every run can be undone from the drawer or Recent changes, even after a restart.
+- **A clearer Desktop drawer.** Tucking the desktop icons away is now a labelled card at the top,
+  with Groups, Types and List views, sorting by name, date, size or kind, search with Enter to open,
+  Show in File Explorer and Copy path on right-click, and a full group editor (rename, colour, what
+  it collects, order, remove). Items on a OneDrive Desktop now show up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
   any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
   Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft

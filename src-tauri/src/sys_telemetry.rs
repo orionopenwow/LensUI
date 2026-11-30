@@ -80,6 +80,12 @@ pub struct DesktopItem {
     pub is_dir: bool,
     pub ext: String,
     pub is_shortcut: bool,
+    /// Bytes (0 for folders).
+    pub size: u64,
+    /// Last change, ms since 1970 (0 when Windows didn't say).
+    pub modified: u64,
+    /// On the shared Public Desktop: every account sees it, and moving it needs an admin.
+    pub public: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -456,15 +462,18 @@ pub fn collect_launcher_home_data() -> LauncherHomeData {
 
 pub fn list_desktop_items() -> Vec<DesktopItem> {
     let mut items = Vec::new();
-    let mut dirs = Vec::new();
-    if let Ok(up) = std::env::var("USERPROFILE") {
-        dirs.push(PathBuf::from(up).join("Desktop"));
+    let mut dirs: Vec<(PathBuf, bool)> = Vec::new();
+    // Windows' own answer first: a Desktop moved to OneDrive isn't under %USERPROFILE%.
+    if let Some(d) = crate::desktop_shortcut::desktop_dir() {
+        dirs.push((d, false));
+    } else if let Ok(up) = std::env::var("USERPROFILE") {
+        dirs.push((PathBuf::from(up).join("Desktop"), false));
     }
     if let Ok(pub_dir) = std::env::var("PUBLIC") {
-        dirs.push(PathBuf::from(pub_dir).join("Desktop"));
+        dirs.push((PathBuf::from(pub_dir).join("Desktop"), true));
     }
 
-    for dir in dirs {
+    for (dir, public) in dirs {
         let Ok(entries) = fs::read_dir(&dir) else {
             continue;
         };
@@ -477,7 +486,15 @@ pub fn list_desktop_items() -> Vec<DesktopItem> {
             if lower == "desktop.ini" || lower.starts_with('.') {
                 continue;
             }
+            let meta = entry.metadata().ok();
             let is_dir = path.is_dir();
+            let size = if is_dir { 0 } else { meta.as_ref().map(|m| m.len()).unwrap_or(0) };
+            let modified = meta
+                .as_ref()
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
             let ext = path
                 .extension()
                 .and_then(|e| e.to_str())
@@ -498,6 +515,9 @@ pub fn list_desktop_items() -> Vec<DesktopItem> {
                 is_dir,
                 ext,
                 is_shortcut,
+                size,
+                modified,
+                public,
             });
         }
     }

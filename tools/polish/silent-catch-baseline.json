@@ -111,7 +111,7 @@
   "src/surfaces/CommandPaletteSurface.tsx": 9,
   "src/surfaces/ConversationSurface.tsx": 1,
   "src/surfaces/CursorFxSurface.tsx": 1,
-  "src/surfaces/DesktopFolderSurface.tsx": 9,
+  "src/surfaces/DesktopFolderSurface.tsx": 5,
   "src/surfaces/FocusDimSurface.tsx": 1,
   "src/surfaces/NotificationOverlaySurface.tsx": 5,
   "src/surfaces/OverviewSurface.tsx": 5,
