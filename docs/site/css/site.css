@@ -725,8 +725,18 @@ footer.site .fine a { text-decoration: underline; text-underline-offset: 2px; }
    keeps them identical). Markup: <span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i></span>
    inside any circular element. No rotation: soft blobs in the logo's spectrum drift, breathe and
    re-form on co-prime loops, so it never visibly repeats. Only transform, opacity and filter move. */
-.lens-cloud { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #050507; isolation: isolate; animation: lc-hue 17s ease-in-out infinite alternate; }
-.lens-cloud::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 var(--lc-bezel, 1.5px) rgb(232 233 238 / 0.9); background: radial-gradient(circle, rgb(5 5 7 / 0) 52%, rgb(5 5 7 / 0.92) 100%), radial-gradient(circle at 34% 30%, #fff 0 0.9%, transparent 1.4%), radial-gradient(circle at 66% 38%, #fff 0 0.8%, transparent 1.3%), radial-gradient(circle at 54% 68%, #fff 0 0.8%, transparent 1.3%); pointer-events: none; }
+.lens-cloud { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #050507; isolation: isolate; animation: lc-hue 17s ease-in-out infinite alternate;
+  /* Crisp at any size and display scale: the round edge is a mask whose last ~0.75px fades out,
+     so it's anti-aliased even when the GPU composites the moving blobs (a plain border-radius clip
+     on a composited layer comes out stair-stepped at 16px and 125%/150% scaling). */
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 calc(100% - 0.75px), transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 calc(100% - 0.75px), transparent 100%); }
+/* Bezel ring and sparkles are soft-edged gradients, never hairline box-shadows or sub-pixel dots,
+   so they stay smooth instead of snapping to uneven device pixels. */
+.lens-cloud::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; --lc-star: max(1.8px, 4.4%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 45%, rgb(255 255 255 / 0)) 34% 30% / var(--lc-star) var(--lc-star) no-repeat, radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 45%, rgb(255 255 255 / 0)) 66% 38% / var(--lc-star) var(--lc-star) no-repeat, radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 45%, rgb(255 255 255 / 0)) 54% 68% / var(--lc-star) var(--lc-star) no-repeat,
+    radial-gradient(circle closest-side, transparent calc(100% - var(--lc-bezel, 1.5px) - 0.5px), rgb(232 233 238 / 0.85) calc(100% - var(--lc-bezel, 1.5px) * 0.5), rgb(232 233 238 / 0.55) 100%),
+    radial-gradient(circle, rgb(5 5 7 / 0) 52%, rgb(5 5 7 / 0.92) 100%); }
 .lens-cloud i { position: absolute; width: 50%; height: 50%; left: calc(25% + var(--lc-x, 0%)); top: calc(25% + var(--lc-y, 0%)); border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%; mix-blend-mode: screen; opacity: 0.78; filter: blur(var(--lc-blur, 1px)); will-change: transform; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; animation-duration: calc(var(--lc-d) * var(--lc-speed, 1)); }
 .lens-cloud i:nth-child(1) { --lc-d: 7s; --lc-x: 14%; --lc-y: 0%; background: radial-gradient(circle, hsl(0 95% 60%) 0%, transparent 62%); animation-name: lc-a; }
 .lens-cloud i:nth-child(2) { --lc-d: 11s; --lc-x: 8%; --lc-y: 14%; background: radial-gradient(circle, hsl(45 95% 58%) 0%, transparent 62%); animation-name: lc-b; }
