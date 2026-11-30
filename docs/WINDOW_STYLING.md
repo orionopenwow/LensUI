@@ -254,6 +254,15 @@ What is guaranteed now:
   strip could be read on that row (a window in front), or when it sits within 6 per channel of
   the checked rows around it (gradients, Mica). Any other row takes the colour between its checked
   neighbours (`caption_paint::checked_truth`).
+- **Never a guessed colour, and no drift** (the "dark box" and "covers keep degrading" reports).
+  Rows nothing could be read under take the colour most strips beside the overlay agree on
+  (`caption_paint::strip_consensus`). When nothing at all can be read (the screen capture failed,
+  or no pixel under or beside the overlay belongs to the window) the engine keeps the colours it
+  already has, or keeps the overlay hidden so the native buttons show; it no longer paints its
+  built-in dark grey. Rows without a clean strip are worked out from the colours painted right
+  after calibration plus the title bar's whole change since (`caption_paint::follow_from`), not
+  shifted again from the last read, so rounding and clamping at black or white can no longer pile
+  up into a darker block over time.
 - **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
   plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
   keep the window's scale and place, and a click on the padding counts as the nearest button.

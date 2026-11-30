@@ -175,7 +175,8 @@ thread_local! {
     static PRESSES: RefCell<HashMap<isize, crate::size_flyout::Press>> = RefCell::new(HashMap::new());
     /// Per window and overlay row: which candidate strip beside the overlay shows the title bar's
     /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden.
-    static CALIB: RefCell<HashMap<isize, Vec<Option<u8>>>> = RefCell::new(HashMap::new());
+    /// With it, the colours painted right after that read (`caption_paint::follow_from`'s base).
+    static CALIB: RefCell<HashMap<isize, (Vec<Option<u8>>, Vec<u32>)>> = RefCell::new(HashMap::new());
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -337,7 +338,10 @@ unsafe fn owns(target: HWND, x: i32, y: i32) -> bool {
 /// under it shows the native buttons on the title bar's own colour; that read is the truth for
 /// every row and recalibrates which strip to follow. Otherwise the calibrated strips are followed.
 #[allow(clippy::too_many_arguments)]
-unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32, prev: &[u32], fallback: u32, hidden: bool) -> Vec<u32> {
+unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32, prev: &[u32], hidden: bool) -> Option<Vec<u32>> {
+    // `None`: nothing trustworthy was read. The caller keeps the colours it has, or keeps the
+    // overlay hidden; it never paints a made-up colour (the "dark box" report).
+    let keep = || if prev.len() == target.cap_h.max(1) as usize { Some(prev.to_vec()) } else { None };
     let (w, h, pad, side) = (target.cap_w, target.cap_h.max(1), target.pad, target.side);
     let base_w = w - pad;
     let (_, cols) = paint::sample_strip(base_w);
@@ -353,11 +357,11 @@ unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32,
     };
     if !hidden && strips.is_empty() {
         // No title bar beside the overlay to read: keep the colours of the last hidden read.
-        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
+        return keep();
     }
     let bw = bx1 - bx0;
     let Some(block) = capture(bx0, ov_y, bw, h) else {
-        return vec![fallback; h as usize];
+        return keep();
     };
     let bwu = bw as usize;
     // Strip i's first screen column.
@@ -384,22 +388,33 @@ unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32,
         let truth: Vec<Option<u32>> = (0..h as usize)
             .map(|y| if owns(target.hwnd, mid, ov_y + y as i32) { paint::row_median(&block, bwu, y, ox, w as usize) } else { None })
             .collect();
+        // Rows nothing could be read under (WindowFromPoint named another window there) take
+        // the colour the strips beside the overlay agree on.
+        let truth: Vec<Option<u32>> = truth
+            .iter()
+            .enumerate()
+            .map(|(y, t)| t.or_else(|| paint::strip_consensus(strips.len(), |i| strip(y, i))))
+            .collect();
+        if truth.iter().all(Option::is_none) {
+            return keep();
+        }
         let map = paint::calibrate(&truth, strips.len(), &mut strip);
         // Only rows the strips beside the overlay agree with (or that sit in line with them) are
         // painted: the screen may not have shown the title bar under the overlay at that moment.
         let truth = paint::checked_truth(&truth, &map, |y| (0..strips.len()).any(|i| strip(y, i).is_some()));
-        CALIB.with(|c| c.borrow_mut().insert(key, map));
-        return paint::fill_rows(&truth, fallback);
+        let rows = paint::fill_rows(&truth, 0);
+        CALIB.with(|c| c.borrow_mut().insert(key, (map, rows.clone())));
+        return Some(rows);
     }
 
-    let mut map = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
-    if map.len() != h as usize || prev.len() != h as usize {
+    let (mut map, base) = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
+    if map.len() != h as usize || prev.len() != h as usize || base.len() != h as usize {
         // Calibrated for another size: keep the colours until the next hidden read.
-        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
+        return keep();
     }
-    let rows = paint::follow(prev, &mut map, &mut strip);
-    CALIB.with(|c| c.borrow_mut().insert(key, map));
-    rows
+    let rows = paint::follow_from(&base, prev, &mut map, &mut strip);
+    CALIB.with(|c| c.borrow_mut().insert(key, (map, base)));
+    Some(rows)
 }
 
 /// Median of the row colours (for the slot's summary colour and the fallback of the next read).
@@ -967,19 +982,28 @@ unsafe fn sync_all_windows(mode: Resample) {
             || rr_key == Some(key);
 
         let old_rows = ROWS.with(|r| r.borrow().get(&key).cloned());
-        let rows = if read_now {
+        let read = if read_now {
             let prev = old_rows.clone().unwrap_or_default();
-            read_title_rows(key, target, x, y, &prev, slot.bg_rgb, hidden)
+            read_title_rows(key, target, x, y, &prev, hidden)
         } else {
-            old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize])
+            old_rows.clone()
         };
+        // Whether the colours are the title bar's for this height. Until they are (the screen
+        // could not be read, or nothing under or beside the overlay belongs to the window), the
+        // overlay stays hidden and the native buttons show: better than a box in a guessed colour.
+        let known = read.as_ref().is_some_and(|r| r.len() == target.cap_h.max(1) as usize);
+        let rows = read.unwrap_or_else(|| old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize]));
         let rows_changed = old_rows.as_deref() != Some(rows.as_slice());
         // A new overlay waits until two reads agree (the app has painted its caption) or a short
         // time has passed, so it never appears in a colour the title bar is only passing through.
         let quiet = now < slot.quiet_until_ms;
-        let show = !quiet && (slot.shown || (!is_new_slot && !rows_changed) || now >= slot.created_ms + SHOW_NEW_AFTER_MS);
-        if rows_changed {
+        let show = known && !quiet && (slot.shown || (!is_new_slot && !rows_changed) || now >= slot.created_ms + SHOW_NEW_AFTER_MS);
+        if known && rows_changed {
             ROWS.with(|r| r.borrow_mut().insert(key, rows.clone()));
+        }
+        if slot.shown && !show {
+            hide_slot(&slot);
+            slot.hidden_ms = now;
         }
 
         let pos_changed = slot.x != x || slot.y != y;

@@ -112,6 +112,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Window buttons keep matching the title bar over time.** The patch behind Lens's coloured dots
+  could turn into a dark grey box when Lens couldn't read the title bar, or slowly get darker after
+  hovers and light flyouts passed over it. Lens now takes the colour from the title bar beside the
+  buttons, keeps the native buttons showing until it knows the colour, and no longer drifts.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title
