@@ -114,6 +114,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ### Fixed
 - **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
   card as it springs back.
+- **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
+  Lens and recompile while every window reloaded. The new version is now checked out and built
+  beside the dev build while it keeps running, then Update ready switches to it in a second.
+- **An update cut short leaves a Lens that starts.** If the PC signed out or slept during an update
+  build, the source folder was left with no `lens-ui.exe`. A copy of the running Lens now stays in
+  place until the new one replaces it, and the build no longer stops when Lens goes away.
 - **Updating looks steady from start to finish.** The Top Bar update pill keeps the same width
   while the percentage climbs, fades in instead of popping up, and stays at full strength while
   Lens switches over. If an update can't finish, the pill says "Update didn't finish" and opens
