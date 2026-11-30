@@ -5,6 +5,7 @@ import { LayoutGrid, Columns3, Rows3, PanelLeft, Square, Spline, X, Plus } from 
 import type { LensConfig } from "../types/lens";
 import { PillFillBar } from "./PillFillBar";
 import type * as Gen from "../types/generated";
+import { oops } from "../ui/oops";
 
 /** Mirrors win_tiler::TilingConfig (LensConfig.tiling). */
 export interface TilingConfig {
@@ -231,7 +232,7 @@ export const TilingCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
             type="button"
             className="cc-btn-ghost"
             disabled={!tiling.enabled}
-            onClick={() => invoke("tiling_action_cmd", { action: "retile", arg: "" }).catch(() => {})}
+            onClick={() => invoke("tiling_action_cmd", { action: "retile", arg: "" }).catch(oops("re-tile the windows"))}
           >
             Re-tile now
           </button>

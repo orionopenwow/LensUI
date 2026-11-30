@@ -1,4 +1,5 @@
 // Lens setup (docs/SETUP.md): when it opens, and that Skip and Finish write only what they say.
+import { presetById } from "../studio/backdrop/engine/presets";
 import { describe, expect, it, test } from "bun:test";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -211,17 +212,24 @@ describe("the first-run tour", () => {
     expect(pagesFor("forced", { tour: true, notes: 0, extras: 0 })).toEqual(["done"]);
   });
 
-  test("every live wallpaper on offer is a real Playground scene", () => {
-    for (const w of WALLPAPER_CHOICES) expect(sceneById(w.id)?.id).toBe(w.id);
+  test("every live wallpaper on offer is a real Backdrop Lab preset", () => {
+    for (const w of WALLPAPER_CHOICES) expect(presetById(w.id)?.name).toBe(w.label);
+    expect(sceneById("backdrop")?.interactive).toBeFalsy();
   });
 
   test("picking a wallpaper changes only the scene switches, and only at Finish", () => {
-    const s = { enabled: false, scene: "", interactive: false, file: "C:/w.jpg", fps: 30 };
-    expect(withWallpaperScene(s, "ink", true)).toEqual({ ...s, enabled: true, scene: "ink", interactive: true });
+    const s = { enabled: false, scene: "", interactive: true, file: "C:/w.jpg", fps: 30, sceneOptions: { backdrop: { fps: 30 } } };
+    expect(withWallpaperScene(s, "nature-moon-sea")).toEqual({
+      ...s,
+      enabled: true,
+      scene: "backdrop",
+      interactive: false,
+      sceneOptions: { backdrop: { fps: 30, preset: "nature-moon-sea", followTheme: false } },
+    });
     // The wallpaper is not part of the Lens config: applyChoices leaves the config alone for it.
     const base = sampleConfig();
-    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "aurora" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
-    expect(describeChoices({ extras: {}, wallpaper: "aurora" }, (x) => x, (x) => x)).toContain("Live wallpaper: Aurora");
+    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "nature-polar-curtain" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
+    expect(describeChoices({ extras: {}, wallpaper: "nature-polar-curtain" }, (x) => x, (x) => x)).toContain("Live wallpaper: Polar Curtain");
   });
 
   test("the search demo does sums without eval, and ignores anything else", () => {

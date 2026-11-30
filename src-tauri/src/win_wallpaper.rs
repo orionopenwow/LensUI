@@ -60,6 +60,10 @@ pub struct WallpaperSettings {
     pub idle_minutes: u32,
     /// Scene for idle mode ("" = the wallpaper scene, or Aurora when there is none).
     pub idle_scene: String,
+    /// Which Backdrop Lab migration has run (backdrop_migration.rs; 0 = before 0.6).
+    pub backdrops_version: u32,
+    /// "Undo for now" after the 0.6 migration: retired scenes stay until the next update.
+    pub keep_retired: bool,
 }
 
 impl Default for WallpaperSettings {
@@ -85,6 +89,8 @@ impl Default for WallpaperSettings {
             idle_enabled: false,
             idle_minutes: 10,
             idle_scene: String::new(),
+            backdrops_version: 0,
+            keep_retired: false,
         }
     }
 }
@@ -303,7 +309,12 @@ pub fn load_settings() -> WallpaperSettings {
         .unwrap_or_default()
 }
 
-pub fn save_settings(s: WallpaperSettings) -> Result<WallpaperSettings, String> {
+pub fn save_settings(mut s: WallpaperSettings) -> Result<WallpaperSettings, String> {
+    // The migration marks are Lens's own; a window that sends settings without them keeps them.
+    let prev = load_settings();
+    s.backdrops_version = s.backdrops_version.max(prev.backdrops_version);
+    s.keep_retired = s.keep_retired || prev.keep_retired;
+    crate::backdrop_migration::map_on_save(&mut s);
     let clean = sanitize_settings(s);
     let _ = fs::create_dir_all(lens_dir());
     let json = serde_json::to_string_pretty(&clean).map_err(|e| e.to_string())?;

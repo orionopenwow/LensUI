@@ -69,6 +69,72 @@ pub fn default_level(client: &str, cap: Capability) -> Level {
     }
 }
 
+/// "What Claude may do" (docs/plans/desktop-browser.md §3): three presets over the per-capability
+/// grants. `Custom` is what a client with hand-picked grants reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Preset {
+    /// Reads windows, settings and tabs; changes nothing.
+    LookOnly,
+    /// The default: reading runs, every change goes through the approval card.
+    AskBeforeChanges,
+    /// Low-risk changes run (logged, undoable); closing apps, typing, sending, deleting and the
+    /// cloud still ask; payments and destructive actions stay blocked.
+    TrustedWithUndo,
+}
+
+impl Preset {
+    pub const ALL: [Preset; 3] = [Preset::LookOnly, Preset::AskBeforeChanges, Preset::TrustedWithUndo];
+
+    pub fn from_id(s: &str) -> Option<Preset> {
+        match s {
+            "look_only" => Some(Preset::LookOnly),
+            "ask_before_changes" => Some(Preset::AskBeforeChanges),
+            "trusted_with_undo" => Some(Preset::TrustedWithUndo),
+            _ => None,
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Preset::LookOnly => "look_only",
+            Preset::AskBeforeChanges => "ask_before_changes",
+            Preset::TrustedWithUndo => "trusted_with_undo",
+        }
+    }
+
+    /// The level this preset gives one capability. Never looser than [`Grants::set`] accepts.
+    pub fn level(self, client: &str, cap: Capability) -> Level {
+        if matches!(cap, Capability::Destructive | Capability::Payments) {
+            return Level::Blocked;
+        }
+        let l = match self {
+            Preset::LookOnly => match cap {
+                Capability::ReadSettings | Capability::ReadPages => Level::Allowed,
+                _ => Level::Blocked,
+            },
+            Preset::AskBeforeChanges => default_level(client_kind(client), cap),
+            Preset::TrustedWithUndo => match cap {
+                Capability::ReadSettings
+                | Capability::ReadPages
+                | Capability::ChangeLook
+                | Capability::ChangeSettings
+                | Capability::QuickSettings
+                | Capability::ArrangeWindows
+                | Capability::LaunchApps
+                | Capability::UseShelf
+                | Capability::Browse => Level::Allowed,
+                _ => Level::Ask,
+            },
+        };
+        if cap.always_asks() && l == Level::Allowed {
+            Level::Ask
+        } else {
+            l
+        }
+    }
+}
+
 /// How long a site trust lasts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -233,6 +299,21 @@ impl Grants {
         Ok(())
     }
 
+    /// Saves every capability of `client` at the preset's level (replacing hand-picked grants,
+    /// including session ones, so the preset is what actually applies).
+    pub fn apply_preset(&mut self, client: &str, preset: Preset) {
+        let kind = client_kind(client).to_string();
+        self.session.remove(&kind);
+        let map: BTreeMap<String, Level> = Capability::ALL.iter().map(|c| (c.id().to_string(), preset.level(&kind, *c))).collect();
+        self.saved.insert(kind, map);
+    }
+
+    /// The preset whose levels match this client's effective grants, or `None` (Custom).
+    pub fn preset_of(&self, client: &str) -> Option<Preset> {
+        let kind = client_kind(client);
+        Preset::ALL.into_iter().find(|p| Capability::ALL.iter().all(|c| self.level(kind, *c) == p.level(kind, *c)))
+    }
+
     /// Forgets every grant for a client (back to defaults).
     pub fn revoke(&mut self, client: &str) {
         let kind = client_kind(client);
@@ -371,5 +452,53 @@ impl Grants {
         let tmp = path.with_extension("json.tmp");
         std::fs::write(&tmp, serde_json::to_string_pretty(self).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::*;
+
+    #[test]
+    fn fresh_clients_are_ask_before_changes() {
+        let g = Grants::default();
+        assert_eq!(g.preset_of("claude-desktop"), Some(Preset::AskBeforeChanges));
+        assert_eq!(g.preset_of("Claude Code"), Some(Preset::AskBeforeChanges));
+    }
+
+    #[test]
+    fn presets_apply_and_are_recognised() {
+        for p in Preset::ALL {
+            let mut g = Grants::default();
+            g.apply_preset("claude-desktop", p);
+            assert_eq!(g.preset_of("claude-desktop"), Some(p), "{:?}", p);
+            // Every level the preset sets is one Grants::set would accept.
+            for c in Capability::ALL {
+                let mut h = Grants::default();
+                assert!(h.set("claude-desktop", c, p.level("claude-desktop", c), false).is_ok(), "{:?} {:?}", p, c);
+            }
+            assert_eq!(Preset::from_id(p.id()), Some(p));
+        }
+    }
+
+    #[test]
+    fn look_only_changes_nothing_and_trusted_still_guards_the_risky_ones() {
+        let mut g = Grants::default();
+        g.apply_preset("claude-desktop", Preset::LookOnly);
+        assert_eq!(g.level("claude-desktop", Capability::ReadSettings), Level::Allowed);
+        assert_eq!(g.level("claude-desktop", Capability::ChangeLook), Level::Blocked);
+        g.apply_preset("claude-desktop", Preset::TrustedWithUndo);
+        assert_eq!(g.level("claude-desktop", Capability::ChangeLook), Level::Allowed);
+        for c in [Capability::CloseApps, Capability::TypeText, Capability::SendToCloud, Capability::DeleteToBin, Capability::SendMessages] {
+            assert_eq!(g.level("claude-desktop", c), Level::Ask, "{:?}", c);
+        }
+        for c in [Capability::Payments, Capability::Destructive] {
+            assert_eq!(g.level("claude-desktop", c), Level::Blocked);
+        }
+        // Hand-picking one grant makes it Custom.
+        g.set("claude-desktop", Capability::CloseApps, Level::Blocked, false).unwrap();
+        assert_eq!(g.preset_of("claude-desktop"), None);
+        // Other clients are untouched.
+        assert_eq!(g.preset_of("claude-code"), Some(Preset::AskBeforeChanges));
     }
 }

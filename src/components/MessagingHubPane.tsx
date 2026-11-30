@@ -12,6 +12,7 @@ import {
   Globe,
 } from "lucide-react";
 import type { RunningWindow } from "../types/lens";
+import { oops } from "../ui/oops";
 
 interface MessagingHubPaneProps {
   runningWindows: RunningWindow[];
@@ -167,7 +168,7 @@ export const MessagingHubPane: React.FC<MessagingHubPaneProps> = ({ runningWindo
               type="button"
               className="cc-chip"
               style={{ padding: "4px 9px", fontSize: 11, display: "inline-flex", alignItems: "center", gap: 5 }}
-              onClick={() => invoke("tile_windows_cmd", { layout: "split" }).catch(() => {})}
+              onClick={() => invoke("tile_windows_cmd", { layout: "split" }).catch(oops("arrange the windows"))}
             >
               <Columns2 size={12} color="#38BDF8" />
               <span>Tile Chats</span>
@@ -272,7 +273,7 @@ export const MessagingHubPane: React.FC<MessagingHubPaneProps> = ({ runningWindo
               type="button"
               className="cc-chip"
               style={{ padding: "5px 9px", fontSize: 11.5, display: "inline-flex", alignItems: "center", gap: 5 }}
-              onClick={() => invoke("launch_app_cmd", { path: activeChannel.webUrl }).catch(() => {})}
+              onClick={() => invoke("launch_app_cmd", { path: activeChannel.webUrl }).catch(oops("open that"))}
             >
               <Globe size={12} />
               <span>Web ↗</span>
@@ -344,7 +345,7 @@ export const MessagingHubPane: React.FC<MessagingHubPaneProps> = ({ runningWindo
                   type="button"
                   className="cc-chip"
                   style={{ padding: "4px 9px", fontSize: 11, display: "inline-flex", alignItems: "center", gap: 4 }}
-                  onClick={() => invoke("focus_window_cmd", { hwnd: w.hwnd }).catch(() => {})}
+                  onClick={() => invoke("focus_window_cmd", { hwnd: w.hwnd }).catch(oops("switch to that window"))}
                 >
                   <ExternalLink size={11} />
                   <span>Jump</span>

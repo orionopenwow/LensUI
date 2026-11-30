@@ -42,9 +42,12 @@ describe("who answers", () => {
 describe("the prompt", () => {
   test("numbered web sources, never local results; the selection is the context", () => {
     const req = m.buildRequest({ query: "calm technology", results: [r(1), r(2)] });
-    expect(req.prompt).toContain("[1] Result 1 — https://site1.com/p");
+    // Web snippets travel as page text so the safety check scans them before a model sees them.
+    expect(req.prompt).not.toContain("https://site1.com/p");
+    expect(req.context.page_text).toContain("[1] Result 1 — https://site1.com/p");
     expect(req.prompt).toContain("cite them like [1]");
-    expect(req.context).toEqual({ selection: "calm technology" });
+    expect(req.context.selection).toBe("calm technology");
+    expect(m.buildRequest({ query: "x" }).context).toEqual({ selection: "x" });
     expect(req.allow_tools).toBe(false);
     expect(m.buildRequest({ query: "x" }).prompt).not.toContain("Sources:");
   });

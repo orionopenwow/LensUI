@@ -4,6 +4,7 @@ import { AiCard } from "../../components/AiCard";
 import { CommandCard } from "../../components/CommandCard";
 import { ClipboardCard } from "../../components/ClipboardCard";
 import { ConnectionsCard } from "../../bridge/ConnectionsCard";
+import { ConnectClaudeCard } from "../../bridge/ConnectClaudeCard";
 import { BridgeInbox } from "../../bridge/BridgeInbox";
 import { TranscriptionCard } from "../../media/TranscriptionCard";
 import { McpCard } from "../../components/McpCard";
@@ -29,6 +30,9 @@ export const AiCommandPage: React.FC<PageProps> = ({ section, config, updateConf
   <>
     <StateNote kind="info">Everything here is off until you turn it on. Local models are used first; nothing leaves this PC unless you allow it.</StateNote>
     <BridgeInbox />
+    <Section id="claude" title="Connect Claude" summary="Claude Desktop and Claude Code, one click each" defaultOpen={section === "claude"} forceOpen={section === "claude"}>
+      <ConnectClaudeCard config={config} updateConfig={updateConfig} />
+    </Section>
     <Section id="engine" title="AI engine" summary="Engine, privacy and keys" forceOpen={section === "engine"}>
       <AiCard onTryIt={() => invoke("toggle_surface", { label: "palette" }).catch(oops("open Command"))} />
     </Section>

@@ -62,7 +62,6 @@ import {
 } from "../setup/flow";
 import { Cosmos, RainbowOrb, TryAI, TryBrowser, TryDock, TryMagicMouse, TryMusic, TryTopBar, WallpaperStage } from "../setup/Tour";
 import { WhatsNewPage } from "../setup/WhatsNewPage";
-import { sceneById } from "../playground/registry";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
 // The setup window loads on its own (main.tsx lazy surface), so it brings the shared .wiz / .cc-*
 // / .tux-* styles itself instead of relying on Control Center having loaded them.
@@ -290,7 +289,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     if (choices.wallpaper) {
       const scene = choices.wallpaper;
       invoke<WallpaperState>("get_wallpaper_state_cmd")
-        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene, !!sceneById(scene)?.interactive) }))
+        .then((st) => invoke("set_wallpaper_settings_cmd", { settings: withWallpaperScene(st.settings, scene) }))
         .catch((e) => toast.error(`Couldn't turn on the live wallpaper. ${String(e)}`));
     } else if (choices.extras.ambientBackdrop) enableAmbientBackdrop().catch(quiet);
     if (desktopIcon && !iconAlreadyOn) setDesktopIcon(true).catch((e) => toast.error(`Couldn't put Lens Apps on the desktop. ${String(e)}`));
@@ -558,7 +557,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             <div>
               {eyebrow(`${stepOf} · Live wallpaper`)}
               {heading("A wallpaper that moves")}
-              <p className="wiz-sub">These are running for real. Hover one to preview it, click to pick it. They pause under full-screen apps and on battery, and your Windows wallpaper is never changed.</p>
+              <p className="wiz-sub">Looks from Backdrop Lab, running for real. Hover one to preview it, click to pick it. They pause under full-screen apps and on battery, and your Windows wallpaper is never changed.</p>
             </div>
             <WallpaperStage value={choices.wallpaper} onPick={(id) => setChoices((c) => ({ ...c, wallpaper: id }))} />
           </div>

@@ -1,0 +1,44 @@
+/* Hold to size flyout (SizeFlyout.tsx). The matte Obsidian panel of the Magic Search pop-out:
+   solid surface, hairline border, Lens tokens only so light packs work. */
+html:has(.szf), body:has(.szf) { background: transparent; margin: 0; overflow: hidden; height: 100%; }
+#root:has(.szf) { height: 100%; }
+
+.szf {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  background: var(--lens-surface-solid);
+  color: var(--lens-fg);
+  border: 1px solid var(--lens-border-strong);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(var(--lens-ink) / 0.07);
+  font: 500 12px/16px var(--lens-font, "Arial Rounded MT Bold", "Segoe UI Variable", system-ui, sans-serif);
+}
+.szf-head { display: flex; align-items: center; gap: 8px; color: var(--lens-fg-secondary); }
+.szf-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lens-fg); font-weight: 600; }
+.szf-x { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--lens-fg-secondary); cursor: pointer; }
+.szf-x:hover { background: var(--lens-bg-hover); color: var(--lens-fg); }
+
+.szf-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.szf-mini { padding: 3px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.szf-mini svg { display: block; width: 100%; height: auto; }
+.szf-screen { fill: rgb(var(--lens-ink) / 0.05); stroke: var(--lens-border); stroke-width: 1; }
+.szf-area { fill: var(--lens-accent-ui); opacity: 0.55; }
+.szf-mini:hover, .szf-mini:focus-visible { border-color: var(--lens-border-strong); background: var(--lens-bg-hover); outline: none; }
+.szf-mini:hover .szf-area, .szf-mini:focus-visible .szf-area { opacity: 0.95; }
+
+.szf-label { font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lens-fg-muted); margin-top: 2px; }
+.szf-row, .szf-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.szf-foot { margin-top: auto; }
+.szf-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid var(--lens-border); border-radius: 8px; background: rgb(var(--lens-ink) / 0.04); color: var(--lens-fg); font: inherit; cursor: pointer; }
+.szf-chip.is-ghost { background: transparent; color: var(--lens-fg-secondary); }
+.szf-chip:hover, .szf-chip:focus-visible { background: var(--lens-bg-hover); border-color: var(--lens-border-strong); color: var(--lens-fg); outline: none; }
+.szf-custom { display: flex; align-items: center; gap: 6px; }
+.szf-custom input { width: 70px; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--lens-border); border-radius: 8px; background: transparent; color: var(--lens-fg); font: inherit; }
+.szf-custom input:focus-visible { outline: 2px solid var(--lens-focus-ring, var(--lens-accent)); outline-offset: 1px; }
+.szf-note { font-size: 11.5px; color: var(--lens-danger); }

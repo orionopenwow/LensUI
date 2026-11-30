@@ -423,14 +423,163 @@ pub fn remove_for_uninstall() -> Result<String, String> {
             Err(e) => errors.push(e),
         }
     }
+    // Claude Code keeps its own list (`claude mcp add --scope user`); take Lens out of it too.
+    let mut code_removed = false;
+    if find_claude_code(&std::env::var("PATH").unwrap_or_default(), &|p: &Path| p.is_file()).is_some() {
+        match run_claude_code(false, "") {
+            Ok(t) => code_removed = !not_there(&t),
+            // Never let Claude Code's own CLI stop Remove all; say it in the log instead.
+            Err(e) => {
+                let _ = crate::tester::log("warn", "uninstall", &format!("Claude Code: {e}"));
+            }
+        }
+    }
     if !errors.is_empty() {
         return Err(errors.join("; "));
+    }
+    if code_removed && removed == 0 {
+        return Ok("Removed Lens from Claude Code.".into());
     }
     Ok(if removed == 0 {
         "Lens wasn't connected to Claude Desktop.".into()
     } else {
         "Removed Lens from Claude Desktop's config (a backup sits next to it). Restart Claude Desktop.".into()
     })
+}
+
+// ---------------------------------------------------------------------------------------------
+// One-click connect (docs/plans/desktop-browser.md §3)
+// ---------------------------------------------------------------------------------------------
+
+/// Where Claude Code's `claude` command is, searching `path_var` like Windows does.
+/// Pure: the PATH value and the file check are passed in.
+pub fn find_claude_code(path_var: &str, exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
+    for dir in std::env::split_paths(path_var) {
+        if dir.as_os_str().is_empty() {
+            continue;
+        }
+        for name in ["claude.exe", "claude.cmd", "claude"] {
+            let p = dir.join(name);
+            if exists(&p) {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+/// The arguments for `claude mcp add` / `claude mcp remove` (user scope, so every project sees Lens).
+pub fn claude_code_args(install: bool, exe: &str) -> Vec<String> {
+    let mut v: Vec<String> = ["mcp", if install { "add" } else { "remove" }, "--scope", "user", SERVER_NAME].iter().map(|s| s.to_string()).collect();
+    if install {
+        v.push("--".into());
+        v.push(exe.trim_matches('"').to_string());
+        v.push(STDIO_FLAG.into());
+    }
+    v
+}
+
+/// Did `claude mcp add` fail only because Lens is already there? Then it counts as connected.
+pub fn already_added(output: &str) -> bool {
+    let o = output.to_ascii_lowercase();
+    o.contains("already exists")
+}
+
+/// Is a `claude mcp remove` failure only "Lens wasn't there"?
+pub fn not_there(output: &str) -> bool {
+    let o = output.to_ascii_lowercase();
+    o.contains("no mcp server") || o.contains("not found") || o.contains("does not exist")
+}
+
+/// Runs `claude mcp add|remove …` with no console window; returns what it printed.
+pub fn run_claude_code(install: bool, exe: &str) -> Result<String, String> {
+    let path = find_claude_code(&std::env::var("PATH").unwrap_or_default(), &|p: &Path| p.is_file())
+        .ok_or("Claude Code isn't installed here (there's no `claude` command on PATH).")?;
+    let mut cmd = std::process::Command::new(&path);
+    cmd.args(claude_code_args(install, exe));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = cmd.output().map_err(|e| format!("Couldn't run Claude Code: {e}"))?;
+    let text: String = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().chars().take(2000).collect();
+    if out.status.success() || (install && already_added(&text)) || (!install && not_there(&text)) {
+        Ok(text)
+    } else {
+        Err(if text.is_empty() { "Claude Code didn't accept the change.".into() } else { format!("Claude Code said: {text}") })
+    }
+}
+
+/// Lens's entry in a Claude Desktop config: (present, points at this exe).
+pub fn desktop_entry_state(config_text: &str, exe: &str) -> (bool, bool) {
+    let present = serde_json::from_str::<Value>(config_text).ok().and_then(|v| v.get("mcpServers").and_then(|m| m.get(SERVER_NAME)).cloned()).is_some();
+    let current = present && matches!(merge_lens_server(config_text, exe), Ok(None));
+    (present, current)
+}
+
+/// What the Connect Claude card shows.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaudeConnectState {
+    /// Claude Desktop's settings folder exists (it has run on this PC).
+    pub desktop_installed: bool,
+    /// Lens is in Claude Desktop's config.
+    pub desktop_connected: bool,
+    /// …and it points at this copy of Lens (false after Lens moved: offer Fix).
+    pub desktop_current: bool,
+    /// `claude` (Claude Code) found on PATH.
+    pub code_installed: bool,
+    pub code_path: Option<String>,
+}
+
+pub fn connect_state(exe: &str) -> ClaudeConnectState {
+    let candidates = config_candidates();
+    let desktop_installed = candidates.iter().any(|p| p.parent().is_some_and(|d| d.is_dir()));
+    let (desktop_connected, desktop_current) = candidates
+        .iter()
+        .filter(|p| p.is_file())
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .map(|t| desktop_entry_state(&t, exe))
+        .find(|(present, _)| *present)
+        .unwrap_or((false, false));
+    let code = find_claude_code(&std::env::var("PATH").unwrap_or_default(), &|p: &Path| p.is_file());
+    ClaudeConnectState { desktop_installed, desktop_connected, desktop_current, code_installed: code.is_some(), code_path: code.map(|p| p.to_string_lossy().into_owned()) }
+}
+
+#[cfg(test)]
+mod connect_tests {
+    use super::*;
+
+    const EXE: &str = "C:\\Program Files\\Lens UI\\lens-ui.exe";
+
+    #[test]
+    fn finds_claude_code_on_path() {
+        let sep = if cfg!(windows) { ";" } else { ":" };
+        let path = format!("/a{sep}{sep}/b{sep}/c");
+        let found = find_claude_code(&path, &|p: &Path| p == Path::new("/b").join("claude.cmd"));
+        assert_eq!(found, Some(Path::new("/b").join("claude.cmd")));
+        assert_eq!(find_claude_code(&path, &|_| false), None);
+    }
+
+    #[test]
+    fn mcp_add_and_remove_arguments() {
+        let add = claude_code_args(true, "\"C:\\Lens\\lens-ui.exe\"");
+        assert_eq!(add, vec!["mcp", "add", "--scope", "user", SERVER_NAME, "--", "C:\\Lens\\lens-ui.exe", STDIO_FLAG]);
+        assert_eq!(claude_code_args(false, EXE), vec!["mcp", "remove", "--scope", "user", SERVER_NAME]);
+        assert!(already_added("MCP server lens-ui already exists in user config"));
+        assert!(not_there("No MCP server found with name: lens-ui"));
+        assert!(!already_added("error: unknown option"));
+    }
+
+    #[test]
+    fn desktop_entry_present_and_current() {
+        assert_eq!(desktop_entry_state("{}", EXE), (false, false));
+        assert_eq!(desktop_entry_state("not json", EXE), (false, false));
+        let with = merge_lens_server("{}", EXE).unwrap().unwrap();
+        assert_eq!(desktop_entry_state(&with, EXE), (true, true));
+        assert_eq!(desktop_entry_state(&with, "D:\\Elsewhere\\lens-ui.exe"), (true, false), "a moved Lens needs Fix");
+    }
 }
 
 #[cfg(test)]

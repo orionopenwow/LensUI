@@ -8,6 +8,7 @@ import { PillFillBar } from "../components/PillFillBar";
 import type { BluetoothState, MonitorBrightness, NightLightSchedule, RunningWindow, WifiState } from "../types/generated";
 import { bluetoothTile, displayTile, latestOnly, soundTile, wifiTile } from "./live";
 import "./live.css";
+import { oops } from "../ui/oops";
 
 const visible = () => document.visibilityState === "visible";
 
@@ -239,7 +240,7 @@ export const WindowThumbs: React.FC = () => {
             if (el) refs.current.set(w.hwnd, el);
             else refs.current.delete(w.hwnd);
           }}
-          onClick={() => invoke("focus_window_cmd", { hwnd: w.hwnd }).catch(() => {})}
+          onClick={() => invoke("focus_window_cmd", { hwnd: w.hwnd }).catch(oops("switch to that window"))}
         >
           <span className="qsl-thumb-shot" />
           <span className="qsl-thumb-title">

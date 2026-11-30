@@ -118,6 +118,10 @@ so nothing is re-encoded.
   Lens changes”) shows the original wallpaper again.
 - Scene options are capped at 32 KB in `win_wallpaper.rs` (was 8 KB) so codes and keyframes fit.
 
+### Since 0.6: the one animated desktop
+
+Playground scenes, Theme glow and living wallpapers retired in 0.6 (docs/plans/backdrops-0.6.md). On the first start of 0.6, `src-tauri/src/backdrop_migration.rs` swaps each for the closest look (table `SCENE_MAP`), turns the cursor-reactive extras off, backs up the old settings to `%APPDATA%\LensUI\backups\pre-0.6-wallpaper.json` and leaves one notice. A living theme pack becomes the closest regular pack (`PACK_MAP`, applied by `src/studio/backdrop/migration.ts`). **Undo for now** in Settings › Appearance › Wallpaper restores the backup and keeps the retired scenes until the next update. Any later choice of a retired scene (voice, AI, an old theme file) is mapped when the settings are saved. Setup's wallpaper step offers eight Backdrop Lab looks.
+
 ## 5. Make a theme
 
 `backdropToPack` takes the darkest stop (lightest for light backdrops) as the base and nudges its lightness

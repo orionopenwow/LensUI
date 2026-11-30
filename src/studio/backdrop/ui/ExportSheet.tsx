@@ -7,6 +7,7 @@ import { Download, FolderOpen, X } from "lucide-react";
 import { cssGradient, shareLink, toLensBg, type BackdropState } from "../engine";
 import { SIZES, blobToBase64, recordVideo, renderPng, shareCard, sizeById, videoMime, type VideoFormat } from "../exporter";
 import { Segmented } from "./controls";
+import { oops } from "../../../ui/oops";
 
 type Kind = "image" | "video" | "share";
 
@@ -141,7 +142,7 @@ export const ExportSheet: React.FC<{ state: BackdropState; onClose: () => void; 
         ) : (
           kind !== "share" && (
             <div className="bd-row end">
-              <Button size="sm" variant="ghost" className="bd-b" onClick={() => invoke("studio_open_exports_folder").catch(() => {})}>
+              <Button size="sm" variant="ghost" className="bd-b" onClick={() => invoke("studio_open_exports_folder").catch(oops("open the exports folder"))}>
                 <FolderOpen size={13} aria-hidden /> Open folder
               </Button>
               <Button size="sm" variant="primary" className="bd-b" onClick={run}>

@@ -31,7 +31,7 @@ pub const COMMANDS: &[CommandInfo] = &[
     CommandInfo { id: "switch_workspace", group: "Desktop", title: "Switch workspace", examples: &["workspace two", "next workspace", "previous workspace"], risk: "low" },
     CommandInfo { id: "open_overview", group: "Desktop", title: "Overview", examples: &["overview", "show all windows"], risk: "low" },
     CommandInfo { id: "next_wallpaper", group: "Desktop", title: "Next wallpaper", examples: &["next wallpaper"], risk: "low" },
-    CommandInfo { id: "set_wallpaper_scene", group: "Desktop", title: "Living wallpaper scene", examples: &["show the aurora scene", "falling sand"], risk: "low" },
+    CommandInfo { id: "set_wallpaper_scene", group: "Desktop", title: "Moving wallpaper", examples: &["play the lagoon backdrop", "night drive"], risk: "low" },
     CommandInfo { id: "set_calm_mode", group: "Desktop", title: "Calm mode", examples: &["calm mode", "calm mode off"], risk: "low" },
     CommandInfo { id: "make_backdrop", group: "Look", title: "Make a backdrop", examples: &["make me a calm blue aurora backdrop", "create a pink gradient"], risk: "low" },
     // Look

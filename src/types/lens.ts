@@ -126,6 +126,8 @@ export interface WindowControlsConfig {
   frameBorderEnabled?: boolean;
   frameStyle?: "accent-glow" | "obsidian-hairline" | "neon" | "none" | string;
   excludedProcesses: string[];
+  /** Hold (or right-click) the green dot for the size flyout (0.6, off by default). */
+  holdToSize?: boolean;
 }
 
 export interface IconStyleConfig {

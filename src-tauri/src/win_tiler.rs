@@ -239,7 +239,8 @@ pub struct TileRect {
 /// Target rectangle for snapping one window inside the work area (the screen minus Top Bar and
 /// Dock), using the same 8px gutters as the multi-window layouts above.
 /// Slots: "left" "right" "top" "bottom" "top-left" "top-right" "bottom-left" "bottom-right"
-/// "maximize" "center".
+/// "maximize" "center", and (0.6 size flyout) "left-third" "center-third" "right-third"
+/// "left-two-thirds" "right-two-thirds".
 pub fn snap_rect(slot: &str, work: TileRect, gap: i32) -> Option<TileRect> {
     let x0 = work.x + gap;
     let y0 = work.y + gap;
@@ -266,6 +267,19 @@ pub fn snap_rect(slot: &str, work: TileRect, gap: i32) -> Option<TileRect> {
             let w = aw * 2 / 3;
             let h = ah * 4 / 5;
             rect(x0 + (aw - w) / 2, y0 + (ah - h) / 2, w, h)
+        }
+        "left-third" | "center-third" | "right-third" | "left-two-thirds" | "right-two-thirds" => {
+            // Three columns with the same gutters; the middle one takes any odd pixels.
+            let c = (aw - gap * 2) / 3;
+            let mid = aw - gap * 2 - c * 2;
+            let (x, w) = match slot {
+                "left-third" => (x0, c),
+                "center-third" => (x0 + c + gap, mid),
+                "right-third" => (x0 + c + mid + gap * 2, c),
+                "left-two-thirds" => (x0, c + mid + gap),
+                _ => (x0 + c + gap, mid + c + gap),
+            };
+            rect(x, y0, w, ah)
         }
         _ => None,
     }
@@ -371,8 +385,13 @@ pub const TILING_HOTKEYS: [TilingHotkey; 18] = [
 
 static LAYOUT_CURSOR: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+#[cfg(not(windows))]
+pub(crate) fn window_rect(_hwnd_raw: isize) -> Option<TileRect> {
+    None
+}
+
 #[cfg(windows)]
-fn window_rect(hwnd_raw: isize) -> Option<TileRect> {
+pub(crate) fn window_rect(hwnd_raw: isize) -> Option<TileRect> {
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
     let mut rect = RECT::default();
