@@ -73,7 +73,7 @@
     "Command & Shelf": 1,
     "Desktop": 1,
     "Do Not Disturb": 3,
-    "Dock": 24,
+    "Dock": 26,
     "Hot corners": 8,
     "Icons & folders": 4,
     "Internal": 8,
@@ -93,7 +93,7 @@
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 224,
+  "count": 226,
   "entries": [
     {
       "capability": "change_settings",
@@ -873,6 +873,32 @@
     {
       "capability": "change_look",
       "category": "Dock",
+      "default": "none",
+      "description": "A rim layered over the Dock finish: none, chamfer, pillow, trench, stepped, lip, groove or razor.",
+      "example": "{\"args\":{\"changes\":{\"dock.edge\":\"chamfer\"}},\"tool\":\"lens_set\"}",
+      "label": "Dock edge treatment",
+      "path": "dock.edge",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "enum": [
+          "none",
+          "chamfer",
+          "pillow",
+          "trench",
+          "stepped",
+          "lip",
+          "groove",
+          "razor"
+        ],
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Dock",
       "default": false,
       "description": "Sets the file drop open option under Dock.",
       "example": "{\"args\":{\"changes\":{\"dock.fileDropOpen\":true}},\"tool\":\"lens_set\"}",
@@ -882,6 +908,64 @@
       "risk": "low",
       "schema": {
         "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Dock",
+      "default": "classic",
+      "description": "What the Dock plate and icon tiles are made of, with any Dock style: classic (default), or a material such as matte, frost, brushed, neon, grove (wood) or saddle (leather).",
+      "example": "{\"args\":{\"changes\":{\"dock.finish\":\"matte\"}},\"tool\":\"lens_set\"}",
+      "label": "Dock finish",
+      "path": "dock.finish",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "enum": [
+          "classic",
+          "matte",
+          "charcoal",
+          "slate",
+          "trench",
+          "bevel",
+          "tint",
+          "lifted",
+          "glare",
+          "gunmetal",
+          "bezel",
+          "sharp",
+          "bare",
+          "navy",
+          "paper",
+          "halo",
+          "clay",
+          "flat",
+          "prism",
+          "hairline",
+          "pods",
+          "frost",
+          "daylight",
+          "shelf",
+          "beige",
+          "brushed",
+          "gel",
+          "machined",
+          "neon",
+          "carbon",
+          "anodized",
+          "ribbed",
+          "mesh",
+          "concrete",
+          "linen",
+          "grove",
+          "saddle",
+          "porcelain",
+          "enamel",
+          "foundry"
+        ],
+        "maxLength": 400,
+        "type": "string"
       },
       "store": "config"
     },
