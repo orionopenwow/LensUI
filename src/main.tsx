@@ -71,6 +71,7 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   // Desktop widgets host (only built while magicWaves.desktopWidgets is on; docs/features/desktop-widgets.md).
   deskwidgets: lazy(() => import("./deskwidgets/DeskWidgetsSurface").then((m) => ({ default: m.DeskWidgetsWindow }))),
   // Magic Start (wave M4; only opened while magicWaves.startButton is on).
+  lensmagic: lazy(() => import("./lensmagic/LensMagicSurface").then((m) => ({ default: m.LensMagicSurface }))),
   magicstart: lazy(() => import("./magic/start/MagicStartWindow").then((m) => ({ default: m.MagicStartWindow }))),
   // Tester Hub: what's new, checklist, session log, redacted report (docs/TESTER_HUB.md).
   testerhub: lazy(() => import("./tester/TesterHubSurface").then((m) => ({ default: m.TesterHubSurface }))),

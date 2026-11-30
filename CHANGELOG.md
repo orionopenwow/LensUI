@@ -23,6 +23,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
   your hand or the keyboard.
 - **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
+- **Lens Magic.** The "?" on the Top Bar is now the Lens orb. It opens a flyout with help and
+  actions for what's on screen: commands that fit the app you're in (summarise a page, explain an
+  error, review code), window actions (snap, maximise, next display, keep on top, snip it), an Ask
+  box with voice, quick actions, the Guide's answers with "Show me", tips and your shortcuts.
+  Asking goes through Lens Command, so it uses your chosen AI, the safety check and approvals.
+- **Make your desktop, in setup.** One setup page builds your Dock and desktop on a live preview:
+  Dock style, finish and edge, which side and which displays, a living wallpaper, the Top Bar and
+  widgets. It replaces the separate Dock, Wallpaper and Widgets pages.
+- **Help along the way.** Short first-time hints in Lens Magic, Command and Settings that show once
+  and can all be turned off with one switch, styled tooltips, and empty screens that say how they
+  fill up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
   any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
   Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft

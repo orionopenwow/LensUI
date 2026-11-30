@@ -22,7 +22,7 @@ settings writer. It writes only what you picked (`applyChoices` in `src/setup/fl
   the setup doesn't come back for this version. A new install keeps its defaults: the floating
   Dock and the default theme.
 * **Skip this step** forgets what you picked on that page.
-* A colour look never changes the Dock. The Dock changes only if you picked one on the Dock page.
+* A colour look never changes the Dock. The Dock changes only if you picked one on the Make your desktop page.
 
 Anything that touches Windows (Start with Windows, hiding the taskbar) goes through the same
 config switches as Settings, so **Remove all Lens changes** undoes it.
@@ -45,12 +45,10 @@ power buttons, toggles, searches and AI plans on them only answer on the slide. 
 | First launch / Run setup again | Tour page? | After an update |
 |---|---|---|
 | Welcome: "Lens is installed", the Lens icon, full tour or quick setup | | What's new in *version*: a screen-wide rainbow banner, cards for what was **Added** (`whatsNewView`) with their details and a × to hide each, the rest folded under "Everything else" |
-| Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) | | Extras added since the last setup that are still off (skipped when there are none) |
-| Colours: Dark / Light / Day & night, the featured looks, the accent | | Done |
-| Wallpaper: live previews of Playground scenes (`WALLPAPER_CHOICES`); the picked or hovered one runs big, the rest are still frames. Pointer scenes get a "ghost" pointer until you move yours over them | | |
+| Colours: Dark / Light / Day & night, the featured looks, the accent | | Extras added since the last setup that are still off (skipped when there are none) |
+| Make your desktop (`src/setup/DesktopStudio.tsx`): six small steps, each with one line of help, beside one live preview of the desktop (your own Windows wallpaper or the picked living one, the Top Bar, widgets, a window and the Dock wearing its finish at its edge). Dock style · Finish and edge (the shared `DockFinishPicker`) · Position (side of the screen, every display or the main one) · Wallpaper (`WALLPAPER_CHOICES`, one live canvas) · Top Bar (on/off, full width or floating, hiding, music controls) · Widgets (`magicWaves.desktopWidgets`, on by default on the first setup) | | Done |
 | Top Bar: Search (with sums), Quick Settings with Sleep / Restart / Shut down / Lock, the calendar, the Desktop tab | yes | |
 | Lens Apps: on the Dock (on by default on the first setup), on the desktop (off), open it when setup finishes | | |
-| Widgets: put desktop widgets on (`magicWaves.desktopWidgets`, on by default on the first setup) | | |
 | Lens Browser: spaces, vertical tabs, reader view, transcripts, the agent's stop rule, and "Open Lens Browser now" | yes | |
 | Magic Mouse: a practice pad driven by the real gesture rules (`src/magic/mouse/gesture.ts`): click, hold and let go, hold and drag | yes | |
 | Lens Music: a player with lyrics, like, and "Theme follows the music" | yes | |
