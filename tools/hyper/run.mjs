@@ -37,6 +37,21 @@ function diff(a, b, { existingOnly = false } = {}) {
   return [...new Set([...Object.keys(fa), ...Object.keys(fb)])].filter((k) => fa[k] !== fb[k] && (!existingOnly || k in fa));
 }
 const cfg = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__lensConfig())));
+/** Waits until the settings stop changing (some pickers save a moment after the click, e.g. the
+ *  Dock finish waits FINISH_SETTLE_MS), so the next group starts from settled settings. */
+async function settled(page, quietMs = 400, maxMs = 3000) {
+  const t0 = Date.now();
+  let last = JSON.stringify(await cfg(page));
+  let since = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    await page.waitForTimeout(100);
+    const now = JSON.stringify(await cfg(page));
+    if (now !== last) {
+      last = now;
+      since = Date.now();
+    } else if (Date.now() - since >= quietMs) return;
+  }
+}
 
 const server = await serve();
 const browser = await launch();
@@ -148,6 +163,7 @@ for (const mode of FULL ? ["advanced", "simple"] : ["advanced"]) {
       let orig = -1;
       for (let r = 0; r < k; r++) if ((await radios.nth(r).getAttribute("aria-checked", { timeout: 1000 }).catch(() => null)) === "true") orig = r;
       if (orig < 0) continue;
+      await settled(page);
       const before = await cfg(page);
       const errs0 = page.problems.errors.length;
       let moved = 0;
@@ -163,6 +179,7 @@ for (const mode of FULL ? ["advanced", "simple"] : ["advanced"]) {
         }
         await radios.nth(orig).click({ timeout: 2000 });
         await page.waitForTimeout(160);
+        await settled(page);
         if (!moved && !diff(before, await cfg(page), { existingOnly: true }).length) { untested.set(id, "drives Windows directly; checked on a real PC"); continue; }
         for (const key of sweep) touched.set(key, id);
         tested.add(name.toLowerCase());
