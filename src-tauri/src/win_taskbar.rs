@@ -20,6 +20,14 @@ pub fn restore_taskbar_for_exit() {
     restore_taskbar_if_hidden();
 }
 
+/// Exiting to swap straight into an updated Lens (source_update::restart_into_build): nothing
+/// may hide or show the taskbar any more, and it stays as it is, so it doesn't flash up for the
+/// second between this Lens and the next. The relaunch helper puts it back if the new Lens
+/// doesn't come up.
+pub fn hold_taskbar_for_update() {
+    EXITING.store(true, Ordering::SeqCst);
+}
+
 #[cfg(windows)]
 pub fn set_native_taskbar_hidden(hide: bool) {
     // One change at a time, and the exit check inside the lock: a hide that already passed the

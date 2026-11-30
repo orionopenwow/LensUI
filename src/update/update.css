@@ -48,7 +48,8 @@
 }
 .lu-ring-fill {
   stroke-linecap: round;
-  transition: stroke-dashoffset 400ms ease-out;
+  /* The percentage already glides (useGlidingPercent); a short ease only smooths each frame. */
+  transition: stroke-dashoffset 120ms linear;
 }
 @media (prefers-reduced-motion: reduce) {
   .lu-ring-fill {
