@@ -1,4 +1,5 @@
 import React, { Suspense, startTransition, useEffect, useRef, useState } from "react";
+import { DRAWER_WIDGETS, toggleWidget } from "../settings/widgetAccess";
 import { Hint } from "../ui/Hint";
 import { topBarEnabled, withTopBarEnabled } from "../topbar/enabled";
 import { FlyoutClose } from "../ui/FlyoutClose";
@@ -1164,12 +1165,7 @@ export const ControlCenterSurface: React.FC = () => {
               </div>
 
               <div className="cc-card">
-                {[
-                  { id: "clock", label: "Clock & Date" },
-                  { id: "telemetry", label: "Live System Telemetry (CPU / RAM / Uptime)" },
-                  { id: "quick-actions", label: "Quick Actions" },
-                  { id: "notes", label: "Persistent Quick Notes" },
-                ].map((w) => {
+                {DRAWER_WIDGETS.map((w) => {
                   const isOn = config.widgets.enabledWidgets.includes(w.id);
                   return (
                     <div className="cc-row" key={w.id}>
@@ -1178,9 +1174,7 @@ export const ControlCenterSurface: React.FC = () => {
                         type="button"
                         role="switch" aria-checked={!!(isOn)} aria-label={w.label} className={`cc-toggle ${isOn ? "on" : ""}`}
                         onClick={() => {
-                          const next = isOn
-                            ? config.widgets.enabledWidgets.filter((x) => x !== w.id)
-                            : [...config.widgets.enabledWidgets, w.id];
+                          const next = toggleWidget(config.widgets.enabledWidgets, w.id, !isOn);
                           updateConfig({
                             ...config,
                             widgets: { ...config.widgets, enabledWidgets: next },

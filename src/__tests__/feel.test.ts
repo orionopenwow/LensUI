@@ -227,6 +227,8 @@ describe("usePress timing (DESIGN.md §5.1)", () => {
     // Depth through scale/translate (never transform, never layout); the fill step is a box-shadow.
     expect(press).toMatch(/scale: var\(--lens-p-scale\)/);
     expect(press).toMatch(/inset 0 0 0 100vmax rgb\(var\(--lens-press-tint\)/);
+    // The fill is the LAST shadow, so a rest ring (inset 0 0 0 1px) never interpolates across 100vmax.
+    expect(press).toMatch(/--lens-shade-k, 1\)\)\),\s*inset 0 0 0 100vmax rgb\(var\(--lens-press-tint\) \/ var\(--lens-p-fill\)\);/);
     expect(press).not.toMatch(/\b(width|height|top|left|margin|padding)\s*:\s*[^;]*var\(--lens-p-/);
     expect(press).toContain("var(--lens-ease-spring)");
   });

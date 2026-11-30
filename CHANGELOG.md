@@ -116,6 +116,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title
   bar beside the buttons and only paints colours that match it.
+- **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
+  card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
   Lens and recompile while every window reloaded. The new version is now checked out and built
   beside the dev build while it keeps running, then Update ready switches to it in a second.
