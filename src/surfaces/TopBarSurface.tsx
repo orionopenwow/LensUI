@@ -1,4 +1,5 @@
-import { openGuide } from "../guide/coach";
+import { LensMagicButton } from "../lensmagic/LensMagicButton";
+import "../lensmagic/lensMagicButton.css";
 import { searchStep, isExpanded, type SearchPhase, type SearchEvent } from "../topbar/searchMachine";
 import { MiniPlayer } from "../music/MiniPlayer";
 import { useMiniPlacement } from "../music/useMiniPlacement";
@@ -311,9 +312,8 @@ export const TopBarSurface: React.FC = () => {
         <LowSpacePill />
         {/* "Restart to update" (only while a Lens update is available or ready; docs/RELEASING.md). */}
         <UpdatePill />
-        <button type="button" className="topbar-icon-btn" data-guide-id="topbar.help" aria-label="Ask Lens" onClick={() => void openGuide()}>
-          ?
-        </button>
+        {/* Lens Magic: help and actions for what's on screen (docs/LENS_MAGIC.md). Replaced the "?" in 0.6. */}
+        <LensMagicButton />
         <div
           className={`topbar-search-well ${searchOpen ? "is-open" : ""}`}
           data-opens="palette"

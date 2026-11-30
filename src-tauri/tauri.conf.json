@@ -409,6 +409,22 @@
         "create": false
       },
       {
+        "label": "lensmagic",
+        "title": "Lens Magic",
+        "url": "index.html?surface=lensmagic",
+        "width": 420,
+        "height": 620,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "visible": false,
+        "focus": false,
+        "create": false
+      },
+      {
         "label": "magicstart",
         "title": "Lens Magic Start",
         "url": "index.html?surface=magicstart",
