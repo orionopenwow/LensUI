@@ -140,7 +140,16 @@ export function useTopbarClickThrough(barRef: React.RefObject<HTMLElement | null
     // Late layout (fonts, a pill that appears after a fetch) settles within a second or two.
     const settle = window.setInterval(schedule, 1500);
     schedule();
-    const unlisten = listen<{ x: number; y: number; on: boolean }>("lens://topbar-halo", (e) => setHalo(e.payload));
+    // Per window (a Top Bar on every monitor has its own halo). Same target as
+    // getCurrentWindow().listen, without importing the window module: tests that mock
+    // @tauri-apps/api/core import this file, and the window module needs the real core.
+    const label = (window as { __TAURI_INTERNALS__?: { metadata?: { currentWindow?: { label?: string } } } })
+      .__TAURI_INTERNALS__?.metadata?.currentWindow?.label;
+    const unlisten = listen<{ x: number; y: number; on: boolean }>(
+      "lens://topbar-halo",
+      (e) => setHalo(e.payload),
+      label ? { target: { kind: "Window", label } } : undefined
+    );
     return () => {
       if (frame) cancelAnimationFrame(frame);
       ro.disconnect();
