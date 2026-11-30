@@ -1,0 +1,52 @@
+.dfk {
+  display: grid;
+  gap: 14px;
+}
+.dfk-family {
+  display: grid;
+  gap: 8px;
+}
+.dfk-family-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--lens-fg-secondary);
+}
+.dfk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+}
+.dfk-edges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.dfk-card {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: calc(var(--lens-radius, 8px) * 0.75);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lens-fg);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out), border-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfk-card:hover {
+  background: var(--lens-bg-hover);
+}
+.dfk-card.active {
+  border-color: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-edge, 40%), rgb(var(--lens-ink) / 0.16));
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-wash, 0%), rgb(var(--lens-ink) / 0.05));
+}
+.dfk-card:focus-visible {
+  outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring);
+  outline-offset: 2px;
+}
+.dfk-name {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 2px;
+}

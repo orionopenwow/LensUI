@@ -1147,6 +1147,24 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
+   "id": "setting.dock.docktab.finish",
+   "kind": "setting",
+   "title": "Finish",
+   "text": "What the Dock is made of. Works with every style, both light and dark themes.",
+   "path": [
+    "Settings",
+    "Dock & Bar",
+    "Finish"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "dock",
+    "card": "DockTab",
+    "label": "Finish"
+   },
+   "source": "src/themeux/DockTab.tsx"
+  },
+  {
    "id": "setting.dock.docktab.size",
    "kind": "setting",
    "title": "Size",

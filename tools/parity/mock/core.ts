@@ -62,6 +62,9 @@ if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom"
 if (params.get("accentStrength")) (config.theme as any).accentStrength = params.get("accentStrength");
 if (params.get("shape")) config.theme.shapeStyle = params.get("shape");
 if (params.get("dockStyle")) config.dock.style = params.get("dockStyle");
+// ?dockFinish=brushed&dockEdge=chamfer: Dock finishes (src/dock/finishes.ts, tools/parity/finishes).
+if (params.get("dockFinish")) config.dock.finish = params.get("dockFinish");
+if (params.get("dockEdge")) config.dock.edge = params.get("dockEdge");
 // ?magic=dashboard,studioV2,… turns on Magic preview flags (and Tester mode, which shows the
 // Settings › About › Magic (preview) section) for the Magic scaffold scenes.
 if (params.get("magic")) {

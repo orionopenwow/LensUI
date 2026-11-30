@@ -7,6 +7,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ## [Unreleased]
 
+### Added
+- **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
+  any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
+  Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
+  Clay, Flat, Prism, Hairline, Pods), Glass & light (Frost, Daylight, Glass Shelf), Retro &
+  skeuomorphic (Beige Box, Brushed, Gel, Machined) and Futuristic and tactile materials (Neon,
+  Carbon, Anodized, Ribbed, Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold
+  inlay, Enamel pins, Foundry cast iron). Each has light and dark versions and keeps app icons in
+  full colour. Classic, today's look, stays the default.
+- **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
+  layer over any finish, Classic included.
+
 ### Fixed
 - **Window buttons on other apps no longer pick up a wrong-coloured box or glitch.** The coloured
   dots read their background from a strip of title bar beside them, and where an app put a button,
