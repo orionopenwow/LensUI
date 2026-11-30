@@ -27,7 +27,7 @@
     "dashboard",
     "deskwidgets",
     "magicstart",
-    "topbar-*",
+    "topbar-*", "dock-*",
     "testerhub",
     "studio",
     "voicehud",
