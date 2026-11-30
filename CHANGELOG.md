@@ -112,6 +112,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
+  card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
   Lens and recompile while every window reloaded. The new version is now checked out and built
   beside the dev build while it keeps running, then Update ready switches to it in a second.
