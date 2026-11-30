@@ -183,6 +183,8 @@ pub(crate) struct DockState {
     pointer_seen: Option<Instant>,
     ignoring: Option<bool>,
     restated_at: Instant,
+    /// The last decision written to the log (one line per change, see `Decision`).
+    logged: Option<Decision>,
 }
 
 impl Default for DockState {
@@ -197,8 +199,46 @@ impl Default for DockState {
             pointer_seen: None,
             ignoring: None,
             restated_at: Instant::now(),
+            logged: None,
         }
     }
+}
+
+/// Pure: where the pill is assumed to be (CSS px inside its window) until the page has reported
+/// it: a band along the Dock's edge, as deep as the pill (icon size + its padding), across the
+/// whole window. Without this an extra Dock in "When windows overlap" never hid until its page's
+/// report arrived (a report lost to a reload or a refused call left it showing for good), while
+/// the main Dock has always had an estimate.
+pub(crate) fn fallback_pill(edge: &str, win_css: (f64, f64), icon_size: u32) -> (i32, i32, i32, i32) {
+    let depth = (win_previews::clamp_icon_size(icon_size) + 34.0).round() as i32;
+    let (w, h) = (win_css.0.round().max(1.0) as i32, win_css.1.round().max(1.0) as i32);
+    let depth = depth.min(w).min(h);
+    match win_previews::normalize_edge(edge) {
+        "top" => (0, 0, w, depth),
+        "left" => (0, 0, depth, h),
+        "right" => (w - depth, 0, depth, h),
+        _ => (0, h - depth, w, depth),
+    }
+}
+
+/// Pure: should a Dock hide for the person's "Hide the Dock" choice, with nothing (a menu, a
+/// hover card) holding it out? `covered` says whether an app window overlaps its pill.
+pub(crate) fn wants_hidden(auto_hide: &str, covered: bool) -> bool {
+    match auto_hide {
+        "always" => true,
+        "overlap" | "smart" => covered,
+        _ => false,
+    }
+}
+
+/// What one pass decided for an extra Dock, logged when it changes so lens.log shows why a
+/// Dock on another display stayed out or went away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Decision {
+    pub reported: bool,
+    pub covered: bool,
+    pub held: bool,
+    pub visible: bool,
 }
 
 /// Pure: the reveal / hide step for a Dock, the same rules as the main Dock (watcher.rs): with
@@ -298,8 +338,18 @@ pub(crate) fn tick(
         let monr = (mp.x, mp.y, mp.x + ms.width as i32, mp.y + ms.height as i32);
         let rep = reports(&label);
         let st = states.entry(label.clone()).or_default();
-        let zones = (rep.pill.2 > 0 && rep.pill.3 > 0)
-            .then(|| win_previews::dock_zones(&cfg.dock.position, (wp.x, wp.y), rep.pill, scale, monr));
+        let reported = rep.pill.2 > 0 && rep.pill.3 > 0;
+        // The pill the page reported: hover, "keep" and clicks follow only this.
+        let zones = reported.then(|| win_previews::dock_zones(&cfg.dock.position, (wp.x, wp.y), rep.pill, scale, monr));
+        // Overlap is tested against the reported pill, or the estimate until there is one.
+        let overlap_zone = match zones.as_ref() {
+            Some(z) => Some(z.overlap),
+            None => {
+                let css = win.inner_size().map(|s| (s.width as f64 / scale, s.height as f64 / scale)).unwrap_or((0.0, 0.0));
+                let est = fallback_pill(&cfg.dock.position, css, cfg.dock.icon_size);
+                (est.2 > 0 && est.3 > 0).then(|| win_previews::dock_zones(&cfg.dock.position, (wp.x, wp.y), est, scale, monr).overlap)
+            }
+        };
         let inside = |r: &win_previews::IRect| cursor.map(|(x, y)| r.contains(x, y)).unwrap_or(false);
         let over_pill = zones.as_ref().map(|z| inside(&z.over)).unwrap_or(false);
         let in_keep = zones.as_ref().map(|z| inside(&z.keep)).unwrap_or(false);
@@ -335,15 +385,11 @@ pub(crate) fn tick(
             menu_open = false;
             let _ = app.emit_to(label.as_str(), "lens://dock-dismiss-menus", ());
         }
-        let should_hide = !guard.blocks_hide
-            && match cfg.dock.auto_hide.as_str() {
-                "always" => true,
-                "overlap" | "smart" => zones
-                    .as_ref()
-                    .map(|z| pass_overlaps(pass_rects, (z.overlap.left, z.overlap.top, z.overlap.right, z.overlap.bottom)))
-                    .unwrap_or(false),
-                _ => false,
-            };
+        let covered = matches!(cfg.dock.auto_hide.as_str(), "overlap" | "smart")
+            && overlap_zone
+                .map(|o| pass_overlaps(pass_rects, (o.left, o.top, o.right, o.bottom)))
+                .unwrap_or(false);
+        let should_hide = !guard.blocks_hide && wants_hidden(cfg.dock.auto_hide.as_str(), covered);
         let pointer_here = cursor.map(|(x, y)| x >= monr.0 && x < monr.2 && y >= monr.1 && y < monr.3).unwrap_or(false);
         let vis = dock_step(st.visible, should_hide, over_pill || in_keep, at_edge, &mut st.edge_since, &mut st.leave_since, now, REVEAL_MS, leave_ms(pointer_here));
         let restate = st.restated_at.elapsed() >= Duration::from_millis(2000);
@@ -358,6 +404,19 @@ pub(crate) fn tick(
             let _ = app.emit_to(label.as_str(), "lens://dock-visible", vis);
         }
         st.visible = vis;
+        let decision = Decision { reported, covered, held: guard.blocks_hide, visible: vis };
+        if st.logged != Some(decision) {
+            st.logged = Some(decision);
+            eprintln!(
+                "[Lens UI] {}: hide={} covered={} pill reported={} held out by a menu={} -> {}",
+                label,
+                cfg.dock.auto_hide,
+                covered,
+                reported,
+                guard.blocks_hide,
+                if vis { "shown" } else { "hidden" }
+            );
+        }
         if vis && (!win.is_visible().unwrap_or(true) || win.is_minimized().unwrap_or(false)) {
             let _ = win.unminimize();
             crate::app::place::show_window(&win);
@@ -466,6 +525,34 @@ mod tests {
         assert!(over_flyout((1920, 320), (100, 200, 300, 150), 1.5, (1920 + 200, 320 + 350)));
         assert!(!over_flyout((1920, 320), (100, 200, 300, 150), 1.5, (100, 100)));
         assert!(!over_flyout((1920, 320), (0, 0, 0, 0), 1.0, (1920, 320)));
+    }
+
+    #[test]
+    fn hides_over_a_window_before_its_page_has_reported_the_pill() {
+        // Campton's right display: Dock window 1920x760 CSS at (1920, 320), icons 40 px.
+        let est = fallback_pill("bottom", (1920.0, 760.0), 40);
+        assert_eq!(est, (0, 760 - 74, 1920, 74));
+        let mon = (1920, 0, 3840, 1080);
+        let z = win_previews::dock_zones("bottom", (1920, 320), est, 1.0, mon);
+        // A maximised window on that display covers the estimate; one clear of the bottom doesn't.
+        let maxed = [(1912, -8, 3848, 1088)];
+        let clear = [(2200, 100, 3400, 500)];
+        let o = (z.overlap.left, z.overlap.top, z.overlap.right, z.overlap.bottom);
+        assert!(crate::app::watcher::rects_overlap(&maxed, o));
+        assert!(!crate::app::watcher::rects_overlap(&clear, o));
+        assert!(wants_hidden("overlap", true) && !wants_hidden("overlap", false));
+        // Every edge gets a band on its own side of the window, never larger than the window.
+        assert_eq!(fallback_pill("top", (1920.0, 760.0), 40), (0, 0, 1920, 74));
+        assert_eq!(fallback_pill("left", (760.0, 1080.0), 40), (0, 0, 74, 1080));
+        assert_eq!(fallback_pill("right", (760.0, 1080.0), 40), (760 - 74, 0, 74, 1080));
+        assert_eq!(fallback_pill("bottom", (50.0, 30.0), 40).3, 30);
+    }
+
+    #[test]
+    fn the_hide_choice_is_followed_on_every_display() {
+        assert!(wants_hidden("always", false) && wants_hidden("always", true));
+        assert!(wants_hidden("smart", true));
+        assert!(!wants_hidden("never", true) && !wants_hidden("", true));
     }
 
     #[test]

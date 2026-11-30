@@ -112,6 +112,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Docks on your other displays follow "Hide the Dock" again.** A Dock on another display
+  only knew where its icons were once its page had told Lens, and when that message was lost (a
+  reload, a refused call, a window built before its page was ready) it never hid over windows.
+  It now hides from an estimate until it hears, its page repeats where the icons are every few
+  seconds, and lens.log notes each change (why a Dock on another display shows or hides).
 - **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
   card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
