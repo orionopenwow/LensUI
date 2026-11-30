@@ -18,6 +18,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   full colour. Classic, today's look, stays the default.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
+- **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
+  notices, the find chip, the AI drop menu, the voice Dock's cards, the joined search panel and
+  Quick Settings opened from the Dock now wear the Dock's finish, edge and text colours, always on a
+  solid base so they stay readable over any wallpaper.
 - **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
 - **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
   PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with
