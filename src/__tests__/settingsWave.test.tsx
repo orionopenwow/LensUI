@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HotCornersCard } from "../components/HotCornersCard";
-import { AnimatedBackdropSwitch, adoptWallpaperState } from "../playground/ambient/controls";
+import { adoptWallpaperState } from "../playground/ambient/controls";
 import { adoptReply } from "../settings/useResource";
 import { haloAllowed } from "../topbar/clickThrough";
 import { failText, isReported, markReported, oops, quiet } from "../ui/oops";
@@ -79,9 +79,10 @@ describe("B-40: switches stay mounted when a reply isn't a state", () => {
     expect(adoptWallpaperState(cur, next)).toBe(next as never);
   });
 
-  test("the Animated backdrop switch is on the page before its state arrives (disabled), never popped in", () => {
-    const html = renderToStaticMarkup(<AnimatedBackdropSwitch />);
-    expect(html).toMatch(/<input[^>]*role="switch"[^>]*aria-label="Animated backdrop"[^>]*disabled/);
+  test("Theme glow (Animated backdrop) is retired: no switch in Appearance or setup", () => {
+    expect(read("src/themeux/ThemeTab.tsx")).not.toMatch(/AnimatedBackdropSwitch|Animated backdrop/);
+    expect(read("src/playground/ambient/controls.tsx")).not.toMatch(/aria-label="Animated (backdrop|wallpaper)"/);
+    expect(read("src/setup/flow.ts")).not.toMatch(/ambientBackdrop/);
   });
 
   test("pages adopt backend replies instead of replacing their state with them", () => {
@@ -90,13 +91,6 @@ describe("B-40: switches stay mounted when a reply isn't a state", () => {
     }
     expect(read("src/settings/pages/AppsPage.tsx")).toContain(".then(startup.adopt)");
     expect(read("src/settings/pages/AccessibilityPage.tsx")).toContain(".then(acc.adopt)");
-  });
-
-  test("the two switches for the backdrop have different names", () => {
-    const src = read("src/playground/ambient/controls.tsx");
-    expect(src.match(/aria-label="Animated backdrop"/g)?.length).toBe(1);
-    expect(src.match(/aria-label="Animated wallpaper"/g)?.length).toBe(1);
-    expect(src).not.toMatch(/if \(!a\.ready\) return null;\s*return \(\s*<>\s*<label className="amb-switch-row"/);
   });
 
   test("hyper no longer lists B-40 or B-41 as known failures", () => {

@@ -94,12 +94,31 @@ fn another_lens_running() -> bool {
 // The shortcut file
 // ---------------------------------------------------------------------------------------------
 
+/// The person's Desktop folder as Windows reports it (it follows OneDrive and other redirects,
+/// unlike `%USERPROFILE%\\Desktop`).
+pub(crate) fn desktop_dir() -> Option<PathBuf> {
+    known_folder("desktop")
+}
+
+/// A known user folder by name: desktop, documents, pictures, videos, music or downloads.
 #[cfg(windows)]
-fn desktop_dir() -> Option<PathBuf> {
+pub(crate) fn known_folder(name: &str) -> Option<PathBuf> {
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_Desktop, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    use windows::Win32::UI::Shell::{
+        FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Videos,
+        SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    };
+    let id = match name {
+        "desktop" => &FOLDERID_Desktop,
+        "documents" => &FOLDERID_Documents,
+        "pictures" => &FOLDERID_Pictures,
+        "videos" => &FOLDERID_Videos,
+        "music" => &FOLDERID_Music,
+        "downloads" => &FOLDERID_Downloads,
+        _ => return None,
+    };
     unsafe {
-        let p = SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None).ok()?;
+        let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
         let s = p.to_string().ok();
         CoTaskMemFree(Some(p.0 as *const _));
         s.filter(|s| !s.is_empty()).map(PathBuf::from)
@@ -107,8 +126,17 @@ fn desktop_dir() -> Option<PathBuf> {
 }
 
 #[cfg(not(windows))]
-fn desktop_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Desktop"))
+pub(crate) fn known_folder(name: &str) -> Option<PathBuf> {
+    let sub = match name {
+        "desktop" => "Desktop",
+        "documents" => "Documents",
+        "pictures" => "Pictures",
+        "videos" => "Videos",
+        "music" => "Music",
+        "downloads" => "Downloads",
+        _ => return None,
+    };
+    std::env::var_os("HOME").map(|h| PathBuf::from(h).join(sub))
 }
 
 pub fn shortcut_path() -> Option<PathBuf> {

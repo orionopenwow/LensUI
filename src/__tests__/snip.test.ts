@@ -1,7 +1,7 @@
 // Lens Snip: region maths, the annotation model (undo/redo, steps, redactions) and the actions
 // bar keyboard flow.
 import { describe, expect, test } from "bun:test";
-import { area, boundsOf, contains, cssToPhysical, normalize, physicalToCss, snapEdges, snapTarget, type Rect } from "../snip/geom";
+import { allScreens, area, boundsOf, contains, cssToPhysical, normalize, physicalToCss, snapEdges, snapTarget, type Rect } from "../snip/geom";
 import { empty, isRedacted, nextStep, redactedLines, redactionCount, reduce, type Shape } from "../snip/annotations";
 import { ACTIONS, disabledReason, initialFocus, onKey } from "../snip/actions";
 
@@ -165,5 +165,20 @@ describe("actions bar", () => {
   test("after-capture setting picks the first focused chip", () => {
     expect(ACTIONS[initialFocus("pin")].id).toBe("pin");
     expect(initialFocus("studio")).toBe(0);
+  });
+});
+
+describe("allScreens (the overlay covers one display)", () => {
+  test("spans every display, also ones left of and above the primary", () => {
+    const mons = [
+      { rect: { x: 0, y: 0, w: 2560, h: 1440 } },
+      { rect: { x: -1920, y: 200, w: 1920, h: 1080 } },
+      { rect: { x: 2560, y: -400, w: 1080, h: 1920 } },
+    ];
+    expect(allScreens(mons, { x: 0, y: 0, w: 1, h: 1 })).toEqual({ x: -1920, y: -400, w: 1920 + 2560 + 1080, h: 1920 });
+  });
+  test("falls back to the shown display when no monitors are known", () => {
+    const view = { x: 0, y: 0, w: 1920, h: 1080 };
+    expect(allScreens([], view)).toEqual(view);
   });
 });

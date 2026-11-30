@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import "../dock/islands/islands.css";
+import { screenPoint } from "../ui/screenPoint";
 import "../dock/finishes.css";
 import { dockFinishClasses, dockEdgeClasses } from "../dock/finishes";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
@@ -1270,10 +1271,10 @@ export const DockSurface: React.FC = () => {
                 // Right-click the sparkle: Lens Mini anchored above the Dock (docs/COMMAND.md (b)).
                 e.preventDefault();
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                const dpr = window.devicePixelRatio || 1;
-                const x = Math.round((window.screenX + r.left + r.width / 2) * dpr);
-                const top = Math.round((window.screenY + r.top) * dpr);
-                invoke("show_command_cmd", { payload: { layout: "mini", anchor: `dock:${x}:${top}` } }).catch(dockFail("open Lens Mini"));
+                // Physical pixels from the window's own position: right on every display's Dock.
+                void screenPoint(r.left + r.width / 2, r.top)
+                  .then((p) => invoke("show_command_cmd", { payload: { layout: "mini", anchor: `dock:${p.x}:${p.y}` } }))
+                  .catch(dockFail("open Lens Mini"));
               }}
             >
               <DropSparkle

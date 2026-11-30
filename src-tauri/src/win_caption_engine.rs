@@ -86,9 +86,11 @@ const RESIZE_QUIET_MS: u64 = 260;
 /// How long after hiding an overlay the screen is trusted not to show it any more (a few frames).
 const HIDDEN_SETTLE_MS: u64 = 60;
 /// Events from other apps arrive in bursts (a window being dragged, an app laying out its
-/// children); they ask for one sync this long after the first, not one sync each.
-const COALESCE_MS: u32 = 16;
-const SYNC_TIMER_ID: usize = 3;
+/// children); they ask for one sync, posted behind the events already queued, not one sync each.
+/// A posted message, not a timer: WM_TIMER is only delivered once the queue is empty, so under a
+/// steady stream of events a timer never fired and the overlays fell behind their windows (the
+/// dots flickered as windows were raised over them and native buttons showed through).
+const WM_APP_SYNC_SOON: u32 = WM_USER + 43;
 const EVENT_OBJECT_CLOAKED: u32 = 0x8017;
 const EVENT_OBJECT_UNCLOAKED: u32 = 0x8018;
 static SYNC_PENDING: AtomicBool = AtomicBool::new(false);
@@ -181,7 +183,7 @@ fn on_green(slot: &CaptionSlot, x: i32) -> bool {
     if x < 0 || x >= slot.w {
         return false;
     }
-    slot_buttons(ORDER.load(Ordering::Relaxed))[paint::slot_at_side(slot.w, x, slot.side)] == 0
+    slot_buttons(ORDER.load(Ordering::Relaxed))[paint::slot_at_padded(slot.w, slot.pad, x, slot.side)] == 0
 }
 
 /// Opens the size flyout for the window behind `overlay`, at the pointer.
@@ -1095,8 +1097,16 @@ unsafe fn win_event_cb_guarded(
         EVENT_SYSTEM_MINIMIZESTART | EVENT_OBJECT_HIDE | EVENT_OBJECT_DESTROY | EVENT_OBJECT_CLOAKED => {
             // Hide at once: before the minimise animation starts (so the dots never fly down
             // with it), and the moment a window is hidden, closed or moved to another virtual
-            // desktop (so no dots are left floating where it was).
-            if let Some(slot) = tracked {
+            // desktop (so no dots are left floating where it was). Events arrive late and some
+            // apps send them while staying on screen, so the window's state is checked first:
+            // hiding on the event alone made the dots blink off and on.
+            let really_gone = match event {
+                EVENT_SYSTEM_MINIMIZESTART => true,
+                EVENT_OBJECT_HIDE => !IsWindowVisible(hwnd).as_bool(),
+                EVENT_OBJECT_DESTROY => !IsWindow(hwnd).as_bool(),
+                _ => is_cloaked(hwnd),
+            };
+            if let (Some(slot), true) = (tracked, really_gone) {
                 hide_slot(&slot);
                 SLOTS.with(|s| {
                     if let Some(sl) = s.borrow_mut().get_mut(&key) {
@@ -1132,7 +1142,7 @@ unsafe fn request_sync() {
         return;
     }
     let mgr = HWND(MANAGER_HWND.load(Ordering::Relaxed) as *mut _);
-    if mgr.0.is_null() || SetTimer(mgr, SYNC_TIMER_ID, COALESCE_MS, None) == 0 {
+    if mgr.0.is_null() || PostMessageW(mgr, WM_APP_SYNC_SOON, WPARAM(0), LPARAM(0)).is_err() {
         SYNC_PENDING.store(false, Ordering::Relaxed);
         sync_all_windows(Resample::Settling);
     }
@@ -1161,15 +1171,16 @@ unsafe fn manager_wnd_proc_guarded(
             sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_CONFIG_MS });
             LRESULT(0)
         }
+        WM_APP_SYNC_SOON => {
+            SYNC_PENDING.store(false, Ordering::Relaxed);
+            sync_all_windows(Resample::Settling);
+            LRESULT(0)
+        }
         WM_TIMER => {
             if wparam.0 == 2 {
                 let _ = KillTimer(hwnd, 2);
                 // Some window just changed size: re-measure and re-read every caption.
                 sync_all_windows(Resample::All { settle_ms: SETTLE_AFTER_EVENT_MS });
-            } else if wparam.0 == SYNC_TIMER_ID {
-                let _ = KillTimer(hwnd, SYNC_TIMER_ID);
-                SYNC_PENDING.store(false, Ordering::Relaxed);
-                sync_all_windows(Resample::Settling);
             } else {
                 sync_all_windows(Resample::Settling);
             }

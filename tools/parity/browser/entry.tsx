@@ -4,8 +4,9 @@ import ReactDOM from "react-dom/client";
 import "../../../src/styles/tokens.css";
 import "../../../src/styles/global.css";
 import { BrowserSurface, type BrowserInitial } from "../../../src/browser/BrowserSurface";
-import { ApprovalCard, Key } from "../../../src/browser/ApprovalCard";
-import { cardModel } from "../../../src/browser/approvalShape";
+import { Key } from "../../../src/browser/ApprovalCard";
+import { ApprovalCard } from "../../../src/approval/ApprovalCard";
+import { toApprovalRequest } from "../../../src/browser/approvalShape";
 import { CustomisePanel } from "../../../src/browser/CustomisePanel";
 import { AiPanel } from "../../../src/browser/AiPanel";
 import { DEFAULT_APPEARANCE, DEFAULT_BROWSER_AI } from "../../../src/browser/api";
@@ -436,7 +437,7 @@ function Presentation() {
     if (ref.current) applyDither(ref.current, { dither: 55, grain: 25 });
   }, []);
   const noop = () => {};
-  const card = (p: PendingOk) => <div className="pres-ok"><ApprovalCard pending={p} model={cardModel(p, NOW)} onDeny={noop} onApprove={noop} now={NOW} /></div>;
+  const card = (p: PendingOk) => <div className="pres-ok"><ApprovalCard request={toApprovalRequest(p, `pres-${p.element}`, [], NOW)} onDeny={noop} onApprove={noop} /></div>;
   return (
     <div ref={ref} className="lb-root pres" style={{ position: "fixed", overflow: "auto" }}>
       <div className="pres-grid">

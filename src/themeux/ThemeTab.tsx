@@ -23,7 +23,7 @@ import { ThemeGallery, PackCard } from "../components/ThemeGallery";
 import { ThemeScheduleCard } from "../components/ThemeScheduleCard";
 import { WallpaperCard } from "../components/WallpaperCard";
 import { SwitcherCard } from "../wallpapers/SwitcherCard";
-import { AmbientPreview, AnimatedBackdropSwitch, packPalette } from "../playground/ambient/controls";
+import { AmbientPreview, packPalette } from "../playground/ambient/controls";
 import { SavedThemesCard } from "../components/SavedThemesCard";
 import { ThemeSharingCard } from "../plugins/ThemeSharingCard";
 import { AccessibilityCard } from "../components/AccessibilityCard";
@@ -35,6 +35,7 @@ import { Segmented } from "../ui/Segmented";
 import { ACCENT_CHROMA_MIN, ACCENT_STRENGTHS, chroma, normalizeAccentStrength, paintedSurfaces } from "../themes/accentTokens";
 import { textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
 import { AccentStrengthPreview } from "./AccentStrengthPreview";
+import { DockFinishPicker } from "../dock/DockFinishPicker";
 
 interface Props {
   config: LensConfig;
@@ -354,7 +355,6 @@ export const CurrentThemeHero: React.FC<{
               </div>
             )}
           </div>
-          <AnimatedBackdropSwitch />
           {modified && pack && (
             <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onApplyPack(applyThemePack(config, pack.id))}>
               <RotateCcw size={12} /> Reset to {pack.label}
@@ -660,6 +660,13 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             <div className="tux-help">Overall size also sets Dock icon size and Top Bar height. Fine-tune them in Dock &amp; Bar.</div>
             <ValueSlider label="Text and panel scale" value={config.theme.uiScale ?? 100} min={90} max={125} unit="%" onChange={(v) => setTheme({ uiScale: v })} />
                     </>
+        );
+      case "dockFinish":
+        return (
+          <>
+            <DockFinishPicker config={config} updateConfig={updateConfig} compact />
+            <div className="tux-help">These are the Everyday finishes and every rim. The other families (modern, glass and light, retro, futuristic and tactile materials) are in Dock &amp; Bar.</div>
+          </>
         );
       case "schedule":
         return (

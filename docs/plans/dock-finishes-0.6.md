@@ -62,6 +62,12 @@ Stepped, Lip, Groove, Razor. They are inset shadows layered over any finish, Cla
 
 * Settings > Dock: a "Finish" row of live thumbnails grouped by family, under the style picker.
 * Customise (0.6 restyle): the Dock row's summary names the finish and opens the same picker.
+* Dock flyouts: tooltips, the app menu, window and music previews, notices, the find chip, the AI
+  drop menu, the voice Dock's cards and the joined search panel wear the finish, edge and ink, on
+  a solid base (`--df-flyout-base`: the finish's sample colour, or the theme surface for glass and
+  theme finishes) so text never sits on see-through glass. Bare leaves them as they are. Quick
+  Settings opened from the Dock (bottom-right) wears it too. Screenshots:
+  `node tools/parity/finishes/flyouts.mjs`.
 * Theme packs may name a default finish later; 0.6 keeps packs as they are.
 
 ## 5. Agentic workflow

@@ -377,7 +377,7 @@ pub async fn restart_to_update(app: &AppHandle) -> Result<String, String> {
             let mut st = current(app);
             st.state = "installing".into();
             st.progress = None;
-            st.message = "Restarting into the new Lens…".into();
+            st.message = "Switching to the new Lens…".into();
             publish(app, st);
             return crate::source_update::restart_into_build(app).inspect_err(|e| publish(app, status("error", e)));
         }
