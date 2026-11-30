@@ -349,6 +349,26 @@ handlers.toggle_magic_start = () => {
 };
 handlers.magic_start_hide = () => null;
 handlers.open_windows_start = () => null;
+// Lens Magic (the Top Bar orb's flyout, docs/LENS_MAGIC.md): ?magicapp=browser|code|terminal|explorer|none
+// picks the app that was "in front" (sample titles only).
+{
+  const apps: Record<string, [string, string, string]> = {
+    browser: ["msedge", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "Sample: Weekend recipes - Microsoft Edge"],
+    code: ["Code", "C:\\Users\\Sample\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", "Sample: app.tsx - Visual Studio Code"],
+    terminal: ["WindowsTerminal", "C:\\Program Files\\WindowsApps\\WindowsTerminal.exe", "Sample: PowerShell"],
+    explorer: ["explorer", "C:\\Windows\\explorer.exe", "Downloads"],
+  };
+  const pick = params.get("magicapp") ?? "browser";
+  const app = apps[pick];
+  const cat: Record<string, string> = { browser: "browser", code: "code", terminal: "terminal", explorer: "explorer" };
+  handlers.lens_magic_context = () =>
+    app
+      ? { hwnd: 4242, appName: app[0], process: app[1], title: app[2], category: cat[pick], fullscreen: false, monitors: 2 }
+      : { hwnd: 0, appName: "", process: "", title: "", category: "other", fullscreen: false, monitors: 1 };
+  handlers.toggle_lens_magic = () => true;
+  handlers.lens_magic_hide = () => null;
+  handlers.magic_window_action = () => "Done.";
+}
 handlers.save_note_export = (a: any) => {
   if (!(config as any).magicWaves?.shelfNotes) throw new Error("Shelf to Notes is off");
   return `C:\\Users\\Sample\\Downloads\\${a?.stem ?? "note"}.${a?.ext ?? "md"}`;

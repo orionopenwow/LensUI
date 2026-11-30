@@ -8,6 +8,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Lens Magic.** The "?" on the Top Bar is now the Lens orb. It opens a flyout with help and
+  actions for what's on screen: commands that fit the app you're in (summarise a page, explain an
+  error, review code), window actions (snap, maximise, next display, keep on top, snip it), an Ask
+  box with voice, quick actions, the Guide's answers with "Show me", tips and your shortcuts.
+  Asking goes through Lens Command, so it uses your chosen AI, the safety check and approvals.
+- **Make your desktop, in setup.** One setup page builds your Dock and desktop on a live preview:
+  Dock style, finish and edge, which side and which displays, a living wallpaper, the Top Bar and
+  widgets. It replaces the separate Dock, Wallpaper and Widgets pages.
+- **Help along the way.** Short first-time hints in Lens Magic, Command and Settings that show once
+  and can all be turned off with one switch, styled tooltips, and empty screens that say how they
+  fill up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
   any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
   Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
@@ -18,6 +29,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   full colour. Classic, today's look, stays the default.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
+- **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
+  notices, the find chip, the AI drop menu, the voice Dock's cards, the joined search panel and
+  Quick Settings opened from the Dock now wear the Dock's finish, edge and text colours, always on a
+  solid base so they stay readable over any wallpaper.
 - **A claims register.** docs/claims.md lists every "never", "nothing" and "always" in the README, the privacy policy and the website with the test or code that makes it true, and a test fails when one is added without a row. Five claims that had drifted were corrected: speech-model downloads are now checksum-pinned, paying in Lens Browser can be allowed for one task, low-risk AI steps run without a card, and the update check is on by default (hourly on the main channel) and is named in the privacy policy.
 - **A privacy policy and a list of every network address.** PRIVACY.md says what stays on your
   PC and every way Lens uses the internet; docs/network.md lists every host in Lens's code with

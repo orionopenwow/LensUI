@@ -11,6 +11,9 @@ import type { LensConfig, PinnedApp } from "../types/lens";
 import { applyFeaturedLook, FEATURED_LOOKS } from "../themes/featured";
 import { packById } from "../themes/packs";
 import { DOCK_STYLES, withDock } from "../dock/styles";
+import { DOCK_EDGES, withDockEdge, withDockFinish, dockFinishLabel } from "../dock/finishes";
+
+const dockEdgeLabelOf = (id: string) => DOCK_EDGES.find((e) => e.id === id)?.label ?? id;
 import { WHATS_NEW, type WhatsNewRelease } from "./whatsNew";
 
 export type SetupReason = "first" | "update" | "forced";
@@ -152,6 +155,15 @@ export interface SetupChoices {
   dockStyle?: string;
   /** Screen edge; undefined = keep. */
   dockEdge?: "bottom" | "top" | "left" | "right";
+  /** Dock finish (what it's made of, src/dock/finishes.ts); undefined = keep. */
+  dockFinish?: string;
+  /** Dock rim (dock.edge: chamfer, pillow …; "none"); undefined = keep. Not the screen edge. */
+  dockRim?: string;
+  /** Which displays the Dock and Top Bar use (func.targetMonitor): "cursor" = every display,
+   *  "primary" = the main one; undefined = keep. */
+  monitor?: "cursor" | "primary";
+  /** Top Bar choices; each undefined part is kept. */
+  topBar?: Partial<Pick<LensConfig["topBar"], "enabled" | "floating" | "autoHide" | "showMediaControls">>;
   /** Featured look id; undefined = keep. */
   look?: string;
   /** "auto" switches between a light and a dark look by time of day. */
@@ -233,6 +245,13 @@ export function applyChoices(base: LensConfig, choices: SetupChoices, version: s
     next = withDock({ ...next, dock: { ...next.dock, iconSize: info?.recommendedIconSize ?? next.dock.iconSize } }, { style: choices.dockStyle });
   }
   if (choices.dockEdge) next = { ...next, dock: { ...next.dock, position: choices.dockEdge } };
+  if (choices.dockFinish) next = withDockFinish(next, choices.dockFinish);
+  if (choices.dockRim) next = withDockEdge(next, choices.dockRim);
+  if (choices.monitor) next = { ...next, func: { ...next.func, targetMonitor: choices.monitor } };
+  if (choices.topBar) {
+    const tb = Object.fromEntries(Object.entries(choices.topBar).filter(([, v]) => v !== undefined));
+    if (Object.keys(tb).length) next = { ...next, topBar: { ...next.topBar, ...tb } };
+  }
   const x = choices.extras;
   if (x.runOnStartup !== undefined) next = { ...next, func: { ...next.func, runOnStartup: x.runOnStartup } };
   if (x.hideNativeTaskbar !== undefined) next = { ...next, func: { ...next.func, hideNativeTaskbar: x.hideNativeTaskbar } };
@@ -253,7 +272,14 @@ export function describeChoices(choices: SetupChoices, lookLabel: (id: string) =
   if (choices.look) out.push(`Theme: ${lookLabel(choices.look)}${choices.scheme === "auto" ? " (light by day, dark at night)" : ""}`);
   if (choices.accent) out.push(`Accent: ${choices.accent === "windows" ? "follows Windows" : choices.accent}`);
   if (choices.dockStyle) out.push(`Dock: ${dockLabel(choices.dockStyle)}`);
-  if (choices.dockEdge) out.push(`Dock edge: ${choices.dockEdge}`);
+  if (choices.dockEdge) out.push(`Dock position: ${choices.dockEdge}`);
+  if (choices.dockFinish) out.push(`Dock finish: ${dockFinishLabel(choices.dockFinish)}`);
+  if (choices.dockRim) out.push(`Dock edge: ${dockEdgeLabelOf(choices.dockRim)}`);
+  if (choices.monitor) out.push(`Dock and Top Bar: ${choices.monitor === "cursor" ? "every display" : "main display only"}`);
+  if (choices.topBar?.enabled !== undefined) out.push(`Top Bar: ${choices.topBar.enabled ? "on" : "off"}`);
+  if (choices.topBar?.floating !== undefined) out.push(`Top Bar style: ${choices.topBar.floating ? "floating" : "full width"}`);
+  if (choices.topBar?.autoHide !== undefined) out.push(`Top Bar: ${choices.topBar.autoHide === "never" ? "always shown" : choices.topBar.autoHide === "always" ? "hides until you reach the top" : "hides when a window covers it"}`);
+  if (choices.topBar?.showMediaControls !== undefined) out.push(`Music controls on the Top Bar: ${choices.topBar.showMediaControls ? "on" : "off"}`);
   for (const e of EXTRAS) {
     const v = choices.extras[e.id];
     if (v !== undefined) out.push(`${e.label}: ${v ? "on" : "off"}`);
@@ -344,19 +370,18 @@ export function suggestFromDesktop(d: DesktopColours, looks: { id: string; accen
 }
 
 // ── Pages ─────────────────────────────────────────────────────────────────────────────────────
-// First launch is one sweep: set up (Dock, colours, wallpaper) and a hands-on tour of everything
+// First launch is one sweep: set up (colours, then "Make your desktop": Dock, finish, position,
+// wallpaper, Top Bar and widgets on one live preview) and a hands-on tour of everything
 // else, where every page is something to try rather than read. "Quick setup" on Welcome keeps only
 // the pages that make choices. After an update: What's new, new extras, Done.
 
 export type SetupPage =
   | "welcome"
   | "whatsnew"
-  | "dock"
   | "colour"
-  | "wallpaper"
+  | "desktop"
   | "topbar"
   | "store"
-  | "widgets"
   | "browser"
   | "magic"
   | "music"
@@ -370,12 +395,10 @@ export const TOUR_PAGES: readonly SetupPage[] = ["topbar", "browser", "magic", "
 
 export const FULL_FIRST_RUN: readonly SetupPage[] = [
   "welcome",
-  "dock",
   "colour",
-  "wallpaper",
+  "desktop",
   "topbar",
   "store",
-  "widgets",
   "browser",
   "magic",
   "music",

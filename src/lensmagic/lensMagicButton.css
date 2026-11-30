@@ -1,0 +1,25 @@
+/* The Top Bar's Lens Magic orb (src/lensmagic/LensMagicButton.tsx). */
+.lmg-topbar-btn { position: relative; padding: 0 6px; }
+.lmg-topbar-orb { position: relative; display: block; width: 16px; height: 16px; border-radius: 50%; overflow: hidden; --lc-bezel: 1px; }
+.lmg-topbar-btn:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
+/* New until first opened: a soft ring that breathes. Gone for good after one open. */
+.lmg-topbar-btn.is-new::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--lens-accent);
+  opacity: 0.6;
+  animation: lmg-new 2.4s var(--lens-ease-out, ease-out) infinite;
+  pointer-events: none;
+}
+@keyframes lmg-new {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  70% { transform: scale(1.15); opacity: 0; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lmg-topbar-btn.is-new::after { animation: none; } }

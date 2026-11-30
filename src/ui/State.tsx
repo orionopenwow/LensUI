@@ -12,9 +12,11 @@ export const EmptyState: React.FC<{
   body?: React.ReactNode;
   icon?: React.ReactNode;
   action?: { label: string; onClick: () => void };
+  /** Ways it fills up, as short lines ("Copy something and it shows here"). Empty states teach. */
+  steps?: string[];
   compact?: boolean;
   className?: string;
-}> = ({ title, body, icon, action, compact, className }) => (
+}> = ({ title, body, icon, action, steps, compact, className }) => (
   <div className={`lens-state is-empty ${compact ? "is-compact" : ""} ${className ?? ""}`} data-state="empty">
     <span className="lens-state-icon" aria-hidden>
       {icon ?? <Inbox size={16} />}
@@ -22,6 +24,13 @@ export const EmptyState: React.FC<{
     <div>
       <div className="lens-state-title">{title}</div>
       {body && <div className="lens-state-body">{body}</div>}
+      {steps?.length ? (
+        <ul className="lens-state-steps">
+          {steps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      ) : null}
       {action && (
         <div className="lens-state-actions">
           <Button size="sm" onClick={action.onClick}>

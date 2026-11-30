@@ -35,6 +35,7 @@ import { answersInText, runDo } from "./doMode";
 import { isNewOpen, pendingOpen } from "./openSeq";
 import { whereItLives } from "./teach";
 import { DO_EXAMPLES } from "./examples";
+import { Hint } from "../ui/Hint";
 import { openSettingsAt } from "../update/useLensUpdate";
 import "./Command.css";
 import { coreAppTemplates, isCoreAppStub, runCoreAppSlash } from "../coreapps/registry";
@@ -248,7 +249,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
   // "open" event was lost; and the backend's replay of the first open could then land after the
   // user had typed and pressed Enter, resetting the input. Now the handler reads the latest state
   // through a ref, and each open carries a `seq` from the backend so a replay is applied only once.
-  type OpenPayload = { mode?: Mode; text?: string; layout?: "mini" | "full"; anchor?: string; seq?: number } | null;
+  // `run` (Lens Magic's commands and Ask box): run `text` as if Enter were pressed, once the
+  // context chips are offered, through the same path (AI client, safety check, approvals).
+  type OpenPayload = { mode?: Mode; text?: string; layout?: "mini" | "full"; anchor?: string; seq?: number; run?: boolean } | null;
+  const [runRequest, setRunRequest] = useState(0);
   const onOpenRef = useRef<(p: OpenPayload) => void>(() => {});
   const lastOpenSeq = useRef<number | null>(null);
   // Ready handshake with the backend (docs/brain/BUGS.md B-12). `linked` turns true once this
@@ -278,7 +282,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (payload?.mode) setMode(payload.mode);
     if (typeof payload?.text === "string") setText(payload.text);
     if (!settings.keepThread) dispatch({ type: "clear" });
-    offerContext();
+    const offered = offerContext();
+    if (payload?.run && typeof payload.text === "string" && payload.text.trim()) {
+      void offered.finally(() => setRunRequest((n) => n + 1));
+    }
     window.setTimeout(() => inputRef.current?.focus(), 30);
   };
   useEffect(() => {
@@ -793,6 +800,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
   };
 
   runActiveRef.current = runActive;
+  // After the render that holds the opened text and chips (see OpenPayload.run).
+  useEffect(() => {
+    if (runRequest) runActiveRef.current(false, false);
+  }, [runRequest]);
 
   // B-12b: the page marks when it has painted twice while visible and focused. Chromium does not
   // deliver input to a page that was hidden until it has produced frames again, so a key sent in
@@ -1109,7 +1120,12 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
                     ))}
                   </div>
                 ) : (
-                  <Starters templates={templates} onPick={(id) => setText(`/${id} `)} />
+                  <>
+                    <Hint id="command-intro" title="One box for everything">
+                      Type a question, or / for commands like /summarise and /translate. Tab switches between Ask, Do, Clipboard and Shelf. Nothing is sent until you press Enter.
+                    </Hint>
+                    <Starters templates={templates} onPick={(id) => setText(`/${id} `)} />
+                  </>
                 )
               ) : null}
               {mode === "do" ? (
