@@ -12254,6 +12254,73 @@
    "source": "docs/LENS_BROWSER.md"
   },
   {
+   "id": "doc.lens-magic.0",
+   "kind": "doc",
+   "title": "Lens Magic",
+   "text": "Lens Magic is the Lens orb on the right of the Top Bar. It replaced the \"?\" button in 0.6. Press it and a flyout opens under the bar with help and actions for whatever is on screen. Press it again, press Esc, or click somewhere else to close it.",
+   "path": [
+    "Docs",
+    "Lens Magic"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Lens Magic"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.1",
+   "kind": "doc",
+   "title": "Lens Magic: What it shows",
+   "text": "- The app you were using. The flyout names it (\"Edge · Browser\") and offers the Lens Command commands that fit it: Summarise and Ask about this page in a browser, Explain this error in a terminal, Review code in a code editor, Rewrite and Translate in Office and notes apps. - Window actions for that app: snap left or right, maximise, move to the next display (with more than one), keep on top, and snip just that window. - Ask Lens. Type a question and press Enter, or hold the mic to talk (once voice is set up; otherwise the mic opens voice setup). While you type, the Guide's own answers appear first, each with Show me , so most \"how do I…?\" questions are answered instantly without any AI. - Quick actions: Snip, Search, Command, Clipboard, Shelf, Overview, Customise and Quiet (Do not disturb). - What can I do here? Starter questions for the app in front and tips for features you haven't tr",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "What it shows"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "What it shows"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.2",
+   "kind": "doc",
+   "title": "Lens Magic: Privacy and safety",
+   "text": "- Lens Magic only reads the front window's title and program name, on this PC. Nothing is sent anywhere until you ask something. - Asking and the app commands are handed to Lens Command and run there. They use the AI you chose, the same safety check and the same approvals as anything you type into Command. - The window is built the first time you press the orb, never at start-up.",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "Privacy and safety"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Privacy and safety"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.3",
+   "kind": "doc",
+   "title": "Lens Magic: Tips and first-time hints",
+   "text": "Lens shows a short hint the first time you open some places (Lens Magic, Command, Settings). Close it with × and it never comes back. Hide all tips on any hint, or the switch under Lens Magic › Shortcuts, turns every hint off; the same switch turns them back on. Hints are kept in the Guide's local progress file in %APPDATA%\\LensUI\\guide\\ . Buttons without words show a short styled tooltip when you rest the pointer on them.",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "Tips and first-time hints"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Tips and first-time hints"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
    "id": "doc.living-themes.0",
    "kind": "doc",
    "title": "Living Themes",
@@ -14739,7 +14806,7 @@
    "id": "doc.setup.1",
    "kind": "doc",
    "title": "Lens setup: Nothing changes until Finish",
-   "text": "Every choice is a draft. The previews draw from it, and only Finish writes, through the one settings writer. It writes only what you picked ( applyChoices in src/setup/flow.ts ): Skip setup (or Esc) on any page writes only onboardingCompleted and setupSeenVersion , so the setup doesn't come back for this version. A new install keeps its defaults: the floating Dock and the default theme. Skip this step forgets what you picked on that page. A colour look never changes the Dock. The Dock changes only if you picked one on the Dock page. Anything that touches Windows (Start with Windows, hiding the taskbar) goes through the same config switches as Settings, so Remove all Lens changes undoes it.",
+   "text": "Every choice is a draft. The previews draw from it, and only Finish writes, through the one settings writer. It writes only what you picked ( applyChoices in src/setup/flow.ts ): Skip setup (or Esc) on any page writes only onboardingCompleted and setupSeenVersion , so the setup doesn't come back for this version. A new install keeps its defaults: the floating Dock and the default theme. Skip this step forgets what you picked on that page. A colour look never changes the Dock. The Dock changes only if you picked one on the Make your desktop page. Anything that touches Windows (Start with Windows, hiding the taskbar) goes through the same config switches as Settings, so Remove all Lens changes undoes it.",
    "path": [
     "Docs",
     "Lens setup",
@@ -14773,7 +14840,7 @@
    "id": "doc.setup.3",
    "kind": "doc",
    "title": "Lens setup: Pages",
-   "text": "First launch is one sweep: the choices, plus a hands-on tour where every page is something to try ( src/setup/Tour.tsx , styles in src/setup/tour.css ). The tour pages change nothing on the PC: the power buttons, toggles, searches and AI plans on them only answer on the slide. Welcome offers The full tour (default) or Quick setup , which leaves out the tour pages ( TOUR PAGES , pagesFor in src/setup/flow.ts ). First launch / Run setup again Tour page? After an update --- --- --- Welcome: \"Lens is installed\", the Lens icon, full tour or quick setup What's new in version : a screen-wide rainbow banner, cards for what was Added ( whatsNewView ) with their details and a × to hide each, the rest folded under \"Everything else\" Dock: Floating, Slim, Taskbar, Split, Unified, the screen edge, and a Dock to try (magnifies, bounces) Extras added since the last setup that are still off (skipped when",
+   "text": "First launch is one sweep: the choices, plus a hands-on tour where every page is something to try ( src/setup/Tour.tsx , styles in src/setup/tour.css ). The tour pages change nothing on the PC: the power buttons, toggles, searches and AI plans on them only answer on the slide. Welcome offers The full tour (default) or Quick setup , which leaves out the tour pages ( TOUR PAGES , pagesFor in src/setup/flow.ts ). First launch / Run setup again Tour page? After an update --- --- --- Welcome: \"Lens is installed\", the Lens icon, full tour or quick setup What's new in version : a screen-wide rainbow banner, cards for what was Added ( whatsNewView ) with their details and a × to hide each, the rest folded under \"Everything else\" Colours: Dark / Light / Day & night, the featured looks, the accent Extras added since the last setup that are still off (skipped when there are none) Make your desktop ",
    "path": [
     "Docs",
     "Lens setup",

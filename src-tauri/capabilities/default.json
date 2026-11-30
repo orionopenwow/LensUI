@@ -27,6 +27,7 @@
     "dashboard",
     "deskwidgets",
     "magicstart",
+    "lensmagic",
     "topbar-*", "dock-*",
     "testerhub",
     "studio",
