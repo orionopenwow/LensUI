@@ -112,6 +112,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Widget drawer readable in light themes.** The CPU and memory bars and the quick-action icons
+  were white on white with a monochrome accent; they now use the contrast-checked accent.
+- **Two English keyboards no longer both say "ENG".** When layouts share a short name, Quick
+  Settings and the Top Bar add the region, such as "ENG US" and "ENG UK".
 - **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
   card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill

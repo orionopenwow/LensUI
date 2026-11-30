@@ -147,7 +147,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                 <div className="lens-meter" style={{ height: 6, borderRadius: 999, background: "rgb(var(--lens-ink) / 0.08)" }}>
                   <div
                     className="lens-meter-fill"
-                    style={{ "--fill": Math.max(0, Math.min(100, telemetry.cpuUsage)) / 100, background: "var(--lens-accent)" } as React.CSSProperties}
+                    style={{ "--fill": Math.max(0, Math.min(100, telemetry.cpuUsage)) / 100, background: "var(--lens-accent-ui)" } as React.CSSProperties}
                   />
                 </div>
               </div>
@@ -164,7 +164,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                 <div className="lens-meter" style={{ height: 6, borderRadius: 999, background: "rgb(var(--lens-ink) / 0.08)" }}>
                   <div
                     className="lens-meter-fill"
-                    style={{ "--fill": Math.max(0, Math.min(100, telemetry.memPercent)) / 100, background: "var(--lens-accent)" } as React.CSSProperties}
+                    style={{ "--fill": Math.max(0, Math.min(100, telemetry.memPercent)) / 100, background: "var(--lens-accent-ui)" } as React.CSSProperties}
                   />
                 </div>
               </div>
@@ -201,7 +201,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                   fontSize: 12,
                 }}
               >
-                <Layers size={14} style={{ color: "var(--lens-accent)" }} /> Sessions
+                <Layers size={14} style={{ color: "var(--lens-accent-ui)" }} /> Sessions
               </button>
               <button
                 type="button"
@@ -217,7 +217,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                   fontSize: 12,
                 }}
               >
-                <FolderOpen size={14} style={{ color: "var(--lens-accent)" }} /> Explorer
+                <FolderOpen size={14} style={{ color: "var(--lens-accent-ui)" }} /> Explorer
               </button>
               <button
                 type="button"
@@ -233,7 +233,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                   fontSize: 12,
                 }}
               >
-                <Terminal size={14} style={{ color: "var(--lens-accent)" }} /> Terminal
+                <Terminal size={14} style={{ color: "var(--lens-accent-ui)" }} /> Terminal
               </button>
               <button
                 type="button"
@@ -249,7 +249,7 @@ export const WidgetDrawerSurface: React.FC = () => {
                   fontSize: 12,
                 }}
               >
-                <SlidersHorizontal size={14} style={{ color: "var(--lens-accent)" }} /> Settings
+                <SlidersHorizontal size={14} style={{ color: "var(--lens-accent-ui)" }} /> Settings
               </button>
             </section>
           )}
