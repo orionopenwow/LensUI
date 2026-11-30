@@ -577,8 +577,11 @@ const SCENARIOS = [
         live.onboardingCompleted = true;
         await invoke(dock, "save_config_cmd", { newConfig: live }).catch((e) => problems.push(`finishing setup failed: ${e.message}`));
         await invoke(dock, "plugin:event|emit", { event: "lens://setup/first-run-done", payload: null }).catch((e) => problems.push(`the hand-off could not be sent: ${e.message}`));
-        const welcomed = await waitFor(() => /Lens Browser opened for its welcome/.test(s.logs.join("")), 20000);
-        expect(problems, welcomed, "Lens Browser did not open for its welcome after setup's hand-off");
+        // The welcome opens once per PC: an earlier E2E step may already have set Lens Browser up,
+        // and then Lens says so instead. Either answer proves the hand-off ran.
+        const welcomed = await waitFor(() => /Lens Browser (opened for its welcome|welcome not needed)/.test(s.logs.join("")), 20000);
+        expect(problems, welcomed, "setup's hand-off did not reach the browser welcome (no welcome, and no word that it wasn't needed)");
+        if (/welcome not needed/.test(s.logs.join(""))) console.log("      (Lens Browser was already set up on this runner; the welcome was skipped as designed)");
         // Lens has to stay up and keep answering with the browser open beside it.
         await sleep(6000);
         expect(problems, s.proc.exitCode === null, `Lens went down after the browser welcome opened (exit ${s.proc.exitCode})`);

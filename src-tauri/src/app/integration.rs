@@ -570,6 +570,7 @@ fn open_browser_welcome(app: &AppHandle, why: &str) {
     let why = why.to_string();
     std::thread::spawn(move || {
         if crate::browser::host::rt().state.settings.setup_seen {
+            eprintln!("[Lens UI] Lens Browser welcome not needed ({why}): the browser is already set up");
             return;
         }
         crate::tester::log("info", "browser", &format!("Lens Browser opened for its welcome after the first setup ({why})"));
