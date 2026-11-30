@@ -172,9 +172,19 @@ pub fn info() -> MobileInfo {
 }
 
 fn emit_info() {
+    emit(EVENT, serde_json::to_value(info()).unwrap_or_default());
+}
+
+/// Tells Lens's windows. Not in unit tests: reaching Tauri's emit from a test pulls the webview
+/// code into the test binary, which then needs the app manifest to start
+/// (STATUS_ENTRYPOINT_NOT_FOUND, see app::renderer).
+fn emit(event: &str, payload: serde_json::Value) {
+    #[cfg(not(test))]
     if let Some(app) = APP.get() {
-        let _ = app.emit(EVENT, info());
+        let _ = app.emit(event, payload);
     }
+    #[cfg(test)]
+    let _ = (event, payload);
 }
 
 fn random_bytes32() -> Result<[u8; 32], String> {
@@ -614,9 +624,7 @@ fn session(mut stream: TcpStream, peer: IpAddr, device: String, mut buf: Vec<u8>
     input::release_all(&mut held);
     hub(|h| h.conns.retain(|c| c.serial != serial));
     if authed {
-        if let Some(app) = APP.get() {
-            let _ = app.emit(EVENT_PAD, serde_json::json!({ "player": serial, "left": true }));
-        }
+        emit(EVENT_PAD, serde_json::json!({ "player": serial, "left": true }));
         emit_info();
     }
 }
