@@ -159,6 +159,12 @@ jobs:
             Set-Content -Path release/SHA256SUMS.txt -Encoding utf8NoBOM
           Get-ChildItem release
 
+      # winget manifests for this installer (docs/RELEASING.md "winget"), attached to the release
+      # and submitted to microsoft/winget-pkgs by hand.
+      - name: Write winget manifests
+        shell: pwsh
+        run: node tools/release/gen-winget.mjs $env:TAG.TrimStart('v') release ${{ github.repository }}
+
       - name: Create draft release
         shell: pwsh
         env:

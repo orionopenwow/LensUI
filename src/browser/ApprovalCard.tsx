@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, CreditCard, Headphones, List, Lock, MousePointerClick, Shield, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import type { Capabilities } from "./api";
-import { holdProgress, type PendingOk } from "./agent";
-import { cardModel, type CardModel } from "./approvalShape";
+import { holdProgress } from "./agent";
 
 export const HOLD_MS = 900;
 
@@ -54,130 +53,6 @@ function useHold(onDone: () => void, enabled = true) {
 /** Key chip shown on every button. */
 export function Key({ k }: { k: string }) {
   return <span className="lb-key" aria-hidden>{k}</span>;
-}
-
-function Head({ m }: { m: CardModel }) {
-  return (
-    <header className="lb-ok-head">
-      <span className="lb-ok-tag"><Shield size={13} /> Needs your OK</span>
-      <span className="lb-mono lb-dim lb-push"><span className={`lb-dot ${m.variant === "payment" ? "is-green" : "is-red"}`} /> {m.site}</span>
-      <ChevronDown size={13} className="lb-dim" aria-hidden />
-    </header>
-  );
-}
-
-function Rows({ rows }: { rows: { label: string; value: string }[] }) {
-  if (!rows.length) return null;
-  return (
-    <dl className="lb-ok-details">
-      {rows.map((f, i) => (
-        <React.Fragment key={i}>
-          <dt>{f.label}</dt>
-          <dd>{f.value || "—"}</dd>
-        </React.Fragment>
-      ))}
-    </dl>
-  );
-}
-
-/** "Needs your OK" in four variants (click, delete, payment, send), the same shapes the shared
- * approval card uses. Primary actions that can't be undone need a hold. */
-export function ApprovalCard({ pending, onDeny, onApprove, now, model }: { pending: PendingOk; onDeny(): void; onApprove(): void; now?: number; model?: CardModel }) {
-  const m = model ?? cardModel(pending, now ?? Date.now());
-  const hold = useHold(onApprove, m.hold);
-  const primaryProps = m.hold ? hold.handlers : { onClick: onApprove };
-  return (
-    <section className={`lb-ok lb-ok-${m.variant}`} role="alertdialog" aria-labelledby="lb-ok-title">
-      <Head m={m} />
-      <h2 id="lb-ok-title" className="lb-ok-title">{m.question}</h2>
-      {m.variant !== "send" ? <p className="lb-ok-sub">{m.reason}</p> : null}
-
-      {m.variant === "payment" ? (
-        <div className="lb-ok-amount">
-          <span className="lb-ok-money">{m.amount ?? "—"}</span>
-          <span className="lb-mono lb-dim">{m.cardHint ?? "card on file"} · charged on approval</span>
-        </div>
-      ) : null}
-
-      {m.variant === "send" ? (
-        <div className="lb-ok-msg">
-          <div className="lb-ok-to"><span className="lb-mono lb-dim">TO</span> <b>{m.recipient}</b></div>
-          {m.message ? <p>{m.message}</p> : null}
-        </div>
-      ) : null}
-
-      {m.variant === "click" && m.element ? (
-        <>
-          <div className="lb-ok-frame" aria-label="What I'll click">
-            <div className="lb-ok-frame-bar">
-              <span className="lb-dot is-red" />
-              <span>{m.element.title.slice(0, 48) || m.site}</span>
-              <span className="lb-push lb-ok-secure"><Lock size={11} /> Secure</span>
-            </div>
-            <div className="lb-ok-frame-body">
-              {m.element.fields.length ? (
-                <div className="lb-ok-fields">
-                  {m.element.fields.map((f, i) => <span key={i} className="lb-ok-field">{f.value || f.label}</span>)}
-                </div>
-              ) : null}
-              <span
-                className="lb-ok-replica"
-                style={{
-                  background: m.element.look.bg && m.element.look.bg !== "rgba(0, 0, 0, 0)" ? m.element.look.bg : undefined,
-                  color: m.element.look.fg || undefined,
-                  borderRadius: m.element.look.radius || undefined,
-                }}
-              >
-                {m.element.label}
-              </span>
-            </div>
-          </div>
-          <div className="lb-ok-caption lb-mono">
-            <MousePointerClick size={12} /> I'll click this · captured {m.capturedAgo}
-            <span className="lb-push">Show tab ↗</span>
-          </div>
-        </>
-      ) : null}
-
-      {m.variant !== "send" ? <Rows rows={m.details} /> : null}
-
-      {m.warnings.length ? (
-        <ul className="lb-ok-warn">
-          {m.warnings.map((w, i) => <li key={i}><AlertTriangle size={12} /> {w}</li>)}
-        </ul>
-      ) : null}
-
-      <footer className="lb-ok-actions">
-        {m.review ? <span className="lb-ok-review lb-dim"><List size={12} /> {m.review}</span> : null}
-        <span className="lb-push" />
-        <button data-weight="medium" className="lb-btn lb-btn-sm" onClick={onDeny}>{m.deny} <Key k="Esc" /></button>
-        <button data-weight="heavy" className={`lb-btn lb-btn-sm lb-btn-primary${m.hold ? " lb-hold" : ""}`} {...primaryProps} aria-label={m.hold ? `Hold to ${m.verb}` : m.verb}>
-          {m.hold ? <span className="lb-hold-fill" style={{ transform: `scaleX(${hold.progress})` }} aria-hidden /> : null}
-          <span className="lb-hold-label">
-            {m.variant === "payment" ? <CreditCard size={13} /> : m.variant === "delete" ? <Trash2 size={13} /> : null}
-            {m.verb}
-          </span>
-          <Key k={m.hold ? "hold ⏎" : "⏎"} />
-        </button>
-      </footer>
-    </section>
-  );
-}
-
-/** One-line "Needs your OK" used at the bottom of a collapsed timeline. */
-export function CompactOk({ title, meta, onOpen }: { title: string; meta: string; onOpen(): void }) {
-  return (
-    <button data-weight="medium" className="lb-ok-compact" onClick={onOpen}>
-      <span className="lb-ok-tag"><Shield size={13} /> Needs your OK</span>
-      <span className="lb-ok-compact-body">
-        <span className="lb-ok-compact-icon"><Headphones size={16} /></span>
-        <span className="lb-ok-compact-text">
-          <b>{title}</b>
-          <span className="lb-mono lb-dim">{meta}</span>
-        </span>
-      </span>
-    </button>
-  );
 }
 
 const CAP_ROWS: { key: keyof Capabilities | "logins"; label: string; note?: string }[] = [

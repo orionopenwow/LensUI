@@ -55,6 +55,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   two thirds, quarters, centred, almost maximised, exact sizes (720p, 900p, 1080p or your own),
   moving it to another monitor, Restore, and Windows' snap layouts. A plain click still maximises.
 
+- **winget manifests with every release.** The release build writes the three winget manifests
+  for the installer and attaches them to the release, ready to submit (docs/RELEASING.md).
+- **A notice when WebView2 is too old.** Every Lens window is a WebView2 page; if this PC's
+  runtime is older than 120, Lens still starts and one notice says so, with where to get the
+  current one.
+- **The failsafe suite covers a first start.** A new scenario starts Lens with setup pending and
+  the real first-run windows (setup, then the Lens Browser welcome), saves settings while they are
+  open and checks Lens stays up. The earlier failure there was a main-thread stack overflow on a
+  settings save, fixed by the 8 MB stack Windows builds already link.
+
 ### Changed
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
@@ -72,6 +82,14 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
   next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
   still work and pick the matching look.
+- **Dock finish in Customise.** Settings › Appearance › Customise has a Dock finish row under
+  Lens itself, with the Everyday finishes and every rim, and a summary such as "Grove · chamfer
+  rim". The full list stays in Dock & Bar.
+- **Lens Browser and Lens Magic ask with the shared approval card.** The browser agent's "Needs
+  your OK" and Magic's assistant steps and "Close this window?" now use the same card as Command,
+  voice and the Dock: payments show the amount big with only the card's last four digits and need
+  a hold, messages show who they go to and the exact text, and a click shows a drawing of the
+  button from the page's own label and colours.
 
 ### Security
 - **Voice goes through the shared safety check.** Every step a spoken command would run is now
