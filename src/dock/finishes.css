@@ -89,6 +89,11 @@
   border-color: var(--df-tile-hover-border, var(--df-tile-border));
   box-shadow: var(--df-tile-hover-shadow, var(--df-tile-shadow));
 }
+/* The focused app keeps its wash (strongest on the bar styles), drawn over the finish's tile. */
+:root .dock-stage.df-on .dock-item.dock-item.is-focused {
+  background: linear-gradient(rgb(var(--lens-ink) / 0.1), rgb(var(--lens-ink) / 0.1)), var(--df-tile-bg);
+  border-color: rgb(var(--lens-ink) / 0.16);
+}
 :root .dock-stage.df-on .dock-item img,
 .df-on .dfp-app {
   filter: var(--df-img-filter);
