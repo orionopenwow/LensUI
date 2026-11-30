@@ -58,7 +58,7 @@ export interface DockConfig {
   /** Live window thumbnails in the Dock hover card. */
   livePreviews?: boolean;
   /** Dock shape (see src/dock/styles.ts). Missing = "floating". */
-  style?: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified" | string;
+  style?: "floating" | "taskbar" | "minimal" | "split" | "islands" | "unified" | string;
   /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "classic". */
   finish?: string;
   /** Dock edge: rim treatment layered over the finish (see DOCK_EDGES). Missing = "none". */

@@ -130,13 +130,13 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
         <span style={{ width: 16, height: compact ? 4 : 5, borderRadius: 3, background: accent }} />
       </div>
 
-      {/* dock, drawn in the pack's own dock style: islands and split are two pills, studio carries labels */}
+      {/* dock, drawn in the pack's own dock style: islands and split are two pills */}
       <div className={`tux-pv-dock tux-pv-dock-${dockStyle}`}>
         {dockGroups.map((group, g) => (
           <span key={g} className="tux-pv-pill" ref={(el) => {
             el?.style.setProperty("--pv-elev", elevated);
             el?.style.setProperty("--pv-ink", ink);
-            el?.style.setProperty("--pv-radius", `${dockStyle === "taskbar" ? 0 : dockStyle === "slim" ? 4 : dockStyle === "islands" ? 9 : radius}px`);
+            el?.style.setProperty("--pv-radius", `${dockStyle === "taskbar" ? 0 : dockStyle === "islands" ? 9 : radius}px`);
           }}>
             {group.map((c, i) => (
               <span key={i} className="tux-pv-icon" ref={(el) => {
@@ -144,7 +144,6 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
                 el?.style.setProperty("--pv-ir", `${iconRadius}px`);
               }} />
             ))}
-            {dockStyle === "studio" && g === 0 && <span className="tux-pv-label" />}
           </span>
         ))}
       </div>

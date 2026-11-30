@@ -24,17 +24,6 @@ export const DockStylePreview: React.FC<{ style: DockStyleId; selected?: boolean
   const rowW = (n: number, s: number, g: number) => n * s + (n - 1) * g;
   let body: React.ReactNode;
   switch (style) {
-    case "slim": {
-      const w = rowW(6, 4, 2) + 8;
-      const x = (W - w) / 2;
-      body = (
-        <>
-          <rect className="dsp-pill" x={x} y={H - 8} width={w} height={8} rx={2} />
-          {icons(x + 4, H - 6, 6, 4, 2, "s")}
-        </>
-      );
-      break;
-    }
     case "taskbar": {
       const rw = rowW(6, 5, 2);
       return frame(
@@ -45,14 +34,6 @@ export const DockStylePreview: React.FC<{ style: DockStyleId; selected?: boolean
         </>
       );
     }
-    case "studio":
-      return frame(
-        <>
-          <rect className="dsp-bar" x={0} y={H - 9} width={W} height={9} />
-          {icons(4, H - 7, 6, 5, 2, "d")}
-          <rect className="dsp-sys" x={W - 22} y={H - 6} width={18} height={3} rx={1.5} />
-        </>
-      );
     case "minimal": {
       const rw = rowW(6, 6, 3);
       const x = (W - rw) / 2;

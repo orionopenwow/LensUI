@@ -826,7 +826,7 @@ async function waitDesk(page, sel = "#lab-desk") {
     const p = d.frame.contentDocument.querySelector(".dock-pill"), r = p.getBoundingClientRect();
     return w && { y: w.y, h: w.h, w: w.w, x: w.x, fused: w.el.classList.contains("is-fused"), pillTop: d.frame.offsetTop + r.top, pillFused: p.classList.contains("is-fused-top"), W: d.W };
   });
-  for (const style of ["floating", "taskbar", "slim", "islands"]) {
+  for (const style of ["floating", "taskbar", "islands"]) {
     await page.evaluate((s2) => window.lensSite.lab.dockStyle(s2), style);
     await page.waitForTimeout(1200);
     await dockF().click("button[aria-label='Settings']");

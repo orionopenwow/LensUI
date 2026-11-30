@@ -4,7 +4,7 @@
  * `DOCK_STYLES` and draws a `DockStylePreview` for each entry.
  */
 
-export type DockStyleId = "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified";
+export type DockStyleId = "floating" | "taskbar" | "minimal" | "split" | "islands" | "unified";
 export type DockAlignment = "center" | "left";
 export type DockSystemAreaMode = "auto" | "dock" | "topbar";
 
@@ -24,31 +24,15 @@ export const DOCK_STYLES: readonly DockStyleInfo[] = [
   {
     id: "floating",
     label: "Floating",
-    description: "The centred Lens Dock. Grounded to the edge, full-size icons.",
+    description: "The centred Lens Dock. Smaller icons make it slim and thinner.",
     recommendedIconSize: 40,
-    fullWidth: false,
-    systemInDockByDefault: false,
-  },
-  {
-    id: "slim",
-    label: "Slim",
-    description: "A thinner centred Dock with smaller icons and tighter spacing.",
-    recommendedIconSize: 32,
     fullWidth: false,
     systemInDockByDefault: false,
   },
   {
     id: "taskbar",
     label: "Taskbar",
-    description: "Full-width bar with centred apps, Launcher first, and the clock and system icons on the right.",
-    recommendedIconSize: 36,
-    fullWidth: true,
-    systemInDockByDefault: true,
-  },
-  {
-    id: "studio",
-    label: "Studio",
-    description: "Full-width bar with apps on the left and the clock and system icons on the right.",
+    description: "Full-width bar with the Launcher first, apps centred or on the left, and the clock and system icons on the right.",
     recommendedIconSize: 36,
     fullWidth: true,
     systemInDockByDefault: true,
@@ -89,8 +73,30 @@ export const DOCK_STYLES: readonly DockStyleInfo[] = [
 
 const STYLE_IDS = new Set<string>(DOCK_STYLES.map((s) => s.id));
 
+/**
+ * Styles that were folded into another one in 0.6 (the config migration rewrites saved ones; this
+ * catches anything else that still names them: theme packs, AI, MCP, an old backup).
+ * Slim is Floating with small icons, Studio is Taskbar with apps on the left, and the Expressive
+ * and Dot Matrix islands are Islands with that pack's shapes.
+ */
+export const LEGACY_DOCK_STYLES: Readonly<Record<string, DockStyleId>> = {
+  slim: "floating",
+  studio: "taskbar",
+  expressive: "islands",
+  dotmatrix: "islands",
+  "dot-matrix": "islands",
+};
+
 export function normalizeDockStyle(raw?: string | null): DockStyleId {
-  return raw && STYLE_IDS.has(raw) ? (raw as DockStyleId) : "floating";
+  if (raw && STYLE_IDS.has(raw)) return raw as DockStyleId;
+  return (raw && LEGACY_DOCK_STYLES[raw]) || "floating";
+}
+
+/** What a removed style asks of the style it became: Slim's small icons, Studio's left alignment. */
+export function legacyDockStylePatch(raw?: string | null): { iconSize?: number; alignment?: DockAlignment } {
+  if (raw === "slim") return { iconSize: 32 };
+  if (raw === "studio") return { alignment: "left" };
+  return {};
 }
 
 export function dockStyleInfo(raw?: string | null): DockStyleInfo {
@@ -100,12 +106,11 @@ export function dockStyleInfo(raw?: string | null): DockStyleInfo {
 
 /** Styles that show the Launcher button first in the Dock. */
 export function dockShowsLauncher(style: DockStyleId): boolean {
-  return style === "taskbar" || style === "studio" || style === "islands" || style === "unified";
+  return style === "taskbar" || style === "islands" || style === "unified";
 }
 
-/** Studio is always left-aligned; Taskbar follows `dock.alignment`; other styles are centred. */
+/** Taskbar follows `dock.alignment` (left is the old Studio style); other styles are centred. */
 export function resolveDockAlignment(style: DockStyleId, raw?: string | null): DockAlignment {
-  if (style === "studio") return "left";
   if (style === "taskbar") return raw === "left" ? "left" : "center";
   return "center";
 }
@@ -121,7 +126,7 @@ interface TopBarLike {
 
 /**
  * Where the clock and system icons live, so they are never shown twice.
- * "auto" = in the Dock for Taskbar, Studio, Split, Islands and Unified; in the Top Bar otherwise.
+ * "auto" = in the Dock for Taskbar, Split, Islands and Unified; in the Top Bar otherwise.
  * If the Top Bar is turned off, the system icons fall back into the Dock for any style
  * that has a place for them (so they never disappear entirely).
  */
@@ -135,12 +140,11 @@ export function resolveSystemArea(dock?: DockLike | null, topBar?: TopBarLike | 
   return "topbar";
 }
 
-/** Icon size actually used: Slim caps at 32 px, the full-width bars at 36 px, Unified at 40 px. */
+/** Icon size actually used: the Taskbar caps at 36 px, Islands at 34 px, Unified at 40 px. */
 export function dockStyleIconSize(style: DockStyleId, configured: number): number {
   // F2 (docs/TESTING.md): a hand-edited or restored config can hold 0, 5000 or NaN.
   configured = Number.isFinite(configured) ? Math.round(Math.min(96, Math.max(16, configured))) : 44;
-  if (style === "slim") return Math.min(configured, 32);
-  if (style === "taskbar" || style === "studio") return Math.min(configured, 36);
+  if (style === "taskbar") return Math.min(configured, 36);
   if (style === "islands") return Math.min(configured, 34);
   if (style === "unified") return Math.min(configured, 40);
   return configured;
@@ -198,14 +202,14 @@ export const DOCK_OPTIONS: readonly {
   { path: "dock.style", label: "Dock style", kind: "choice", defaultValue: "floating", description: "Shape of the Dock (see DOCK_STYLES)." },
   { path: "dock.finish", label: "Dock finish", kind: "choice", defaultValue: "classic", description: "Material of the Dock plate and tiles, with any style (see DOCK_FINISHES)." },
   { path: "dock.edge", label: "Dock edge", kind: "choice", defaultValue: "none", description: "Rim treatment over the finish: chamfer, pillow, trench, stepped, lip, groove or razor." },
-  { path: "dock.alignment", label: "Taskbar icons", kind: "choice", defaultValue: "center", description: "Centre or left-align apps on the Taskbar style." },
+  { path: "dock.alignment", label: "Taskbar icons", kind: "choice", defaultValue: "center", description: "Centre or left-align apps on the Taskbar style (left is the old Studio look)." },
   { path: "dock.systemArea", label: "Clock & system icons", kind: "choice", defaultValue: "auto", description: "In the Dock, in the Top Bar, or automatic per style." },
   { path: "dock.magnification", label: "Magnification", kind: "choice", defaultValue: "off", description: "Off, subtle or classic icon growth under the pointer." },
   { path: "dock.magnificationRange", label: "Magnification reach", kind: "range", defaultValue: 2, description: "Neighbouring icons each side that grow (1-4)." },
   { path: "dock.launchAnimation", label: "Launch animation", kind: "choice", defaultValue: "lift", description: "None, lift, bounce or jelly." },
   { path: "dock.minimizeFeedback", label: "Minimise pulse", kind: "toggle", defaultValue: false, description: "Pulse an icon when its window is minimised or restored." },
   { path: "dock.iconSizes", label: "Icon size per style", kind: "per-style-size", defaultValue: {}, description: "Remember a separate icon size for each style." },
-  { path: "dock.showLabels", label: "Show app names", kind: "toggle", defaultValue: false, description: "Names beside icons on Taskbar/Studio (never combine), under icons elsewhere." },
+  { path: "dock.showLabels", label: "Show app names", kind: "toggle", defaultValue: false, description: "Names beside icons on the Taskbar (never combine), under icons elsewhere." },
   { path: "dock.fileDropOpen", label: "Drop files on apps", kind: "toggle", defaultValue: false, description: "Drop files on a Dock app to open them with it." },
   { path: "func.middleClickNewInstance", label: "Middle-click opens a new window", kind: "toggle", defaultValue: true, description: "Middle-click an app to start another instance." },
   { path: "dock.scrollCyclesWindows", label: "Scroll to switch windows", kind: "toggle", defaultValue: false, description: "Mouse wheel over an app cycles through its windows." },
@@ -232,6 +236,13 @@ export function withDock<T extends DockConfigLike>(
   config: T,
   patch: { style?: DockStyleId | string; alignment?: DockAlignment | string; systemArea?: DockSystemAreaMode | string },
 ): T {
+  // A removed style (an old pack, an AI or MCP request) becomes its match, with what made it differ.
+  if (patch.style && !STYLE_IDS.has(patch.style) && LEGACY_DOCK_STYLES[patch.style]) {
+    const legacy = legacyDockStylePatch(patch.style);
+    patch = { alignment: legacy.alignment, ...patch, style: LEGACY_DOCK_STYLES[patch.style] };
+    if (patch.alignment === undefined) delete patch.alignment;
+    if (legacy.iconSize) return { ...config, dock: { ...config.dock, ...patch, iconSize: legacy.iconSize } };
+  }
   return { ...config, dock: { ...config.dock, ...patch } };
 }
 export function dockStyleLabel(id: string | undefined | null): string {

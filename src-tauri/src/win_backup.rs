@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Bump when a migration step is added to `MIGRATIONS`.
-pub const CURRENT_CONFIG_VERSION: u32 = 5;
+pub const CURRENT_CONFIG_VERSION: u32 = 6;
 pub const BACKUP_FORMAT: u32 = 1;
 pub const BACKUP_EXT: &str = "lensbackup";
 const MAX_BACKUP_BYTES: usize = 16 * 1024 * 1024;
@@ -30,7 +30,7 @@ type Step = fn(&mut Map<String, Value>);
 
 /// MIGRATIONS[i] upgrades version (i + 1) to (i + 2). Configs written before versioning existed
 /// have no `configVersion` and count as version 1.
-const MIGRATIONS: &[Step] = &[migrate_v1_to_v2, migrate_v2_to_v3, migrate_v3_to_v4, migrate_v4_to_v5];
+const MIGRATIONS: &[Step] = &[migrate_v1_to_v2, migrate_v2_to_v3, migrate_v3_to_v4, migrate_v4_to_v5, migrate_v5_to_v6];
 
 /// v1 -> v2: introduce `configVersion`; clamp values to the ranges AGENTS.md guarantees
 /// (opacity 40–100 %, roundness 0–20 px); repair an invalid accent; "" monitor -> "primary".
@@ -92,6 +92,57 @@ fn migrate_v4_to_v5(cfg: &mut Map<String, Value>) {
         }
     }
 }
+
+/// v5 -> v6: 0.6 folds overlapping Dock styles into their closest match (see
+/// `fold_legacy_dock_style`).
+fn migrate_v5_to_v6(cfg: &mut Map<String, Value>) {
+    fold_legacy_dock_style(cfg);
+}
+
+/// Rewrites a Dock style that 0.6 removed to the style it became, keeping what made it differ:
+/// Slim -> Floating with icons no bigger than 32 px; Studio -> Taskbar with apps on the left;
+/// Expressive / Dot Matrix islands -> Islands (the pack keeps drawing their shapes). A per-style
+/// icon size saved for the old style moves to the new one unless that already has its own.
+/// Runs on every load (like `fold_legacy_top_bar_flag`), so an older backup or a tool that still
+/// writes an old id is folded too. Returns true when the document changed.
+pub fn fold_legacy_dock_style(cfg: &mut Map<String, Value>) -> bool {
+    let Some(Value::Object(dock)) = cfg.get_mut("dock") else {
+        return false;
+    };
+    let mut changed = false;
+    // Per-style icon sizes first, so a saved size for a removed style is kept on its match.
+    if let Some(Value::Object(sizes)) = dock.get_mut("iconSizes") {
+        for (old, new) in LEGACY_DOCK_STYLES {
+            if let Some(v) = sizes.remove(*old) {
+                changed = true;
+                if !sizes.contains_key(*new) {
+                    sizes.insert((*new).to_string(), v);
+                }
+            }
+        }
+    }
+    let style = dock.get("style").and_then(Value::as_str).map(|s| s.trim().to_ascii_lowercase()).unwrap_or_default();
+    let Some((_, new)) = LEGACY_DOCK_STYLES.iter().find(|(old, _)| *old == style) else {
+        return changed;
+    };
+    dock.insert("style".into(), json!(new));
+    match style.as_str() {
+        "slim" => {
+            let size = dock.get("iconSize").and_then(Value::as_u64).unwrap_or(32).min(32);
+            dock.insert("iconSize".into(), json!(size));
+        }
+        "studio" => {
+            dock.insert("alignment".into(), json!("left"));
+        }
+        _ => {}
+    }
+    true
+}
+
+/// Dock styles removed in 0.6 and the style each became (same table as `LEGACY_DOCK_STYLES` in
+/// src/dock/styles.ts).
+pub const LEGACY_DOCK_STYLES: &[(&str, &str)] =
+    &[("slim", "floating"), ("studio", "taskbar"), ("expressive", "islands"), ("dotmatrix", "islands"), ("dot-matrix", "islands")];
 
 /// Folds a `dock.showTopBar` left in a document into `topBar.enabled` and removes it. Runs on
 /// every load, not only as the v4 step: a hand-edited file, an older backup or a tool that still
@@ -170,6 +221,7 @@ pub fn migrate_config_value(mut v: Value) -> Result<(Value, u32), String> {
     }
     // Also for documents already at the current version (see the function's doc).
     fold_legacy_top_bar_flag(obj);
+    fold_legacy_dock_style(obj);
     obj.insert("configVersion".into(), json!(CURRENT_CONFIG_VERSION));
     Ok((v, from))
 }

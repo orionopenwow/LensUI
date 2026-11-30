@@ -158,9 +158,9 @@ mod tests {
 
     const STYLES: [(&str, f64); 8] = [
         ("floating", 640.0),
-        ("slim", 420.0),
+        ("floating", 420.0),
         ("taskbar", 1920.0),
-        ("studio", 900.0),
+        ("taskbar", 900.0),
         ("minimal", 360.0),
         ("split", 1500.0),
         ("islands", 1920.0),
@@ -191,7 +191,7 @@ mod tests {
         // Width depends on style and pill width only through max(): switching between the
         // narrow styles leaves Settings exactly the same size, so nothing jumps.
         let m = mon(1.5);
-        let a = settings_width(&m, &dock("slim", "center", 420.0, 1.5), SETTINGS_W);
+        let a = settings_width(&m, &dock("floating", "center", 420.0, 1.5), SETTINGS_W);
         let b = settings_width(&m, &dock("minimal", "center", 360.0, 1.5), SETTINGS_W);
         let c = settings_width(&m, &dock("floating", "center", 640.0, 1.5), SETTINGS_W);
         assert_eq!(a, b);

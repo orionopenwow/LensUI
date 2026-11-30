@@ -94,10 +94,9 @@ pub const ACTIONS: &[&str] = &[
 
 /// Dock styles the engine recognises: (spoken names, style id). Must match src/dock/styles.ts.
 pub const DOCK_STYLES: &[(&[&str], &str)] = &[
-    (&["floating", "float", "default"], "floating"),
-    (&["slim", "thin", "small"], "slim"),
-    (&["taskbar", "windows taskbar", "windows 11", "windows eleven", "bar"], "taskbar"),
-    (&["studio"], "studio"),
+    // Slim and Studio were folded into Floating and Taskbar in 0.6; their names still work.
+    (&["floating", "float", "default", "slim", "thin", "small"], "floating"),
+    (&["taskbar", "windows taskbar", "windows 11", "windows eleven", "bar", "studio"], "taskbar"),
     (&["minimal", "minimalist", "icons only"], "minimal"),
     (&["split"], "split"),
     (&["islands"], "islands"),
@@ -1167,7 +1166,7 @@ mod tests {
         ("moon sea", "set_wallpaper_scene", "scene=nature-moon-sea"),
         ("accent purple", "set_accent", "color=#a855f7"),
         ("change the accent colour to teal", "set_accent", "color=#14b8a6"),
-        ("make the dock slim", "set_dock_style", "style=slim"),
+        ("make the dock slim", "set_dock_style", "style=floating"),
         ("switch the dock to taskbar", "set_dock_style", "style=taskbar"),
         ("use the minimal dock", "set_dock_style", "style=minimal"),
     ];

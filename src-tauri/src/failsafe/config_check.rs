@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn a_good_document_loads_untouched() {
-        let doc = json!({ "dock": { "iconSize": 52, "style": "slim" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "light" }, "note": "hi" });
+        let doc = json!({ "dock": { "iconSize": 52, "style": "minimal" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "light" }, "note": "hi" });
         let r = load_repaired::<Cfg>(doc, &default_doc()).unwrap();
         assert!(r.reset.is_empty());
         assert_eq!(r.config.dock.icon_size, 52);
@@ -176,17 +176,17 @@ mod tests {
 
     #[test]
     fn a_wrong_type_resets_only_that_value() {
-        let doc = json!({ "dock": { "iconSize": "big", "style": "slim" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "light" } });
+        let doc = json!({ "dock": { "iconSize": "big", "style": "minimal" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "light" } });
         let r = load_repaired::<Cfg>(doc, &default_doc()).unwrap();
         assert_eq!(r.reset, vec!["dock.iconSize".to_string()]);
         assert_eq!(r.config.dock.icon_size, 40);
-        assert_eq!(r.config.dock.style, "slim");
+        assert_eq!(r.config.dock.style, "minimal");
         assert_eq!(r.config.theme.preset, "nord");
     }
 
     #[test]
     fn a_wrong_value_resets_its_section_and_keeps_the_rest() {
-        let doc = json!({ "dock": { "iconSize": 52, "style": "slim" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "sepia" } });
+        let doc = json!({ "dock": { "iconSize": 52, "style": "minimal" }, "theme": { "preset": "nord", "glassOpacity": 0.8, "mode": "sepia" } });
         let r = load_repaired::<Cfg>(doc, &default_doc()).unwrap();
         assert_eq!(r.reset, vec!["theme".to_string()]);
         assert_eq!(r.config.theme, default_cfg().theme);

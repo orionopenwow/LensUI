@@ -26,7 +26,7 @@ const get = (o: unknown, path: string): unknown =>
 const RULES: TipRule[] = [
   { id: "alt-drag", title: "Move windows from anywhere", text: "Hold Alt and drag inside any window to move it; Alt+right-drag resizes.", entry: "card.system.altdragcard", unused: (c) => get(c, "altDrag.enabled") !== true },
   { id: "hot-corners", title: "Hot corners", text: "Rest the pointer in a screen corner to open Overview or show the desktop.", entry: "card.system.hotcornerscard", unused: (c) => get(c, "hotCorners.enabled") !== true },
-  { id: "dock-style", title: "Six dock styles", text: "Slim, Taskbar, Studio, Minimal and Split keep the same feel as Floating.", entry: "setting.dock.docktab.dock-style", unused: (c) => !get(c, "dock.style") || get(c, "dock.style") === "floating" },
+  { id: "dock-style", title: "Six dock styles", text: "Taskbar, Minimal, Split, Islands and Unified keep the same feel as Floating.", entry: "setting.dock.docktab.dock-style", unused: (c) => !get(c, "dock.style") || get(c, "dock.style") === "floating" },
   { id: "command", title: "One box for everything", text: "Lens Command asks, does, and keeps your Shelf and clipboard in one place.", entry: "card.ai.commandcard", unused: (c) => get(c, "command.enabled") !== true },
   { id: "workspaces", title: "Workspaces", text: "Keep groups of windows apart and switch between them from Overview.", entry: "card.sessions.workspacescard", unused: (c) => get(c, "workspaces.enabled") !== true },
   { id: "theme-schedule", title: "Day and night themes", text: "Switch to a light theme in the day and a dark one at night, automatically.", entry: "card.theme.themeschedulecard", unused: (c) => !get(c, "themeSchedule.enabled") },

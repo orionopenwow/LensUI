@@ -88,7 +88,7 @@ export function reduceMorph(s: MorphState, a: MorphAction): MorphState {
 // Width-locked layout
 // ---------------------------------------------------------------------------------------------
 
-export type DockStyleId = "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split";
+export type DockStyleId = "floating" | "taskbar" | "minimal" | "split";
 export type Edge = "bottom" | "top" | "left" | "right";
 
 export interface VoiceDockLayout {
@@ -112,9 +112,7 @@ export interface VoiceDockLayout {
 
 const STYLE: Record<DockStyleId, { pad: number; icon: number; gap: number }> = {
   floating: { pad: 10, icon: 18, gap: 8 },
-  slim: { pad: 6, icon: 14, gap: 6 },
   taskbar: { pad: 8, icon: 16, gap: 8 },
-  studio: { pad: 8, icon: 16, gap: 8 },
   minimal: { pad: 8, icon: 16, gap: 8 },
   split: { pad: 10, icon: 18, gap: 8 },
 };

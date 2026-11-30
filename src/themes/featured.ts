@@ -52,11 +52,11 @@ export const FEATURED_LOOKS: FeaturedLook[] = [
   { id: "catppuccin-mocha", character: "Cosy pastel mauve. Round, soft and bouncy.", font: "rounded-arial", glass: 0.92, blur: 24, dock: { style: "floating", magnification: "classic", launch: "bounce" }, feel: "playful", cursor: "accent" },
   { id: "hyprland-neon", character: "Tiling-rig neon: glowing cyan borders on near-black.", font: "tech-mono", glass: 0.78, blur: 30, dock: { style: "split", magnification: "off", launch: "none" }, feel: "crisp", cursor: "accent" },
   { id: "cyberpunk-amber", character: "Hard corners and electric yellow on black.", font: "tech-mono", glass: 1, blur: 0, dock: { style: "taskbar", magnification: "off", launch: "none" }, feel: "crisp", cursor: "retro" },
-  { id: "paper-minimal", character: "Warm paper and terracotta ink. Borderless and bookish.", font: "editorial-serif", glass: 1, blur: 0, dock: { style: "slim", magnification: "off", launch: "lift" }, feel: "calm", cursor: "outline" },
+  { id: "paper-minimal", character: "Warm paper and terracotta ink. Borderless and bookish.", font: "editorial-serif", glass: 1, blur: 0, dock: { style: "floating", magnification: "off", launch: "lift" }, feel: "calm", cursor: "outline" },
   { id: "lens-expressive", character: "Playful colour with pill tiles and a scalloped clock.", font: "rounded-arial", glass: 0.94, blur: 22, dock: { style: "islands", magnification: "classic", launch: "jelly" }, feel: "playful", cursor: "dot" },
   { id: "lens-dot-matrix", character: "LED-dot numerals and flat monochrome tiles.", font: "tech-mono", glass: 1, blur: 0, dock: { style: "islands", magnification: "off", launch: "none" }, feel: "crisp", cursor: "dot" },
   { id: "everforest-dark", character: "Forest green-grey with moss highlights. Quiet chrome.", font: "inter-sans", glass: 0.95, blur: 18, dock: { style: "minimal", magnification: "off", launch: "lift" }, feel: "calm", cursor: "obsidian" },
-  { id: "solarized-matte", character: "Classic teal Solarized, matte.", font: "inter-sans", glass: 1, blur: 0, dock: { style: "studio", magnification: "off", launch: "lift" }, feel: "crisp", cursor: "outline" },
+  { id: "solarized-matte", character: "Classic teal Solarized, matte.", font: "inter-sans", glass: 1, blur: 0, dock: { style: "taskbar", magnification: "off", launch: "lift" }, feel: "crisp", cursor: "outline" },
   { id: "gruvbox-warm", character: "Retro warm grey and orange with squared corners.", font: "rounded-arial", glass: 0.97, blur: 12, dock: { style: "taskbar", magnification: "subtle", launch: "lift" }, feel: "calm", cursor: "retro" },
 ];
 

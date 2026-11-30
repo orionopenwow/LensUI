@@ -14,7 +14,7 @@
 
 ## Rundown
 
-The Dock is Lens's replacement for the Windows taskbar: one bar of pinned and running apps, a system area, a search entry and a Settings gear, in eight styles on any screen edge. It is the first thing people see and the thing they touch most, so it carries most of Lens's perceived quality.
+The Dock is Lens's replacement for the Windows taskbar: one bar of pinned and running apps, a system area, a search entry and a Settings gear, in six styles on any screen edge. It is the first thing people see and the thing they touch most, so it carries most of Lens's perceived quality.
 
 - **Who it's for:** everyone who runs Lens; it is on by default (`dock` window, `src-tauri/tauri.conf.json`).
 - **Front end:** `src/surfaces/DockSurface.tsx` (about 1,500 lines: state, window calls, the row) and `DockSurface.css` (2,270 lines, not split yet); `src/dock/`: `model.ts` (types and pure rules), `DockAppItem.tsx` (one drawing for pinned and running apps), `DockContextMenu.tsx`, `DockHoverCard.tsx`, `DockSearchDrawer.tsx` + `searchItems.ts`, `DockNotice.tsx`, `DockFindChip.tsx`, `keys.ts`, `act.ts`, `LensMenuHost.tsx` (the one file that reaches Magic), `hooks/` (magnification, badges, keys, file drop, minimise pulse, pill report), plus styles, previews, attention, system area, style picking. `src/magic/LensPan.tsx` is the Lens › pan the host wraps.
@@ -27,7 +27,7 @@ The Dock is Lens's replacement for the Windows taskbar: one bar of pinned and ru
 ### 1. Styles and edges
 | Feature | Sub / minute features | Status | Evidence |
 |---|---|---|---|
-| Eight styles | Floating (default), Slim, Taskbar, Studio, Minimal, Split, Islands, Unified | works | `src/dock/styles.ts` |
+| Six styles | Floating (default; small icons draw it compact, the old Slim), Taskbar (apps centred or left, the old Studio), Minimal, Split, Islands, Unified | works | `src/dock/styles.ts` |
 | Unified | One floating pill (8 px off its edge): Launcher first, apps, hairline, tray + Quick Settings, bell with a red count, two-line clock (bold time; "Thu 26 Nov" in the locale's order, Windows' 12/24 h). Pop-outs keep Floating's width and open fused on the pill (`flyout_geom::UNIFIED_FLOAT_GAP`) | works (headless, CI); real-PC look unconfirmed | `styles.ts`, `DockSystemArea.tsx` (`clock="stacked"`), `dockUnified.test.ts`, Rust `unified_opens_like_floating_above_its_floating_pill`, E2E `dock-unified` |
 | Style picker | Live mini-previews per card; clicked card lights at once; one restyle 220 ms after clicks stop | works | `src/dock/useStylePick.ts`, `DockStylePreview.tsx` (#95) |
 | Screen edge | bottom / top / left / right (`dock.position`) | works | E2E `dock-bottom`, `dock-top`, `dock-left`, `dock-right` (every style) |

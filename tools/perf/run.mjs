@@ -194,7 +194,7 @@ const SCENARIOS = {
   "dock-style-switch": {
     surface: "dock",
     run: async (p) => {
-      for (const style of ["slim", "taskbar", "studio", "minimal", "split", "islands", "floating", "taskbar", "floating"]) {
+      for (const style of ["taskbar", "minimal", "split", "islands", "floating", "taskbar", "floating"]) {
         await setConfig(p, new Function("c", `c.dock.style = ${JSON.stringify(style)};`));
         await p.waitForTimeout(260);
         const item = p.locator(".dock-item-wrap[data-dock-pinned='true']").nth(2);

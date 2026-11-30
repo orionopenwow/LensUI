@@ -7,16 +7,26 @@ renders pixel-identically to the Dock before this change (verified: 0 differing 
 
 | Style      | What it is                                                                                     | Icon size |
 |------------|------------------------------------------------------------------------------------------------|-----------|
-| `floating` | The centred Lens Dock, grounded to the edge (default).                                          | 40        |
-| `slim`     | Thinner centred Dock: 32 px icons, 4 px gaps, 44 px tall pill, same physics.                    | 32        |
-| `taskbar`  | Windows 11-style full-width bar (48 px): Launcher first, centred apps, underline indicators, system area on the right. `dock.alignment: "left"` left-aligns the apps. | 36 |
-| `studio`   | Full-width bar with apps on the left and the system area on the right.                          | 36        |
+| `floating` | The centred Lens Dock, grounded to the edge (default). At 32 px icons or smaller it draws compact (4 px gaps, thinner pill): the old Slim style. | 40 |
+| `taskbar`  | Windows 11-style full-width bar (48 px): Launcher first, centred apps, underline indicators, system area on the right. `dock.alignment: "left"` puts the apps on the left (the old Studio style). | 36 |
 | `minimal`  | Icons only; the Dock background fades in while you point at it, during search and menus.       | 40        |
 | `split`    | The centred app Dock plus a separate small pill on the right with Quick Settings, clock and notifications. | 40 |
 | `unified`  | One floating pill, 8 px off its edge: Launcher first, apps, a hairline, tray and Quick Settings, a bell with a count, and a two-line clock (time; short weekday, day and month). Pop-outs keep Floating's width. | 38 (cap 40) |
 
-On the left/right edges Taskbar and Studio become full-height vertical bars (apps from the top,
+On the left/right edges Taskbar becomes full-height vertical bars (apps from the top,
 starting below the Top Bar; system area at the bottom). Auto-hide slides any style fully off its edge.
+
+### Styles folded in 0.6
+
+0.6 pruned styles that only differed by one setting. Saved configs move on load (config v6,
+`win_backup::fold_legacy_dock_style`), and anything else that still names an old id (a theme pack,
+AI, MCP, an old backup) is read the same way (`LEGACY_DOCK_STYLES` in `src/dock/styles.ts`):
+
+| Old         | Now                                   |
+|-------------|---------------------------------------|
+| `slim`      | `floating`, icons capped at 32 px     |
+| `studio`    | `taskbar` with `alignment: "left"`    |
+| `expressive`, `dotmatrix` | `islands` (the Lens Expressive and Dot Matrix packs keep their shapes) |
 
 ## Settings (`DockConfig`)
 
@@ -24,20 +34,20 @@ All are optional with serde defaults, so old config files load unchanged.
 
 | Key (JSON)              | Values                                         | Default     |
 |-------------------------|------------------------------------------------|-------------|
-| `style`                 | floating, slim, taskbar, studio, minimal, split, islands | `floating`  |
-| `alignment`             | center, left (Taskbar only; Studio is always left) | `center` |
+| `style`                 | floating, taskbar, minimal, split, islands, unified | `floating`  |
+| `alignment`             | center, left (Taskbar only)                    | `center` |
 | `systemArea`            | auto, dock, topbar                             | `auto`      |
 | `magnification`         | off, subtle (×1.22), classic (×1.6)            | `off`       |
 | `magnificationRange`    | 1–4 neighbouring icons each side               | `2`         |
 | `launchAnimation`       | none, lift, bounce, jelly                      | `lift`      |
 | `minimizeFeedback`      | pulse an icon when a window is minimised/restored | `false`  |
-| `iconSizes`             | per-style icon size, e.g. `{"slim": 28}`       | `{}`        |
+| `iconSizes`             | per-style icon size, e.g. `{"taskbar": 32}`       | `{}`        |
 | `showLabels`            | app names (beside icons on bars = "never combine"; under icons elsewhere) | `false` |
 | `fileDropOpen`          | drop files on a Dock app to open them with it  | `false`     |
 | `scrollCyclesWindows`   | mouse wheel over an app cycles its windows     | `false`     |
 | `func.middleClickNewInstance` | (existing) middle-click = new instance — now also on running, unpinned apps | `true` |
 
-`systemArea: "auto"` puts the clock and system icons in the Dock for Taskbar, Studio and Split,
+`systemArea: "auto"` puts the clock and system icons in the Dock for Taskbar, Split, Islands and Unified,
 and leaves them in the Top Bar otherwise. `"dock"` puts them at the end of any Dock;
 `"topbar"` keeps them in the Top Bar (if the Top Bar is turned off, bar styles still show them).
 

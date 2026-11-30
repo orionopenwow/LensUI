@@ -34,7 +34,7 @@ export const STUDIO_STEPS: readonly { id: StudioStep; label: string; Icon: Lucid
 ];
 
 /** The Dock styles offered here; the rest are one click away in Settings › Dock & Bar. */
-export const STUDIO_DOCKS = ["floating", "slim", "taskbar", "split", "unified", "islands"];
+export const STUDIO_DOCKS = ["floating", "taskbar", "split", "unified", "islands"];
 
 const EDGES = [
   { id: "bottom", label: "Bottom" },
@@ -359,7 +359,7 @@ export const DesktopPreview: React.FC<{ preview: LensConfig; wallpaper?: string;
   const vertical = pos === "left" || pos === "right";
   const tb = preview.topBar;
   const barOn = tb.enabled !== false;
-  const icons = useMemo(() => DOCK_ICONS.slice(0, style === "slim" ? 7 : 6), [style]);
+  const icons = useMemo(() => DOCK_ICONS.slice(0, 6), [style]);
   const sc = wallpaper ? sceneFor(wallpaper) : null;
   const wide = style === "taskbar" || style === "unified";
   return (

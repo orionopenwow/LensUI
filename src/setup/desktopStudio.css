@@ -101,7 +101,6 @@
 .dsk-dock-wrap.at-left { top: 0; bottom: 0; left: 1.6%; align-items: center; }
 .dsk-dock-wrap.at-right { top: 0; bottom: 0; right: 1.6%; align-items: center; }
 .dsk-dock { --dock-effective-icon-size: 26px; --dock-full-icon-size: 26px; display: flex; }
-.dsk-dock-wrap.style-slim .dsk-dock { --dock-effective-icon-size: 20px; --dock-full-icon-size: 20px; }
 .dsk-dock .dfp-plate { gap: 5px; padding: 6px 8px; border-radius: 12px; }
 .dsk-dock .dfp-tile { overflow: hidden; }
 .dsk-dock .dfp-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }

@@ -27,7 +27,7 @@ pub struct ToolSpec {
 }
 
 pub const WINDOW_ACTIONS: [&str; 5] = ["minimize", "maximize", "restore", "pin", "unpin"];
-pub const DOCK_STYLE_IDS: [&str; 8] = crate::config::DOCK_STYLES;
+pub const DOCK_STYLE_IDS: [&str; 6] = crate::config::DOCK_STYLES;
 
 pub const TILE_LAYOUTS: [&str; 5] = ["focus-stack", "split", "thirds", "grid", "smart-group"];
 pub const SNAP_SLOTS: [&str; 10] = [

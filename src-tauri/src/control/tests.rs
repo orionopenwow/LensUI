@@ -232,7 +232,7 @@ fn schema_validation() {
     let e = engine();
     let ent = |p: &str| e.entry(p).unwrap().clone();
     let style = ent("dock.style");
-    assert!(catalogue::validate_value(&style, &json!("slim")).is_ok());
+    assert!(catalogue::validate_value(&style, &json!("minimal")).is_ok());
     assert!(catalogue::validate_value(&style, &json!("sideways")).is_err());
     assert!(catalogue::validate_value(&style, &json!(3)).is_err());
     let op = ent("theme.glassOpacity");
@@ -261,12 +261,12 @@ fn batch_applies_atomically_with_one_undo() {
     let m = Mem::new();
     let before = m.snapshot();
     let plan = e
-        .plan(&m, &changes(json!({ "theme.preset": "nord-frost", "dock.style": "slim", "windowStyling.dimInactive": 20 })))
+        .plan(&m, &changes(json!({ "theme.preset": "nord-frost", "dock.style": "minimal", "windowStyling.dimInactive": 20 })))
         .unwrap();
     assert_eq!(plan.changes.len(), 3);
     assert!(plan.capabilities.contains(&Capability::ChangeLook));
     let rec = e.apply(&m, &plan, "Claude Desktop", "Nord", 1).unwrap();
-    assert_eq!(m.read("config").unwrap()["dock"]["style"], "slim");
+    assert_eq!(m.read("config").unwrap()["dock"]["style"], "minimal");
     assert_eq!(m.read("windowStyling").unwrap()["dimInactive"], 20);
     e.undo_settings(&m, &rec).unwrap();
     assert_eq!(m.snapshot(), before, "undo restores exactly");
@@ -291,7 +291,7 @@ fn undo_survives_a_restart() {
     let first_id;
     {
         let e = journal_engine(&path);
-        let plan = e.plan(&m, &changes(json!({ "theme.preset": "nord-frost", "dock.style": "slim" }))).unwrap();
+        let plan = e.plan(&m, &changes(json!({ "theme.preset": "nord-frost", "dock.style": "minimal" }))).unwrap();
         first_id = e.apply(&m, &plan, "Claude Desktop", "Nord", 1_000).unwrap().id;
         let plan = e.plan(&m, &changes(json!({ "windowStyling.dimInactive": 20 }))).unwrap();
         e.apply(&m, &plan, "Claude Desktop", "Dim", 2_000).unwrap();
@@ -311,7 +311,7 @@ fn undo_survives_a_restart() {
     assert!(e.undo_target(None).is_none());
     assert!(e.undo_settings(&m, &e.undo_target(Some(&first_id)).unwrap()).is_err(), "can't undo twice, even across restarts");
     // New ids never repeat one from the journal.
-    let plan = e.plan(&m, &changes(json!({ "dock.style": "slim" }))).unwrap();
+    let plan = e.plan(&m, &changes(json!({ "dock.style": "minimal" }))).unwrap();
     let rec = e.apply(&m, &plan, "x", "again", 1_000).unwrap();
     assert!(e.history().iter().filter(|r| r.id == rec.id).count() == 1);
     assert_ne!(rec.id, first_id);
@@ -324,7 +324,7 @@ fn the_undo_journal_is_bounded() {
     let e = journal_engine(&path);
     let m = Mem::new();
     for i in 0..(engine::UNDO_DEPTH + 15) {
-        let style = if i % 2 == 0 { "slim" } else { "floating" };
+        let style = if i % 2 == 0 { "minimal" } else { "floating" };
         let plan = e.plan(&m, &changes(json!({ "dock.style": style }))).unwrap();
         e.apply(&m, &plan, "x", &format!("step {}", i), i as u64).unwrap();
     }
@@ -364,7 +364,7 @@ fn a_damaged_undo_journal_costs_only_the_damaged_lines() {
     let dir = journal_dir("damaged");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("undo.jsonl");
-    let good = |id: &str| json!({ "id": id, "client": "c", "summary": "s", "ts": 1, "changes": [{ "path": "dock.style", "label": "Dock style", "before": "floating", "after": "slim" }], "capabilities": [], "undone": false }).to_string();
+    let good = |id: &str| json!({ "id": id, "client": "c", "summary": "s", "ts": 1, "changes": [{ "path": "dock.style", "label": "Dock style", "before": "floating", "after": "minimal" }], "capabilities": [], "undone": false }).to_string();
     let window = json!({ "id": "undo-1-9", "client": "c", "summary": "Moved Word", "ts": 1, "changes": [], "window": { "hwnd": 101, "action": { "action": "restore" } }, "capabilities": [], "undone": false }).to_string();
     std::fs::write(&path, format!("{}\nnot json at all\n{{\"id\": 5}}\n\n{}\n{}\n{{\"id\":\"undo-1-3\",\"cli", good("undo-1-1"), window, good("undo-1-2"))).unwrap();
     let q = engine::load_undo_journal(&path);
@@ -393,7 +393,7 @@ fn failed_store_rolls_back_everything() {
     let m = Mem::new();
     let before = m.snapshot();
     m.fail_on("windowStyling");
-    let plan = e.plan(&m, &changes(json!({ "dock.style": "slim", "windowStyling.dimInactive": 20 }))).unwrap();
+    let plan = e.plan(&m, &changes(json!({ "dock.style": "minimal", "windowStyling.dimInactive": 20 }))).unwrap();
     assert!(e.apply(&m, &plan, "x", "x", 1).is_err());
     assert_eq!(m.snapshot(), before, "config write was rolled back");
     assert!(e.undo_target(None).is_none(), "no undo record for a failed batch");
@@ -484,11 +484,11 @@ fn assessments_carry_capabilities_risk_and_preview() {
     assert_eq!(a.preview["kind"], "window");
     assert_eq!(a.preview["window"]["app"], "olk");
 
-    let look = tools::assess(&e, &d, "Claude Desktop", &Call::Set { changes: changes(json!({ "dock.style": "slim", "theme.customAccent": "#ff8800" })) }).unwrap();
+    let look = tools::assess(&e, &d, "Claude Desktop", &Call::Set { changes: changes(json!({ "dock.style": "minimal", "theme.customAccent": "#ff8800" })) }).unwrap();
     assert_eq!(look.preview["kind"], "look");
-    assert_eq!(look.preview["look"]["after"]["dockStyle"], "slim");
+    assert_eq!(look.preview["look"]["after"]["dockStyle"], "minimal");
     assert_eq!(look.preview["look"]["after"]["accent"], "#ff8800");
-    assert_ne!(look.preview["look"]["before"]["dockStyle"], "slim");
+    assert_ne!(look.preview["look"]["before"]["dockStyle"], "minimal");
     assert!(look.preview["question"].as_str().unwrap().ends_with('?'));
     assert!(look.preview["reason"].as_str().unwrap().starts_with("Claude Desktop wants to"));
 
@@ -632,7 +632,7 @@ fn mcp_tool_list_snapshot() {
 #[test]
 fn parse_accepts_good_calls() {
     assert!(matches!(tools::parse("lens_get", &json!({ "paths": ["dock"] })), Ok(Call::Get { .. })));
-    assert!(matches!(tools::parse("lens_set", &json!({ "path": "dock.style", "value": "slim" })), Ok(Call::Set { .. })));
+    assert!(matches!(tools::parse("lens_set", &json!({ "path": "dock.style", "value": "minimal" })), Ok(Call::Set { .. })));
     assert!(matches!(tools::parse("lens_window_action", &json!({ "hwnd": 5, "action": "snap", "slot": "left" })), Ok(Call::Window { .. })));
     assert!(matches!(tools::parse("lens_window_action", &json!({ "hwnd": 5, "action": "minimise" })), Ok(Call::Window { action: WinAction::Minimize, .. })));
     assert!(matches!(tools::parse("lens_shelf", &json!({ "action": "add", "text": "hi", "url": "javascript:alert(1)" })), Ok(Call::Shelf(ShelfAction::Add { url: None, .. }))));
@@ -641,7 +641,7 @@ fn parse_accepts_good_calls() {
     assert!(tools::parse("lens_window_action", &json!({ "hwnd": 5, "action": "move", "x": 0, "y": 0, "width": 10, "height": 10 })).is_err());
     assert!(tools::parse("lens_snapshot_save", &json!({ "name": "../../evil" })).is_err());
     assert!(tools::parse("lens_rm_rf", &json!({})).is_err());
-    assert!(!tools::describe("lens_set", &json!({ "changes": { "dock.style": "slim" } })).is_empty());
+    assert!(!tools::describe("lens_set", &json!({ "changes": { "dock.style": "minimal" } })).is_empty());
 }
 
 /// Malformed arguments never panic: every input is either parsed or rejected with a message.

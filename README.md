@@ -31,7 +31,7 @@ Six dock styles with the same physics, and search that opens inside the dock.
 
 <p align="center"><img src="./docs/media/dock-magnify.gif" alt="Dock: hover magnification and a bounce launch" width="720"></p>
 
-- Floating, Slim, Taskbar (a Windows 11-style bar), Studio, Minimal and Split, on any screen edge.
+- Floating, Taskbar (a Windows 11-style bar), Minimal, Split, Islands and Unified, on any screen edge.
 - Optional macOS-style magnification, bounce or jelly launch animations, app labels and a minimise pulse.
 - Search spreads out of the magnifier inside the dock, and your icons stay visible.
 

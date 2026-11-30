@@ -73,13 +73,13 @@ describe("Dock & Bar › Advanced: what the rows show", () => {
     const c = sampleConfig();
     const v = dockAdvancedView({
       ...c,
-      dock: { ...c.dock, magnification: "huge", magnificationRange: 99, launchAnimation: "explode", iconSizes: { slim: 5000, taskbar: Number.NaN, studio: 30 }, style: "nope" },
+      dock: { ...c.dock, magnification: "huge", magnificationRange: 99, launchAnimation: "explode", iconSizes: { floating: 5000, taskbar: Number.NaN, unified: 30 }, style: "nope" },
     });
     expect(v.magnification).toBe("off");
     expect(v.magnificationRange).toBe(4);
     expect(v.launchAnimation).toBe("lift");
     expect(v.style).toBe("floating");
-    expect(v.customSizes).toEqual([{ style: "studio", label: "Studio", size: 30 }]);
+    expect(v.customSizes).toEqual([{ style: "unified", label: "Unified", size: 30 }]);
   });
 
   test("the choices offered are exactly the ones the Dock understands", () => {
@@ -101,7 +101,7 @@ describe("Dock & Bar › Advanced: each click changes its own setting only", () 
     ["middle-click", (c) => setMiddleClickNewInstance(c, false), "func.middleClickNewInstance", false],
     ["close pop-outs", (c) => setAutoClosePopouts(c, false), "func.autoClosePopouts", false],
     ["close delay", (c) => setPopoutCloseDelay(c, "long"), "func.popoutCloseDelay", "long"],
-    ["style icon size", (c) => setStyleIconSize(c, "slim", 28), "dock.iconSizes", { slim: 28 }],
+    ["style icon size", (c) => setStyleIconSize(c, "minimal", 28), "dock.iconSizes", { minimal: 28 }],
     ["divider", (c) => toggleSeparatorAfter(c, "b"), "dock.separatorsAfter", ["b"]],
   ];
   for (const [name, change, path, value] of cases) {
@@ -124,9 +124,9 @@ describe("Dock & Bar › Advanced: each click changes its own setting only", () 
     expect(setMagnificationRange(base, 0).dock.magnificationRange).toBe(1);
     expect(setMagnificationRange(base, 12).dock.magnificationRange).toBe(4);
     expect(setMagnificationRange(base, Number.NaN).dock.magnificationRange).toBe(2);
-    expect(setStyleIconSize(base, "slim", 4).dock.iconSizes).toEqual({ slim: STYLE_ICON_MIN });
-    expect(setStyleIconSize(base, "slim", 400).dock.iconSizes).toEqual({ slim: STYLE_ICON_MAX });
-    expect(setStyleIconSize(base, "slim", 27.6).dock.iconSizes).toEqual({ slim: 28 });
+    expect(setStyleIconSize(base, "minimal", 4).dock.iconSizes).toEqual({ minimal: STYLE_ICON_MIN });
+    expect(setStyleIconSize(base, "minimal", 400).dock.iconSizes).toEqual({ minimal: STYLE_ICON_MAX });
+    expect(setStyleIconSize(base, "minimal", 27.6).dock.iconSizes).toEqual({ minimal: 28 });
   });
 });
 
@@ -172,17 +172,17 @@ describe("icon size per Dock style", () => {
 
   test("a style's own size can go past the style's usual cap; the shared size cannot", () => {
     const c = sampleConfig();
-    expect(sharedStyleIconSize({ ...c, dock: { ...c.dock, iconSize: 54 } }, "slim")).toBe(32);
-    expect(resolveDockIconSize(setStyleIconSize(c, "slim", 40).dock, "slim")).toBe(40);
+    expect(sharedStyleIconSize({ ...c, dock: { ...c.dock, iconSize: 54 } }, "taskbar")).toBe(36);
+    expect(resolveDockIconSize(setStyleIconSize(c, "taskbar", 44).dock, "taskbar")).toBe(44);
   });
 
   test("handing a style back removes only its entry and never touches the shared size", () => {
-    let c = setStyleIconSize(sampleConfig(), "slim", 28);
+    let c = setStyleIconSize(sampleConfig(), "minimal", 28);
     c = setStyleIconSize(c, "taskbar", 30);
-    const back = setStyleIconSize(c, "slim", null);
+    const back = setStyleIconSize(c, "minimal", null);
     expect(back.dock.iconSizes).toEqual({ taskbar: 30 });
     expect(back.dock.iconSize).toBe(sampleConfig().dock.iconSize);
-    expect(resolveDockIconSize(back.dock, "slim")).toBe(sharedStyleIconSize(back, "slim"));
+    expect(resolveDockIconSize(back.dock, "minimal")).toBe(sharedStyleIconSize(back, "minimal"));
     expect(dockAdvancedView(back).customSizes.map((s) => s.style)).toEqual(["taskbar"]);
   });
 
@@ -229,7 +229,7 @@ describe("the collapsed section says what is on", () => {
     c = setLaunchAnimation(c, "bounce");
     c = setShowLabels(c, true);
     c = toggleSeparatorAfter(c, "a");
-    c = setStyleIconSize(c, "slim", 28);
+    c = setStyleIconSize(c, "minimal", 28);
     expect(dockAdvancedSummary(dockAdvancedView(c))).toBe("Classic magnification · Bounce launch · App names · +2");
   });
 });

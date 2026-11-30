@@ -1323,42 +1323,42 @@
    rules above; everything below is scoped to another style class.
    ====================================================================== */
 
-/* ---------- Slim: thinner centred Dock ---------- */
-.dock-style-slim .dock-pill {
+/* ---------- Compact Floating (icons 32 px or smaller; the old Slim style): thinner, tighter ---------- */
+.dock-stage.dock-style-floating.is-compact .dock-pill {
   gap: 4px;
   padding: 4px 10px 6px 10px;
 }
 
-.dock-style-slim .dock-icons-row {
+.dock-stage.dock-style-floating.is-compact .dock-icons-row {
   gap: 4px;
 }
 
-.dock-style-slim .dock-divider {
+.dock-stage.dock-style-floating.is-compact .dock-divider {
   margin: 0 2px;
 }
 
-.dock-style-slim .dock-indicator {
+.dock-stage.dock-style-floating.is-compact .dock-indicator {
   bottom: -5px;
 }
 
-.dock-stage.dock-style-slim.dock-edge-top .dock-pill {
+.dock-stage.dock-style-floating.is-compact.dock-edge-top .dock-pill {
   padding: 6px 10px 4px 10px;
 }
 
-.dock-stage.dock-style-slim.dock-edge-top .dock-indicator {
+.dock-stage.dock-style-floating.is-compact.dock-edge-top .dock-indicator {
   top: -5px;
 }
 
-.dock-stage.dock-style-slim.dock-edge-left .dock-pill,
-.dock-stage.dock-style-slim.dock-edge-right .dock-pill {
+.dock-stage.dock-style-floating.is-compact.dock-edge-left .dock-pill,
+.dock-stage.dock-style-floating.is-compact.dock-edge-right .dock-pill {
   padding: 10px 5px;
 }
 
-.dock-stage.dock-style-slim.dock-edge-left .dock-indicator {
+.dock-stage.dock-style-floating.is-compact.dock-edge-left .dock-indicator {
   left: -5px;
 }
 
-.dock-stage.dock-style-slim.dock-edge-right .dock-indicator {
+.dock-stage.dock-style-floating.is-compact.dock-edge-right .dock-indicator {
   right: -5px;
 }
 

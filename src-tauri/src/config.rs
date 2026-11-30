@@ -109,7 +109,8 @@ pub struct DockConfig {
     /// Live window thumbnails in the Dock hover card, like the Windows taskbar. On by default.
     #[serde(default = "default_true")]
     pub live_previews: bool,
-    /// Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified".
+    /// Dock shape: "floating" | "taskbar" | "minimal" | "split" | "islands" | "unified". (0.6 folded
+    /// "slim" into floating and "studio" into taskbar; see win_backup::fold_legacy_dock_style.)
     #[serde(default = "default_dock_style")]
     pub style: String,
     /// Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
@@ -138,10 +139,10 @@ pub struct DockConfig {
     /// Short pulse on an app's icon when one of its windows is minimised or restored.
     #[serde(default)]
     pub minimize_feedback: bool,
-    /// Icon size per Dock style, e.g. {"slim": 28}. Missing = the style's own size.
+    /// Icon size per Dock style, e.g. {"taskbar": 32}. Missing = the style's own size.
     #[serde(default)]
     pub icon_sizes: std::collections::HashMap<String, u32>,
-    /// App names next to (Taskbar/Studio) or under (other styles) the app icons.
+    /// App names next to (Taskbar) or under (other styles) the app icons.
     #[serde(default)]
     pub show_labels: bool,
     /// Dropping files on a Dock app opens them with that app.
@@ -180,14 +181,19 @@ fn default_dock_launch_animation() -> String {
 }
 
 /// Every Dock style the frontend draws (`src/dock/styles.ts` DOCK_STYLES, same order).
-pub const DOCK_STYLES: [&str; 8] = ["floating", "slim", "taskbar", "studio", "minimal", "split", "islands", "unified"];
+pub const DOCK_STYLES: [&str; 6] = ["floating", "taskbar", "minimal", "split", "islands", "unified"];
 
 /// A configured Dock style as one the frontend knows; anything else (typo, older or newer build)
 /// is "floating", the same rule as `normalizeDockStyle` in styles.ts.
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn normalize_dock_style(raw: &str) -> &'static str {
     let t = raw.trim();
-    DOCK_STYLES.iter().copied().find(|s| s.eq_ignore_ascii_case(t)).unwrap_or("floating")
+    DOCK_STYLES
+        .iter()
+        .copied()
+        .find(|s| s.eq_ignore_ascii_case(t))
+        .or_else(|| crate::win_backup::LEGACY_DOCK_STYLES.iter().find(|(old, _)| old.eq_ignore_ascii_case(t)).map(|(_, new)| *new))
+        .unwrap_or("floating")
 }
 
 fn default_dock_style() -> String {

@@ -23,7 +23,7 @@ Click a swatch, or open the colour wheel for any colour. "Windows" follows your 
 show: settings:dock:Dock style
 check: config.dock.style != floating
 
-Floating, Slim, Taskbar, Studio, Minimal or Split. Each keeps the same feel; Taskbar and Studio add a system area with the clock.
+Floating, Taskbar, Minimal, Split, Islands or Unified. Each keeps the same feel; Taskbar, Split, Islands and Unified add a system area with the clock. For a slimmer Dock, pick a smaller icon size; for apps on the left of the Taskbar, set its icons to the left.
 
 ## Choose a mouse pointer
 show: settings:theme:Mouse pointer

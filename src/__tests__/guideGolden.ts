@@ -2,7 +2,7 @@
 // the tuning probe. Ids are stable: they come from component names and labels.
 export const GOLDEN: [string, string | string[]][] = [
   ["How do I change the dock style?", "setting.dock.docktab.dock-style"],
-  ["make the dock thinner", "dock-style.slim"],
+  ["make the dock thinner", "dock-style.floating"],
   ["I want a Windows 11 style taskbar", "dock-style.taskbar"],
   ["how do I change my mouse cursor", "card.theme.cursorsuitecard"],
   ["where are the hot corners", "card.system.hotcornerscard"],

@@ -102,10 +102,6 @@ export const DockScenePreview: React.FC<PreviewProps> = ({ styleId, accent = "va
 
   let dock: React.ReactNode;
   switch (id) {
-    case "slim":
-      dock = h("div", { style: { position: "absolute", left: "50%", bottom: 5, transform: "translateX(-50%)" } },
-        pill(icons.slice(0, 5).map((c, i) => icon(c, 6, i, i < 2)), { padding: "2px 4px", gap: 2, borderRadius: 5 }));
-      break;
     case "taskbar":
       dock = h(
         "div",
@@ -120,26 +116,6 @@ export const DockScenePreview: React.FC<PreviewProps> = ({ styleId, accent = "va
         h("span", { key: "start", style: { width: 7, height: 7, borderRadius: 2, border: `1.5px solid ${accent}` } }),
         ...icons.slice(0, 4).map((c, i) => icon(c, 7, i, i < 2)),
         h("span", { key: "sp", style: { position: "absolute", right: 5, display: "flex", gap: 3, alignItems: "center" } }, ...tray()),
-      );
-      break;
-    case "studio":
-      // Full-width bar: apps on the left, then the clock and system icons on the right.
-      dock = h(
-        "div",
-        {
-          style: {
-            position: "absolute", left: 0, right: 0, bottom: 0, height: 13,
-            display: "flex", alignItems: "center", gap: 3, padding: "0 5px",
-            background: "var(--lens-pack-elevated, #18181b)", borderTop: `1px solid ${ink(0.14)}`,
-          },
-        },
-        h("span", { key: "start", style: { width: 7, height: 7, borderRadius: 2, border: `1.5px solid ${ink(0.6)}`, flexShrink: 0 } }),
-        ...icons.slice(0, 5).map((c, i) => icon(c, 7, i, i < 3)),
-        h("span", { key: "sp", style: { position: "absolute", right: 5, display: "flex", gap: 3, alignItems: "center" } },
-          ...tray(),
-          h("span", { key: "clk", style: { display: "flex", flexDirection: "column", gap: 1.5 } },
-            h("span", { style: { width: 10, height: 2, borderRadius: 1, background: ink(0.7) } }),
-            h("span", { style: { width: 10, height: 1.5, borderRadius: 1, background: ink(0.4) } }))),
       );
       break;
     case "minimal":

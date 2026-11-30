@@ -76,6 +76,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Fewer, clearer Dock styles.** Six distinct styles instead of eight (and ten on the website):
+  Slim is now Floating with small icons (it still draws thin and tight at 32 px or smaller), Studio
+  is Taskbar with its apps on the left, and the Expressive and Dot Matrix islands are Islands with
+  those packs. Saved settings move to the closest style on first start (config v6), and older names
+  still work in packs, AI requests and voice ("make the dock slim").
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
   against the windows on that display, and its apps, hover cards, menus and live previews open on

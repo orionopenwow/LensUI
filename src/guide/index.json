@@ -7125,7 +7125,7 @@
    "id": "dock-style.floating",
    "kind": "dock-style",
    "title": "Floating dock style",
-   "text": "The centred Lens Dock. Grounded to the edge, full-size icons. A dock style.",
+   "text": "The centred Lens Dock. Smaller icons make it slim and thinner. A dock style.",
    "path": [
     "Settings",
     "Dock & Top Bar",
@@ -7140,51 +7140,15 @@
    "source": "src/dock/styles.ts"
   },
   {
-   "id": "dock-style.slim",
-   "kind": "dock-style",
-   "title": "Slim dock style",
-   "text": "A thinner centred Dock with smaller icons and tighter spacing. A dock style.",
-   "path": [
-    "Settings",
-    "Dock & Top Bar",
-    "Dock style",
-    "Slim"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "label": "Dock style"
-   },
-   "source": "src/dock/styles.ts"
-  },
-  {
    "id": "dock-style.taskbar",
    "kind": "dock-style",
    "title": "Taskbar dock style",
-   "text": "Full-width bar with centred apps, Launcher first, and the clock and system icons on the right. A dock style.",
+   "text": "Full-width bar with the Launcher first, apps centred or on the left, and the clock and system icons on the right. A dock style.",
    "path": [
     "Settings",
     "Dock & Top Bar",
     "Dock style",
     "Taskbar"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "label": "Dock style"
-   },
-   "source": "src/dock/styles.ts"
-  },
-  {
-   "id": "dock-style.studio",
-   "kind": "dock-style",
-   "title": "Studio dock style",
-   "text": "Full-width bar with apps on the left and the clock and system icons on the right. A dock style.",
-   "path": [
-    "Settings",
-    "Dock & Top Bar",
-    "Dock style",
-    "Studio"
    ],
    "target": {
     "surface": "settings",
@@ -11144,7 +11108,7 @@
    "id": "doc.dock-styles.0",
    "kind": "doc",
    "title": "Dock styles and Dock options",
-   "text": "dock.style changes the Dock's shape. Click physics, search, context menus, hover cards, auto-hide and every screen edge work the same in all styles. \"floating\" is the default and renders pixel-identically to the Dock before this change (verified: 0 differing pixels across 24 screenshots — 3 theme packs × 2 resolutions × rest/hover/menu/search). Style What it is Icon size ------------ ------------------------------------------------------------------------------------------------ ----------- floating The centred Lens Dock, grounded to the edge (default). 40 slim Thinner centred Dock: 32 px icons, 4 px gaps, 44 px tall pill, same physics. 32 taskbar Windows 11-style full-width bar (48 px): Launcher first, centred apps, underline indicators, system area on the right. dock.alignment: \"left\" left-aligns the apps. 36 studio Full-width bar with apps on the left and the system area on the right.",
+   "text": "dock.style changes the Dock's shape. Click physics, search, context menus, hover cards, auto-hide and every screen edge work the same in all styles. \"floating\" is the default and renders pixel-identically to the Dock before this change (verified: 0 differing pixels across 24 screenshots — 3 theme packs × 2 resolutions × rest/hover/menu/search). Style What it is Icon size ------------ ------------------------------------------------------------------------------------------------ ----------- floating The centred Lens Dock, grounded to the edge (default). At 32 px icons or smaller it draws compact (4 px gaps, thinner pill): the old Slim style. 40 taskbar Windows 11-style full-width bar (48 px): Launcher first, centred apps, underline indicators, system area on the right. dock.alignment: \"left\" puts the apps on the left (the old Studio style). 36 minimal Icons only; the Dock background fade",
    "path": [
     "Docs",
     "Dock styles and Dock options"
@@ -11159,8 +11123,25 @@
   {
    "id": "doc.dock-styles.1",
    "kind": "doc",
+   "title": "Dock styles and Dock options: Styles folded in 0.6",
+   "text": "0.6 pruned styles that only differed by one setting. Saved configs move on load (config v6, win backup::fold legacy dock style ), and anything else that still names an old id (a theme pack, AI, MCP, an old backup) is read the same way ( LEGACY DOCK STYLES in src/dock/styles.ts ): Old Now ------------- --------------------------------------- slim floating , icons capped at 32 px studio taskbar with alignment: \"left\" expressive , dotmatrix islands (the Lens Expressive and Dot Matrix packs keep their shapes)",
+   "path": [
+    "Docs",
+    "Dock styles and Dock options",
+    "Styles folded in 0.6"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/DOCK_STYLES.md",
+    "heading": "Styles folded in 0.6"
+   },
+   "source": "docs/DOCK_STYLES.md"
+  },
+  {
+   "id": "doc.dock-styles.2",
+   "kind": "doc",
    "title": "Dock styles and Dock options: Settings (`DockConfig`)",
-   "text": "All are optional with serde defaults, so old config files load unchanged. Key (JSON) Values Default ------------------------- ------------------------------------------------ ------------- style floating, slim, taskbar, studio, minimal, split, islands floating alignment center, left (Taskbar only; Studio is always left) center systemArea auto, dock, topbar auto magnification off, subtle (×1.22), classic (×1.6) off magnificationRange 1–4 neighbouring icons each side 2 launchAnimation none, lift, bounce, jelly lift minimizeFeedback pulse an icon when a window is minimised/restored false iconSizes per-style icon size, e.g. {\"slim\": 28} {} showLabels app names (beside icons on bars = \"never combine\"; under icons elsewhere) false fileDropOpen drop files on a Dock app to open them with it false scrollCyclesWindows mouse wheel over an app cycles its windows false func.middleClickNewInstance (ex",
+   "text": "All are optional with serde defaults, so old config files load unchanged. Key (JSON) Values Default ------------------------- ------------------------------------------------ ------------- style floating, taskbar, minimal, split, islands, unified floating alignment center, left (Taskbar only) center systemArea auto, dock, topbar auto magnification off, subtle (×1.22), classic (×1.6) off magnificationRange 1–4 neighbouring icons each side 2 launchAnimation none, lift, bounce, jelly lift minimizeFeedback pulse an icon when a window is minimised/restored false iconSizes per-style icon size, e.g. {\"taskbar\": 32} {} showLabels app names (beside icons on bars = \"never combine\"; under icons elsewhere) false fileDropOpen drop files on a Dock app to open them with it false scrollCyclesWindows mouse wheel over an app cycles its windows false func.middleClickNewInstance (existing) middle-click = ne",
    "path": [
     "Docs",
     "Dock styles and Dock options",
@@ -11174,7 +11155,7 @@
    "source": "docs/DOCK_STYLES.md"
   },
   {
-   "id": "doc.dock-styles.2",
+   "id": "doc.dock-styles.3",
    "kind": "doc",
    "title": "Dock styles and Dock options: Exports for pickers (`src/dock/styles.ts`)",
    "text": "- DOCK STYLES — { id, label, description, recommendedIconSize, fullWidth, systemInDockByDefault }[] - DockStylePreview — <DockStylePreview style=\"taskbar\" selected / , a 112×64 token-coloured SVG. - DOCK OPTIONS — every option above with config path, label, kind and default (for the Control Center). - DOCK MAGNIFICATION , DOCK LAUNCH ANIMATIONS — choice lists with labels and descriptions. - Helpers: normalizeDockStyle , dockStyleInfo , resolveDockAlignment , resolveSystemArea , resolveDockIconSize , dockStyleIconSize , normalizeMagnification , normalizeLaunchAnimation , clampMagnificationRange .",
@@ -11191,7 +11172,7 @@
    "source": "docs/DOCK_STYLES.md"
   },
   {
-   "id": "doc.dock-styles.3",
+   "id": "doc.dock-styles.4",
    "kind": "doc",
    "title": "Dock styles and Dock options: Top Bar: avoid showing the clock twice (TopBarSurface.tsx, not edited here)",
    "text": "When resolveSystemArea(config.dock) === \"dock\" the Top Bar should hide its own system group and clock: With a vertical Taskbar/Studio on the left or right edge, the Top Bar should also start after the bar ( left: <bar width / right: <bar width ); the bar already starts below the Top Bar.",
@@ -11208,7 +11189,7 @@
    "source": "docs/DOCK_STYLES.md"
   },
   {
-   "id": "doc.dock-styles.4",
+   "id": "doc.dock-styles.5",
    "kind": "doc",
    "title": "Dock styles and Dock options: lib.rs patch (required on real hardware for Slim, Taskbar, Studio, Split and magnification)",
    "text": "The bottom-edge click-through test in the watcher assumes the floating pill: a width centred on the screen and a height of icon size + 34 . That is too tall for Slim (44 px) and Taskbar/Studio (48 px) — a dead band above them would swallow clicks — and does not cover magnified icons. The Dock already reports its full hit rect (union of both Split pills, plus magnification headroom) through set dock pill rect cmd , and win previews::dock zones already handles the bottom edge, so the fix is to use it for every style except plain Floating: src-tauri/src/lib.rs , in the \"GROUNDED BOTTOM DOCK AUTO-HIDE & DYNAMIC CLICK-THROUGH\" block. Before: After: Nothing else changes: the Floating Dock keeps the existing code path exactly. For Split the reported rect is the union of both pills, so the gap between them is not click-through; if that matters, a follow-up can report two rects.",
@@ -11225,7 +11206,7 @@
    "source": "docs/DOCK_STYLES.md"
   },
   {
-   "id": "doc.dock-styles.5",
+   "id": "doc.dock-styles.6",
    "kind": "doc",
    "title": "Dock styles and Dock options: Backend command for file drop (`dock.fileDropOpen`)",
    "text": "The Dock listens for Tauri's tauri://drag-over , tauri://drag-leave and tauri://drag-drop window events (the dock window keeps Tauri's default dragDropEnabled: true ), highlights the app under the pointer, and on drop calls open files with app cmd { appPath, files } . Add: src-tauri/src/win windows.rs : src-tauri/src/lib.rs (next to launch app cmd , and add open files with app cmd to generate handler![…] ): Until the command exists the drop is ignored (the call fails quietly).",
@@ -11242,7 +11223,7 @@
    "source": "docs/DOCK_STYLES.md"
   },
   {
-   "id": "doc.dock-styles.6",
+   "id": "doc.dock-styles.7",
    "kind": "doc",
    "title": "Dock styles and Dock options: Needs real hardware",
    "text": "- Click-through for the new shapes (with and without the lib.rs patch above), DPI 125/150 %. - OS file drag-and-drop into the (partly click-through) Dock window. - Tray icons in the Taskbar system area with func.trayHost on. - Minimise/restore pulse timing against real lens://windows-changed events. - Windows' own TaskbarAl registry value is not read; dock.alignment is used instead.",
@@ -17582,7 +17563,7 @@
     {
      "n": 3,
      "title": "Pick a dock style",
-     "text": "Floating, Slim, Taskbar, Studio, Minimal or Split. Each keeps the same feel; Taskbar and Studio add a system area with the clock.",
+     "text": "Floating, Taskbar, Minimal, Split, Islands or Unified. Each keeps the same feel; Taskbar, Split, Islands and Unified add a system area with the clock. For a slimmer Dock, pick a smaller icon size; for apps on the left of the Taskbar, set its icons to the left.",
      "show": "settings:dock:Dock style",
      "check": "config.dock.style != floating",
      "target": {

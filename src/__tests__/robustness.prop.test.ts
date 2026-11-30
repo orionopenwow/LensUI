@@ -130,7 +130,7 @@ describe("Dock config normalisers (fuzz)", () => {
       const configured = int(r, 16, 96);
       const size = dockStyleIconSize(style, configured);
       expect(size).toBeLessThanOrEqual(configured);
-      if (style === "slim") expect(size).toBeLessThanOrEqual(32);
+      if (style === "taskbar") expect(size).toBeLessThanOrEqual(36);
     }
   });
 

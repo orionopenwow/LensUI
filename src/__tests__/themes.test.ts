@@ -227,8 +227,8 @@ describe("dock style picker", () => {
   test("a pick changes only the style and its icon size", async () => {
     const { configForStyle } = await import("../dock/useStylePick");
     const cfg = sampleConfig();
-    const next = configForStyle(cfg, "slim");
-    expect(next.dock.style).toBe("slim");
+    const next = configForStyle(cfg, "minimal");
+    expect(next.dock.style).toBe("minimal");
     expect(next.theme).toEqual(cfg.theme);
     expect(configForStyle(cfg, "no-such-style")).toBe(cfg);
   });

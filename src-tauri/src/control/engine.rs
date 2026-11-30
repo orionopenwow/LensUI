@@ -475,7 +475,7 @@ pub const PRESETS: &[Preset] = &[
         id: "minimal-slim",
         label: "Minimal and slim",
         description: "A thin Dock, no magnification and a top bar that hides when windows overlap.",
-        changes: r#"{"dock.style":"slim","dock.magnification":"off","topBar.autoHide":"overlap"}"#,
+        changes: r#"{"dock.style":"floating","dock.iconSize":32,"dock.magnification":"off","topBar.autoHide":"overlap"}"#,
     },
     Preset {
         id: "focus",

@@ -68,7 +68,7 @@ const WHY_BROWSER = [
 // The Dock: what it does (docs/brain/FEATURES.md › Desktop shell and docks). Shown as tiles when the
 // hero desk is on; the Dock widget shows DOCK_CHIPS instead.
 export const DOCK_CAPS = [
-  [S('<rect x="3" y="15" width="18" height="5" rx="2.5"/><rect x="6" y="5" width="12" height="6" rx="2"/>'), "Ten styles", "Floating by default; Taskbar, Slim, Studio, Minimal, Split, Islands, Unified and two with their own packs."],
+  [S('<rect x="3" y="15" width="18" height="5" rx="2.5"/><rect x="6" y="5" width="12" height="6" rx="2"/>'), "Six styles", "Floating by default; Taskbar, Minimal, Split, Islands and Unified, on any edge."],
   [S('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 21v-3h10v3M3 7h3v10H3"/>'), "Any edge", "Bottom, top, left or right, with auto-hide that always comes back."],
   [S('<rect x="4" y="4" width="16" height="10" rx="2"/><path d="M9 18h6M12 14v4"/>'), "Live window previews", "Hover a running app to see its windows, anchored to the icon."],
   [S('<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4"/>'), "Attention, calmly", "An app that needs you flashes once, bounces once, and stays highlighted until you look."],

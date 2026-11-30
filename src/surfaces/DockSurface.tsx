@@ -220,7 +220,8 @@ export const DockSurface: React.FC = () => {
         .reduce((w, el) => w + el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft || "0") + parseFloat(getComputedStyle(el).marginRight || "0"), 0);
       const iconCount = rowItems.filter((el) => !el.classList.contains("dock-divider")).length;
       const dividerCount = rowItems.length - iconCount;
-      const slim = searchStyle === "slim";
+      // A Floating Dock with small icons is drawn compact (the old Slim style), with tighter spacing.
+      const slim = searchStyle === "floating" && effectiveIconSize <= 32;
       // What the pill is without the parts that step aside (their widths and the row gaps).
       startW = Math.round(startW - asideW - (others.length - rowItems.length) * (slim ? 4 : 6));
       // The whole search slot: glass + field + Ask toggle + ESC. 280 px leaves ~170 px to type in.
@@ -1003,7 +1004,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} ${dockStyle === "floating" && effectiveIconSize <= 32 ? "is-compact" : ""} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize

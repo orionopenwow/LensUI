@@ -135,16 +135,12 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && stage.classList.c
 
 // ---- the dock rail: every dock style, live, sized from the dock's real width -------------------------
 const DOCKS = [
-  ["floating", "Floating", "A glass pill that floats above your windows.", {}],
-  ["slim", "Slim", "The same dock, thinner and quieter.", {}],
-  ["taskbar", "Taskbar", "Full width, like Windows, with Lens physics.", {}],
-  ["studio", "Studio", "Labels and room to breathe, for big screens.", {}],
+  ["floating", "Floating", "A glass pill that floats above your windows. Smaller icons make it slimmer.", {}],
+  ["taskbar", "Taskbar", "Full width, like Windows, with Lens physics. Apps centred or on the left.", {}],
   ["minimal", "Minimal", "Just the icons. Nothing else.", {}],
   ["split", "Split", "Apps on one side, status on the other.", {}],
   ["islands", "Islands", "Grouped pills, Linux-rice style.", {}],
   ["unified", "Unified", "One floating pill: apps, tray, bell and the clock.", {}],
-  ["islands", "Expressive", "Islands with soft, bold shapes and its own pack.", { shape: "expressive", pack: "lens-expressive" }],
-  ["islands", "Dot Matrix", "Islands drawn in dots, with its own pack.", { shape: "dotmatrix", pack: "lens-dot-matrix" }],
 ];
 const rail = $("#dock-rail");
 const railInfo = $("#dock-info");

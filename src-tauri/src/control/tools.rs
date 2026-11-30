@@ -22,7 +22,7 @@ pub const TOOLS: &[ToolSpec] = &[
     ToolSpec { name: "lens_get", capability: Capability::ReadSettings, read_only: true,
         description: "Reads the current value of one or more setting paths, or every setting under a prefix such as \"dock\" or \"theme\"." },
     ToolSpec { name: "lens_set", capability: Capability::ChangeLook, read_only: false,
-        description: "Changes one or more settings at once, e.g. {\"changes\": {\"theme.preset\": \"nord-frost\", \"dock.style\": \"slim\", \"windowStyling.dimInactive\": 20}}. All changes apply together (one approval, one undo)." },
+        description: "Changes one or more settings at once, e.g. {\"changes\": {\"theme.preset\": \"nord-frost\", \"dock.style\": \"minimal\", \"windowStyling.dimInactive\": 20}}. All changes apply together (one approval, one undo)." },
     ToolSpec { name: "lens_windows", capability: Capability::ReadSettings, read_only: true,
         description: "Lists open windows (id, title, app, state, workspace) and monitors." },
     ToolSpec { name: "lens_window_action", capability: Capability::ArrangeWindows, read_only: false,
@@ -232,7 +232,7 @@ pub fn parse(tool: &str, args: &Value) -> Result<Call, String> {
                         c.insert(p.to_string(), v.clone());
                         c
                     }
-                    _ => return Err("give changes as {\"path\": value}, e.g. {\"changes\": {\"dock.style\": \"slim\"}}".into()),
+                    _ => return Err("give changes as {\"path\": value}, e.g. {\"changes\": {\"dock.style\": \"minimal\"}}".into()),
                 },
             };
             if changes.is_empty() || changes.len() > 100 || !changes.keys().all(|p| path_ok(p)) {

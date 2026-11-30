@@ -1355,7 +1355,10 @@ export interface DockConfig {
   separatorsAfter: string[];
   /** Live window thumbnails in the Dock hover card, like the Windows taskbar. On by default. */
   livePreviews: boolean;
-  /** Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified". */
+  /**
+   * Dock shape: "floating" | "taskbar" | "minimal" | "split" | "islands" | "unified". (0.6 folded
+   * "slim" into floating and "studio" into taskbar; see win_backup::fold_legacy_dock_style.)
+   */
   style: string;
   /**
    * Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
@@ -1379,9 +1382,9 @@ export interface DockConfig {
   launchAnimation: string;
   /** Short pulse on an app's icon when one of its windows is minimised or restored. */
   minimizeFeedback: boolean;
-  /** Icon size per Dock style, e.g. {"slim": 28}. Missing = the style's own size. */
+  /** Icon size per Dock style, e.g. {"taskbar": 32}. Missing = the style's own size. */
   iconSizes: Record<string, number>;
-  /** App names next to (Taskbar/Studio) or under (other styles) the app icons. */
+  /** App names next to (Taskbar) or under (other styles) the app icons. */
   showLabels: boolean;
   /** Dropping files on a Dock app opens them with that app. */
   fileDropOpen: boolean;

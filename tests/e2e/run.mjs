@@ -266,7 +266,7 @@ const SCENARIOS = [
     async run(s) {
       const dock = surfaces(s).dock;
       const prev = (await invoke(dock, "get_config")).dock.style || "floating";
-      for (const style of ["taskbar", "slim", "split", "unified", "floating"]) {
+      for (const style of ["taskbar", "split", "unified", "floating"]) {
         await updateConfig(dock, (c) => { c.dock.style = style; });
         await dock.waitForSelector(`.dock-stage.dock-style-${style}`, { timeout: 5000 });
         await shot(dock, `dock-style-${style}`);

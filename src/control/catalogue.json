@@ -575,9 +575,9 @@
     {
       "capability": "destructive",
       "category": "Internal",
-      "default": 5,
+      "default": 6,
       "description": "Sets the config version option under Internal.",
-      "example": "{\"args\":{\"changes\":{\"configVersion\":6}},\"tool\":\"lens_set\"}",
+      "example": "{\"args\":{\"changes\":{\"configVersion\":7}},\"tool\":\"lens_set\"}",
       "label": "Config version",
       "path": "configVersion",
       "reversible": true,
@@ -1276,8 +1276,8 @@
       "capability": "change_look",
       "category": "Dock",
       "default": "floating",
-      "description": "The Dock's shape: floating, slim, taskbar, studio, minimal, split, islands or unified.",
-      "example": "{\"args\":{\"changes\":{\"dock.style\":\"slim\"}},\"tool\":\"lens_set\"}",
+      "description": "The Dock's shape: floating, taskbar, minimal, split, islands or unified (a slim Dock is Floating with small icons; Studio is Taskbar with apps on the left).",
+      "example": "{\"args\":{\"changes\":{\"dock.style\":\"taskbar\"}},\"tool\":\"lens_set\"}",
       "label": "Dock style",
       "path": "dock.style",
       "reversible": true,
@@ -1285,9 +1285,7 @@
       "schema": {
         "enum": [
           "floating",
-          "slim",
           "taskbar",
-          "studio",
           "minimal",
           "split",
           "islands",
@@ -3936,7 +3934,7 @@
     },
     {
       "capability": "change_look",
-      "description": "Changes one or more settings at once, e.g. {\"changes\": {\"theme.preset\": \"nord-frost\", \"dock.style\": \"slim\", \"windowStyling.dimInactive\": 20}}. All changes apply together (one approval, one undo).",
+      "description": "Changes one or more settings at once, e.g. {\"changes\": {\"theme.preset\": \"nord-frost\", \"dock.style\": \"minimal\", \"windowStyling.dimInactive\": 20}}. All changes apply together (one approval, one undo).",
       "name": "lens_set"
     },
     {

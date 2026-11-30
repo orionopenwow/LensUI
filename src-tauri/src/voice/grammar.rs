@@ -512,7 +512,7 @@ mod tests {
         ("change the accent colour to teal", "set_accent", "color=#14b8a6"),
         ("make the accent orange", "set_accent", "color=#f97316"),
         ("set accent color to sky blue", "set_accent", "color=#0ea5e9"),
-        ("Make the dock slim.", "set_dock_style", "style=slim"),
+        ("Make the dock slim.", "set_dock_style", "style=floating"),
         ("switch the dock to taskbar", "set_dock_style", "style=taskbar"),
         ("use the minimal dock", "set_dock_style", "style=minimal"),
         ("dock style floating", "set_dock_style", "style=floating"),

@@ -85,7 +85,7 @@ for (const edge of ["bottom", "top", "left", "right"]) {
 }
 
 // ── B-109: the menu's icon sizes ────────────────────────────────────────────────────────────
-for (const style of ["floating", "slim", "taskbar"]) {
+for (const style of ["floating", "taskbar"]) {
   const p = await fresh();
   await setConfig(p, new Function("c", `c.dock.style = "${style}";`));
   await p.waitForTimeout(350);

@@ -98,11 +98,11 @@ export const CLIPS = [
     },
   },
   {
-    id: "dock-styles", posterAt: 2.6, title: "Six dock styles: floating, slim, taskbar, studio, minimal, split", gallery: "main", kind: "live",
+    id: "dock-styles", posterAt: 2.6, title: "Dock styles: floating, taskbar, minimal, split", gallery: "main", kind: "live",
     url: "?surface=dock&preset=obsidian", size: [1100, 240], bg: true,
     async play(page) {
       await patchConfig(page, { topBar: { enabled: false } });
-      for (const style of ["floating", "slim", "taskbar", "studio", "minimal", "split", "floating"]) {
+      for (const style of ["floating", "taskbar", "minimal", "split", "floating"]) {
         await patchConfig(page, { dock: { style } });
         await page.evaluate((s) => { document.body.dataset.mediaLabel = s; }, style);
         await sleep(1100);

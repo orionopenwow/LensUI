@@ -273,9 +273,9 @@ describe("dock morph", () => {
 describe("dock voice layout (width lock)", () => {
   const styles: [DockStyleId, number, number][] = [
     ["floating", 640, 64],
-    ["slim", 420, 44],
+    ["floating", 420, 44],
     ["taskbar", 1920, 48],
-    ["studio", 1366, 48],
+    ["taskbar", 1366, 48],
     ["minimal", 520, 56],
     ["split", 560, 60],
   ];
@@ -298,7 +298,7 @@ describe("dock voice layout (width lock)", () => {
   }
   test("narrow docks drop to a thin strip but still fit", () => {
     for (const w of [120, 200, 300, 360]) {
-      const l = voiceDockLayout("slim", "bottom", w, 40, 12);
+      const l = voiceDockLayout("floating", "bottom", w, 40, 12);
       expect(usedLength(l)).toBeLessThanOrEqual(w);
     }
   });
