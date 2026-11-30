@@ -206,7 +206,7 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 .outer_size()
                 .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
                 .unwrap_or(false);
-            let _ = crate::app::desktop_folder::place(app, &df, open);
+            let _ = crate::app::desktop_folder::place(app, &df, open, crate::app::desktop_folder::is_wide());
             if crate::app::loadguard::may_show("desktopfolder") {
                 let _ = df.show();
             }
