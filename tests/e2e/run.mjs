@@ -632,6 +632,10 @@ const SCENARIOS = [
     id: "desktop-tab-drag",
     title: "Desktop tab: real-mouse drags follow the cursor, snap to each side, and it opens and closes after",
     async run(s) {
+      // Runner windows minimized to uncover the tab, put back afterwards so the foreground (and
+      // the scenarios after this one) are as they were.
+      const minimized = [];
+      try {
       const df = await waitForSurface(s, "desktopfolder", 40000);
       // Nothing of Lens's own in front of the desktop for this one.
       for (const label of ["setup", "apps", "settings", "palette", "launcher"]) await invoke(df, "hide_surface", { label }).catch(() => {});
@@ -678,11 +682,11 @@ const SCENARIOS = [
       // The runner's own console windows can sit over the left side; minimize any non-Lens
       // window on top of the tab (it isn't ours) and look again.
       const minimizeAt = (x, y) =>
-        ps(`Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); public struct POINT { public int X, Y; }'; $p=New-Object W.M+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.M]::GetAncestor([W.M]::WindowFromPoint($p),2); [W.M]::ShowWindow($h,6) | Out-Null`);
+        ps(`Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); public struct POINT { public int X, Y; }'; $p=New-Object W.M+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.M]::GetAncestor([W.M]::WindowFromPoint($p),2); [W.M]::ShowWindow($h,6) | Out-Null; [Int64]$h`).trim();
       let top = under(cx, cy);
       for (let i = 0; i < 4 && top !== "Lens Desktop Folder" && !top.startsWith("Lens"); i++) {
         console.log(`note  desktop-tab-drag: minimizing "${top}" over the tab`);
-        minimizeAt(cx, cy);
+        minimized.push(minimizeAt(cx, cy));
         await sleep(600);
         top = under(cx, cy);
       }
@@ -753,6 +757,15 @@ const SCENARIOS = [
       await sleep(600);
       const errs = take();
       if (errs.length) throw new Error(errs.join("\n"));
+      } finally {
+        for (const h of minimized.reverse()) {
+          try {
+            execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -Namespace W -Name R -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'; $h=[System.IntPtr]${h}; [W.R]::ShowWindow($h,9) | Out-Null; [W.R]::SetForegroundWindow($h) | Out-Null`], { timeout: 30000 });
+          } catch (e) {
+            console.log(`note  desktop-tab-drag: could not restore window ${h}: ${e.message}`);
+          }
+        }
+      }
     },
   },
   {
