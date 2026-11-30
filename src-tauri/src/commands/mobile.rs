@@ -142,13 +142,23 @@ fn arcade_open(app: &AppHandle) -> bool {
 
 static PRACTICE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WatchPlan {
+    /// The camera may be on.
+    pub watch: bool,
+    /// A game or the practice view is open: no wake step, and the hand position is streamed.
+    pub games: bool,
+    pub sensitivity: u8,
+}
+
 /// Whether the camera may be on now (the gestures window asks every couple of seconds).
 #[tauri::command]
-pub(crate) fn gestures_should_watch(app: AppHandle, state: State<AppState>) -> bool {
+pub(crate) fn gestures_should_watch(app: AppHandle, state: State<AppState>) -> WatchPlan {
     let g = cfg(&state).gestures;
     let media = crate::win_media::get_media_now_playing().is_playing;
     let games = arcade_open(&app) || PRACTICE.load(std::sync::atomic::Ordering::SeqCst);
-    crate::gestures::should_watch(&g, media, games, false)
+    WatchPlan { watch: crate::gestures::should_watch(&g, media, games, false), games, sensitivity: g.sensitivity }
 }
 
 /// Builds (or closes) the hidden gestures window to match the setting.
@@ -182,8 +192,18 @@ pub(crate) fn gestures_practice(app: AppHandle, on: bool) {
 
 /// From the gestures window: the camera/wake state, passed on to the Top Bar and Settings.
 #[tauri::command]
-pub(crate) fn gestures_state(app: AppHandle, watching: bool, awake: bool) {
-    let _ = app.emit(EVT_GESTURE_STATE, serde_json::json!({ "watching": watching, "awake": awake }));
+pub(crate) fn gestures_state(app: AppHandle, watching: bool, awake: bool, label: Option<String>, note: Option<String>) {
+    let _ = app.emit(EVT_GESTURE_STATE, serde_json::json!({ "watching": watching, "awake": awake, "label": label, "note": note }));
+}
+
+/// From the gestures window while a game or the practice view is open: where the hand is
+/// (0–1, the person's own left/right) and whether it's pinching. Never stored.
+#[tauri::command]
+pub(crate) fn gestures_hand(app: AppHandle, x: f32, y: f32, pinch: bool, present: bool) {
+    let v = serde_json::json!({ "x": x, "y": y, "pinch": pinch, "present": present });
+    if arcade_open(&app) {
+        let _ = app.emit_to(ARCADE, "lens://gestures/hand", v);
+    }
 }
 
 /// From the gestures window: a recognised gesture. In a game it goes to the Arcade only;

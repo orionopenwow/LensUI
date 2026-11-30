@@ -362,6 +362,16 @@
     if (b) { act({ t: "media", a: b.dataset.media }); buzz(8); return; }
   });
 
+  // Hold to talk: Lens listens while the button is held (voice must be set up on the PC).
+  (function () {
+    var v = $("voicebtn"), held = false;
+    v.addEventListener("pointerdown", function (e) { e.preventDefault(); held = true; v.classList.add("down"); act({ t: "voice", down: true }); buzz(12); });
+    var rel = function () { if (!held) return; held = false; v.classList.remove("down"); act({ t: "voice", down: false }); };
+    v.addEventListener("pointerup", rel);
+    v.addEventListener("pointercancel", rel);
+    v.addEventListener("pointerleave", rel);
+  })();
+
   // ------------------------------------------------------------------ keyboard
 
   var mods = {};

@@ -604,3 +604,30 @@ if (params.get("music") === "1") {
     }
   }
 }
+
+// Lens Mobile (?mobile=on | pair), camera gestures (?gestures=on), the Lens Arcade (docs/MOBILE.md).
+{
+  const mobileOn = params.get("mobile");
+  if (mobileOn) (config as any).mobile = { enabled: true, level: "full" };
+  if (params.get("gestures")) (config as any).gestures = { enabled: true, when: "media", sensitivity: 3, off: [] };
+  const now = Date.now();
+  const info = () => ({
+    on: !!mobileOn,
+    pairUrl: mobileOn === "pair" ? `http://192.168.1.20:43121/#p=0123456789abcdef.${"Q".repeat(43)}` : null,
+    pairExpiresMs: mobileOn === "pair" ? now + 4.6 * 60_000 : null,
+    address: "192.168.1.20:43121",
+    level: "full",
+    devices: mobileOn
+      ? [
+          { id: "a1", name: "iPhone", addedMs: now - 3 * 864e5, lastSeenMs: now, connected: true },
+          { id: "b2", name: "Pixel 8", addedMs: now - 10 * 864e5, lastSeenMs: now - 2 * 3600e3, connected: false },
+        ]
+      : [],
+    connected: mobileOn ? 1 : 0,
+    note: null,
+  });
+  for (const k of ["mobile_status", "mobile_set_on", "mobile_pair", "mobile_cancel_pair", "mobile_remove_device", "mobile_set_level"]) handlers[k] = info;
+  handlers.mobile_players = () => (mobileOn ? [{ player: 1, name: "iPhone" }, { player: 2, name: "Pixel 8" }] : []);
+  for (const k of ["mobile_game_push", "open_arcade_cmd", "arcade_close", "gestures_apply", "gestures_practice", "gestures_state", "gestures_hand", "gestures_points"]) handlers[k] = () => null;
+  handlers.gestures_should_watch = () => ({ watch: false, games: false, sensitivity: 3 });
+}

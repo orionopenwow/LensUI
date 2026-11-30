@@ -16,8 +16,6 @@ pub struct GesturesConfig {
     /// (only in the Lens Arcade and the practice view) or "always" (while you're signed in and the
     /// PC is unlocked).
     pub when: String,
-    /// "right" | "left": the hand Lens follows (the other is ignored).
-    pub hand: String,
     /// 1 (fewer false triggers) – 5 (reacts to smaller moves).
     pub sensitivity: u8,
     /// Gestures that are switched off, by name.
@@ -26,7 +24,7 @@ pub struct GesturesConfig {
 
 impl Default for GesturesConfig {
     fn default() -> Self {
-        GesturesConfig { enabled: false, when: "media".into(), hand: "right".into(), sensitivity: 3, off: Vec::new() }
+        GesturesConfig { enabled: false, when: "media".into(), sensitivity: 3, off: Vec::new() }
     }
 }
 

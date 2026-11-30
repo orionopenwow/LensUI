@@ -216,6 +216,10 @@ export interface LensConfig {
   magicWaves?: Gen.MagicWavesConfig;
   /** The Magic selection bar and Magic Search (docs/plans/SELECTION_BAR.md); off by default. */
   selectionBar?: Gen.SelectionBarConfig;
+  /** Lens Mobile, the phone companion (docs/MOBILE.md). Off by default. */
+  mobile?: Gen.MobileConfig;
+  /** Camera gestures, preview (docs/GESTURES.md). Off by default. */
+  gestures?: Gen.GesturesConfig;
 }
 
 /** OS fields are optional on the frontend: older backends and the initial state omit them. */

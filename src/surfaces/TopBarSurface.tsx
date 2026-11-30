@@ -40,6 +40,7 @@ import { KeyboardTopBarModule } from "../components/KeyboardLayoutModule";
 import { resolveSystemArea } from "../dock/styles";
 import { TesterBadge } from "../tester/TesterHub";
 import { RemotePill } from "../music/RemotePill";
+import { MobilePill } from "../mobile/MobilePill";
 import "./TopBarSurface.css";
 import { haloAllowed, useTopbarClickThrough } from "../topbar/clickThrough";
 import { TopBarDashboardButton } from "../dashboard/TopBarDashboardButton";
@@ -385,6 +386,7 @@ export const TopBarSurface: React.FC = () => {
           <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))} />
         )}
         {config?.tester?.enabled && <RemotePill />}
+        {(config?.mobile?.enabled || config?.gestures?.enabled) && <MobilePill />}
         {!systemInDock && (
           <>
           <div className="topbar-utility-group">
