@@ -579,6 +579,7 @@ pub fn run() {
             commands::rightclick::clipper_write,
             commands::theme::get_config,
             commands::theme::save_config_cmd,
+            commands::theme::save_config_patch_cmd,
             commands::dock::set_dock_pill_width,
             commands::dock::set_dock_pill_rect_cmd,
             commands::dock::set_topbar_hit_rects_cmd,

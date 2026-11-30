@@ -270,6 +270,22 @@ pub(crate) fn save_config_cmd(
     Ok(())
 }
 
+/// Saves one window's changes to the settings: `patch` holds only the fields that window changed
+/// and is merged into the current settings (config::apply_patch), so a window with an older copy
+/// can't undo another window's change. Returns the saved settings.
+#[tauri::command]
+pub(crate) fn save_config_patch_cmd(
+    app: AppHandle,
+    state: State<AppState>,
+    patch: serde_json::Value,
+) -> Result<LensConfig, String> {
+    let current = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let next = config::apply_patch(&current, &patch)?;
+    save_config_cmd(app, state.clone(), next)?;
+    let saved = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    Ok(saved)
+}
+
 /// The experimental in-app styling hook: whether its switch is on and whether it is installed
 /// right now (it is kept out while a protected game or a fullscreen app is running).
 #[tauri::command]
