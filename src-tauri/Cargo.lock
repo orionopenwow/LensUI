@@ -2023,7 +2023,7 @@ dependencies = [
 name = "lens-ui"
 version = "0.5.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "png 0.17.16",
  "proptest",
  "reqwest 0.12.28",
