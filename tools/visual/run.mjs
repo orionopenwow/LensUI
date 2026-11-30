@@ -50,6 +50,9 @@ const STATES = [
     ["saddle", "c.dock.finish = 'saddle';"],
     ["porcelain-taskbar", "c.dock.finish = 'porcelain'; c.dock.style = 'taskbar';"],
   ].map(([id, config]) => ({ id: `dock-finish-${id}`, surface: "dock", config, sizes: [[1366, 640]] })),
+  // The finish carries into the Dock's flyouts (the hover card and the joined search panel).
+  { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
+  { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
   { id: "topbar", surface: "topbar", sizes: [[1920, 34], [1366, 34]] },
   { id: "settings", surface: "settings", sizes: [[760, 560], [1024, 700]] },
   { id: "settings-theme", surface: "settings", tab: /Appearance/, sizes: [[760, 560], [1024, 700]] },

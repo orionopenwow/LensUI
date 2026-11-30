@@ -35,9 +35,9 @@ describe("WebView2 environment", () => {
       .filter((p) => !ALLOWED.has(p) && !p.startsWith("tests/"));
     expect(offenders).toEqual([]);
   });
-  test("the Magic, Magic Start, Dashboard and Snip windows are declared on demand", () => {
+  test("the Magic, Magic Start, Lens Magic, Dashboard and Snip windows are declared on demand", () => {
     const conf = JSON.parse(readFileSync(join(ROOT, "..", "tauri.conf.json"), "utf8"));
-    for (const label of ["magic", "magicstart", "dashboard", "snip"]) {
+    for (const label of ["magic", "magicstart", "lensmagic", "dashboard", "snip"]) {
       const w = conf.app.windows.find((x: { label: string }) => x.label === label);
       expect(w?.create).toBe(false);
     }

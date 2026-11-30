@@ -10,11 +10,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "..", "out");
 const shots = process.env.SETUP_SHOTS || join(here, "shots");
 await mkdir(shots, { recursive: true });
-const { chromium } = await import("playwright");
+const { chromium } = await import(process.env.ROBUST_PLAYWRIGHT || "playwright");
 
 const PRESETS = (process.env.PARITY_PRESETS || "obsidian,alabaster-daylight").split(",");
 const FLOWS = {
-  first: ["welcome", "dock", "colour", "wallpaper", "topbar", "store", "widgets", "browser", "magic", "music", "apps", "ai", "extras", "done"],
+  first: ["welcome", "colour", "desktop", "topbar", "store", "browser", "magic", "music", "apps", "ai", "extras", "done"],
   update: ["whatsnew", "done"],
 };
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };

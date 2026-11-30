@@ -98,4 +98,23 @@ describe("Dock finishes", () => {
     expect(normalizeDockEdge("x")).toBe("none");
     expect(withDockEdge({ dock: {} as { edge?: string } }, "lip").dock.edge).toBe("lip");
   });
+
+  test("the finish reaches every Dock flyout, on a solid base, and Dock-anchored Quick Settings", () => {
+    const flyouts = css.match(/:root \.dock-stage\.df-on:not\(\.df-bare\) :is\(([^)]*)\) \{([^}]*)\}/);
+    expect(flyouts).not.toBeNull();
+    for (const sel of [".dock-tooltip", ".dock-ctx-menu", ".dock-hover-card", ".dock-notice", ".dock-find-chip", ".ai-drop-menu", ".vdk-flyout", ".vdk-approve"]) {
+      expect(flyouts![1]).toContain(sel);
+    }
+    // Readable over any wallpaper: an opaque base under the material, no see-through blur.
+    expect(flyouts![2]).toContain("background-color: var(--df-flyout-base)");
+    expect(flyouts![2]).toContain("backdrop-filter: none");
+    expect(flyouts![2]).toContain("var(--de-shadow");
+    // Menus and preview cards live outside the plate, so the ink blocks must name them.
+    for (const ink of ["dark", "light"]) {
+      expect(css).toContain(`:root .dock-stage.df-ink-${ink} :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card)`);
+      expect(css).toContain(`.qs-shell.is-bottom-right.df-ink-${ink} .qs-panel`);
+    }
+    const qs = readFileSync(join(import.meta.dir, "../surfaces/QuickSettingsSurface.tsx"), "utf8");
+    expect(qs).toContain("dockFinishClasses(config?.dock?.finish)");
+  });
 });
