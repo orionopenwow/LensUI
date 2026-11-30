@@ -399,6 +399,22 @@ mod tests {
     }
 
     #[test]
+    fn other_displays_docks_may_call_lens() {
+        // Without a capability that covers their label, every call from another display's Dock
+        // was refused: no settings, no pill report, so it never auto-hid ("perma showing").
+        let caps: serde_json::Value = serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
+        let windows: Vec<&str> = caps["windows"].as_array().unwrap().iter().filter_map(|w| w.as_str()).collect();
+        let covered = |label: &str| windows.iter().any(|w| match w.strip_suffix('*') {
+            Some(prefix) => label.starts_with(prefix),
+            None => *w == label,
+        });
+        for (x, y) in [(-2560, -517), (1920, 0)] {
+            assert!(covered(&label_for(x, y)), "{} needs a capability", label_for(x, y));
+        }
+        assert!(covered("dock"));
+    }
+
+    #[test]
     fn labels_are_valid_window_labels() {
         for (x, y) in [(-2560, -517), (0, 0), (3840, 1080)] {
             let l = label_for(x, y);

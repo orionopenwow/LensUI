@@ -11,3 +11,5 @@ export { Skeleton, useDelayed, SKELETON_DELAY_MS } from "./Skeleton";
 export { EmptyState, ErrorState } from "./State";
 export { ToastHost, toast, toastBus, TOAST_MS } from "./Toast";
 export type { ToastItem, ToastKind } from "./Toast";
+export { Hint } from "./Hint";
+export { dismissHint, setHintsOn, hintVisible, hintsOn } from "./hints";

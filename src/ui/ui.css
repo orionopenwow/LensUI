@@ -422,3 +422,64 @@ button.lens-chip:hover {
   min-width: 0;
   line-height: 1.35;
 }
+
+/* First-time hints (src/ui/Hint.tsx): one quiet card, shown once, closable for good. */
+.lens-hint {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 10px 34px 10px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lens-accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lens-accent) 28%, transparent);
+  color: var(--lens-fg);
+  font-size: 12.5px;
+  line-height: 1.4;
+  animation: lens-fade-in var(--lens-dur-base) var(--lens-ease-out) both;
+}
+.lens-hint-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--lens-accent-fill); color: var(--lens-on-accent-fill); }
+.lens-hint-text { flex: 1; min-width: 0; }
+.lens-hint-title { font-weight: 700; }
+.lens-hint-body { color: var(--lens-fg-secondary); }
+.lens-hint-actions { display: flex; gap: 6px; margin-top: 6px; }
+.lens-hint-btn { padding: 3px 9px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.07); color: var(--lens-fg); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.lens-hint-btn:hover { background: rgb(var(--lens-ink) / 0.12); }
+.lens-hint-btn.is-primary { background: var(--lens-accent-fill); color: var(--lens-on-accent-fill); }
+.lens-hint-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--lens-fg-secondary); cursor: pointer; }
+.lens-hint-close:hover { background: rgb(var(--lens-ink) / 0.08); color: var(--lens-fg); }
+.lens-hint-btn:focus-visible, .lens-hint-close:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
+
+/* Styled tooltips: add data-tip="…" to any element (never the native title= tooltip, AGENTS.md).
+   They wait a moment, so they help without getting in the way. */
+[data-tip] { position: relative; }
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 50;
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--lens-fg);
+  color: var(--lens-bg-base);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: lens-tip-in var(--lens-dur-fast) var(--lens-ease-out) 450ms both;
+}
+[data-tip-pos="below"]:hover::after,
+[data-tip-pos="below"]:focus-visible::after { bottom: auto; top: calc(100% + 6px); }
+@keyframes lens-tip-in {
+  from { opacity: 0; transform: translate(-50%, 3px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.lens-state-steps { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; text-align: left; font-size: 12px; }
+.lens-state-steps li { display: flex; gap: 6px; }
+.lens-state-steps li::before { content: "→"; color: var(--lens-accent); font-weight: 700; }
