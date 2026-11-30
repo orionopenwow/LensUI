@@ -90,6 +90,45 @@ pub(crate) fn pos_from_origin(area: Rect, tab: (i32, i32), x: i32, y: i32, side_
     TabPos { fx: dx as f64 / room_x as f64, fy: dy as f64 / room_y as f64 }
 }
 
+/// Pure: a tab origin moved the shortest way off `block` (the Dock's pill on screen), staying on
+/// `area`. A tab dropped under the Dock could never be clicked: the Dock sits on top of it.
+pub(crate) fn clear_of(area: Rect, tab: (i32, i32), at: (i32, i32), block: Rect, gap: i32) -> (i32, i32) {
+    let overlaps = |x: i32, y: i32| x < block.0 + block.2 && x + tab.0 > block.0 && y < block.1 + block.3 && y + tab.1 > block.1;
+    if block.2 <= 0 || block.3 <= 0 || !overlaps(at.0, at.1) {
+        return at;
+    }
+    let max_x = (area.0 + area.2 - tab.0).max(area.0);
+    let max_y = (area.1 + area.3 - tab.1).max(area.1);
+    let candidates = [
+        (at.0, block.1 - tab.1 - gap),
+        (at.0, block.1 + block.3 + gap),
+        (block.0 - tab.0 - gap, at.1),
+        (block.0 + block.2 + gap, at.1),
+    ];
+    candidates
+        .iter()
+        .map(|&(x, y)| (x.clamp(area.0, max_x), y.clamp(area.1, max_y)))
+        .filter(|&(x, y)| !overlaps(x, y))
+        .min_by_key(|&(x, y)| (x - at.0).abs() + (y - at.1).abs())
+        .unwrap_or(at)
+}
+
+/// The Dock's pill on screen (physical px) while the Dock is shown, for `clear_of`.
+fn dock_pill_on_screen(app: &AppHandle) -> Option<Rect> {
+    let dock = app.get_webview_window("dock")?;
+    if !dock.is_visible().unwrap_or(false) {
+        return None;
+    }
+    let p = dock.outer_position().ok()?;
+    let s = dock.scale_factor().unwrap_or(1.0);
+    let (x, y, w, h) = crate::win_previews::pill_rect_css();
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    let f = |v: i32| (v as f64 * s).round() as i32;
+    Some((p.x + f(x), p.y + f(y), f(w), f(h)))
+}
+
 /// The open drawer's top-left: it grows out of the tab, towards the middle of the screen, centred
 /// on the tab vertically, and always fully on `area`.
 pub(crate) fn drawer_origin(area: Rect, tab: Rect, drawer: (i32, i32)) -> (i32, i32) {
@@ -303,9 +342,17 @@ fn finish_drag(app: &AppHandle, win: &WebviewWindow) -> Option<DesktopFolderLayo
     let (area, scale) = work_area(app)?;
     let tab = ((TAB_W * scale) as i32, (TAB_H * scale) as i32);
     let from = win.outer_position().map(|p| (p.x, p.y)).unwrap_or((area.0, area.1));
-    let pos = pos_from_origin(area, tab, from.0, from.1, (SIDE_SNAP * scale) as i32, (SNAP * scale) as i32);
+    let mut pos = pos_from_origin(area, tab, from.0, from.1, (SIDE_SNAP * scale) as i32, (SNAP * scale) as i32);
+    let mut to = tab_origin(area, tab, pos);
+    // Never under the Dock, where it couldn't be clicked.
+    if let Some(pill) = dock_pill_on_screen(app) {
+        let clear = clear_of(area, tab, to, pill, (8.0 * scale) as i32);
+        if clear != to {
+            to = clear;
+            pos = pos_from_origin(area, tab, to.0, to.1, 0, 0);
+        }
+    }
     save_pos(pos);
-    let to = tab_origin(area, tab, pos);
     let generation = SETTLE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     let w = win.clone();
     std::thread::spawn(move || {
@@ -487,6 +534,27 @@ pub(crate) fn plain_tick() -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_tab_dropped_under_the_dock_moves_clear_of_it() {
+        let area = (0, 0, 1024, 768);
+        let tab = (84, 68);
+        // Bottom Dock pill across the middle; the tab flush with the bottom under it goes above.
+        let pill = (250, 700, 520, 60);
+        assert_eq!(clear_of(area, tab, (300, 700), pill, 8), (300, 700 - 68 - 8));
+        // Near the pill's end it slips beside it instead (the shorter move).
+        assert_eq!(clear_of(area, tab, (750, 700), pill, 8), (250 + 520 + 8, 700));
+        // Away from the pill nothing moves; no pill, nothing moves.
+        assert_eq!(clear_of(area, tab, (0, 350), pill, 8), (0, 350));
+        assert_eq!(clear_of(area, tab, (300, 700), (0, 0, 0, 0), 8), (300, 700));
+        // A top Dock pushes down.
+        assert_eq!(clear_of(area, tab, (400, 0), (250, 0, 520, 60), 8), (400, 68));
+        // Whatever it picks stays on the work area.
+        for x in (0..1024).step_by(37) {
+            let (cx, cy) = clear_of(area, tab, (x.min(1024 - 84), 700), pill, 8);
+            assert!(cx >= 0 && cy >= 0 && cx + 84 <= 1024 && cy + 68 <= 768);
+        }
+    }
+
     use super::*;
 
     const AREA: Rect = (0, 0, 1920, 1040);
