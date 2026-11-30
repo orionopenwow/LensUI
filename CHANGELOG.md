@@ -112,6 +112,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **The Dock keeps seeing new windows while a Lens flyout is busy.** Refreshing the window list
+  read the titles of Lens's own windows, which waits on Lens's main thread; while Settings or Search
+  was busy (for example while you hovered it), the list stopped updating and windows opened from
+  there never showed up. Lens's own windows are now skipped before any title is read, and restyling
+  other apps' windows moved off the tracking thread, so a slow app can't stall it either.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title
