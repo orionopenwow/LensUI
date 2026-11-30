@@ -441,6 +441,32 @@
         "create": false
       },
       {
+        "label": "arcade",
+        "title": "Lens Arcade",
+        "url": "index.html?surface=arcade",
+        "width": 1280,
+        "height": 800,
+        "center": true,
+        "decorations": false,
+        "transparent": false,
+        "resizable": true,
+        "visible": false,
+        "create": false
+      },
+      {
+        "label": "gestures",
+        "title": "Lens Gestures",
+        "url": "index.html?surface=gestures",
+        "width": 320,
+        "height": 240,
+        "decorations": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "create": false
+      },
+      {
         "label": "dashboard",
         "title": "Lens Dashboard",
         "url": "index.html?surface=dashboard",

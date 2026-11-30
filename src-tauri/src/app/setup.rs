@@ -412,6 +412,15 @@ pub(crate) fn run_setup(
     crate::commands::thumbdesk::start_badge(handle.clone());
     // Desktop widgets (off by default): the host window just above the desktop.
     crate::commands::desktop_widgets::start(handle.clone());
+    // Lens Mobile and camera gestures (both off by default): serve / watch only if left on.
+    {
+        let h = handle.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(6));
+            crate::mobile::start_if_enabled(&h);
+            crate::commands::mobile::watch_gestures(&h);
+        });
+    }
 
     // Auto-tiling + workspaces (both default off; inert until enabled)
     {

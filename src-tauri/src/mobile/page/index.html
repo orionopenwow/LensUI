@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lens Mobile">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<title>Lens Mobile</title>
+<link rel="stylesheet" href="/mobile.css">
+</head>
+<body data-tab="pad">
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <defs>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15.2A2.8 2.8 0 0 0 7 17l1.4-2h7.2L17 17a2.8 2.8 0 0 0 5-1.8l-.8-6.6A4 4 0 0 0 17.3 5Z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4ZM19 5v14"/></symbol>
+    <symbol id="i-pp" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+    <symbol id="i-tri" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3Z"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5ZM22 9l-6 6M16 9l6 6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-desk" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-snip" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8M10 7l4 3-4 3V7Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
+    <symbol id="i-orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 9.5a4.5 4.5 0 0 1 4-2.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="conn" id="conn"><i class="dot"></i><span id="pcname">Lens Mobile</span><small id="connstate">Connecting</small></div>
+  <button class="icon" id="opensheet" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+</header>
+
+<!-- Not paired yet -->
+<section class="screen pairing" id="pairscreen" hidden>
+  <div class="orb" aria-hidden="true"></div>
+  <h1>Pair with Lens</h1>
+  <p>On your PC, open <b>Lens Settings &rsaquo; Lens Mobile</b>, turn it on and scan the code with this phone's camera.</p>
+  <ol class="steps">
+    <li><b>1</b> Lens Settings &rsaquo; Lens Mobile &rsaquo; Turn on</li>
+    <li><b>2</b> Point your camera at the code</li>
+    <li><b>3</b> Tap the link that appears</li>
+  </ol>
+  <p class="fine">Your phone and PC need to be on the same Wi-Fi. Nothing goes through the internet.</p>
+</section>
+
+<main id="app">
+  <!-- Trackpad -->
+  <section class="tab" id="tab-pad">
+    <div class="pad" id="pad" aria-label="Trackpad" role="application">
+      <div class="padhint" id="padhint">
+        <span><b>Move</b> one finger</span><span><b>Click</b> tap</span><span><b>Right-click</b> two-finger tap</span><span><b>Scroll</b> two fingers</span><span><b>Drag</b> tap, then hold</span>
+      </div>
+      <div class="scrollstrip" id="scrollstrip" aria-label="Scroll"><i></i><i></i><i></i></div>
+      <div class="ripple" id="ripple"></div>
+    </div>
+    <div class="buttons">
+      <button class="mb" id="lbtn" aria-label="Left click">Left</button>
+      <button class="mb" id="mbtn" aria-label="Middle click"><span class="wheel"></span></button>
+      <button class="mb" id="rbtn" aria-label="Right click">Right</button>
+    </div>
+    <div class="chips">
+      <button class="chip" data-lens="desktop_prev" aria-label="Previous desktop"><svg><use href="#i-left"/></svg></button>
+      <button class="chip" data-lens="overview"><svg><use href="#i-grid"/></svg>Overview</button>
+      <button class="chip" data-lens="launcher"><svg><use href="#i-search"/></svg>Search</button>
+      <button class="chip" data-lens="desktop_next" aria-label="Next desktop"><svg><use href="#i-right"/></svg></button>
+    </div>
+    <div class="locked" id="padlocked" hidden><svg><use href="#i-lock"/></svg><p>Your PC lets this phone use media, apps and games only. To use the trackpad and keyboard, choose <b>Everything</b> in Lens Settings &rsaquo; Lens Mobile.</p></div>
+  </section>
+
+  <!-- Keyboard -->
+  <section class="tab" id="tab-keys">
+    <label class="typebox">
+      <span>Type here. It appears where the cursor is on your PC.</span>
+      <textarea id="type" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" aria-label="Type on your PC"></textarea>
+    </label>
+    <div class="mods" id="mods">
+      <button class="mod" data-mod="ctrl">Ctrl</button><button class="mod" data-mod="alt">Alt</button><button class="mod" data-mod="shift">Shift</button><button class="mod" data-mod="win">Win</button>
+    </div>
+    <div class="keygrid" id="keygrid">
+      <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="backspace">&#9003;</button><button data-key="enter" class="wide">Enter</button>
+      <button data-key="home">Home</button><button data-key="up">&#8593;</button><button data-key="end">End</button><button data-key="delete">Del</button>
+      <button data-key="left">&#8592;</button><button data-key="down">&#8595;</button><button data-key="right">&#8594;</button><button data-key="pageup">PgUp</button>
+    </div>
+    <h2 class="label">Shortcuts</h2>
+    <div class="combos">
+      <button data-combo="ctrl+c">Copy</button><button data-combo="ctrl+v">Paste</button><button data-combo="ctrl+z">Undo</button><button data-combo="ctrl+a">Select all</button>
+      <button data-combo="alt+tab">Switch app</button><button data-combo="ctrl+w">Close tab</button><button data-combo="ctrl+t">New tab</button><button data-combo="f5">Refresh</button>
+    </div>
+    <div class="locked" id="keyslocked" hidden><svg><use href="#i-lock"/></svg><p>Typing is off for this phone. Choose <b>Everything</b> in Lens Settings &rsaquo; Lens Mobile to turn it on.</p></div>
+  </section>
+
+  <!-- Media -->
+  <section class="tab" id="tab-media">
+    <div class="seg" role="tablist"><button class="on" data-seg="music">Music</button><button data-seg="slides">Slides</button></div>
+    <div class="music" id="music">
+      <div class="art"><img id="art" alt=""><div class="noart" id="noart"><svg><use href="#i-media"/></svg></div></div>
+      <h1 id="title">Nothing is playing</h1>
+      <p id="artist">Play something on your PC</p>
+      <div class="seek"><span id="pos">0:00</span><input id="seekbar" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
+      <div class="transport">
+        <button class="round" data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
+        <button class="round big" data-media="play_pause" id="ppbtn" aria-label="Play or pause"><svg><use href="#i-tri" id="ppicon"/></svg></button>
+        <button class="round" data-media="next" aria-label="Next"><svg><use href="#i-next"/></svg></button>
+      </div>
+      <div class="volume"><button class="icon" data-media="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button><input id="vol" type="range" min="0" max="100" value="50" aria-label="Volume"><button class="icon" data-media="vol_up" aria-label="Louder"><svg><use href="#i-vol"/></svg></button></div>
+    </div>
+    <div class="slides" id="slides" hidden>
+      <p class="hint">Works in PowerPoint, Google Slides, Keynote on the web and PDFs.</p>
+      <button class="slide next" data-combo="right">Next slide<svg><use href="#i-right"/></svg></button>
+      <button class="slide" data-combo="left"><svg><use href="#i-left"/></svg>Back</button>
+      <div class="row2"><button data-combo="f5">Start show</button><button data-combo="b">Black screen</button><button data-combo="esc">End show</button></div>
+    </div>
+  </section>
+
+  <!-- Apps -->
+  <section class="tab" id="tab-apps">
+    <h2 class="label">On your Dock</h2>
+    <div class="appgrid" id="appgrid"></div>
+    <h2 class="label">Open windows</h2>
+    <div class="winlist" id="winlist"></div>
+    <h2 class="label">Lens</h2>
+    <div class="lensgrid">
+      <button data-lens="overview"><svg><use href="#i-grid"/></svg>Overview</button>
+      <button data-lens="show_desktop"><svg><use href="#i-desk"/></svg>Desktop</button>
+      <button data-lens="snip"><svg><use href="#i-snip"/></svg>Snip</button>
+      <button data-lens="magic"><svg><use href="#i-orb"/></svg>Lens Magic</button>
+      <button data-lens="voice"><svg><use href="#i-mic"/></svg>Voice</button>
+      <button data-lens="lock"><svg><use href="#i-lock"/></svg>Lock PC</button>
+    </div>
+  </section>
+
+  <!-- Games -->
+  <section class="tab" id="tab-play">
+    <div class="arcade" id="arcadelist">
+      <h2 class="label">Lens Arcade</h2>
+      <p class="hint">Games open on your PC screen. This phone becomes the controller, and friends can join from their phones.</p>
+      <button class="game" data-game="stars"><i class="gi stars"></i><b>Star Catcher</b><span>Steer the ship, catch the stars, dodge the rocks.</span></button>
+      <button class="game" data-game="duel"><i class="gi duel"></i><b>Paddle Duel</b><span>Two phones, one ball. First to 7.</span></button>
+      <button class="game" data-game="says"><i class="gi says"></i><b>Lens Says</b><span>Copy the moves. Learns the trackpad, or your hand gestures.</span></button>
+    </div>
+    <div class="controller" id="controller" hidden>
+      <div class="ctop"><button class="icon" id="quitgame" aria-label="Leave game"><svg><use href="#i-x"/></svg></button><b id="gamename">Star Catcher</b><span id="gamescore">0</span></div>
+      <div class="cbody">
+        <div class="stick" id="stick"><i id="knob"></i></div>
+        <div class="abtns"><button class="ab b" id="bbtn">B</button><button class="ab a" id="abtn">A</button></div>
+      </div>
+      <p class="hint">Turn your phone sideways for a bigger controller.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="pad" class="on"><svg><use href="#i-pad"/></svg>Trackpad</button>
+  <button data-tab="keys"><svg><use href="#i-keys"/></svg>Keys</button>
+  <button data-tab="media"><svg><use href="#i-media"/></svg>Media</button>
+  <button data-tab="apps"><svg><use href="#i-apps"/></svg>Apps</button>
+  <button data-tab="play"><svg><use href="#i-play"/></svg>Play</button>
+</nav>
+
+<!-- Settings sheet -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetcard">
+    <div class="grab"></div>
+    <h2>Lens Mobile</h2>
+    <label class="srow">Pointer speed<input id="speed" type="range" min="1" max="10" value="5"></label>
+    <label class="srow">Natural scrolling<input id="natural" type="checkbox" class="sw"></label>
+    <label class="srow">Vibrate on tap<input id="haptics" type="checkbox" class="sw" checked></label>
+    <button class="srow link" id="showtour">Show the tour again</button>
+    <button class="srow link" id="homescreen">Add to Home Screen</button>
+    <p class="fine" id="hsnote" hidden>iPhone: tap Share, then <b>Add to Home Screen</b>. Android: tap the menu, then <b>Add to Home screen</b>. Lens Mobile then opens like an app.</p>
+    <button class="srow danger" id="forget">Forget this PC</button>
+    <p class="fine">Connected over your home Wi-Fi only. Every message is sealed with a key that came from the QR code and never crossed the network. Your PC shows a phone icon in the Top Bar while you are connected, and can disconnect you any time.</p>
+    <button class="done" id="closesheet">Done</button>
+  </div>
+</div>
+
+<!-- First-run tour -->
+<div class="tour" id="tour" hidden>
+  <div class="tourcard">
+    <div class="tourart" id="tourart"></div>
+    <h2 id="tourtitle"></h2>
+    <p id="tourtext"></p>
+    <div class="tourdots" id="tourdots"></div>
+    <div class="tourbtns"><button id="tourskip" class="ghost">Skip</button><button id="tournext" class="primary">Next</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/seal.js"></script>
+<script src="/mobile.js"></script>
+</body>
+</html>

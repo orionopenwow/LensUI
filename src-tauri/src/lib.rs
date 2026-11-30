@@ -81,6 +81,8 @@ mod coreapps;
 mod commands;
 mod control;
 mod media;
+mod mobile;
+mod gestures;
 mod music;
 mod shelf;
 mod guide;
@@ -1014,6 +1016,22 @@ pub fn run() {
             commands::dashboard::open_dashboard,
             commands::dashboard::toggle_dashboard,
             commands::dashboard::dashboard_hide,
+            commands::mobile::mobile_status,
+            commands::mobile::mobile_set_on,
+            commands::mobile::mobile_pair,
+            commands::mobile::mobile_cancel_pair,
+            commands::mobile::mobile_remove_device,
+            commands::mobile::mobile_set_level,
+            commands::mobile::mobile_players,
+            commands::mobile::mobile_game_push,
+            commands::mobile::open_arcade_cmd,
+            commands::mobile::arcade_close,
+            commands::mobile::gestures_should_watch,
+            commands::mobile::gestures_apply,
+            commands::mobile::gestures_practice,
+            commands::mobile::gestures_state,
+            commands::mobile::gestures_fire,
+            commands::mobile::gestures_points,
             commands::desktop_widgets::desktop_widgets_available,
             commands::desktop_widgets::desktop_widgets_state,
             commands::desktop_widgets::desktop_widgets_save,
