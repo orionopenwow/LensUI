@@ -5,8 +5,9 @@
 import type { LensConfig } from "../types/lens";
 import { FOLDER_THEMES, packById } from "../themes/packs";
 import { normalizeShapeStyle } from "../themes/shapes/shapes";
+import { DOCK_EDGES, dockEdgeOf, dockFinishLabel } from "../dock/finishes";
 
-export type RowId = "shapes" | "fonts" | "icons" | "wallpaper" | "pointer" | "frames" | "schedule" | "saved";
+export type RowId = "shapes" | "fonts" | "icons" | "dockFinish" | "wallpaper" | "pointer" | "frames" | "schedule" | "saved";
 
 export interface RowMeta {
   id: RowId;
@@ -24,6 +25,7 @@ export const GROUPS: readonly { title: string; rows: readonly RowMeta[] }[] = [
       { id: "shapes", title: "Shape of Lens", description: "How cards, tiles and the clock look across Lens.", was: "Shape style" },
       { id: "fonts", title: "Text size and font", description: "The font Lens uses and how big text and panels are.", was: "Fonts & scale" },
       { id: "icons", title: "Dock and app icons", description: "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders.", was: "Icons & folders" },
+      { id: "dockFinish", title: "Dock finish", description: "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it." },
     ],
   },
   {
@@ -95,6 +97,11 @@ export function summary(id: RowId, config: LensConfig, wallpaper?: WallpaperFact
       const folder = FOLDER_THEMES.find((f) => f.id === (config.folderStyle?.theme ?? "accent"))?.label ?? "Accent";
       const tiles = tile === "native" ? "Full-colour icons, no tile" : `${TILE_LABEL[tile] ?? "Dark"} ${lower(TILE_SHAPE_LABEL[config.iconStyle?.shape ?? "squircle"] ?? "soft square")} tiles`;
       return `${tiles} · ${lower(folder)} Dock folders`;
+    }
+    case "dockFinish": {
+      const finish = dockFinishLabel(config.dock?.finish);
+      const edge = dockEdgeOf(config);
+      return edge === "none" ? finish : `${finish} · ${lower(DOCK_EDGES.find((e) => e.id === edge)?.label ?? edge)} rim`;
     }
     case "wallpaper": {
       if (!wallpaper) return "Your Windows wallpaper, unless you choose another";

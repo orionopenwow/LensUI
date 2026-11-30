@@ -6612,6 +6612,25 @@
    "source": "src/themeux/customise.ts"
   },
   {
+   "id": "setting.theme.customise.dockFinish",
+   "kind": "setting",
+   "title": "Dock finish",
+   "text": "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it.",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Customise",
+    "Dock finish"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock finish"
+   },
+   "source": "src/themeux/customise.ts"
+  },
+  {
    "id": "setting.theme.customise.wallpaper",
    "kind": "setting",
    "title": "Wallpaper",

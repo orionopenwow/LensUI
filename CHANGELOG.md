@@ -67,6 +67,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Wallpaper has **Pick another** and **Undo for now**, which puts the old settings back until the
   next update. Setup's wallpaper step now offers Backdrop Lab looks. Old names ("aurora wallpaper")
   still work and pick the matching look.
+- **Dock finish in Customise.** Settings › Appearance › Customise has a Dock finish row under
+  Lens itself, with the Everyday finishes and every rim, and a summary such as "Grove · chamfer
+  rim". The full list stays in Dock & Bar.
 - **Lens Browser and Lens Magic ask with the shared approval card.** The browser agent's "Needs
   your OK" and Magic's assistant steps and "Close this window?" now use the same card as Command,
   voice and the Dock: payments show the amount big with only the card's last four digits and need
