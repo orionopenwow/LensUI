@@ -44,7 +44,8 @@ export const DockFinishPicker: React.FC<{
     [],
   );
   useEffect(() => {
-    if (pending && pending === current) setPending(null);
+    // Functional update: a pick made after this render (fast clicks) must not be cleared.
+    setPending((p) => (p === current ? null : p));
   }, [pending, current]);
   const shown = pending ?? current;
 

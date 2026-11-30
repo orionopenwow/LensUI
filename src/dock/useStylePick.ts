@@ -26,7 +26,8 @@ export function useStylePick(config: LensConfig, apply: (next: LensConfig) => vo
   // Once the config shows the picked style, the local pick is no longer needed.
   const current = dockStyleOf(config);
   useEffect(() => {
-    if (pending && pending === current) setPending(null);
+    // Functional update: a pick made after this render (fast clicks) must not be cleared.
+    setPending((p) => (p === current ? null : p));
   }, [pending, current]);
 
   const pick = (id: string) => {
