@@ -99,7 +99,8 @@
       "repo": "https://github.com/storytold/artcraft",
       "author": "storytold",
       "thumb": {
-        "src": "https://raw.githubusercontent.com/storytold/github-media/22a27373707b13f48fc56405f1f89ca143c43d5d/character-posing.webp",
+        "src": "https://raw.githubusercontent.com/storytold/photocraft/f06b2f7501b58eb0d6e42d4fbcb65a7acdb6cdf9/docs/images/photocraft-demo.jpg",
+        "credit": "PhotoCraft (ArtCraft suite)",
         "site": "docs/media/apps/artcraft.webp"
       },
       "install": {

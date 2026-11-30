@@ -117,6 +117,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   reload, a refused call, a window built before its page was ready) it never hid over windows.
   It now hides from an estimate until it hears, its page repeats where the icons are every few
   seconds, and lens.log notes each change (why a Dock on another display shows or hides).
+- **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
+  bars could sit on light lines or a darker band when Lens read the title bar's colour while the
+  window was still animating (after a maximise or snap). Lens now checks that read against the title
+  bar beside the buttons and only paints colours that match it.
 - **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
   card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill

@@ -246,6 +246,14 @@ What is guaranteed now:
   title bar changed (activation, theme, Mica) and rows without a clean strip move by the average
   change; when only a few rows change, app content moved into their strip (a hover, longer title
   text) and those rows drop that strip instead of taking its colour.
+- **The read under the overlay is checked before it is painted** (the "light lines behind the
+  dots" report). It is only the title bar if the screen showed the title bar at that moment; a
+  window still animating into a maximise or snap, an app repainting or an overlay the screen had
+  not dropped yet put other pixels there, and a row no strip confirmed kept that colour for good.
+  Now a row is painted from that read only when a strip beside the overlay matched it, when no
+  strip could be read on that row (a window in front), or when it sits within 6 per channel of
+  the checked rows around it (gradients, Mica). Any other row takes the colour between its checked
+  neighbours (`caption_paint::checked_truth`).
 - **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
   plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
   keep the window's scale and place, and a click on the padding counts as the nearest button.
@@ -266,7 +274,8 @@ What is guaranteed now:
   for 6 DPIs × 3 caption heights × 3 orders × hover × 3 corner radii × 7 title-bar colours; the
   feathered left edge and the rounded corner carry the same colour at partial alpha; each row of a
   gradient gets its own colour; the median ignores title text and rows of other windows.
-- `caption_paint` sampling tests: calibration skips app content beside the buttons, a real
+- `caption_paint` sampling tests: calibration skips app content beside the buttons, a read under
+  the overlay that is not the title bar (the reported light lines) is not painted, a real
   caption change is followed on every row (including rows with no clean strip), content moving
   into a strip is not taken for the title bar, covered rows; padding covers wide buttons without
   moving the dots and clicks land on the right slot.

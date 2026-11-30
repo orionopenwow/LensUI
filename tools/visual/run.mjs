@@ -105,6 +105,9 @@ const STATES = [
   { id: "feel", surface: "feel", page: "feel/index.html", forceHover: "[data-force-hover]", motion: true, sizes: [[960, 600]] },
   // Lens's own app icons (src/icons/lensApps.ts, DESIGN.md §3.7): the whole set at 16/24/32/48 px.
   { id: "iconsheet", surface: "iconsheet", sizes: [[420, 1080]] },
+  // The Lens orb (src/styles/lens-cloud.css) from the Top Bar's 16 px up, at 100/125/150 % display
+  // scaling: its rim, bezel ring and sparkles must stay smooth, never stair-stepped.
+  { id: "orbsheet", surface: "orbsheet", scales: [1, 1.25, 1.5], sizes: [[280, 96]] },
   // Lens Mission Control (dev builds only, docs/MISSION_CONTROL.md), every page on sample data.
   ...["pulse", "prs", "bugs", "suggestions", "checks", "roadmap", "quality", "releases", "dev", "local", "agents", "brain", "setup"].map((p) => ({
     id: `mission-${p}`,
@@ -169,9 +172,9 @@ let missing = 0;
 for (const preset of PRESET_LIST) {
   for (const st of STATES) {
     if (ONLY.length && !ONLY.includes(st.surface) && !ONLY.includes(st.id)) continue;
-    for (const [width, height] of st.sizes) {
-      const name = `${st.id}-${preset}-${width}x${height}`;
-      const page = await openSurface(browser, server.base, { surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") ? "light" : "dark", init: st.init });
+    for (const [width, height] of st.sizes) for (const scale of st.scales || [1]) {
+      const name = `${st.id}-${preset}-${width}x${height}${scale === 1 ? "" : `@${scale}x`}`;
+      const page = await openSurface(browser, server.base, { deviceScaleFactor: scale, surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") ? "light" : "dark", init: st.init });
       if (st.config) {
         await page.evaluate((src) => { const c = JSON.parse(JSON.stringify(window.__lensConfig())); new Function("c", src)(c); window.__lensSetConfig(c); window.__lensEmit("lens://config-updated", c); }, st.config);
       }

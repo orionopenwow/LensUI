@@ -385,6 +385,9 @@ unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32,
             .map(|y| if owns(target.hwnd, mid, ov_y + y as i32) { paint::row_median(&block, bwu, y, ox, w as usize) } else { None })
             .collect();
         let map = paint::calibrate(&truth, strips.len(), &mut strip);
+        // Only rows the strips beside the overlay agree with (or that sit in line with them) are
+        // painted: the screen may not have shown the title bar under the overlay at that moment.
+        let truth = paint::checked_truth(&truth, &map, |y| (0..strips.len()).any(|i| strip(y, i).is_some()));
         CALIB.with(|c| c.borrow_mut().insert(key, map));
         return paint::fill_rows(&truth, fallback);
     }

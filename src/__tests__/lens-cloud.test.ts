@@ -22,6 +22,21 @@ describe("lens-cloud orb", () => {
     for (const f of frames) for (const prop of f.matchAll(/([a-z-]+):/g)) expect(["transform", "border-radius", "filter"]).toContain(prop[1]);
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.lens-cloud, \.lens-cloud i \{ animation: none/);
   });
+  test("the orb stays crisp at 16 px and any display scale", () => {
+    // The rim is an anti-aliased mask (a border-radius clip on the GPU-composited blobs stair-steps).
+    expect(css).toMatch(/\.lens-cloud \{[^}]*-webkit-mask-image: radial-gradient\(circle closest-side, #000 calc\(100% - [\d.]+px\), transparent 100%\)/);
+    expect(css).toMatch(/\.lens-cloud \{[^}]*[^-]mask-image: radial-gradient\(circle closest-side/);
+    const after = css.match(/\.lens-cloud::after \{([^}]*)\}/)![1];
+    // No hairline box-shadow bezel, and no sparkle smaller than a device pixel.
+    expect(after).not.toMatch(/box-shadow/);
+    expect(after).toMatch(/--lc-star: max\([\d.]+px, [\d.]+%\)/);
+    expect(after).not.toMatch(/#fff 0 [\d.]+%/);
+  });
+  test("the visual suite records the orb sheet at 100, 125 and 150 % scaling", () => {
+    const visual = readFileSync(join(root, "tools/visual/run.mjs"), "utf8");
+    expect(visual).toMatch(/id: "orbsheet", surface: "orbsheet", scales: \[1, 1\.25, 1\.5\]/);
+    expect(readFileSync(join(root, "src/main.tsx"), "utf8")).toMatch(/orbsheet: lazy/);
+  });
 });
 
 describe("Lens Cloud backdrop preset", () => {
