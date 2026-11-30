@@ -264,3 +264,31 @@ pub(crate) fn restore_before_exit(app: &AppHandle) {
     crate::win_taskbar::restore_taskbar_for_exit(); // and nothing may hide it again (B-132)
     win_shell::on_quit_restore_desktop(); // if Lens is the shell: bring Explorer back first
 }
+
+/// Swapping straight into an updated Lens (source_update::restart_into_build): let go of
+/// everything system-wide so the new Lens can take it (hooks, hotkeys, tray, the MCP server,
+/// pointer, window styling, hidden workspaces), but leave the Dock, the bars and the wallpaper on
+/// screen and the taskbar hidden, so nothing flashes while the new one starts.
+pub(crate) fn release_for_update_swap(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    crate::win_taskbar::hold_taskbar_for_update(); // every later exit step leaves it hidden
+    crate::app::safe_start::mark_started(); // a clean exit is never a failed start
+    crate::app::integration::shutdown(Some(app));
+    crate::voice::shutdown();
+    let _ = app.global_shortcut().unregister_all();
+    win_mcp::stop_server();
+    win_previews::hide_previews();
+    win_altdrag::stop_alt_drag();
+    win_workspaces::restore_all_windows();
+    win_tray::stop_tray_host();
+    win_dwm_engine::revert_dwm_theme();
+}
+
+/// The new Lens didn't start: put back what the swap kept (taskbar, wallpaper, Explorer if Lens
+/// was the shell).
+pub(crate) fn finish_failed_update_swap(_app: &AppHandle) {
+    crate::win_taskbar::release_taskbar_hold();
+    crate::win_taskbar::restore_taskbar_for_exit();
+    win_wallpaper::detach_wallpaper_window();
+    win_shell::on_quit_restore_desktop();
+}

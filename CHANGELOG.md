@@ -142,7 +142,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   losing anything (edits go to `git stash`, files in the way to `.dev\update-backup`, commits that
   would be left behind to a `lens-backup/...` branch). If something fails, Lens stays as it was and
   says why. "Get it ready" mode starts the build by itself. Signed updates show their download
-  percentage the same way.
+  percentage the same way. The build runs at low priority with fewer parallel jobs so the desktop
+  stays smooth, the ring glides instead of jumping, and clicking Update ready swaps in place: the
+  old Dock stays on screen until the new one is ready (no empty desktop, no taskbar flash). If
+  Lens closes while it builds, the new Lens starts by itself when the build is done.
 - **Dock window previews you can actually reach.** Hovering an app with several windows showed
   their previews, but the card faded the moment the pointer reached a live picture and a click on it
   did nothing: the picture is a native window and it was taking the mouse. Previews are now
