@@ -728,10 +728,20 @@ const SCENARIOS = [
         onTop = under(cx, cy);
       }
       if (onTop !== "Lens Desktop Folder") throw new Error(`after the fling something covers the tab at ${cx},${cy}: "${onTop}" (${JSON.stringify(r5)})`);
+      // Record what the page sees of the click, for a clear failure.
+      await df.evaluate(() => {
+        window.__dfClicks = [];
+        for (const t of ["pointerdown", "pointerup", "click", "lostpointercapture"]) {
+          window.addEventListener(t, (e) => window.__dfClicks.push(`${t}@${Math.round(e.clientX)},${Math.round(e.clientY)} ${e.target?.className || e.target?.tagName}`), true);
+        }
+      });
       click(cx, cy);
       await sleep(1200);
       const open = await settled((r) => r.w >= 300);
-      if (open.w < 300) throw new Error(`a click after dragging did not open the drawer (${open.w} px)`);
+      if (open.w < 300) {
+        const seen = await df.evaluate(() => ({ events: window.__dfClicks, vw: innerWidth, vh: innerHeight, sx: screenX, sy: screenY })).catch((e) => String(e));
+        throw new Error(`a click after dragging did not open the drawer (${open.w} px; clicked ${cx},${cy}; tab ${JSON.stringify(r5)}; page saw ${JSON.stringify(seen)})`);
+      }
       await df.keyboard.press("Escape");
       await sleep(1200);
       const closed = await settled((r) => r.w > 40 && r.w < 200);
