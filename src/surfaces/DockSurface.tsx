@@ -54,6 +54,7 @@ import { menuIconSize, pickMenuIconSize } from "../dock/advanced";
 import { DockAppItem } from "../dock/DockAppItem";
 import { DockFindChip } from "../dock/DockFindChip";
 import { DockNotice } from "../dock/DockNotice";
+import { hidingDockClosesSettings } from "../dock/settingsOwner";
 import { DockContextMenu } from "../dock/DockContextMenu";
 import { DockHoverCard, type DockCardMode } from "../dock/DockHoverCard";
 import { AIM_WINDOW_MS, HOVER_CLOSE_MS, activationTarget, aimingAtCard, hoverOpenDelay, type PointerSample } from "../dock/hoverIntent";
@@ -566,6 +567,7 @@ export const DockSurface: React.FC = () => {
     const t2 = window.setTimeout(syncSettingsVis, 1000);
     // Per window: with a Dock on every display, each one has its own visibility and menus.
     const me = getCurrentWindow();
+    let shownBefore = true;
     const unlisten = me.listen<boolean>("lens://dock-visible", (e) => {
       setDockVisible(e.payload);
       // Nothing stays open on a hidden Dock.
@@ -573,11 +575,14 @@ export const DockSurface: React.FC = () => {
         setHoverCard(null);
         closeMenu();
         closeInDockLauncher();
-        if (settingsOpenRef.current) {
+        // Settings belongs to the main Dock: an extra Dock's hide (or the watcher's ~2 s re-send
+        // of "still hidden") must never close it (src/dock/settingsOwner.ts).
+        if (hidingDockClosesSettings(me.label, shownBefore, e.payload, settingsOpenRef.current)) {
           void hideSurface("settings", "Dock");
           setSettingsOpen(false);
         }
       }
+      shownBefore = e.payload;
     });
     const unlistenSearch = listen<boolean>("lens://dock-search-open", (e) => {
       if (!e.payload) {
