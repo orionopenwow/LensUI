@@ -582,6 +582,7 @@ pub fn run() {
             commands::rightclick::clipper_write,
             commands::theme::get_config,
             commands::theme::save_config_cmd,
+            commands::theme::save_config_patch_cmd,
             commands::dock::set_dock_pill_width,
             commands::dock::set_dock_pill_rect_cmd,
             commands::dock::set_topbar_hit_rects_cmd,
@@ -1162,6 +1163,8 @@ pub fn run() {
             mission::commands::mc_apply,
         ]);
         move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            // Sync commands run inside this call, on the main thread: time them (app::mainwatch).
+            let _main = crate::app::mainwatch::command_started(invoke.message.command());
             #[cfg(feature = "admin")]
             if invoke.message.command().starts_with("mc_") {
                 return mission_handler(invoke);

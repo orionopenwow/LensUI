@@ -177,6 +177,14 @@ up and migrates `%APPDATA%\LensUI` where it can.
   was busy (for example while you hovered it), the list stopped updating and windows opened from
   there never showed up. Lens's own windows are now skipped before any title is read, and restyling
   other apps' windows moved off the tracking thread, so a slow app can't stall it either.
+- **A change in Settings no longer gets undone by another Lens window.** Each window used to save
+  its whole copy of the settings, so the Dock, Top Bar or a flyout holding an older copy could put
+  back a switch you had just flipped. Windows now save only what they changed.
+- **One busy moment no longer reloads the Dock, Top Bar and desktop tab.** When Lens's main thread
+  was held up (after a snip, for example), the load guard took every page for dead and reloaded
+  them, losing their state. It now waits the stall out, and Lens's log names what held the main
+  thread. Stopping a recording, trimming it and listing microphones no longer freeze every Lens
+  window while ffmpeg runs.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title
