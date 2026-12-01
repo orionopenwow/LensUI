@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { IDLE, RELEASES_URL, applyStatus, installingPill, mayReplace, notesLines, updateNotice, viewOf, type UpdateStatus } from "../update/model";
+import { IDLE, RELEASES_URL, applyStatus, bannerOf, installingPill, mayReplace, notesLines, updateNotice, viewOf, type UpdateStatus } from "../update/model";
 
 const st = (state: string, newVersion: string | null = "0.3.1"): UpdateStatus => ({
   state,
@@ -81,5 +81,30 @@ describe("update state", () => {
     expect(notesLines(null)).toEqual([]);
     expect(notesLines("## Added\n- **Lens Browser** permissions\n\n\n- Faster dock")).toEqual(["Added", "- Lens Browser permissions", "", "- Faster dock"]);
     expect(notesLines("a\n".repeat(100), 5)).toHaveLength(5);
+  });
+});
+
+describe("Settings update banner", () => {
+  test("says Restart to update when an update is ready, whatever the Top Bar is doing", () => {
+    const b = bannerOf(st("ready"));
+    expect(b?.title).toBe("Lens 0.3.1 is ready");
+    expect(b?.button).toEqual({ label: "Restart to update", action: "restart" });
+    expect(b?.ready).toBe(true);
+  });
+  test("offers to get an available update and shows progress while it comes in", () => {
+    expect(bannerOf(st("available"))?.button?.action).toBe("download");
+    const d = bannerOf({ ...st("downloading"), progress: 42 });
+    expect(d?.title).toBe("Getting Lens 0.3.1 · 42%");
+    expect(d?.button).toBeNull();
+  });
+  test("a source build's steps show while it builds", () => {
+    const b = bannerOf({ ...st("installing"), message: "Building the update (about 5 min)" });
+    expect(b?.title).toBe("Building the update…");
+    expect(b?.button).toBeNull();
+  });
+  test("stays hidden with nothing to say, including a failed background check", () => {
+    for (const s of ["idle", "up-to-date", "not-configured"]) expect(bannerOf(st(s))).toBeNull();
+    expect(bannerOf(st("error", null))).toBeNull();
+    expect(bannerOf(st("error"))?.button?.action).toBe("open");
   });
 });

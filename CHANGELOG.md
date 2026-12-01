@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
+  shows it in a row pinned under the page header on every page, with Get the update or Restart to
+  update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
+  Works for installed copies and for Lens run from the source folder.
 - **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
   and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
   and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder

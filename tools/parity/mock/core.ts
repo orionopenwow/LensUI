@@ -120,6 +120,22 @@ const handlers: Record<string, (a: any) => any> = {
   get_keyhook_status_cmd: () => ({ winLauncher: false, altTab: false, active: false, suspended: false, pausedForFullscreen: false, lastProblem: "" }),
   get_ui_scale_support_cmd: () => false,
   get_update_settings_cmd: () => ({ mode: "notify", lastCheckMs: Date.now() - 3600_000 }),
+  // ?update=available|downloading|ready|installing shows a Lens update (Top Bar pill, Settings banner).
+  get_update_state_cmd: () => {
+    const state = params.get("update") || "up-to-date";
+    const messages: Record<string, string> = {
+      downloading: "Getting 0.6.1 from origin/main",
+      installing: "Building the update (about 5 min)",
+    };
+    return {
+      state,
+      currentVersion: "0.6.0",
+      newVersion: state === "up-to-date" ? null : "0.6.1",
+      notes: state === "up-to-date" ? null : "## What's new\n- Restart to update in Settings",
+      message: messages[state] ?? "",
+      progress: state === "downloading" ? 42 : null,
+    };
+  },
   list_crash_reports_cmd: () => [],
   ai_status: () => ({
     providers: [
