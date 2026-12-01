@@ -500,6 +500,24 @@
    "source": "src/themeux/ThemeTab.tsx"
   },
   {
+   "id": "setting.theme.themetab.in-windows",
+   "kind": "setting",
+   "title": "In Windows",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "In Windows"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "In Windows"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "card.theme.themeschedulecard",
    "kind": "card",
    "title": "Day & night themes",
@@ -6656,7 +6674,7 @@
    "id": "setting.theme.customise.icons",
    "kind": "setting",
    "title": "Dock and app icons",
-   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons. Called Icons & folders before Lens 0.6.",
+   "text": "Icon tiles and shapes, Dock folder colour and file icons. Called Icons & folders before Lens 0.6.",
    "path": [
     "Settings",
     "Appearance",
