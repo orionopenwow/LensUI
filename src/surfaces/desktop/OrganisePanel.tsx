@@ -1,16 +1,24 @@
-// Organise: the full view for tidying the Desktop. Pick how (file type, date or Lens Magic) and
-// where (Lens groups, Desktop folders or your Windows folders), see every single move, change
-// anything, then approve. Nothing moves before the button, and every run can be undone.
+// Organise: the view for tidying the Desktop, in two modes.
+//
+// Simple (the default): one sensible tidy-up, loose files into a folder per type on the Desktop,
+// shown as folder tiles with a before/after count. Tap a tile to leave that folder out, then one
+// button. Advanced: pick how (file type, date or Lens Magic) and where (Desktop folders, your
+// Windows folders or Lens groups), see every single move, change anything, then approve.
+// Either way nothing moves before the button, and every run can be undone.
 import React, { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowRightLeft,
+  ChevronDown,
   CalendarDays,
   Check,
+  Folder,
   FolderPlus,
   FolderSearch,
   Layers,
+  Library,
   Loader2,
   Shapes,
   Sparkles,
@@ -28,6 +36,11 @@ import { ItemIcon } from "./ItemIcon";
 import {
   DEFAULT_OPTIONS,
   KINDS,
+  files,
+  simplePlan,
+  simpleView,
+  withoutFolders,
+  type OrganiseMode,
   LIBRARY_LABEL,
   MAGIC_MAX_ITEMS,
   addFolder,
@@ -61,11 +74,30 @@ const METHODS: { id: Method; title: string; sub: string; icon: React.ReactNode }
   { id: "magic", title: "Lens Magic", sub: "Your AI suggests folders from names", icon: <Sparkles size={16} strokeWidth={2.3} aria-hidden /> },
 ];
 
-const TARGET_NOTE: Record<Target, string> = {
-  groups: "Nothing moves. Lens shows your items in these groups.",
-  desktop: "Makes these folders on your Desktop and moves the items in.",
-  library: "Moves items into Pictures, Documents, Videos, Music or Downloads, in a folder of this name.",
-};
+const TARGETS: { id: Target; title: string; sub: string; icon: React.ReactNode }[] = [
+  { id: "desktop", title: "Folders on your Desktop", sub: "Makes the folders and moves the items in", icon: <Folder size={16} strokeWidth={2.3} aria-hidden /> },
+  { id: "library", title: "Your Windows folders", sub: "Pictures, Documents, Videos, Music, Downloads", icon: <Library size={16} strokeWidth={2.3} aria-hidden /> },
+  { id: "groups", title: "Lens groups only", sub: "Nothing moves; the drawer shows groups", icon: <Layers size={16} strokeWidth={2.3} aria-hidden /> },
+];
+
+/** Rows a folder card shows before "Show all". */
+const CARD_ROWS = 6;
+
+const MODE_KEY = "lens.organise.mode";
+function savedMode(): OrganiseMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple";
+  } catch {
+    return "simple"; // storage blocked: start simple
+  }
+}
+function saveMode(m: OrganiseMode) {
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    // storage blocked: the choice lasts until the drawer closes
+  }
+}
 
 const LABEL: Record<Method, string> = { type: "Sorted by file type", date: "Sorted by date", magic: "Lens Magic suggestion" };
 
@@ -89,6 +121,14 @@ interface Props {
 }
 
 export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupChange, onBack, onChanged, onBusy }) => {
+  const [mode, setModeState] = useState<OrganiseMode>(savedMode);
+  const setMode = (m: OrganiseMode) => {
+    setModeState(m);
+    saveMode(m);
+    setResult(null);
+  };
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [openCards, setOpenCards] = useState<Set<string>>(new Set());
   const [method, setMethod] = useState<Method>("type");
   const [target, setTarget] = useState<Target>("desktop");
   const [opts, setOpts] = useState<PlanOptions>(DEFAULT_OPTIONS);
@@ -173,17 +213,19 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
   const existingGroups = new Set(groups.groups.map((g) => g.name.toLowerCase()));
 
   // ---- approve --------------------------------------------------------------------------------
-  const approve = async () => {
-    if (!plan || s.moving === 0) return;
+  const approve = async (plan: Plan | null, target: Target, label: string) => {
+    if (!plan) return;
+    const s = summarise(plan);
+    if (s.moving === 0) return;
     if (target === "groups") {
-      onGroups(planToGroups(groups, plan), LABEL[plan.method]);
+      onGroups(planToGroups(groups, plan), label);
       setResult({ groups: s.folders });
       return;
     }
     const moves = planToMoves(plan, items, target);
     setApplying(true);
     try {
-      const outcome = await organiseApply(moves, LABEL[plan.method]);
+      const outcome = await organiseApply(moves, label);
       setResult({ outcome });
       onChanged();
       loadHistory();
@@ -202,6 +244,7 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
         setResult(null);
         onChanged();
         loadHistory();
+        setSkipped(new Set());
         if (method !== "magic") setPlan(method === "type" ? planByType(items, opts, target) : planByDate(items, opts, target));
       })
       .catch(oops("undo that"));
@@ -255,21 +298,210 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
 
   const verb = target === "groups" ? (s.folders === 1 ? "Make 1 group" : `Make ${s.folders} groups`) : s.moving === 1 ? "Move 1 item" : `Move ${s.moving} items`;
 
+  // ---- Simple ---------------------------------------------------------------------------------
+  const easyPlan = useMemo(() => simplePlan(items), [items]);
+  const easy = simpleView(easyPlan, items, skipped);
+  const skip = (name: string) =>
+    setSkipped((cur) => {
+      const next = new Set(cur);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  const lastRun = history.find((r) => !r.undone);
+
+  const doneView = result ? (
+    <div className="dfo-done">
+      <span className="dfo-done-icon">
+        <Check size={22} strokeWidth={2.8} aria-hidden />
+      </span>
+      {result.groups !== undefined ? (
+        <>
+          <h3>{result.groups === 1 ? "Made 1 group" : `Made ${result.groups} groups`}</h3>
+          <p>Your files didn't move. The drawer shows them in their new groups.</p>
+        </>
+      ) : (
+        <>
+          <h3>
+            {result.outcome?.run
+              ? `Moved ${result.outcome.run.moves.length === 1 ? "1 item" : `${result.outcome.run.moves.length} items`}`
+              : "Nothing moved"}
+          </h3>
+          <p>{result.outcome?.run ? "Change your mind? Undo puts every item back where it was." : "Every item stayed where it was."}</p>
+          {(result.outcome?.skipped.length ?? 0) > 0 && (
+            <div className="dfo-skipped">
+              <b>{result.outcome!.skipped.length === 1 ? "1 item stayed put" : `${result.outcome!.skipped.length} items stayed put`}</b>
+              {result.outcome!.skipped.slice(0, 6).map((k) => (
+                <span key={k.path}>
+                  {k.path.split(/[\\/]/).pop()}: {k.reason}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <div className="dfo-done-actions">
+        {result.outcome?.run && (
+          <>
+            <button type="button" className="dfo-btn" onClick={() => undoRun(result.outcome!.run!.id)}>
+              <Undo2 size={12} strokeWidth={2.5} aria-hidden />
+              Undo
+            </button>
+            <button type="button" className="dfo-btn" onClick={() => void revealDesktopItem(result.outcome!.run!.moves[0].to).catch(oops("show it in File Explorer"))}>
+              <FolderSearch size={12} strokeWidth={2.5} aria-hidden />
+              Show in File Explorer
+            </button>
+          </>
+        )}
+        {result.groups !== undefined && groupChange && (
+          <button type="button" className="dfo-btn" onClick={() => (groupChange.undo(), setResult(null))}>
+            <Undo2 size={12} strokeWidth={2.5} aria-hidden />
+            Undo
+          </button>
+        )}
+        <button type="button" className="dfo-btn dfo-btn-primary" onClick={onBack}>
+          Done
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  const simpleBody = (
+    <section className="dfo-org-main dfo-easy" aria-label="Simple cleanup">
+      {easy.tiles.length === 0 ? (
+        <div className="dfo-done">
+          <span className="dfo-done-icon">
+            <Check size={22} strokeWidth={2.8} aria-hidden />
+          </span>
+          <h3>Your desktop is already tidy</h3>
+          <p>There are no loose files to put away. Shortcuts and folders always stay where they are.</p>
+          <div className="dfo-done-actions">
+            <button type="button" className="dfo-btn" onClick={() => setMode("advanced")}>
+              More ways to organise
+            </button>
+            <button type="button" className="dfo-btn dfo-btn-primary" onClick={onBack}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="dfo-easy-scroll">
+            <div className="dfo-easy-intro">
+              <h3>{easy.moving === 0 ? "Pick at least one folder" : `Put ${files(easy.moving)} away in ${easy.folders === 1 ? "1 folder" : `${easy.folders} folders`}`}</h3>
+              <p>Loose files go into a folder for each type, right on your Desktop. Shortcuts and folders stay where they are.</p>
+            </div>
+
+            <div className="dfo-easy-ba" aria-label="Before and after">
+              <div className="dfo-easy-count">
+                <span>Now</span>
+                <b>{easy.before}</b>
+                <span>items on your Desktop</span>
+              </div>
+              <ArrowRight size={16} strokeWidth={2.4} className="dfo-easy-arrow" aria-hidden />
+              <div className="dfo-easy-count" data-after="true">
+                <span>After</span>
+                <b>{easy.after}</b>
+                <span>{easy.newFolders > 0 ? `including ${easy.newFolders === 1 ? "1 new folder" : `${easy.newFolders} new folders`}` : "items on your Desktop"}</span>
+              </div>
+            </div>
+
+            <div className="dfo-easy-label">Tap a folder to leave its files where they are</div>
+            <div className="dfo-easy-tiles">
+              {easy.tiles.map((t, i) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={!t.skipped}
+                  aria-label={`${t.name}: ${files(t.count)}${t.skipped ? ", staying on the Desktop" : ""}`}
+                  className="dfo-easy-tile"
+                  data-weight="light"
+                  style={tint(folderColor(t.name, i))}
+                  onClick={() => skip(t.name)}
+                >
+                  <span className="dfo-easy-tile-head">
+                    <span className="dfo-tick" aria-hidden>
+                      {!t.skipped && <Check size={11} strokeWidth={3} />}
+                    </span>
+                    <span className="dfo-easy-tile-name">{t.name}</span>
+                    <span className="dfo-card-count">{t.count}</span>
+                  </span>
+                  <span className="dfo-easy-tile-files">
+                    {t.sample.map((it) => (
+                      <span key={it.path} className="dfo-easy-file">
+                        <ItemIcon item={it} size={14} />
+                        <span>{it.name}</span>
+                      </span>
+                    ))}
+                    {t.count > t.sample.length && <span className="dfo-easy-more">and {t.count - t.sample.length} more</span>}
+                  </span>
+                  <span className="dfo-easy-tile-foot">{t.skipped ? "Stays on the Desktop" : t.exists ? "Joins the folder already there" : "New folder"}</span>
+                </button>
+              ))}
+            </div>
+
+            {lastRun && (
+              <div className="dfo-easy-last">
+                <Undo2 size={12} strokeWidth={2.5} aria-hidden />
+                <span>
+                  Last tidy-up: <b>{lastRun.label}</b>, {lastRun.moves.length === 1 ? "1 item" : `${lastRun.moves.length} items`} · {formatWhen(lastRun.at)}
+                </span>
+                <button type="button" className="dfo-btn dfo-btn-sm" onClick={() => undoRun(lastRun.id)}>
+                  Undo
+                </button>
+              </div>
+            )}
+          </div>
+
+          <footer className="dfo-approve">
+            <span className="dfo-fine">Nothing is deleted or overwritten. Undo puts everything back.</span>
+            <button type="button" className="dfo-btn dfo-btn-quiet" onClick={() => setMode("advanced")}>
+              Choose how and where
+            </button>
+            <button
+              type="button"
+              className="dfo-btn dfo-btn-primary"
+              disabled={easy.moving === 0 || applying}
+              onClick={() => void approve(withoutFolders(easyPlan, skipped), "desktop", "Tidy-up")}
+            >
+              {applying && <Loader2 size={12} strokeWidth={2.5} className="dfo-spin" aria-hidden />}
+              {easy.moving === 0 ? "Tidy up" : `Tidy ${files(easy.moving)}`}
+            </button>
+          </footer>
+        </>
+      )}
+    </section>
+  );
+
   return (
-    <div className="dfo-org">
+    <div className="dfo-org" data-mode={mode}>
       <header className="dfo-org-head">
         <button type="button" className="df-icon-btn" aria-label="Back to the desktop" onClick={onBack}>
           <ArrowLeft size={15} strokeWidth={2.4} />
         </button>
         <span className="dfo-title">Organise your desktop</span>
-        <span className="dfo-org-promise">Nothing moves until you approve it · Every change can be undone</span>
+        <span className="dfo-org-promise">Nothing moves until you say so</span>
+        <Segmented<OrganiseMode>
+          label="Cleanup mode"
+          value={mode}
+          onChange={setMode}
+          className="dfo-seg dfo-mode"
+          options={[
+            { id: "simple", label: "Simple" },
+            { id: "advanced", label: "Advanced" },
+          ]}
+        />
       </header>
 
+      {mode === "simple" ? (
+        <div className="dfo-org-body dfo-org-body-simple">{result ? <section className="dfo-org-main">{doneView}</section> : simpleBody}</div>
+      ) : (
       <div className="dfo-org-body">
         {/* Left: the choices */}
         <aside className="dfo-org-side">
-          <div className="dfo-step">How</div>
-          <div className="dfo-methods" role="radiogroup" aria-label="How to organise">
+          <div className="dfo-step">1 · Sort by</div>
+          <div className="dfo-methods" role="radiogroup" aria-label="How to sort">
             {METHODS.map((m) => (
               <button key={m.id} type="button" role="radio" aria-checked={method === m.id} className="dfo-method" data-magic={m.id === "magic" ? "true" : undefined} onClick={() => setMethod(m.id)}>
                 <span className="dfo-method-icon">{m.icon}</span>
@@ -281,21 +513,20 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
             ))}
           </div>
 
-          <div className="dfo-step">Where</div>
-          <Segmented<Target>
-            label="Where things go"
-            value={target}
-            onChange={setTarget}
-            className="dfo-seg dfo-seg-full"
-            options={[
-              { id: "groups", label: "Groups", ariaLabel: "Lens groups only" },
-              { id: "desktop", label: "Folders" },
-              { id: "library", label: "Windows", ariaLabel: "Your Windows folders" },
-            ]}
-          />
-          <p className="dfo-fine">{TARGET_NOTE[target]}</p>
+          <div className="dfo-step">2 · Put them in</div>
+          <div className="dfo-methods" role="radiogroup" aria-label="Where things go">
+            {TARGETS.map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={target === t.id} className="dfo-method dfo-target" onClick={() => setTarget(t.id)}>
+                <span className="dfo-method-icon">{t.icon}</span>
+                <span className="dfo-method-text">
+                  <b>{t.title}</b>
+                  <span>{t.sub}</span>
+                </span>
+              </button>
+            ))}
+          </div>
 
-          <div className="dfo-step">Leave alone</div>
+          <div className="dfo-step">3 · Leave where they are</div>
           <div className="dfo-rules">
             <button type="button" className="dfo-rule" aria-pressed={opts.keepShortcuts} onClick={() => setOpts({ ...opts, keepShortcuts: !opts.keepShortcuts })}>
               {opts.keepShortcuts && <Check size={11} strokeWidth={3} aria-hidden />}
@@ -332,59 +563,7 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
         {/* Right: the preview */}
         <section className="dfo-org-main" aria-label="Preview">
           {result ? (
-            <div className="dfo-done">
-              <span className="dfo-done-icon">
-                <Check size={22} strokeWidth={2.8} aria-hidden />
-              </span>
-              {result.groups !== undefined ? (
-                <>
-                  <h3>{result.groups === 1 ? "Made 1 group" : `Made ${result.groups} groups`}</h3>
-                  <p>Your files didn't move. The drawer shows them in their new groups.</p>
-                </>
-              ) : (
-                <>
-                  <h3>
-                    {result.outcome?.run
-                      ? `Moved ${result.outcome.run.moves.length === 1 ? "1 item" : `${result.outcome.run.moves.length} items`}`
-                      : "Nothing moved"}
-                  </h3>
-                  <p>{result.outcome?.run ? "Change your mind? Undo puts every item back where it was." : "Every item stayed where it was."}</p>
-                  {(result.outcome?.skipped.length ?? 0) > 0 && (
-                    <div className="dfo-skipped">
-                      <b>{result.outcome!.skipped.length === 1 ? "1 item stayed put" : `${result.outcome!.skipped.length} items stayed put`}</b>
-                      {result.outcome!.skipped.slice(0, 6).map((k) => (
-                        <span key={k.path}>
-                          {k.path.split(/[\\/]/).pop()}: {k.reason}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="dfo-done-actions">
-                {result.outcome?.run && (
-                  <>
-                    <button type="button" className="dfo-btn" onClick={() => undoRun(result.outcome!.run!.id)}>
-                      <Undo2 size={12} strokeWidth={2.5} aria-hidden />
-                      Undo
-                    </button>
-                    <button type="button" className="dfo-btn" onClick={() => void revealDesktopItem(result.outcome!.run!.moves[0].to).catch(oops("show it in File Explorer"))}>
-                      <FolderSearch size={12} strokeWidth={2.5} aria-hidden />
-                      Show in File Explorer
-                    </button>
-                  </>
-                )}
-                {result.groups !== undefined && groupChange && (
-                  <button type="button" className="dfo-btn" onClick={() => (groupChange.undo(), setResult(null))}>
-                    <Undo2 size={12} strokeWidth={2.5} aria-hidden />
-                    Undo
-                  </button>
-                )}
-                <button type="button" className="dfo-btn dfo-btn-primary" onClick={onBack}>
-                  Done
-                </button>
-              </div>
-            </div>
+            doneView
           ) : method === "magic" && !plan ? (
             <div className="dfo-magic">
               <span className="dfo-magic-orb">
@@ -481,7 +660,25 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
                       {exists && <div className="dfo-card-note">{target === "groups" ? "Adds to your existing group" : "Adds to the folder already on your Desktop"}</div>}
                       {f.why && <div className="dfo-card-why">{f.why}</div>}
                       {rows.length === 0 && <div className="dfo-card-note">Empty: pick this folder for any item below.</div>}
-                      {rows.map((e) => entryRow(e.path, e.dest))}
+                      {(openCards.has(f.name) ? rows : rows.slice(0, CARD_ROWS)).map((e) => entryRow(e.path, e.dest))}
+                      {rows.length > CARD_ROWS && (
+                        <button
+                          type="button"
+                          className="dfo-card-more"
+                          aria-expanded={openCards.has(f.name)}
+                          onClick={() =>
+                            setOpenCards((cur) => {
+                              const next = new Set(cur);
+                              if (next.has(f.name)) next.delete(f.name);
+                              else next.add(f.name);
+                              return next;
+                            })
+                          }
+                        >
+                          <ChevronDown size={12} strokeWidth={2.5} aria-hidden />
+                          {openCards.has(f.name) ? "Show fewer" : `Show all ${rows.length}`}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -536,7 +733,7 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
               <button type="button" className="dfo-btn" onClick={onBack}>
                 Cancel
               </button>
-              <button type="button" className="dfo-btn dfo-btn-primary" disabled={s.moving === 0 || applying} onClick={() => void approve()}>
+              <button type="button" className="dfo-btn dfo-btn-primary" disabled={s.moving === 0 || applying} onClick={() => void approve(plan, target, plan ? LABEL[plan.method] : "")}>
                 {applying && <Loader2 size={12} strokeWidth={2.5} className="dfo-spin" aria-hidden />}
                 {verb}
               </button>
@@ -544,6 +741,7 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
           )}
         </section>
       </div>
+      )}
     </div>
   );
 };

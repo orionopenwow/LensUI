@@ -8,6 +8,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Simple and Advanced desktop cleanup.** Organise your desktop now opens in Simple mode: one
+  tidy-up that puts loose files into a folder for each type on your Desktop, shown as folder tiles
+  with a before and after count. Tap a folder to leave it out, then Tidy. Advanced keeps every
+  choice, now in plain steps (Sort by, Put them in, Leave where they are), with full file names and
+  long folders folded. Nothing moves until you press the button, and Undo puts everything back.
 - **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
   lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
   covers to the nearest free spot on the same display, and puts each one back where you had it when

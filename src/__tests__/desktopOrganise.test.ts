@@ -216,8 +216,10 @@ describe("never automatic", () => {
     const surface = readFileSync(join(dir, "DesktopFolderSurface.tsx"), "utf8");
     // organiseApply is called in exactly one place: approve(), behind the button.
     expect(panel.match(/organiseApply\(/g)?.length).toBe(1);
-    expect(panel).toMatch(/const approve = async \(\) => \{[\s\S]*organiseApply\(/);
-    expect(panel).toMatch(/onClick=\{\(\) => void approve\(\)\}/);
+    expect(panel).toMatch(/const approve = async \([^)]*\) => \{[\s\S]*organiseApply\(/);
+    // Called only from the two approve buttons (Simple's "Tidy N files", Advanced's "Move N items").
+    expect(panel.match(/void approve\(/g)?.length).toBe(2);
+    expect(panel.match(/onClick=\{\(\) => void approve\(/g)?.length).toBe(2);
     expect(home).not.toContain("organiseApply");
     expect(surface).not.toContain("organiseApply");
     // Lens Magic never gets tools: it can only suggest.
