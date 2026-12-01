@@ -15,6 +15,8 @@ The **Claim** column holds a fragment of the sentence, exactly as written; the l
 | `always rest while battery saver is on` | README, site | **test** `src-tauri/src/tests/win_wallpaper.rs` (`pause_reason_with_saver` returns `battery-saver`). |
 | `Audio is never saved or sent anywhere` | README, site | **test** `claims.test.ts`: no file writes in `src-tauri/src/voice/` outside its settings file; recognition posts to whisper-server on 127.0.0.1 (`voice/whisper.rs`). |
 | `never written to disk or sent anywhere` | PRIVACY | Same as above. |
+| `video frames are never saved or sent anywhere` | PRIVACY, site | **test** `claims.test.ts`: the camera window (`src/gestures/`) has no fetch, storage or file writes, and its only outputs are the gesture commands; hand tracking runs on the bundled model in `public/mediapipe/` (`tools/gestures/fetch-model.mjs`). |
+| `a key that never crosses the network` | site | **test** `claims.test.ts`: the pairing key is in the URL fragment (`#p=`), which browsers don't send; `src/__tests__/mobileSeal.test.ts` and `cargo test mobile::seal` check the sealed frames. |
 | `Submit, book, send and delete always ask first` | README, site | **test** `src-tauri/src/browser/gating.rs` (`booking_and_sending_ask_first`, `plain_submit_buttons_in_forms_ask_first`). |
 | `CAPTCHAs are never touched` | README, site | **test** `gating.rs` (`payments_logins_and_captchas_are_always_blocked`, `never_types_secrets`, `payments_can_be_switched_to_ask_first_per_task_but_cards_are_never_typed`). |
 | `The usage log never stores your text` | README, site | **test** `src-tauri/src/ai/tests.rs` (`usage_lines_hold_metadata_only`). |

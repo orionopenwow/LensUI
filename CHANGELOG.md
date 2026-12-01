@@ -13,6 +13,21 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
   icons** switches back to Lens's minimal line icons. Icons load in the background and are cached,
   so lists never wait on them.
+- **Lens Mobile.** Use your phone as a trackpad, keyboard and remote (Settings > Lens Mobile, off
+  by default). Scan a QR code and the page opens in the phone's browser, with no app to install
+  and no account. It has a trackpad with two- and three-finger gestures, a keyboard that types into
+  any app, music and slide remotes, your apps and windows, Lens actions, and hold-to-talk voice.
+  It works on your home network only, and every message is encrypted with a key from the QR code.
+  Each paired phone gets a fresh key of its own, and a Remote only level blocks the pointer and
+  typing. See docs/MOBILE.md.
+- **Camera gestures (preview).** Wake Lens with an open palm, then swipe to change desktop, swipe
+  up for the Overview, pinch to play or pause, or point to start voice. A fist stops watching for
+  10 minutes. Off by default, and by default the camera is only on while media plays. Hands are
+  recognised on your PC with the bundled MediaPipe model, and video is never saved or sent. Practice
+  shows what Lens sees. See docs/GESTURES.md.
+- **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
+  your hand or the keyboard.
+- **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
 - **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
   No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
   Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on

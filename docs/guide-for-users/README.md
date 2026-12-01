@@ -18,6 +18,7 @@ Short, practical how-tos. They are generated from the same data the in-app Guide
 - [Undo anything](./undo-anything.md) — Every change Lens makes to Windows can be reversed.
 - [Keyboard map](./keyboard-map.md) — The shortcuts worth remembering.
 - [Free up space safely](./free-up-space.md) — Find what's taking up room on your drive and clean it without losing anything you care about.
+- [Phone & gestures](./phone-and-gestures.md) — Use your phone as a trackpad, keyboard and remote, wave at the camera, and play the Arcade.
 
 ## Reference
 

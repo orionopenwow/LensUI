@@ -468,6 +468,12 @@ pub struct LensConfig {
     /// where it may read is the selection policy (`clip/selection_rules.rs`, selection.json).
     #[serde(default)]
     pub selection_bar: SelectionBarConfig,
+    /// Lens Mobile: the phone companion (docs/MOBILE.md). Off by default.
+    #[serde(default)]
+    pub mobile: crate::mobile::MobileConfig,
+    /// Camera gestures, preview (docs/GESTURES.md). Off by default; local only.
+    #[serde(default)]
+    pub gestures: crate::gestures::GesturesConfig,
 }
 
 impl Default for LensConfig {
@@ -647,6 +653,8 @@ impl Default for LensConfig {
             tester: TesterConfig::default(),
             magic_waves: MagicWavesConfig::default(),
             selection_bar: SelectionBarConfig::default(),
+            mobile: Default::default(),
+            gestures: Default::default(),
         }
     }
 }

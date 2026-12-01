@@ -69,6 +69,14 @@ pub const RULES: &[Rule] = &[
     r("appSummon", "Summon keys", C::ChangeSettings, K),
     r("dndSchedule", "Do Not Disturb", C::QuickSettings, L),
     r("command", "Command & Shelf", C::ChangeSettings, L),
+    // Lens Mobile and camera gestures: an AI may tune them, but never switch on remote control or
+    // the camera, or widen what a phone may do.
+    r("mobile", "Lens Mobile", C::ChangeSettings, K),
+    r("mobile.enabled", "Lens Mobile", C::Destructive, B),
+    r("mobile.level", "Lens Mobile", C::Destructive, B),
+    r("gestures", "Camera gestures", C::ChangeSettings, L),
+    r("gestures.enabled", "Camera gestures", C::Destructive, B),
+    r("gestures.when", "Camera gestures", C::Destructive, B),
     // Never writable by an AI: its own permissions, AI privacy and keys, bookkeeping.
     r("mcp", "AI access", C::Destructive, B),
     r("ai", "AI access", C::Destructive, B),
