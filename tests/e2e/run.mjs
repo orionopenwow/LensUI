@@ -641,7 +641,7 @@ const SCENARIOS = [
               continue;
             }
             if (r.expectHidden) {
-              if (r.leftOver > 0) problems.push(`${app} ${r.scenario}: ${r.leftOver} Lens dot overlay(s) still showing where they must be hidden`);
+              if (r.leftOver > 0) problems.push(`${app} ${r.scenario}: ${r.leftOver} Lens dot overlay(s) still showing where they must be hidden ${JSON.stringify(r.rects || [])}`);
               else console.log(`  caption-pixels ${app} ${r.scenario}: no dots, as it should be`);
               continue;
             }

@@ -50,6 +50,22 @@ namespace LensCap {
     [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, IntPtr title);
+    [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
+    // Visible Lens overlays stacked above `target` (top of the z-order down to it): the ones that
+    // can actually show over it. Overlays of windows behind it are covered, so they don't count.
+    public static System.Collections.Generic.List<RECT> OverlaysAbove(IntPtr target) {
+      var list = new System.Collections.Generic.List<RECT>();
+      var w = GetTopWindow(IntPtr.Zero);
+      for (int i = 0; w != IntPtr.Zero && w != target && i < 4000; i++) {
+        var sb = new System.Text.StringBuilder(64);
+        GetClassName(w, sb, 64);
+        if (sb.ToString() == "LensNativeCaptionOverlay" && IsWindowVisible(w)) { RECT r; GetWindowRect(w, out r); list.Add(r); }
+        w = GetWindow(w, 2);
+      }
+      return list;
+    }
   }
   // Counts what happens while the pointer rests on a dot: z-order changes anywhere, events on
   // Lens's overlay windows, and pointer changes. At rest all three should be (almost) zero; a
@@ -294,10 +310,13 @@ function Run-Scenario([string]$Scenario) {
   Pump 3200
 
   if ($Scenario -eq "fullscreen") {
-    # No dots anywhere on the fullscreen window's top edge.
+    # No dots showing over the fullscreen window's top edge: overlays above it in the z-order.
+    # (Overlays of windows behind it are covered by it, so they are not on the screen.)
     $m = $script:fsRect
-    $left = @(VisibleOverlays | Where-Object { $_.t -lt $m.Y + 60 -and $_.r -gt $m.X -and $_.l -lt $m.X + $m.Width })
-    return @{ scenario = $Scenario; expectHidden = $true; leftOver = $left.Count }
+    $onTop = { param($r) $r.t -lt $m.Y + 60 -and $r.r -gt $m.X -and $r.l -lt $m.X + $m.Width }
+    $left = @([LensCap.U]::OverlaysAbove($h) | Where-Object { & $onTop $_ })
+    $behind = @(VisibleOverlays | Where-Object { & $onTop $_ }).Count - $left.Count
+    return @{ scenario = $Scenario; expectHidden = $true; leftOver = $left.Count; coveredBehind = $behind; rects = @($left | ForEach-Object { "$($_.l),$($_.t),$($_.r),$($_.b)" }) }
   }
   if ($Scenario -eq "minimize") {
     $b = $script:beforeMin
