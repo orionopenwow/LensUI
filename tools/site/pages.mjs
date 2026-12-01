@@ -58,11 +58,37 @@ const radio = (i, inner, cls, extra = "") => `<button type="button" role="radio"
 // The Dock widget's capabilities, as one short line of chips.
 const DOCK_CHIPS = (n) => [`${cap(word(n))} styles`, "Any edge", "Live window previews", "Calm attention", "Magic from the dock", "Settings joined to the dock"];
 // Scenes of the real BrowserSurface (tools/parity/browser/entry.tsx).
-const BROWSER_STEPS = [
-  ["home", "One box", "One box for a search, an address or a question."],
-  ["agent", "AI beside the page", "Ask it to do something: the AI works beside the page and lists every step."],
-  ["results", "Its pick, with why", "Then it shows what it found: a map, a table and its pick, with why."],
-];
+// The Lens Browser exhibit: one real browser (the "results" scene) and two tours the visitor steps
+// through. Each stop is [target selector(s) in the browser frame, title, one or two sentences]; an
+// optional 4th item is { nth, scroll } (which match, and whether to scroll it into view first).
+// Keep every line true on main (docs/LENS_BROWSER.md, src/lensmagic/brand.ts, the snip PR 180).
+const BROWSER_TOURS = {
+  magic: {
+    label: "Lens Magic tour",
+    intro: "Ask, and Lens works beside the page.",
+    stops: [
+      [".lb-lens", "Lens, in the sidebar", "Tidy your tabs, group them or ask about them. Tidy shows its plan first, and nothing moves until you press Apply."],
+      [".lb-msg-user", "Ask in plain words", "Say what you want, like seafood on Friday for four. Lens Magic works next to the page, on the model you picked."],
+      [".lb-run-head, .lb-tl-step, .lb-tl-say", "Every step, listed", "Each search, page and click shows up here as it happens. Press Esc and it stops."],
+      [".lb-result", "Its pick, with why", "It shows what it found as a map and a table, marks its pick and says why: nine plant mains, and free at 8:00.", { nth: 1, scroll: true }],
+      [".lb-can", "Big steps stay yours", "You can see what this task may do. Booking, paying, sending and submitting wait for your OK. Passwords, never."],
+      [".lb-page", "Magic snip", "Hold right-click on a page and drag over anything. Magic offers what fits, like copying a table, translating text or saving a link."],
+      [".lb-compose", "Any model. Your PC.", "Type or use the mic. Lens Magic runs on the model you choose, local by default, with no telemetry, ever."],
+    ],
+  },
+  features: {
+    label: "Feature tour",
+    intro: "A light browser that keeps out of the way.",
+    stops: [
+      [".lb-find, .lb-tabs-zone", "Tabs down the side", "Vertical tabs and folders, with a search box on top. Rather have tabs across the top? There are five styles."],
+      [".lb-addr", "One box", "Type a search, an address or a question. Suggestions come from your own history as you type."],
+      ["[aria-label^='Site permissions']", "You decide what sites get", "Camera, mic, location and notifications ask under the address bar, once or for good."],
+      ["[aria-label='Reader view'], [aria-label='Picture in picture']", "Reader and picture in picture", "Reader view keeps just the words of a page. Picture in picture pops a video out to watch while you work."],
+      [".lb-panel-head", "One side panel", "Ask, a video's transcript, bookmarks, notes, history and downloads, each one click away."],
+      [".lb-side-foot", "Spaces", "Work, Home, a side project: each space has its own tabs and its own sign-ins. Sleeping tabs cost no memory."],
+    ],
+  },
+};
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // What Lens Browser does differently, true on main today (docs/BROWSER_AAA.md, docs/LENS_BROWSER.md,
 // docs/BROWSER_RESEARCH.md for what other AI browsers do).
@@ -224,9 +250,23 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A light browser, with AI beside the page.</h2><p>Ask in the one box. The AI works next to the page and lists every step it takes.</p></div>
     <div class="bx xmain" data-exhibit="browser">
-      <div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&scene=home" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app, on its new tab page: one box for search, addresses and questions"></div></div>
-      ${xbar("Lens Browser", BROWSER_STEPS[0].slice(1))}
-      <script type="application/json" class="xdata">${JSON.stringify(BROWSER_STEPS)}</script>
+      <div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&scene=results" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app: a restaurant page with the Ask panel beside it, showing the steps it took and its pick"></div></div>
+      <div class="bt-layer" aria-hidden="true"><div class="bt-spot"></div></div>
+      <div class="bt-orb" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="bt-start" role="group" aria-labelledby="bt-start-h">
+        <p class="bt-start-h" id="bt-start-h">Take a quick tour</p>
+        <p class="bt-start-p">Lens shows you around this browser, one part at a time.</p>
+        <div class="bt-start-b">${Object.entries(BROWSER_TOURS).map(([id, t], i) => `<button type="button" class="bt-btn${i === 0 ? " is-primary" : ""}" data-tour="${id}"><b>${esc(t.label)}</b><span>${esc(t.intro)}</span></button>`).join("")}</div>
+      </div>
+      <button type="button" class="bt-again" hidden>Take a tour</button>
+      <div class="bt-pop" role="dialog" aria-modal="false" aria-labelledby="bt-pop-h" aria-describedby="bt-pop-p" hidden>
+        <p class="bt-pop-k"><span class="bt-pop-tour"></span><span class="bt-pop-n"></span></p>
+        <h3 class="bt-pop-h" id="bt-pop-h"></h3>
+        <p class="bt-pop-p" id="bt-pop-p"></p>
+        <div class="bt-pop-b"><button type="button" class="bt-skip">Skip tour</button><span class="bt-dots" aria-hidden="true"></span><button type="button" class="bt-next">Next</button></div>
+      </div>
+      <p class="sr bt-live" aria-live="polite"></p>
+      <script type="application/json" class="xdata">${JSON.stringify(BROWSER_TOURS)}</script>
     </div>
     <ul class="why">
       ${WHY_BROWSER.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}

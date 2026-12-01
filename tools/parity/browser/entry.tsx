@@ -16,6 +16,7 @@ import "../../../src/browser/Browser.css";
 import { DEFAULT_APPEARANCE, DEFAULT_SIDEBAR, type BrowserView, type SidebarPrefs, type Tab } from "../../../src/browser/api";
 import { propose } from "../../../src/browser/tabAi";
 import type { AgentItem, PendingOk } from "../../../src/browser/agent";
+import { SitePage } from "./sitePage";
 import captionsBody from "../../../src/__tests__/fixtures/yt-captions.json3.json";
 
 const p = new URLSearchParams(location.search);
@@ -106,6 +107,7 @@ function MockPage() {
       </div>
     );
   }
+  if (p.get("site") === "1") return <SitePage />;
   const rows = [
     ["1", "Harbor & Vine", "Seafood · $$$ · 4.7", "12 min", "9", "8:00", "$25 / person"],
     ["2", "Brine", "Oyster bar · $$ · 4.8", "6 min", "1", "7:30", "None"],
