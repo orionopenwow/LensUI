@@ -752,8 +752,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
       setTimeout(placeFly, 60);
     },
     get edge() { return edge; },
-    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }). */
-    config(patch) { send({ lens: "config", patch }); },
+    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }).
+     *  The top bar gets it too: it wears the dock's finish and rim, as in the app. */
+    config(patch) { const m = { lens: "config", patch }; send(m); tell(topbar, m); },
     dockStyle(style, shape, align) {
       dstyle = String(style || "floating").toLowerCase(); if (align) dalign = align;
       setTimeout(placeFly, 60); setTimeout(placeFly, 420);
