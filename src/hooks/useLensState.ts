@@ -12,8 +12,6 @@ import { applyDockEdge } from "../shell/dockEdge";
 import { applyShapeStyle } from "../themes/shapes/shapes";
 import "../themes/shapes/expressive.css";
 import "../themes/dotmatrix/dotmatrix.css";
-import "../themes/looks/pixelFont.css";
-import "../themes/looks/looks.css";
 import { applyLook, fontStack } from "../themes/looks/look";
 import { installKeyhookResponder } from "../shell/keyhookResponder";
 import { syncLivingTint } from "../themes/living/tint";

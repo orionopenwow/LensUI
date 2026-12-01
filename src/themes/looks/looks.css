@@ -59,13 +59,8 @@
 }
 
 /* ---------- Square corners ---------- */
-/* Looks drawn without a single rounded corner (a terminal, a 90s desktop, pixel art). The Lens orb
- * and app icons keep their own shapes. */
-:root[data-look-square] :where(*:not(img):not(svg):not(.lens-cloud):not(.lens-cloud *)),
-:root[data-look-square] :where(*:not(.lens-cloud):not(.lens-cloud *))::before,
-:root[data-look-square] :where(*:not(.lens-cloud):not(.lens-cloud *))::after {
-  border-radius: 0 !important;
-}
+/* The square-corner rule is a universal selector, so it is only put in the page while a square look
+ * is on (SQUARE_CSS in look.ts): every other theme pays nothing for it. */
 
 /* ---------- Panels ---------- */
 :root[data-look] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .nt-toast, .dock-hover-card, .dock-ctx-menu) {

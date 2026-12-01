@@ -505,9 +505,31 @@ export function lookRootState(look: ThemeLook | undefined | null, accent: string
   return { attrs, vars };
 }
 
+/**
+ * Square corners for looks drawn without a rounded corner (a terminal, a 90s desktop, pixel art). The
+ * Lens orb and images keep their own shapes. A fixed string from this file, never from a theme. It is
+ * a universal selector, so it lives in the page only while a square look is on.
+ */
+export const SQUARE_CSS =
+  ":root[data-look-square] :where(*:not(img):not(svg):not(.lens-cloud):not(.lens-cloud *))," +
+  ":root[data-look-square] :where(*:not(.lens-cloud):not(.lens-cloud *))::before," +
+  ":root[data-look-square] :where(*:not(.lens-cloud):not(.lens-cloud *))::after{border-radius:0!important}";
+
+function setSquareSheet(doc: Document, on: boolean): void {
+  const id = "lens-look-square";
+  const el = doc.getElementById(id);
+  if (on && !el) {
+    const s = doc.createElement("style");
+    s.id = id;
+    s.textContent = SQUARE_CSS;
+    doc.head.append(s);
+  } else if (!on && el) el.remove();
+}
+
 /** Puts a look on <html> (or clears it), touching only what changed. */
 export function applyLook(root: HTMLElement, look: ThemeLook | undefined | null, accent: string, light = false, base?: string): void {
   const { attrs, vars } = lookRootState(look, accent, light, base);
+  if (root.ownerDocument?.head) setSquareSheet(root.ownerDocument, !!attrs.lookSquare);
   for (const k of ATTR_KEYS) {
     const v = attrs[k];
     if (v) {
