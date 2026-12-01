@@ -1,6 +1,5 @@
 // HTML for the hand-designed pages: Home (hero desk, one section per idea with a real exhibit) and
 // Download. Text lives here and in content/features.mjs; theme values come from the real packs.
-import { MAGIC_PROMISES, MAGIC_SUBLINE, MAGIC_TAGLINE } from "./content/lensmagic.mjs";
 import { esc } from "./lib/markdown.mjs";
 import { WORKS_ON } from "./content/features.mjs";
 import { THUMBDESK } from "./content/thumbdesk.mjs";
@@ -11,6 +10,8 @@ import { REPO } from "./lib/layout.mjs";
 // Set to true to bring it back; the code stays.
 export const HERO_DESK = false;
 // Each exhibit plays three steps, slowly and on repeat: [step id, step label, caption].
+/** A tiny real Dock plate wearing a finish or rim: the app's own finishes.css paints it (media/dock-finishes.css). */
+const finChip = (cls, kind = "fin") => `<span class="dw-chip dfp ${cls}${kind === "rim" ? " dw-chip-rim" : ""}" aria-hidden="true"><span class="dfp-plate"><span class="dfp-tile"><span class="dfp-app dfp-app-1"></span></span><span class="dfp-tile"><span class="dfp-app dfp-app-3"></span></span></span></span>`;
 const MAGIC_STEPS = [
   ["hold", "Hold", "Hold the pointer still on anything, a link here: Magic opens right at the pointer, and knows what it is."],
   ["drag", "Hold, then drag", "Hold the left button a moment, then drag: you grab an area of the screen, once, only when you do."],
@@ -180,16 +181,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>` : ""}
 </section>
 
-<section id="f-lensmagic" class="sec xsec feature" aria-labelledby="f-lensmagic-h">
-  <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Lens Magic</p><h2 id="f-lensmagic-h">${esc(MAGIC_TAGLINE)}</h2><p>${esc(MAGIC_SUBLINE)} The AI built into Lens lives where you already work: the Top Bar orb, the dock, Lens Browser, search and right-click.</p></div>
-    <ul class="why why-4">
-      ${MAGIC_PROMISES.map(([t, d], i) => `<li><span class="why-ic">${[IC.magic, IC.browser, IC.dock, IC.magic][i] ?? IC.magic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
-    <p class="center"><a class="btn ghost" href="docs/ref-lensmagic.html">How Lens Magic works</a></p>
-  </div>
-</section>
-
+<link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.dock}</span>Magic Dock + Top Dock</p><h2 id="f-dock-h">One dock, ${word(dockStyles.length)} ways.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
@@ -214,9 +206,9 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
         </div>
         <div class="dw-step dw-step-finish">
           <div class="dw-h"><span class="dw-n" aria-hidden="true">4</span><p class="dw-l" id="dw-fin-l">Finish</p><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any style</p></div>
-          <div class="dw-fins" id="dw-fins" role="radiogroup" aria-labelledby="dw-fin-l">${dockFinishes.families.map((fam) => `<div class="dw-fam"><p class="dw-fam-l">${esc(fam.label)}</p><div class="dw-fam-row">${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-pill" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "classic"}" tabindex="${f.id === "classic" ? 0 : -1}">${esc(f.label)}</button>`).join("")}</div></div>`).join("")}</div>
+          <div class="dw-fins" id="dw-fins" role="radiogroup" aria-labelledby="dw-fin-l">${dockFinishes.families.map((fam) => `<div class="dw-fam"><p class="dw-fam-l">${esc(fam.label)}</p><div class="dw-fam-row">${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-pill" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "classic"}" tabindex="${f.id === "classic" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}${esc(f.label)}</button>`).join("")}</div></div>`).join("")}</div>
           <div class="dw-h dw-h-rim"><p class="dw-l" id="dw-rim-l">Rim</p></div>
-          <div class="dw-fam-row" id="dw-rims" role="radiogroup" aria-labelledby="dw-rim-l">${dockFinishes.edges.map((e) => `<button type="button" role="radio" class="dw-pill" data-rim="${e.id}" data-label="${esc(e.id === "none" ? "No extra rim" : e.label)}" data-line="${esc(e.description)}" aria-checked="${e.id === "none"}" tabindex="${e.id === "none" ? 0 : -1}">${esc(e.id === "none" ? "None" : e.label)}</button>`).join("")}</div>
+          <div class="dw-fam-row" id="dw-rims" role="radiogroup" aria-labelledby="dw-rim-l">${dockFinishes.edges.map((e) => `<button type="button" role="radio" class="dw-pill" data-rim="${e.id}" data-label="${esc(e.id === "none" ? "No extra rim" : e.label)}" data-line="${esc(e.description)}" aria-checked="${e.id === "none"}" tabindex="${e.id === "none" ? 0 : -1}">${finChip(`df-classic${e.id === "none" ? "" : ` de-on de-${e.id}`}`, "rim")}${esc(e.id === "none" ? "None" : e.label)}</button>`).join("")}</div>
         </div>
       </div>
     </div>

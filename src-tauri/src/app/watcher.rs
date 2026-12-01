@@ -201,7 +201,10 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
 
         // Left-Side Middle Desktop Condenser Folder (snapped 0px flush to the left screen edge, pinned to desktop wallpaper layer!)
         // Wherever the person dragged it (app/desktop_folder.rs); flush left-middle by default.
-        if let Some(df) = app.get_webview_window("desktopfolder") {
+        if let Some(df) = app
+            .get_webview_window("desktopfolder")
+            .filter(|_| !crate::app::desktop_folder::dragging())
+        {
             let open = df
                 .outer_size()
                 .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
@@ -1436,6 +1439,7 @@ pub(crate) fn spawn_watcher(
                         .get_webview_window("desktopfolder")
                         .filter(|_| crate::app::loadguard::may_show("desktopfolder"))
                     {
+                        crate::app::desktop_folder::drag_watchdog(&watcher_handle);
                         // The tab's real rectangle: it can be anywhere the person dragged it.
                         let (tab_x, tab_top) = df_win.outer_position().map(|p| (p.x, p.y)).unwrap_or((mon_left, mon_top));
                         let (tab_w, tab_h) = df_win
@@ -1445,7 +1449,10 @@ pub(crate) fn spawn_watcher(
                         let tab_bottom = tab_top + tab_h;
                         // If expanded (356px drawer), keep visible until user closes it; when collapsed, hide whenever any app window overlaps this desktop area!
                         let is_drawer_open = tab_w > (140.0 * scale) as i32;
+                        // Never hidden or restacked mid-drag (it would jump or vanish under the pointer).
+                        let dragging = crate::app::desktop_folder::dragging();
                         let overlapped_by_app = !is_drawer_open
+                            && !dragging
                             && pass_overlaps(&mut pass_rects, (tab_x, tab_top, tab_x + tab_w, tab_bottom));
                         let want_df_vis = !overlapped_by_app;
                         let is_df_vis = df_win.is_visible().unwrap_or(false);

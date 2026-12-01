@@ -21,6 +21,13 @@ pub(crate) fn build_tray(app: &tauri::App) -> tauri::Result<()> {
         MenuItem::with_id(app, "next_wallpaper", "Next wallpaper", true, None::<&str>)?;
     let open_tester =
         MenuItem::with_id(app, "open_tester_hub", "Tester Hub…", true, None::<&str>)?;
+    let desktop_back = MenuItem::with_id(
+        app,
+        "desktop_bring_back",
+        "Show desktop icons and Desktop tab",
+        true,
+        None::<&str>,
+    )?;
     let check_updates =
         MenuItem::with_id(app, "check_updates", "Check for updates…", true, None::<&str>)?;
     let report_problem =
@@ -33,6 +40,7 @@ pub(crate) fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             &open_palette,
             &open_widgets,
             &next_wallpaper,
+            &desktop_back,
             &check_updates,
             &report_problem,
             &open_tester,
@@ -43,7 +51,7 @@ pub(crate) fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     #[cfg(feature = "admin")]
     {
         let mission = MenuItem::with_id(app, crate::mission::TRAY_ID, crate::mission::TRAY_LABEL, true, None::<&str>)?;
-        menu.insert(&mission, 7)?;
+        menu.insert(&mission, 8)?;
     }
 
     // No bundled icon (or a tray failure) must never take the whole shell down.
@@ -75,6 +83,8 @@ pub(crate) fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             "open_widgets" => toggle_surface(app.clone(), "widgets".into()),
             // Wallpaper Switcher: the next one from the library, through the Lens wallpaper host.
             "next_wallpaper" => crate::commands::wallpapers::step_from_menu(app.clone()),
+            // The way back if the Desktop tab ever goes missing or the icons stay tucked away.
+            "desktop_bring_back" => crate::app::desktop_folder::bring_back(app),
             // Settings › About & Testing, at the updates card (which checks on open) or the
             // "Report a problem" sheet.
             "check_updates" => open_settings_at(app, "about#updates", Some("lens://update-check-now")),
