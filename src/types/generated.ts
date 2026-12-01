@@ -5925,8 +5925,9 @@ export interface LensCommands {
   decline_mcp_action_cmd: { args: { id: string }; returns: PendingAction };
   delete_theme_file_cmd: { args: { name: string }; returns: null };
   delete_workflow_macro_cmd: { args: { id: string }; returns: WorkflowMacro[] };
+  desktop_folder_bring_back_cmd: { args: Record<string, never>; returns: null };
+  desktop_folder_drag_cmd: { args: { phase: string; grabX: number | null; grabY: number | null }; returns: DesktopFolderLayout | null };
   desktop_folder_layout_cmd: { args: Record<string, never>; returns: DesktopFolderLayout };
-  desktop_folder_moved_cmd: { args: Record<string, never>; returns: DesktopFolderLayout | null };
   desktop_organise_apply: { args: { moves: OrganiseMove[]; label: string }; returns: OrganiseOutcome };
   desktop_organise_history: { args: Record<string, never>; returns: OrganiseRun[] };
   desktop_organise_undo: { args: { id: string }; returns: UndoOutcome };

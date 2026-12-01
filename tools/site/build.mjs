@@ -171,6 +171,9 @@ const visionHref = read("docs/VISION.md") ? `${REPO}/blob/main/docs/VISION.md` :
 // The Apps pane reads the Lens Apps catalogue (feature/lens-apps; vendored until merged).
 const appsCat = read("catalog/apps/catalog.json") ? JSON.parse(read("catalog/apps/catalog.json")) : JSON.parse(read("tools/site/vendor/apps/catalog.json"));
 write("data/apps.json", JSON.stringify({ apps: (appsCat.apps ?? appsCat).map((a) => ({ name: a.name, category: a.category, pitch: a.pitch, openSource: a.openSource, license: a.license })) }));
+// The dock widget's finish and rim chips are painted by the app's own CSS, so they can't drift from the Dock.
+mkdirSync(join(site, "media"), { recursive: true });
+writeFileSync(join(site, "media/dock-finishes.css"), ["src/dock/finishes.css", "src/dock/DockFinishPreview.css"].map((f) => readFileSync(join(root, f), "utf8")).join("\n"));
 write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles(), dockFinishes: await loadDockFinishes() }), scripts: ["js/home.js"] }));
 write("download.html", page({ title: "Download", desc: "How to get Lens on Windows 10 and 11, where macOS and Linux stand, releases, and which Windows versions it works on.", path: "download.html", body: download({ log, stars }) }));
 

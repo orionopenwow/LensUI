@@ -121,6 +121,7 @@
  * preview cards and the Dock-anchored Quick Settings panel, which live outside it. */
 :root .dock-stage.df-ink-dark :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
 .qs-shell.is-bottom-right.df-ink-dark .qs-panel,
+:root .topbar.df-ink-dark,
 .df-ink-dark .dfp-plate {
   --lens-ink: 0 0 0;
   --lens-fg: #18181b;
@@ -144,6 +145,7 @@
 }
 :root .dock-stage.df-ink-light :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
 .qs-shell.is-bottom-right.df-ink-light .qs-panel,
+:root .topbar.df-ink-light,
 .df-ink-light .dfp-plate {
   --lens-ink: 255 255 255;
   --lens-fg: #fafafa;
@@ -172,7 +174,8 @@
 }
 /* Popups that are not Dock surfaces (the AI answer, menus inside it) keep the theme's own look, so
  * they get its tokens back. The Dock's own flyouts below take the finish instead. */
-:root .dock-stage.df-on :is(.dock-pill, .dock-split-pill) :is([role="dialog"], [role="menu"], [role="listbox"]):not(.ai-drop-menu):not(.dock-launcher-drawer *) {
+:root .dock-stage.df-on :is(.dock-pill, .dock-split-pill) :is([role="dialog"], [role="menu"], [role="listbox"]):not(.ai-drop-menu):not(.dock-launcher-drawer *),
+:root .topbar.df-on :is([role="dialog"], [role="menu"], [role="listbox"]) {
   --lens-ink: var(--df-t-ink);
   --lens-fg: var(--df-t-fg);
   --lens-fg-strong: var(--df-t-fg-strong);
@@ -219,6 +222,26 @@
   background: var(--df-flyout-bg, var(--df-plate-bg));
   background-color: var(--df-flyout-base);
   box-shadow: var(--de-shadow, 0 0 #0000), var(--lens-shadow-panel);
+}
+/* The Top Bar wears the Dock's finish and edge too, so the two bars read as one set. Like the
+ * Dock's flyouts it sits on a solid base (its text stays readable over any wallpaper); the docked
+ * bar keeps only its bottom border, a floating bar gets the full border. Bare leaves it as is. */
+:root .topbar.df-on:not(.df-bare) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border-bottom: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), 0 3px 14px rgb(0 0 0 / calc(0.42 * var(--lens-shade-k)));
+  text-shadow: none;
+}
+:root .topbar-wrapper.is-floating .topbar.df-on:not(.df-bare) {
+  border: var(--df-flyout-border, var(--df-plate-border));
+}
+:root .topbar.df-classic.de-on {
+  box-shadow: var(--de-shadow), 0 3px 14px rgb(0 0 0 / calc(0.42 * var(--lens-shade-k)));
 }
 /* The search panel joined to the Dock: both halves share one flat fill across the joint, so a
  * material reads as its solid colour there (gradients would break at the seam). */

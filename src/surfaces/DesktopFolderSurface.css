@@ -261,6 +261,12 @@
 .df-tab:active {
   cursor: grabbing;
 }
+/* Mid-drag: rounded all round, no hover nudge (the window itself is moving). */
+.df-tab-host[data-dragging="true"] .df-tab,
+.df-tab-host[data-dragging="true"] .df-tab:hover {
+  transform: none;
+  cursor: grabbing;
+}
 
 /* Peek (Alt over the tab): nearly invisible and click-through, so the desktop icon under it can be
    clicked. It comes back as soon as the pointer leaves. */

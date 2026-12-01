@@ -19,8 +19,11 @@ pub(crate) const DRAWER_H: f64 = 540.0;
 /// The Organise view: choices on the left, the preview of every move on the right.
 pub(crate) const ORGANISE_W: f64 = 780.0;
 pub(crate) const ORGANISE_H: f64 = 600.0;
-/// A drop this close to a screen edge (logical px) snaps flush to it.
+/// A drop this close to the top or bottom of the screen (logical px) snaps flush to it.
 pub(crate) const SNAP: f64 = 24.0;
+/// A drop this close to the left or right side (logical px) snaps flush to that side: the tab is
+/// made to sit on a side, so the side pulls from much further away.
+pub(crate) const SIDE_SNAP: f64 = 140.0;
 
 /// Where the tab sits, as fractions of the room it can travel in on the Lens monitor's work area:
 /// (0, 0.5) is flush left, vertically centred (the old fixed place). Fractions survive resolution
@@ -67,16 +70,16 @@ pub(crate) fn tab_origin(area: Rect, tab: (i32, i32), pos: TabPos) -> (i32, i32)
     (area.0 + (p.fx * room_x).round() as i32, area.1 + (p.fy * room_y).round() as i32)
 }
 
-/// The saved position for a tab dropped with its top-left at (x, y), snapping to an edge within
-/// `snap` px.
-pub(crate) fn pos_from_origin(area: Rect, tab: (i32, i32), x: i32, y: i32, snap: i32) -> TabPos {
+/// The saved position for a tab dropped with its top-left at (x, y): flush to the left or right
+/// side within `side_snap` px, to the top or bottom within `snap` px.
+pub(crate) fn pos_from_origin(area: Rect, tab: (i32, i32), x: i32, y: i32, side_snap: i32, snap: i32) -> TabPos {
     let room_x = (area.2 - tab.0).max(1);
     let room_y = (area.3 - tab.1).max(1);
     let mut dx = (x - area.0).clamp(0, room_x);
     let mut dy = (y - area.1).clamp(0, room_y);
-    if dx <= snap {
+    if dx <= side_snap {
         dx = 0;
-    } else if room_x - dx <= snap {
+    } else if room_x - dx <= side_snap {
         dx = room_x;
     }
     if dy <= snap {
@@ -85,6 +88,45 @@ pub(crate) fn pos_from_origin(area: Rect, tab: (i32, i32), x: i32, y: i32, snap:
         dy = room_y;
     }
     TabPos { fx: dx as f64 / room_x as f64, fy: dy as f64 / room_y as f64 }
+}
+
+/// Pure: a tab origin moved the shortest way off `block` (the Dock's pill on screen), staying on
+/// `area`. A tab dropped under the Dock could never be clicked: the Dock sits on top of it.
+pub(crate) fn clear_of(area: Rect, tab: (i32, i32), at: (i32, i32), block: Rect, gap: i32) -> (i32, i32) {
+    let overlaps = |x: i32, y: i32| x < block.0 + block.2 && x + tab.0 > block.0 && y < block.1 + block.3 && y + tab.1 > block.1;
+    if block.2 <= 0 || block.3 <= 0 || !overlaps(at.0, at.1) {
+        return at;
+    }
+    let max_x = (area.0 + area.2 - tab.0).max(area.0);
+    let max_y = (area.1 + area.3 - tab.1).max(area.1);
+    let candidates = [
+        (at.0, block.1 - tab.1 - gap),
+        (at.0, block.1 + block.3 + gap),
+        (block.0 - tab.0 - gap, at.1),
+        (block.0 + block.2 + gap, at.1),
+    ];
+    candidates
+        .iter()
+        .map(|&(x, y)| (x.clamp(area.0, max_x), y.clamp(area.1, max_y)))
+        .filter(|&(x, y)| !overlaps(x, y))
+        .min_by_key(|&(x, y)| (x - at.0).abs() + (y - at.1).abs())
+        .unwrap_or(at)
+}
+
+/// The Dock's pill on screen (physical px) while the Dock is shown, for `clear_of`.
+fn dock_pill_on_screen(app: &AppHandle) -> Option<Rect> {
+    let dock = app.get_webview_window("dock")?;
+    if !dock.is_visible().unwrap_or(false) {
+        return None;
+    }
+    let p = dock.outer_position().ok()?;
+    let s = dock.scale_factor().unwrap_or(1.0);
+    let (x, y, w, h) = crate::win_previews::pill_rect_css();
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    let f = |v: i32| (v as f64 * s).round() as i32;
+    Some((p.x + f(x), p.y + f(y), f(w), f(h)))
 }
 
 /// The open drawer's top-left: it grows out of the tab, towards the middle of the screen, centred
@@ -195,24 +237,175 @@ pub(crate) fn layout() -> DesktopFolderLayout {
     DesktopFolderLayout { edge: saved_pos().edge().to_string() }
 }
 
-/// After the person dragged the tab: remember where it was dropped (snapping to a near edge) and
-/// put it exactly there. Ignored while the drawer is open (only the tab is draggable).
-pub(crate) fn remember_drop(app: &AppHandle) -> Option<DesktopFolderLayout> {
+// ----- dragging -------------------------------------------------------------------------------
+//
+// The backend owns the drag. The page only says "start", "move" (once per frame while the button
+// is held, with pointer capture so it keeps coming when the pointer outruns the window) and "end".
+// Every position comes from the OS cursor in physical px, so mixed DPI and a window moving under
+// the pointer can't make it jump. While a drag runs, nothing else moves, hides or restacks the tab
+// (the watcher checks `dragging()`), and on release it glides to its snapped place.
+
+struct Drag {
+    /// Cursor minus window top-left at the start, physical px.
+    grab: (i32, i32),
+    /// When the page last reported (ms): a drag nobody finishes ends by itself.
+    last_ms: u64,
+}
+
+static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
+/// Bumped by every drag start and settle, so an older settle glide stops moving the window.
+static SETTLE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// A drag with no word from the page for this long is ended where it is.
+pub(crate) const DRAG_STALE_MS: u64 = 1_500;
+
+pub(crate) fn dragging() -> bool {
+    DRAG.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
+
+/// Pure: the window's top-left for a cursor at `cursor` with the grab offset `grab`, kept wholly
+/// on `area`.
+pub(crate) fn drag_target(area: Rect, tab: (i32, i32), cursor: (i32, i32), grab: (i32, i32)) -> (i32, i32) {
+    let max_x = (area.0 + area.2 - tab.0).max(area.0);
+    let max_y = (area.1 + area.3 - tab.1).max(area.1);
+    ((cursor.0 - grab.0).clamp(area.0, max_x), (cursor.1 - grab.1).clamp(area.1, max_y))
+}
+
+/// Pure: the settle glide's frames from `from` to `to` (ease-out cubic), ending exactly on `to`.
+pub(crate) fn settle_path(from: (i32, i32), to: (i32, i32), steps: u32) -> Vec<(i32, i32)> {
+    let steps = steps.max(1);
+    (1..=steps)
+        .map(|i| {
+            let t = i as f64 / steps as f64;
+            let e = 1.0 - (1.0 - t).powi(3);
+            let lerp = |a: i32, b: i32| a + ((b - a) as f64 * e).round() as i32;
+            if i == steps {
+                to
+            } else {
+                (lerp(from.0, to.0), lerp(from.1, to.1))
+            }
+        })
+        .collect()
+}
+
+fn collapsed_size(win: &WebviewWindow, scale: f64) -> bool {
+    win.outer_size().map(|s| (s.width as f64) <= (TAB_W + 40.0) * scale).unwrap_or(false)
+}
+
+/// One step of a drag from the page: "start", "move", "end" or "cancel".
+/// `grab` is where the press landed inside the tab (CSS px), so the tab keeps that point under
+/// the cursor even when the cursor has travelled on by the time "start" arrives.
+pub(crate) fn drag(app: &AppHandle, phase: &str, grab: Option<(f64, f64)>) -> Option<DesktopFolderLayout> {
     let win = app.get_webview_window("desktopfolder")?;
-    let (area, scale) = work_area(app)?;
-    let size = win.outer_size().ok()?;
-    if size.width as f64 > (TAB_W + 40.0) * scale {
-        return None;
+    match phase {
+        "start" => {
+            let (_, scale) = work_area(app)?;
+            // Only the tab moves; the open drawer stays where it grew.
+            if !collapsed_size(&win, scale) {
+                return None;
+            }
+            let grab = match grab {
+                Some((gx, gy)) => (
+                    ((gx * scale).round() as i32).clamp(0, (TAB_W * scale) as i32),
+                    ((gy * scale).round() as i32).clamp(0, (TAB_H * scale) as i32),
+                ),
+                None => {
+                    let cursor = crate::win_traffic::get_cursor_pos()?;
+                    let p = win.outer_position().ok()?;
+                    (cursor.0 - p.x, cursor.1 - p.y)
+                }
+            };
+            SETTLE_GEN.fetch_add(1, Ordering::SeqCst);
+            *DRAG.lock().unwrap_or_else(|e| e.into_inner()) = Some(Drag { grab, last_ms: now_ms() });
+            None
+        }
+        "move" => {
+            let grab = {
+                let mut g = DRAG.lock().unwrap_or_else(|e| e.into_inner());
+                let d = g.as_mut()?;
+                d.last_ms = now_ms();
+                d.grab
+            };
+            let (area, scale) = work_area(app)?;
+            let cursor = crate::win_traffic::get_cursor_pos()?;
+            let tab = ((TAB_W * scale) as i32, (TAB_H * scale) as i32);
+            let (x, y) = drag_target(area, tab, cursor, grab);
+            crate::app::place::place_window(&win, x, y, tab.0 as u32, tab.1 as u32);
+            None
+        }
+        _ => finish_drag(app, &win),
     }
-    let p = win.outer_position().ok()?;
+}
+
+/// Ends a drag (or a stale one): remember the snapped place and glide there.
+fn finish_drag(app: &AppHandle, win: &WebviewWindow) -> Option<DesktopFolderLayout> {
+    DRAG.lock().unwrap_or_else(|e| e.into_inner()).take()?;
+    let (area, scale) = work_area(app)?;
     let tab = ((TAB_W * scale) as i32, (TAB_H * scale) as i32);
-    let pos = pos_from_origin(area, tab, p.x, p.y, (SNAP * scale) as i32);
+    let from = win.outer_position().map(|p| (p.x, p.y)).unwrap_or((area.0, area.1));
+    let mut pos = pos_from_origin(area, tab, from.0, from.1, (SIDE_SNAP * scale) as i32, (SNAP * scale) as i32);
+    let mut to = tab_origin(area, tab, pos);
+    // Never under the Dock, where it couldn't be clicked.
+    if let Some(pill) = dock_pill_on_screen(app) {
+        let clear = clear_of(area, tab, to, pill, (8.0 * scale) as i32);
+        if clear != to {
+            to = clear;
+            pos = pos_from_origin(area, tab, to.0, to.1, 0, 0);
+        }
+    }
     save_pos(pos);
-    let (x, y) = tab_origin(area, tab, pos);
-    crate::app::place::place_window(&win, x, y, tab.0 as u32, tab.1 as u32);
+    let generation = SETTLE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let w = win.clone();
+    std::thread::spawn(move || {
+        for (x, y) in settle_path(from, to, 10) {
+            if SETTLE_GEN.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            crate::app::place::place_window(&w, x, y, tab.0 as u32, tab.1 as u32);
+            std::thread::sleep(std::time::Duration::from_millis(14));
+        }
+    });
     let out = layout();
     let _ = app.emit("lens://desktopfolder-layout", &out);
     Some(out)
+}
+
+/// Watcher pass: a drag the page never finished (its window lost the pointer) ends by itself.
+pub(crate) fn drag_watchdog(app: &AppHandle) {
+    let stale = DRAG
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|d| now_ms().saturating_sub(d.last_ms) > DRAG_STALE_MS);
+    if stale {
+        if let Some(win) = app.get_webview_window("desktopfolder") {
+            let _ = finish_drag(app, &win);
+        } else {
+            DRAG.lock().unwrap_or_else(|e| e.into_inner()).take();
+        }
+    }
+}
+
+// ----- the way back ---------------------------------------------------------------------------
+
+/// "Show desktop icons and the Desktop tab" (tray): the icons back, the tab back to its default
+/// place at the left edge, collapsed and shown. Always safe to run.
+pub(crate) fn bring_back(app: &AppHandle) {
+    DRAG.lock().unwrap_or_else(|e| e.into_inner()).take();
+    SETTLE_GEN.fetch_add(1, Ordering::SeqCst);
+    set_user_hidden(false);
+    set_desktop_icons_hidden(false);
+    save_pos(TabPos::default());
+    if let Some(win) = app.get_webview_window("desktopfolder") {
+        let _ = crate::app::place::set_click_through(&win, false);
+        PEEKING.store(false, Ordering::SeqCst);
+        let _ = place(app, &win, false, false);
+        let _ = win.set_always_on_top(false);
+        let _ = win.show();
+    }
+    let _ = app.emit("lens://desktopfolder-collapse", true);
+    let _ = app.emit("lens://desktopfolder-layout", &layout());
+    let _ = app.emit("lens://desktopfolder-peek", false);
+    let _ = app.emit("lens://desktop-icons-hidden", false);
 }
 
 // ----- peek: let clicks through to an icon under the tab --------------------------------------
@@ -247,7 +440,7 @@ pub(crate) fn peek_tick(app: &AppHandle, win: &WebviewWindow, cursor: Option<(i3
         return;
     };
     let scale = win.scale_factor().unwrap_or(1.0);
-    let collapsed = visible && (s.width as f64) <= (TAB_W + 40.0) * scale;
+    let collapsed = visible && !dragging() && (s.width as f64) <= (TAB_W + 40.0) * scale;
     let over = cursor.is_some_and(|(cx, cy)| {
         cx >= p.x && cy >= p.y && cx < p.x + s.width as i32 && cy < p.y + s.height as i32
     });
@@ -341,6 +534,27 @@ pub(crate) fn plain_tick() -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_tab_dropped_under_the_dock_moves_clear_of_it() {
+        let area = (0, 0, 1024, 768);
+        let tab = (84, 68);
+        // Bottom Dock pill across the middle; the tab flush with the bottom under it goes above.
+        let pill = (250, 700, 520, 60);
+        assert_eq!(clear_of(area, tab, (300, 700), pill, 8), (300, 700 - 68 - 8));
+        // Near the pill's end it slips beside it instead (the shorter move).
+        assert_eq!(clear_of(area, tab, (750, 700), pill, 8), (250 + 520 + 8, 700));
+        // Away from the pill nothing moves; no pill, nothing moves.
+        assert_eq!(clear_of(area, tab, (0, 350), pill, 8), (0, 350));
+        assert_eq!(clear_of(area, tab, (300, 700), (0, 0, 0, 0), 8), (300, 700));
+        // A top Dock pushes down.
+        assert_eq!(clear_of(area, tab, (400, 0), (250, 0, 520, 60), 8), (400, 68));
+        // Whatever it picks stays on the work area.
+        for x in (0..1024).step_by(37) {
+            let (cx, cy) = clear_of(area, tab, (x.min(1024 - 84), 700), pill, 8);
+            assert!(cx >= 0 && cy >= 0 && cx + 84 <= 1024 && cy + 68 <= 768);
+        }
+    }
+
     use super::*;
 
     const AREA: Rect = (0, 0, 1920, 1040);
@@ -356,19 +570,22 @@ mod tests {
 
     #[test]
     fn a_drop_round_trips_and_snaps_to_edges() {
-        let p = pos_from_origin(AREA, TAB, 800, 300, 24);
+        let p = pos_from_origin(AREA, TAB, 800, 300, 140, 24);
         assert_eq!(tab_origin(AREA, TAB, p), (800, 300));
         assert_eq!(p.edge(), "free");
-        let p = pos_from_origin(AREA, TAB, 10, 300, 24);
+        // The sides pull from far away.
+        let p = pos_from_origin(AREA, TAB, 130, 300, 140, 24);
         assert_eq!(p.fx, 0.0);
-        let p = pos_from_origin(AREA, TAB, 1920 - 84 - 5, 1040 - 68 - 3, 24);
+        let p = pos_from_origin(AREA, TAB, 1920 - 84 - 120, 300, 140, 24);
+        assert_eq!(p.edge(), "right");
+        let p = pos_from_origin(AREA, TAB, 1920 - 84 - 5, 1040 - 68 - 3, 140, 24);
         assert_eq!((p.fx, p.fy), (1.0, 1.0));
         assert_eq!(p.edge(), "right");
     }
 
     #[test]
     fn a_drop_off_screen_stays_on_screen() {
-        let p = pos_from_origin(AREA, TAB, -500, 5000, 24);
+        let p = pos_from_origin(AREA, TAB, -500, 5000, 140, 24);
         let (x, y) = tab_origin(AREA, TAB, p);
         assert!(x >= 0 && x + 84 <= 1920);
         assert!(y >= 0 && y + 68 <= 1040);
@@ -399,6 +616,56 @@ mod tests {
         assert!(!peek_next(true, false, false, true));
         // Never while the drawer is open.
         assert!(!peek_next(false, true, true, false));
+    }
+
+    #[test]
+    fn a_drag_follows_the_cursor_and_never_leaves_the_screen() {
+        // Grabbed 20 px in: the window keeps that offset under the cursor.
+        assert_eq!(drag_target(AREA, TAB, (500, 400), (20, 30)), (480, 370));
+        // Flung past every edge: pinned inside the work area.
+        assert_eq!(drag_target(AREA, TAB, (-300, -300), (20, 30)), (0, 0));
+        assert_eq!(drag_target(AREA, TAB, (9000, 9000), (20, 30)), (1920 - 84, 1040 - 68));
+        // A second monitor to the left (negative coordinates) works the same.
+        let left: Rect = (-1280, 0, 1280, 984);
+        assert_eq!(drag_target(left, TAB, (-640, 500), (42, 34)), (-682, 466));
+    }
+
+    #[test]
+    fn every_drag_path_lands_on_a_side_or_where_it_was_dropped() {
+        // Sweep drops over the whole screen at several scales: the result is always on screen,
+        // a drop near a side is flush with it, and re-placing a saved spot is stable.
+        for scale in [1.0f64, 1.25, 1.5, 2.0] {
+            let area: Rect = (0, 0, (1920.0 * scale) as i32, (1040.0 * scale) as i32);
+            let tab = ((84.0 * scale) as i32, (68.0 * scale) as i32);
+            let side = (140.0 * scale) as i32;
+            for x in (-200..area.2 + 200).step_by(37) {
+                for y in (-200..area.3 + 200).step_by(41) {
+                    let p = pos_from_origin(area, tab, x, y, side, (24.0 * scale) as i32);
+                    let (ox, oy) = tab_origin(area, tab, p);
+                    assert!(ox >= 0 && ox + tab.0 <= area.2 && oy >= 0 && oy + tab.1 <= area.3, "off screen at {x},{y}");
+                    if x <= side {
+                        assert_eq!(p.edge(), "left", "{x},{y} @ {scale}");
+                    }
+                    if x >= area.2 - tab.0 - side {
+                        assert_eq!(p.edge(), "right", "{x},{y} @ {scale}");
+                    }
+                    let again = pos_from_origin(area, tab, ox, oy, side, (24.0 * scale) as i32);
+                    assert_eq!(tab_origin(area, tab, again), (ox, oy), "unstable at {x},{y}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_settle_glide_ends_exactly_on_its_target() {
+        let path = settle_path((700, 300), (0, 486), 10);
+        assert_eq!(path.len(), 10);
+        assert_eq!(*path.last().unwrap(), (0, 486));
+        // Always heading there, never overshooting.
+        for w in path.windows(2) {
+            assert!(w[1].0 <= w[0].0 && w[1].1 >= w[0].1);
+        }
+        assert_eq!(settle_path((5, 5), (5, 5), 0), vec![(5, 5)]);
     }
 
     #[test]

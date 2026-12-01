@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Folder, ChevronRight, ChevronLeft } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
 import "./DesktopFolderSurface.css";
@@ -11,7 +10,7 @@ import { glide, glideIn, glideOut, staggerDelay, staggerStep, type Pose } from "
 import type { LensConfig } from "../types/lens";
 import { readDesktopGroups, type DesktopGroupsConfig } from "../utils/desktopGroups";
 import { ToastHost } from "../ui";
-import { oops } from "../ui/oops";
+import { oops, quiet } from "../ui/oops";
 import { toast } from "../ui/toastBus";
 import { DrawerHome, type UndoOffer } from "./desktop/DrawerHome";
 import { OrganisePanel, type GroupChange } from "./desktop/OrganisePanel";
@@ -179,14 +178,17 @@ export const DesktopFolderSurface: React.FC = () => {
   const collapse = () => {
     if (closingRef.current) return;
     closingRef.current = true;
+    // Whatever happens to the animations, the drawer always ends closed and the tab comes back.
     void flyIn(drawerRef.current, originRef.current)
       .then(() => glideOut(drawerRef.current, drawerPose(10)).finished)
-      .then(() => {
-      closingRef.current = false;
-      setExpanded(false);
-      setMode("home");
-      void setNativeExpanded(false);
-    });
+      // An interrupted animation still ends with the drawer closed (below).
+      .catch(quiet)
+      .finally(() => {
+        closingRef.current = false;
+        setExpanded(false);
+        setMode("home");
+        void setNativeExpanded(false);
+      });
   };
   collapseRef.current = collapse;
 
@@ -221,42 +223,56 @@ export const DesktopFolderSurface: React.FC = () => {
     glideIn(drawerRef.current, { scale: 0.98, opacity: 0 });
   }, [mode]);
 
-  // Dragging the tab: a press that travels a few px hands the move to Windows; where it lands is
-  // remembered (and snapped to a near edge) by the backend once the window stops moving.
-  const pressRef = useRef<{ x: number; y: number } | null>(null);
+  // Dragging the tab (app/desktop_folder.rs owns it): a press that travels a few px starts a drag;
+  // while the button is held the page asks the backend to follow the OS cursor once per frame
+  // (pointer capture keeps the events coming if the pointer outruns the window); on release the
+  // backend snaps the tab to a side, saves the spot and glides it there.
+  const pressRef = useRef<{ x: number; y: number; gx: number; gy: number; id: number } | null>(null);
   const draggedRef = useRef(false);
-  const movingRef = useRef(false);
-  useEffect(() => {
-    let settle = 0;
-    const unlisten = getCurrentWindow().onMoved(() => {
-      if (!movingRef.current) return;
-      window.clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        movingRef.current = false;
-        invoke<{ edge: TabEdge } | null>("desktop_folder_moved_cmd")
-          .then((l) => l && setEdge(l.edge))
-          .catch(() => {});
-      }, 260);
-    });
-    return () => {
-      window.clearTimeout(settle);
-      unlisten.then((fn) => fn());
-    };
-  }, []);
-  const onTabPointerDown = (e: React.PointerEvent) => {
+  const dragFrameRef = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const stopFollowing = () => {
+    window.cancelAnimationFrame(dragFrameRef.current);
+    dragFrameRef.current = 0;
+  };
+  const endDrag = (phase: "end" | "cancel") => {
+    pressRef.current = null;
+    if (!dragFrameRef.current) return;
+    stopFollowing();
+    setDragging(false);
+    // The backend's watchdog ends a drag whose end never arrives.
+    invoke<{ edge: TabEdge } | null>("desktop_folder_drag_cmd", { phase })
+      .then((l) => l && setEdge(l.edge))
+      .catch(quiet);
+  };
+  useEffect(() => () => stopFollowing(), []);
+  const onTabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
-    pressRef.current = { x: e.screenX, y: e.screenY };
+    // Where the press landed inside the tab, so the tab stays under the same spot of the cursor.
+    pressRef.current = { x: e.screenX, y: e.screenY, gx: e.clientX, gy: e.clientY, id: e.pointerId };
     draggedRef.current = false;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      quiet(); // no capture: the backend's watchdog still ends the drag
+    }
   };
   const onTabPointerMove = (e: React.PointerEvent) => {
     const p = pressRef.current;
+    if (p && dragFrameRef.current) {
+      // Also on every move event, in case frames are throttled while the window is moving.
+      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(quiet); // the next frame tries again
+      return;
+    }
     if (!p || Math.hypot(e.screenX - p.x, e.screenY - p.y) < DRAG_SLOP) return;
-    pressRef.current = null;
     draggedRef.current = true;
-    movingRef.current = true;
-    void getCurrentWindow().startDragging().catch(() => {
-      movingRef.current = false;
-    });
+    setDragging(true);
+    void invoke("desktop_folder_drag_cmd", { phase: "start", grabX: p.gx, grabY: p.gy }).catch(quiet);
+    const follow = () => {
+      void invoke("desktop_folder_drag_cmd", { phase: "move" }).catch(quiet); // the next frame tries again
+      dragFrameRef.current = window.requestAnimationFrame(follow);
+    };
+    dragFrameRef.current = window.requestAnimationFrame(follow);
   };
   const onTabClick = () => {
     pressRef.current = null;
@@ -322,15 +338,17 @@ export const DesktopFolderSurface: React.FC = () => {
   if (!expanded) {
     return (
       <div
+        key="df-tab"
         className="df-tab-host"
-        data-edge={edge}
+        data-edge={dragging ? "free" : edge}
+        data-dragging={dragging ? "true" : undefined}
         data-peek={peeking ? "true" : undefined}
         style={{
           width: "100%",
           height: "100%",
           display: "flex",
           alignItems: "center",
-          justifyContent: edge === "right" ? "flex-end" : edge === "free" ? "center" : "flex-start",
+          justifyContent: dragging ? "center" : edge === "right" ? "flex-end" : edge === "free" ? "center" : "flex-start",
           fontFamily: ROUNDED_ARIAL,
         }}
       >
@@ -338,9 +356,9 @@ export const DesktopFolderSurface: React.FC = () => {
           type="button"
           onPointerDown={onTabPointerDown}
           onPointerMove={onTabPointerMove}
-          onPointerUp={() => {
-            pressRef.current = null;
-          }}
+          onPointerUp={() => endDrag("end")}
+          onPointerCancel={() => endDrag("end")}
+          onLostPointerCapture={() => endDrag("end")}
           onClick={onTabClick}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -422,8 +440,10 @@ export const DesktopFolderSurface: React.FC = () => {
 
   return (
     <div
+      // Its own key per view, never the tab's: the drawer and the tab never share a DOM node, so the
+      // drawer's held exit pose (opacity 0) can never be left on the tab (that made the tab vanish).
+      key={`df-drawer-${mode}`}
       ref={drawerRef}
-      key={mode}
       className="df-drawer"
       data-edge={edge}
       data-mode={mode}
