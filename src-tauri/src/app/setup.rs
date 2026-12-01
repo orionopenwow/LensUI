@@ -217,7 +217,7 @@ where
 /// How long the start-up windows wait for the Dock and Top Bar before being built anyway.
 const CORE_FIRST_LIMIT: Duration = Duration::from_secs(15);
 
-fn core_surfaces_ready() -> bool {
+pub(crate) fn core_surfaces_ready() -> bool {
     let set = surface_ready_set().lock().unwrap_or_else(|e| e.into_inner());
     set.contains("dock") && set.contains("topbar")
 }

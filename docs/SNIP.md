@@ -53,6 +53,15 @@ snip. If the overlay can't open at all, Windows' own Snipping Tool (`ms-screencl
 `overlay_win.rs`'s test opens the real overlay over two made-up displays (100 % and 150 %) on CI
 and drives it with window messages, failing if it ever stops answering.
 
+On a real Windows desktop, `tests/e2e/snip.mjs` (CI, End-to-end on Windows) checks every promise
+above with the real cursor, keyboard and clipboard: the shortcut and a click open the overlay at
+once, each mode snips exactly what it should, the toolbar, ✕, right-click and Esc (also without
+focus) work, the editor opens with markup, blur, undo, Magic and copy, the shortcut pressed five
+times opens one overlay, and twenty snips in a row stay fast. A freeze detector runs through every
+check: every 100 ms Lens's Dock and Top Bar (its main thread) and each overlay window must answer
+`WM_NULL` (1 s and 250 ms budgets) and the sampler must never be starved (400 ms). The job prints
+a truth score; anything under 100 % fails.
+
 ## Live text: where it comes from
 
 Rewrite-light of an idea several tools share, built from their public behaviour and docs only (no

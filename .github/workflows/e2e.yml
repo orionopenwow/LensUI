@@ -295,6 +295,15 @@ jobs:
         shell: pwsh
         run: node tests/e2e/intents.mjs
 
+      # Lens Snip (tests/e2e/snip.mjs): every promise Snip makes (shortcut, click, the four modes,
+      # toolbar, Esc with and without focus, right-click, clipboard, the editor's markup, blur,
+      # Magic and copy, twenty snips in a row) with the real cursor, under a freeze detector that
+      # asks Lens's main thread and the overlay to answer every 100 ms. Truth score must be 100 %.
+      - name: Lens Snip (every promise, freeze detector)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/snip.mjs
+
       - name: Collect Lens logs
         if: always()
         shell: pwsh

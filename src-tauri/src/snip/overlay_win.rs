@@ -278,7 +278,7 @@ unsafe fn make_surface(hinst: HINSTANCE, frame: &Img, origin: (i32, i32), m: &Mo
     let hwnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
         CLASS,
-        w!("Lens Snip"),
+        w!("Lens Snip overlay"),
         WS_POPUP,
         r.x,
         r.y,

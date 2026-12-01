@@ -190,6 +190,28 @@ fn apply_print_screen(on: bool) {
 pub(crate) fn init(app: &AppHandle) {
     let s = service::load_settings();
     sync_snip(app, &s);
+    if s.enabled {
+        // After the start-up windows, which are built right after the Dock and Top Bar.
+        prewarm_editor(app, Duration::from_secs(8));
+    }
+}
+
+/// Builds the (hidden) editor window once the Dock and Top Bar are up, so the first snip opens
+/// its editor at once instead of building a WebView right after the overlay closes.
+fn prewarm_editor(app: &AppHandle, after: Duration) {
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("lens-snip-prewarm".into()).spawn(move || {
+        let t0 = std::time::Instant::now();
+        while !crate::app::setup::core_surfaces_ready() && t0.elapsed() < Duration::from_secs(90) {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        std::thread::sleep(after);
+        if app.get_webview_window(OVERLAY).is_none() {
+            if let Err(e) = build_overlay(&app) {
+                eprintln!("[Lens Snip] could not prepare the editor: {e}");
+            }
+        }
+    });
 }
 
 /// Exit and "Remove all Lens changes": hands Print Screen back to Windows.
@@ -215,6 +237,9 @@ pub(crate) fn snip_set_settings(
 ) -> Result<SnipStatus, String> {
     let saved = service::save_settings(&settings)?;
     sync_snip(&app, &saved);
+    if saved.enabled {
+        prewarm_editor(&app, Duration::from_millis(500));
+    }
     Ok(status(saved))
 }
 
