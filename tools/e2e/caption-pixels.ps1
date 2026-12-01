@@ -66,7 +66,8 @@ $h = [IntPtr]::Zero
 $deadline = [DateTime]::Now.AddSeconds(15)
 while ($h -eq [IntPtr]::Zero -and [DateTime]::Now -lt $deadline) {
   if ($Title) {
-    $h = [LensCap.U]::FindWindowEx([IntPtr]::Zero, [IntPtr]::Zero, $null, $Title)
+    # [NullString]::Value: a plain $null reaches a C# string as "", which matches no class.
+    $h = [LensCap.U]::FindWindowEx([IntPtr]::Zero, [IntPtr]::Zero, [NullString]::Value, $Title)
   } else {
     $p = Get-Process -Id $ProcId -ErrorAction SilentlyContinue
     if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { $h = $p.MainWindowHandle }
