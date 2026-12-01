@@ -80,6 +80,8 @@ pub(crate) fn resize_dock_window(app: &AppHandle, cfg: &LensConfig) {
     };
     let (x, y, w, h) = dock_window_target(cfg, (pos.x, pos.y), (size.width, size.height), bottom_edge, scale);
     crate::app::place::place_window(&dock, x, y, w, h);
+    // The Docks on the other displays share the measured depth: they follow.
+    crate::app::extra_docks::place_existing(app, cfg);
 }
 
 /// Whether the auto-hide watcher currently has the Top Bar shown (the shared one-owner flag).
@@ -149,6 +151,10 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 pos.x, pos.y, size.width, bar_h + extra_h
             );
         }
+        // "Every display": the other displays' Docks take the same edge, size and style at once
+        // (they used to keep their old strip until a display was plugged in or out).
+        crate::app::extra_docks::place_existing(app, cfg);
+
         // "Top Bar on every monitor": the extra bars make room for the main one wherever it is.
         if cfg.func.per_monitor_bars {
             crate::app::integration::place_extra_topbars(app, cfg, (pos.x, pos.y));

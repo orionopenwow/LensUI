@@ -281,6 +281,14 @@ jobs:
         shell: pwsh
         run: node tests/e2e/autohide.mjs
 
+      # Feature test pass (tests/e2e/settings-apply.mjs, DESIGN.md § Feature test pass): clicks every
+      # Dock & Bar control on the real Settings page and checks the real Dock and Top Bar windows
+      # moved, resized, hid or restyled to match. A control that saves but changes nothing fails.
+      - name: Settings reach the real Dock and Top Bar
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/settings-apply.mjs
+
       # Command intents (tests/e2e/intents.mjs): every action the offline engine knows previews
       # from its own phrasing; dark ↔ light mode is run and put back.
       - name: Command intents (preview every action)

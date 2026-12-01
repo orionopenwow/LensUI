@@ -16,6 +16,7 @@
 6. [Many displays](#6-many-displays)
 7. [Words](#7-words)
 8. [Before you ship](#8-before-you-ship)
+9. [Feature test pass](#9-feature-test-pass)
 
 ---
 
@@ -302,3 +303,34 @@ A surface or change is ready when every line holds:
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
+
+---
+
+## 9. Feature test pass
+
+Every Settings control must change the real desktop, not only the Settings page. A control that saves but leaves the Dock or bar as it was is a broken feature, even when every unit test passes. Run this pass before every release and after any change to Settings, the Dock, the Top Bar, window placement or the watcher.
+
+**Automated (Windows CI, every PR):** `tests/e2e/settings-apply.mjs` clicks each control below on the real Settings page and checks that the setting was saved, that the Dock or Top Bar page took it, and that the real window and pill moved, resized, hid or restyled to match (docs/TESTING.md › Settings reach the desktop). The CI runner has one display, so the "every display" lines stay manual.
+
+**Manual (a real PC, ideally with two or more displays at different scaling).** Tick each line on the main display and on another display's Dock:
+
+### 9.1 Dock
+
+- [ ] **Dock style:** each of the eight cards changes the Dock at once (Taskbar and Studio span the full width).
+- [ ] **Screen edge:** bottom, left, right and top each move the Dock to that edge on every display, with the icons in a column on left and right. Nothing is cut off or left behind on the old edge.
+- [ ] **Screen edge × style:** every style on every edge sits flush, with its pop-outs (hover card, right-click menu, search) opening away from the edge.
+- [ ] **Size:** dragging the slider resizes the icons live on every Dock; the pill grows and shrinks with them.
+- [ ] **Auto-hide:** Never keeps the Dock up; When covered hides it only while a window overlaps it; Always hides it until the pointer touches the edge. Each works on the Dock's own edge on every display.
+- [ ] **Finish and rim:** a finish and a rim change every Dock.
+- [ ] **Alignment, gap from edge, spacing and running marks** (More options) change every Dock.
+
+### 9.2 Top Bar
+
+- [ ] **Enable Top Bar:** off hides it, on brings it back (on every display when "Top Bar on every monitor" is on).
+- [ ] **Bar style:** Full width and Floating pill change the bar at once; the Dock's side strip and Quick settings move to stay under it.
+- [ ] **Auto-hide:** When a window overlaps, Always show and Always hide each behave as named.
+- [ ] **Reveal and hide delays** change how long the edge takes.
+
+### 9.3 Full scope (next waves)
+
+The same check, one control at a time, grows page by page in this order: Dock & Bar (done above), Appearance (theme, dark and light, accent, glass, roundness, finish), Keys (window buttons, hot corners, Alt-drag), Display and Sound, Desktop (organiser, desktop tab, widgets), Lens Magic (on/off, engine, flyout), Music, Power and Network. Each page gets a scenario in `tests/e2e/settings-apply.mjs` (or a sibling file) and its lines here. A Rust or page unit test proves the logic; this pass proves the feature.

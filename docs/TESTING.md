@@ -140,6 +140,20 @@ by the overlay. It isn't used by the end-to-end run.
 | quit-clean | `quit_lens` leaves no `lens-ui` process |
 | restart-loop (nightly) | start → quit × 10, no `lens-ui` left, no growth in WebView2 processes |
 
+**Settings reach the desktop** (`tests/e2e/settings-apply.mjs`, the feature test pass in DESIGN.md §9).
+It clicks the real Settings page and checks the real windows, not only the saved config:
+
+| Scenario | Checks |
+|---|---|
+| dock-edge | each Screen edge card moves the Dock window strip and pill to that edge, fully on screen |
+| dock-edge-styles | every Dock style lands on every edge |
+| dock-style | each Dock style card restyles the Dock (Taskbar and Studio span the screen) |
+| dock-size | the Size slider sets `--dock-icon-size` and the pill grows from 32 to 54 px |
+| dock-autohide | Always hides the pill, Never keeps it up (Settings closed, pointer away) |
+| topbar-enable | the Enable Top Bar switch hides and shows the real bar window |
+| topbar-style | Floating pill makes the bar window taller than Full width |
+| topbar-autohide | Always hide hides the bar, Always show keeps it |
+
 `tools/e2e/probe.ps1` runs around the scenarios. It snapshots, and then compares:
 * that the taskbar is visible;
 * the taskbar, Explorer, DWM, pointer, mouse and personalisation registry keys Lens may change;

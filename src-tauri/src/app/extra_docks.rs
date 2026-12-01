@@ -171,6 +171,22 @@ pub(crate) fn sync(app: &AppHandle, cfg: &LensConfig) {
     }
 }
 
+/// Moves every extra Dock that already exists to where it now belongs, without building or closing
+/// any. Called whenever the main Dock is re-placed (a Screen edge, icon size, style or gap change
+/// in Settings, or the watcher resizing the Dock to its pill), so the Docks on the other displays
+/// follow the same settings instead of keeping their old strip until a display changes.
+/// Cheap: `place_window` does nothing for a Dock that is already where it belongs.
+pub(crate) fn place_existing(app: &AppHandle, cfg: &LensConfig) {
+    let (list, _) = displays(app);
+    let ds: Vec<Display> = list.iter().map(|(d, _)| *d).collect();
+    for (label, corner) in plan(&ds, wanted(&cfg.func.target_monitor)) {
+        let Some(win) = app.get_webview_window(&label) else { continue };
+        let Some((_, mon)) = list.iter().find(|(d, _)| (d.x, d.y) == corner) else { continue };
+        let (x, y, w, h) = target_on(cfg, mon);
+        crate::app::place::place_window(&win, x, y, w, h);
+    }
+}
+
 /// The watcher's per-Dock state for one extra Dock.
 #[derive(Debug)]
 pub(crate) struct DockState {
