@@ -8,6 +8,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Every flyout wears the Dock's style.** The Dock's finish and rim now dress every menu and
+  flyout on the desktop: Quick settings, the launcher, search, widgets, the desktop drawer,
+  Overview, notifications, Lens Mini, the edge shelf, Magic, Magic Search, the selection bar, Lens
+  Magic, Magic Start and the window size flyout. Pick Saddle and the desktop is stitched leather;
+  pick Paper and every flyout is paper, with text and switches fitted to it in a dark or a light
+  theme. Classic keeps your theme's own look. Changes show at once, with no restart.
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
@@ -154,6 +160,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- The window size flyout (hold the green button) now follows your theme; it was always dark.
 - **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
   rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
   not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a
