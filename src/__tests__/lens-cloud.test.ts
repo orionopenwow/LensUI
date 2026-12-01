@@ -32,9 +32,22 @@ describe("lens-cloud orb", () => {
     expect(after).toMatch(/--lc-star: max\([\d.]+px, [\d.]+%\)/);
     expect(after).not.toMatch(/#fff 0 [\d.]+%/);
   });
-  test("the visual suite records the orb sheet at 100, 125 and 150 % scaling", () => {
+  test("small orbs (Top Bar size) fill the disc with colour instead of a dark lens", () => {
+    // The cloud is its own size container, so every orb of 24 px and under takes the small pose.
+    expect(css).toMatch(/\.lens-cloud \{[^}]*container-type: size/);
+    const small = css.match(/@container \(max-width: 24px\) \{([\s\S]*?)\n\}/)![1];
+    const blobs = small.match(/\.lens-cloud i \{([^}]*)\}/)![1];
+    // Bigger blobs, no blur: at 16 px a 1 px blur and 50 % blobs left a smudge in a black ring.
+    expect(Number(blobs.match(/width: (\d+)%/)![1])).toBeGreaterThanOrEqual(60);
+    expect(blobs).toMatch(/filter: none/);
+    // One glint instead of three sub-2px sparkles, and the inner shading only at the very rim.
+    const after = small.match(/\.lens-cloud::after \{([^}]*)\}/)![1];
+    expect(after.match(/rgb\(255 255 255 \/ 0\.95\)/g)).toHaveLength(1);
+    expect(Number(after.match(/rgb\(5 5 7 \/ 0\) (\d+)%/)![1])).toBeGreaterThanOrEqual(65);
+  });
+  test("the visual suite records the orb sheet at 100, 125, 150 and 200 % scaling", () => {
     const visual = readFileSync(join(root, "tools/visual/run.mjs"), "utf8");
-    expect(visual).toMatch(/id: "orbsheet", surface: "orbsheet", scales: \[1, 1\.25, 1\.5\]/);
+    expect(visual).toMatch(/id: "orbsheet", surface: "orbsheet", scales: \[1, 1\.25, 1\.5, 2\]/);
     expect(readFileSync(join(root, "src/main.tsx"), "utf8")).toMatch(/orbsheet: lazy/);
   });
 });
