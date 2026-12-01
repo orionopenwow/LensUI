@@ -160,8 +160,8 @@ server.close?.();
 // lower (muted metadata the theme audit owns). Anything under 3:1 always fails.
 for (const [k, r] of runsBy) {
   const [preset, scene, finish, text, y] = k.split("|");
-  // Classic is the theme's own look: the theme audit (tools/themes/audit.ts) owns it. Noted, not failed.
-  if (finish === "classic") { if (r.median < 4.5) notes.push(`${preset} ${scene}: "${r.text}" ${r.median}:1 in the theme's own look`); continue; }
+  // Classic and Bare are the theme's own look: the theme audit (tools/themes/audit.ts) owns it. Noted, not failed.
+  if (finish === "classic" || finish === "bare") { if (r.median < 4.5) notes.push(`${preset} ${scene}: "${r.text}" ${r.median}:1 in the theme's own look`); continue; }
   const large = r.size >= 18 || (r.size >= 14 && r.weight >= 700);
   const need = large ? 3 : 4.5;
   if (r.median >= need) continue;
