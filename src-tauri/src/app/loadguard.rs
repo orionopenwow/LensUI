@@ -66,15 +66,59 @@ pub(crate) fn may_show(label: &str) -> bool {
     may_show_with(label, is_ready(label), failed)
 }
 
+/// Waits for `label` to report ready. Only time in which the page *could* have loaded counts
+/// toward `timeout`: while Lens's main thread is stuck (it carries every page's IPC and asset
+/// loads), the clock stands still, and while Lens is rebuilding itself for an update (the PC is
+/// busy compiling) the page gets [`BUSY_PC_FACTOR`] times as long. Campton's PC, 2026-12-01: an
+/// update compile stalled the main thread, every page missed its first 20 s, and after the retries
+/// the guard gave up and brought the taskbar back although nothing was broken.
+/// Never waits longer than [`PATIENCE_CAP`] times `timeout` in all.
 fn wait_ready(label: &str, timeout: Duration) -> bool {
     let started = Instant::now();
-    while started.elapsed() < timeout {
+    let mut last = started;
+    let mut counted = Duration::ZERO;
+    let mut compiling = crate::source_update::compiling();
+    let mut looked = started;
+    while started.elapsed() < timeout * PATIENCE_CAP {
         if is_ready(label) {
             return true;
         }
         thread::sleep(Duration::from_millis(100));
+        let now = Instant::now();
+        counted = count_wait(counted, now - last, crate::app::mainwatch::stalled_for().is_some());
+        last = now;
+        if now - looked >= Duration::from_secs(5) {
+            compiling = crate::source_update::compiling();
+            looked = now;
+        }
+        if counted >= ready_budget(timeout, compiling) {
+            break;
+        }
     }
     is_ready(label)
+}
+
+/// A page waiting for its first load gets this many times its budget at most, stalls included.
+pub(crate) const PATIENCE_CAP: u32 = 9;
+/// How much longer a page may take while Lens rebuilds itself for an update.
+pub(crate) const BUSY_PC_FACTOR: u32 = 3;
+
+/// Pure: the wait that counts toward the ready timeout after one more `step`.
+pub(crate) fn count_wait(counted: Duration, step: Duration, main_thread_stalled: bool) -> Duration {
+    if main_thread_stalled {
+        counted
+    } else {
+        counted + step
+    }
+}
+
+/// Pure: how long a page may take to report ready.
+pub(crate) fn ready_budget(timeout: Duration, building_update: bool) -> Duration {
+    if building_update {
+        timeout * BUSY_PC_FACTOR
+    } else {
+        timeout
+    }
 }
 
 fn app_handle() -> &'static OnceLock<AppHandle> {
@@ -279,9 +323,59 @@ fn watch(app: AppHandle, label: &'static str) {
         show_now(&app);
     } else if !recover(&app, label, original.as_ref(), "did not load") {
         give_up();
-        return;
+        come_back(&app, label, original.as_ref());
     }
     keep_alive(&app, label, original.as_ref());
+}
+
+/// How often a page the guard gave up on is tried again, and for how long.
+const COME_BACK_EVERY: Duration = Duration::from_secs(45);
+const COME_BACK_FOR: Duration = Duration::from_secs(30 * 60);
+
+/// After giving up, keep trying quietly: a page that failed because the PC was busy (an update
+/// compile, a game loading) comes back by itself once it is not, and the Dock takes over from the
+/// Windows taskbar again, instead of waiting for the person to restart Lens.
+fn come_back(app: &AppHandle, label: &'static str, original: Option<&tauri::Url>) {
+    let started = Instant::now();
+    while started.elapsed() < COME_BACK_FOR {
+        tick(label, "coming back");
+        thread::sleep(COME_BACK_EVERY);
+        if app.get_webview_window(label).is_none() {
+            return;
+        }
+        if !is_ready(label) {
+            if crate::app::mainwatch::stalled_for().is_some() {
+                continue;
+            }
+            surface_ready_set().lock().unwrap_or_else(|e| e.into_inner()).remove(label);
+            if let Some(win) = app.get_webview_window(label) {
+                match original {
+                    Some(url) => {
+                        let _ = win.navigate(url.clone());
+                    }
+                    None => crate::app::renderer::reload_page(&win),
+                }
+            }
+            if !wait_ready(label, READY_TIMEOUT) {
+                continue;
+            }
+        }
+        shown_again(app, label);
+        if label == "dock" {
+            let hide = app
+                .state::<crate::app::AppState>()
+                .config
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .func
+                .hide_native_taskbar;
+            crate::win_taskbar::set_native_taskbar_hidden(hide);
+        }
+        eprintln!("[Lens UI] The {label} page came back after the load guard had given up.");
+        crate::tester::log("info", "loadguard", &format!("{label} came back after giving up"));
+        return;
+    }
+    eprintln!("[Lens UI] The {label} page did not come back; restart Lens to try again.");
 }
 
 /// The page is not there (it never loaded, or it stopped answering): keep the window hidden and
@@ -470,19 +564,36 @@ fn keep_alive(app: &AppHandle, label: &'static str, original: Option<&tauri::Url
         }
         tick(label, "probing");
         if gone.is_none() && needs_probe(beat_age(label), check, false) && !answers_probe(app, label, probe_wait) {
-            gone = Some("stopped answering (no heartbeat, no answer to a direct probe)");
+            // A page's heartbeat and the probe both go through the main thread. When that thread
+            // is (or just was) stuck, every page misses them at once: that is not a dead page,
+            // and reloading the Dock, Top Bar and desktop tab then only loses their state.
+            let busy = main_thread_busy(app, probe_wait * 2 + check);
+            match liveness(false, busy) {
+                Liveness::MainThreadBusy => {
+                    eprintln!("[Lens UI] The {label} page did not answer while the main thread was busy; not reloading it.");
+                    beat(label);
+                }
+                Liveness::Dead => gone = Some("stopped answering (no heartbeat, no answer to a direct probe)"),
+                Liveness::Alive => {}
+            }
         }
         let Some(what) = gone else { continue };
         if revives >= MAX_REVIVES {
             give_up();
-            return;
+            come_back(app, label, original);
+            revives = 0;
+            beat(label);
+            continue;
         }
         revives += 1;
         tick(label, "reloading");
         surface_ready_set().lock().unwrap_or_else(|e| e.into_inner()).remove(label);
         if !recover_now(app, label, original, what) {
             give_up();
-            return;
+            come_back(app, label, original);
+            revives = 0;
+            beat(label);
+            continue;
         }
         beat(label);
         // A reload can come up on a new WebView2 controller; make sure it is watched too.
@@ -493,16 +604,44 @@ fn keep_alive(app: &AppHandle, label: &'static str, original: Option<&tauri::Url
     }
 }
 
+/// What a missed heartbeat means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Liveness {
+    Alive,
+    /// The page could not answer because the main thread (which carries every page's IPC) was
+    /// stuck: leave the page alone.
+    MainThreadBusy,
+    Dead,
+}
+
+/// Pure: the verdict for a page after a probe. Only a page that missed the probe while the main
+/// thread was free is dead.
+pub(crate) fn liveness(answered: bool, main_thread_busy: bool) -> Liveness {
+    match (answered, main_thread_busy) {
+        (true, _) => Liveness::Alive,
+        (false, true) => Liveness::MainThreadBusy,
+        (false, false) => Liveness::Dead,
+    }
+}
+
+/// Whether the main thread is stuck now or was within `window` (the watch in app::mainwatch),
+/// or does not answer a direct ping within a second.
+fn main_thread_busy(app: &AppHandle, window: Duration) -> bool {
+    crate::app::mainwatch::stalled_within(window) || main_thread_answers(app, Duration::from_secs(1)).is_none()
+}
+
 /// Brings the Windows taskbar back and tells the person once per run.
 fn give_up() {
     static TOLD: AtomicBool = AtomicBool::new(false);
     crate::win_taskbar::set_native_taskbar_hidden(false);
+    eprintln!("[Lens UI] The load guard gave up and brought the Windows taskbar back; it keeps retrying in the background.");
     if TOLD.swap(true, Ordering::SeqCst) {
         return;
     }
     crate::tester::log("error", "loadguard", "gave up; native taskbar restored");
     let message = "Lens could not load its dock or top bar, so it hid them and brought back the \
-Windows taskbar.\n\nRestart Lens. If this keeps happening, run Fix-My-Desktop.bat in the Lens folder.";
+Windows taskbar.\n\nLens keeps trying in the background and puts them back by itself once they load. \
+If they don't come back, restart Lens. If this keeps happening, run Fix-My-Desktop.bat in the Lens folder.";
     thread::spawn(move || notify(message));
 }
 
@@ -574,6 +713,30 @@ mod tests {
         assert!(!bounded(Duration::from_millis(50), || thread::sleep(Duration::from_millis(400))));
         assert!(started.elapsed() < Duration::from_millis(300), "returned after the limit, not after the call");
         assert!(bounded(Duration::from_secs(2), || {}));
+    }
+
+    #[test]
+    fn a_stuck_main_thread_does_not_use_up_the_ready_timeout() {
+        let step = Duration::from_millis(100);
+        assert_eq!(count_wait(Duration::from_secs(3), step, true), Duration::from_secs(3));
+        assert_eq!(count_wait(Duration::from_secs(3), step, false), Duration::from_millis(3100));
+    }
+
+    #[test]
+    fn pages_get_longer_while_lens_compiles_an_update() {
+        assert_eq!(ready_budget(READY_TIMEOUT, false), READY_TIMEOUT);
+        assert_eq!(ready_budget(READY_TIMEOUT, true), READY_TIMEOUT * BUSY_PC_FACTOR);
+        // The hard cap still ends the wait, even through a long stall.
+        assert!(PATIENCE_CAP > BUSY_PC_FACTOR);
+    }
+
+    #[test]
+    fn a_page_is_only_dead_if_it_missed_the_probe_while_the_main_thread_was_free() {
+        assert_eq!(liveness(true, false), Liveness::Alive);
+        assert_eq!(liveness(true, true), Liveness::Alive);
+        // Campton's log: Dock, Top Bar and desktop tab all "stopped answering" during one stall.
+        assert_eq!(liveness(false, true), Liveness::MainThreadBusy);
+        assert_eq!(liveness(false, false), Liveness::Dead);
     }
 
     #[test]
