@@ -1528,6 +1528,73 @@ const SCENARIOS = [
     },
   },
   {
+    id: "icon-room",
+    title: "Keep desktop icons clear: an icon put under the Dock moves clear, and goes back when it's turned off",
+    async run(s) {
+      const dock = await waitForSurface(s, "dock", 40000);
+      const ps = (c) => execFileSync("powershell", ["-NoProfile", "-Command", c], { encoding: "utf8", timeout: 60000 });
+      const file = ps("[Environment]::GetFolderPath('Desktop')").trim() + "\\lens-e2e-icon-room.txt";
+      const probe = () => invoke(dock, "icon_room_probe");
+      const find = (p) => p.icons.find(([k]) => k.toLowerCase() === file.toLowerCase());
+      const until = async (ok, ms, what) => {
+        const t0 = Date.now();
+        let p = await probe();
+        while (!ok(p) && Date.now() - t0 < ms) {
+          await sleep(500);
+          p = await probe();
+        }
+        if (!ok(p)) throw new Error(`${what} (after ${ms} ms): ${JSON.stringify({ icon: find(p), blocks: p.blocks, status: p.status })}`);
+        return p;
+      };
+      const pitch = (p) => {
+        const xs = [...new Set(p.icons.map(([, at]) => at[0]))].sort((a, b) => a - b);
+        const gaps = xs.slice(1).map((x, i) => x - xs[i]).filter((g) => g > 40 && g < 200);
+        return gaps.length ? Math.min(...gaps) : 76;
+      };
+      const covered = (at, p) => {
+        const w = pitch(p), h = Math.round(w * 1.25);
+        return p.blocks.some(([x, y, bw, bh]) => {
+          const ox = Math.min(at[0] + w, x + bw) - Math.max(at[0], x);
+          const oy = Math.min(at[1] + h, y + bh) - Math.max(at[1], y);
+          return ox > 0 && oy > 0 && ox * oy >= w * h * 0.15;
+        });
+      };
+      try {
+        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = true; });
+        ps(`Set-Content -LiteralPath '${file}' -Value 'Lens end-to-end test file; safe to delete.'`);
+        let p = await until((q) => !!find(q) && q.blocks.length > 0, 20000, "the test icon or the Dock never showed up");
+        if (p.autoArrange) {
+          console.log("note  icon-room: Auto arrange icons is on for this desktop; Lens leaves icons alone (skipped)");
+          return;
+        }
+        // Under the middle of the Dock pill (the widest bar that is not a Top Bar).
+        const pill = [...p.blocks].sort((a, b) => b[3] - a[3])[0];
+        const target = [Math.round(pill[0] + pill[2] / 2 - 38), pill[1] - 8];
+        await invoke(dock, "icon_room_test_move", { key: find(p)[0], x: target[0], y: target[1] });
+        p = await probe();
+        const from = find(p)[1];
+        console.log(`note  icon-room: Dock ${JSON.stringify(pill)}, icon placed at ${JSON.stringify(from)} (asked ${JSON.stringify(target)})`);
+        if (!covered(from, p)) {
+          console.log("note  icon-room: Explorer snapped the icon clear of the Dock by itself; nothing to move (skipped)");
+          return;
+        }
+        // Lens looks again within its recheck (30 s): the icon moves clear, to a free spot.
+        p = await until((q) => { const i = find(q); return i && !covered(i[1], q); }, 45000, "the icon under the Dock was not moved clear");
+        const to = find(p)[1];
+        const clash = p.icons.filter(([k, at]) => k !== find(p)[0] && Math.abs(at[0] - to[0]) < 20 && Math.abs(at[1] - to[1]) < 20);
+        if (clash.length) throw new Error(`moved onto another icon: ${JSON.stringify(clash)}`);
+        if (p.status.moved < 1) throw new Error(`status does not count the move: ${JSON.stringify(p.status)}`);
+        console.log(`note  icon-room: moved to ${JSON.stringify(to)}`);
+        // Off: it goes back exactly where it was.
+        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = false; });
+        await until((q) => { const i = find(q); return i && Math.abs(i[1][0] - from[0]) <= 4 && Math.abs(i[1][1] - from[1]) <= 4; }, 15000, "turning it off did not put the icon back");
+      } finally {
+        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = true; }).catch(() => {});
+        try { ps(`Remove-Item -LiteralPath '${file}' -ErrorAction SilentlyContinue`); } catch {}
+      }
+    },
+  },
+  {
     id: "quit-clean",
     title: "quitting leaves no Lens process behind",
     async run(s) {
