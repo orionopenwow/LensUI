@@ -147,8 +147,8 @@ export const ImmersiveView: React.FC<Props> = (p) => {
     if (!el || reduced) return p.onClose();
     const r = el.getBoundingClientRect();
     const o = originPose(p.from, p.trigger, { x: r.left, y: r.top, w: r.width, h: r.height });
-    glide(root.current, { opacity: 1 }, { opacity: 0 }, { duration: "exit", ease: "exit", hold: true });
-    glide(el, { x: 0, y: 0, scale: 1 }, { x: o.x, y: o.y, scale: o.scale }, { duration: "exit", ease: "exit", hold: true }).finished.then(() => p.onClose());
+    glide(root.current, { opacity: 1 }, { opacity: 0 }, { duration: "close", ease: "close", hold: true });
+    glide(el, { x: 0, y: 0, scale: 1 }, { x: o.x, y: o.y, scale: o.scale }, { duration: "close", ease: "close", hold: true }).finished.then(() => p.onClose());
   };
 
   // Keys: Esc / F11 leave, Space play/pause, ←/→ seek 5 s, N/P next/prev, [ / ] lyric timing.

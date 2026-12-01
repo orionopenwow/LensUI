@@ -897,7 +897,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: mc-rise var(--lens-dur-base) var(--lens-ease-out);
+  animation: mc-rise var(--lens-dur-pop) var(--lens-ease-open);
 }
 @keyframes mc-rise {
   from {

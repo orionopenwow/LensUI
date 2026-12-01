@@ -118,6 +118,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
+  Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
+  and close softly, instead of snapping open and shut. They still feel quick: everything is readable
+  in about a tenth of a second. Reduced motion still turns them off.
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
   against the windows on that display, and its apps, hover cards, menus and live previews open on

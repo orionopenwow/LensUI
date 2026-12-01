@@ -96,9 +96,9 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
     clearPose(el);
     if (el && g && g.w > 0 && g.h > 0) {
       const r = el.getBoundingClientRect();
-      glide(el, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1 }, { duration: "base", ease: "out", origin: "top left" });
+      glide(el, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1 }, { duration: "open", ease: "open", origin: "top left" });
     } else if (el) {
-      glide(el, { y: o.above ? 6 : -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "base", ease: "out" });
+      glide(el, { y: o.above ? 6 : -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
     }
   }, []);
 
@@ -116,7 +116,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
 
   // Entrance for parity scenes.
   useLayoutEffect(() => {
-    if (preview && root.current) glide(root.current, { y: -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "base", ease: "out" });
+    if (preview && root.current) glide(root.current, { y: -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
   }, [preview]);
 
   // ---- results ---------------------------------------------------------------------------------
@@ -155,7 +155,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
     const done = () => void invoke("magic_search_hide").catch(() => {});
     if (el && g && g.w > 0) {
       const r = el.getBoundingClientRect();
-      const h = glide(el, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { duration: "exit", ease: "exit", origin: "top left", hold: true });
+      const h = glide(el, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { duration: "close", ease: "close", origin: "top left", hold: true });
       void h.finished.then(done, done);
     } else done();
     aiRef.current.cancel();

@@ -68,7 +68,7 @@ export function growFrom(el: Element | null | undefined, trigger: Box, opts: { m
   running.get(el)?.cancel();
   clearPose(el);
   const g = growPose(trigger, boxOfEl(el), opts);
-  const h = glide(el, g.from, { opacity: 1 }, { duration: "base", ease: "out", origin: g.origin });
+  const h = glide(el, g.from, { opacity: 1 }, { duration: "open", ease: "open", origin: g.origin });
   running.set(el, h);
   return h;
 }
@@ -80,7 +80,7 @@ export function returnTo(el: Element | null | undefined, trigger: Box, opts: { m
   // Interrupted mid-grow: run the same path backwards from where it is.
   if (prev?.reverse?.()) return prev;
   const g = growPose(trigger, boxOfEl(el), opts);
-  const h = glide(el, { opacity: 1 }, g.from, { duration: "exit", ease: "exit", origin: g.origin, hold: true });
+  const h = glide(el, { opacity: 1 }, g.from, { duration: "close", ease: "close", origin: g.origin, hold: true });
   running.set(el, h);
   return h;
 }
@@ -104,7 +104,7 @@ export function staggerIn(items: Iterable<Element> | ArrayLike<Element>, from: P
   const step = staggerStep();
   return Array.from(items).map((el, i) => {
     running.get(el)?.cancel();
-    const h = glide(el, { opacity: 0, ...from }, { opacity: 1 }, { duration: "base", ease: "out", delay: staggerDelay(i, step) });
+    const h = glide(el, { opacity: 0, ...from }, { opacity: 1 }, { duration: "pop", ease: "open", delay: staggerDelay(i, step) });
     running.set(el, h);
     return h;
   });
@@ -128,7 +128,7 @@ export function swapPose(dir: SwapDirection): Pose {
 export function swapIn(el: Element | null | undefined, dir: SwapDirection): GlideHandle {
   if (!el) return glide(null, {}, {});
   running.get(el)?.cancel();
-  const h = glide(el, swapPose(dir), { opacity: 1 }, { duration: "base", ease: "out" });
+  const h = glide(el, swapPose(dir), { opacity: 1 }, { duration: "pop", ease: "open" });
   running.set(el, h);
   return h;
 }
