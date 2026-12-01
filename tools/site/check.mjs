@@ -528,13 +528,12 @@ async function waitDesk(page, sel = "#lab-desk") {
     const wd = await (async () => { for (let t = 0; t < 40; t++) { const f = await dockIn(page, "#dock-desk"); if (f && (await f.$(".dock-pill").catch(() => null))) return f; await page.waitForTimeout(250); } return null; })();
     expect(!!wd && (await D(() => !!window.lensSite.dock.doc("top")?.querySelector(".topbar-wrapper"))), "the Dock widget holds the real top bar and the real dock");
     // Every style in the app's DOCK_STYLES (src/dock/styles.ts) has a card with a drawing, plus the site's
-    // pack variants; the headline counts them; every card's drawing stays inside its box.
+    // pack variants; every card's drawing stays inside its box.
     const want = (await import("./lib/dockstyles.mjs").then((m) => m.loadDockStyles()).catch(() => [])).map((d) => d.id);
     const got = await page.$$eval("#dw-styles [role=radio]", (bs) => bs.map((b) => ({ id: b.dataset.id, name: b.querySelector(".dw-name")?.textContent, drawn: [...b.querySelectorAll(".dw-pic svg rect, .dw-pic svg circle")].filter((r) => r.getBoundingClientRect().width > 0).length })));
     expect(want.length >= 10 && want.every((id) => got.some((g) => g.id === id && g.drawn >= 4 && g.name)), "every Dock style in DOCK_STYLES (and each pack variant) has a named card with a drawing", JSON.stringify({ want, got }));
     expect(want.includes("unified") && got.some((g) => g.id === "unified"), "the Unified style has a card");
-    const WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-    expect(new RegExp(`One dock, ${WORD[got.length] ?? got.length} ways`).test(await D(() => document.getElementById("f-dock-h").textContent)) && !/\bnine\b/i.test(await D(() => document.getElementById("f-dock").textContent)), "the Dock headline counts the styles it shows, and nothing there still says nine");
+    expect(/^The Magic Dock$/.test((await D(() => document.querySelector("#f-dock .kicker")?.textContent ?? "")).trim()) && !/\bnine\b|Top Dock/i.test(await D(() => document.querySelector("#f-dock .head").textContent)), "the Dock section is strictly “The Magic Dock”, and nothing there still says nine");
     expect((await page.locator("#dw-edges [role=radio] .dw-pic svg").count()) === 4, "the widget offers four edges, each drawn");
     const spill = await D(() => [...document.querySelectorAll("#dockw .dw-card, #dockw .dw-acc [role=radio]")].flatMap((b) => { const box = b.getBoundingClientRect(); return [...b.querySelectorAll("svg")].filter((g) => { const r = g.getBoundingClientRect(), pic = g.parentElement.getBoundingClientRect(); return r.width > box.width + 0.5 || r.height > box.height + 0.5 || r.width > pic.width + 0.5 || r.height > pic.height + 0.5; }).map(() => b.dataset.id || b.dataset.edge || b.getAttribute("aria-label")); }));
     expect(!spill.length, "no picker icon renders larger than its box", spill.join(", "));
