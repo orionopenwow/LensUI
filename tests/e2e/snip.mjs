@@ -28,6 +28,9 @@ const OVERLAY_REPLY_MS = 250; // the overlay's own thread
 const SAMPLER_GAP_MS = 400; // the sampler waking 100 ms apart: longer means a starved desktop
 const OPEN_MS = 1500; // shortcut or click to overlay on screen
 
+/** Log lines that mean a frozen or broken desktop. */
+const BAD = [/stopped answering/, /dropped the mouse hook/, /panicked at/, /held the main thread/, /main thread has not answered/, /The load guard gave up/, /\[Lens Snip\]/];
+
 // ---- desktop helpers: one drives, one samples ---------------------------------------------------
 function helper() {
   const p = spawn("powershell", ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", join(root, "tools/e2e/desk.ps1")], { stdio: ["pipe", "pipe", "inherit"] });
@@ -117,7 +120,18 @@ async function promise(id, text, fn, sampleMs = 7000) {
   results.push({ id, promise: text, ok, detail, ms: Date.now() - t0, freeze: f });
   console.log(`${ok ? "PASS" : "FAIL"} ${text}${detail ? ` — ${detail}` : ""}\n     freeze detector: ${JSON.stringify(f)}`);
   // What Snip itself said meanwhile (overlay outcome, clipboard and editor timings, errors).
-  const said = s.logs.join("").slice(logFrom).split(/\r?\n/).filter((l) => /Lens Snip/.test(l));
+  const newLines = s.logs.join("").slice(logFrom).split(/\r?\n/);
+  const said = newLines.filter((l) => /Lens Snip/.test(l));
+  // Anything bad Lens logged during this promise counts against it (the final log check covers
+  // the rest of the run).
+  const bad = newLines.filter((l) => BAD.some((re) => re.test(l)));
+  if (bad.length && ok) {
+    ok = false;
+    results[results.length - 1].ok = false;
+    results[results.length - 1].detail = `${detail ? detail + "; " : ""}LOG: ${bad.slice(0, 3).join(" | ")}`;
+    console.log(`     ^ now FAIL: Lens logged ${bad.length} bad line(s) during it`);
+  }
+  for (const l of bad.slice(0, 4)) console.log(`     lens!: ${l.trim().slice(0, 240)}`);
   for (const l of said.slice(-12)) console.log(`     lens: ${l.trim().slice(0, 240)}`);
   if (!ok) await d(`shot ${join(outDir, `snip-fail-${id}.png`)}`).catch(() => {});
   await cleanup().catch(() => {});
@@ -151,6 +165,7 @@ await invoke(dock, "snip_set_settings", { settings: { ...st.settings, enabled: t
 // Turning Snip on prepares its editor window in the background; let that finish first.
 await sleep(6000);
 console.log(`Lens Snip on ${screen.w}×${screen.h} (virtual ${virt.w}×${virt.h})`);
+const setupLog = s.logs.join("");
 
 await promise("shortcut", "The shortcut opens Snip at once over every display, and Esc gets out", async () => {
   await d("hotkey");
@@ -190,7 +205,7 @@ await promise("editor", "The editor is a normal window with markup and blur, und
   await waitFor("the editor did not open", editorVisible, (v) => v === true, 4000);
   const ed = await page(s, "snip");
   await ed.waitForSelector(".snip-studio.fill", { timeout: 5000 });
-  const box = await ed.locator(".snip-canvas-wrap svg").boundingBox();
+  const box = await ed.locator(".snip-canvas-wrap > svg").boundingBox();
   if (!box) throw new Error("no drawing surface");
   for (const [key, label] of [["a", "Arrow"], ["b", "Blur"], ["r", "Box"]]) {
     await ed.keyboard.press(key);
@@ -339,9 +354,11 @@ await promise("repeat", "Twenty snips in a row: every one opens at once and the 
 }, 45000);
 
 // The log: nothing that means a frozen or broken desktop.
-const BAD = [/stopped answering/, /dropped the mouse hook/, /panicked at/, /held the main thread/, /main thread has not answered/, /The load guard gave up/, /\[Lens Snip\]/];
 await promise("log", "Lens's log stays clean through all of it", async () => {
-  const bad = s.logs.join("").split(/\r?\n/).filter((l) => BAD.some((re) => re.test(l)));
+  const isBad = (l) => BAD.some((re) => re.test(l));
+  const early = setupLog.split(/\r?\n/).filter(isBad).map((l) => `[while Lens started, before any snip] ${l}`);
+  const later = s.logs.join("").slice(setupLog.length).split(/\r?\n/).filter(isBad);
+  const bad = [...early, ...later];
   if (bad.length) throw new Error(bad.slice(0, 8).join(" | "));
 }, 500);
 

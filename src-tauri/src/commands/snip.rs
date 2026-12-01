@@ -206,6 +206,12 @@ fn prewarm_editor(app: &AppHandle, after: Duration) {
             std::thread::sleep(Duration::from_millis(250));
         }
         std::thread::sleep(after);
+        // One throwaway capture of the whole desktop, so the first real snip doesn't pay for the
+        // first screen read-back (it stalled the CI desktop for ~450 ms once).
+        let mons = monitors();
+        if !mons.is_empty() {
+            let _ = capture(&geom::virtual_bounds(&mons), false);
+        }
         if app.get_webview_window(OVERLAY).is_none() {
             if let Err(e) = build_overlay(&app) {
                 eprintln!("[Lens Snip] could not prepare the editor: {e}");
@@ -360,7 +366,10 @@ struct OverlayUp;
 
 impl OverlayUp {
     fn take() -> Option<OverlayUp> {
-        (!OVERLAY_UP.swap(true, Ordering::SeqCst)).then_some(OverlayUp)
+        // `then`, not `then_some`: `then_some(OverlayUp)` builds the guard even when the flag was
+        // already set, and dropping that spare guard cleared the flag under the open overlay, so a
+        // burst of shortcut presses stacked overlays (E2E "one-at-a-time").
+        (!OVERLAY_UP.swap(true, Ordering::SeqCst)).then(|| OverlayUp)
     }
 }
 
@@ -1803,5 +1812,20 @@ fn scroll_capture(app: &AppHandle, w: &WindowInfo) -> Result<Snip, String> {
     {
         let _ = (app, w, Stitcher::new(1), Push::End);
         Err("Scrolling capture is only available on Windows.".into())
+    }
+}
+
+#[cfg(test)]
+mod overlay_guard_tests {
+    use super::OverlayUp;
+
+    /// A press while a snip is open must not free the slot of the open one (stacked overlays).
+    #[test]
+    fn a_refused_press_keeps_the_open_snip_slot() {
+        let first = OverlayUp::take().expect("the first snip gets the slot");
+        assert!(OverlayUp::take().is_none(), "a second press is refused");
+        assert!(OverlayUp::take().is_none(), "and so is a third: the refusal didn't free the slot");
+        drop(first);
+        assert!(OverlayUp::take().is_some(), "the slot is free once the snip ends");
     }
 }
