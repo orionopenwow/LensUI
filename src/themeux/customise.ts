@@ -18,6 +18,8 @@ export interface RowMeta {
   was?: string;
 }
 
+// "dockFinish" is not a row any more: the full finish picker sits near the top of Appearance, under
+// the Current theme card. Its summary stays for search and the Guide.
 export const GROUPS: readonly { title: string; rows: readonly RowMeta[] }[] = [
   {
     title: "Lens itself",
@@ -25,7 +27,6 @@ export const GROUPS: readonly { title: string; rows: readonly RowMeta[] }[] = [
       { id: "shapes", title: "Shape of Lens", description: "How cards, tiles and the clock look across Lens.", was: "Shape style" },
       { id: "fonts", title: "Text size and font", description: "The font Lens uses and how big text and panels are.", was: "Fonts & scale" },
       { id: "icons", title: "Dock and app icons", description: "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons.", was: "Icons & folders" },
-      { id: "dockFinish", title: "Dock finish", description: "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it." },
     ],
   },
   {

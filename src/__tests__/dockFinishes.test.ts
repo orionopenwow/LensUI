@@ -37,7 +37,8 @@ describe("Dock finishes", () => {
     const ids = DOCK_FINISHES.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids[0]).toBe("classic");
-    for (const fam of DOCK_FINISH_FAMILIES) expect(DOCK_FINISHES.some((f) => f.family === fam.id)).toBe(true);
+    // Five even families of eight: every family fills the pickers' 4 x 2 grid exactly (Classic included).
+    for (const fam of DOCK_FINISH_FAMILIES) expect({ fam: fam.id, n: DOCK_FINISHES.filter((f) => f.family === fam.id).length }).toEqual({ fam: fam.id, n: 8 });
   });
 
   test("every finish but Classic has a token block in finishes.css", () => {
@@ -116,5 +117,28 @@ describe("Dock finishes", () => {
     }
     const qs = readFileSync(join(import.meta.dir, "../surfaces/QuickSettingsSurface.tsx"), "utf8");
     expect(qs).toContain("dockFinishClasses(config?.dock?.finish)");
+  });
+});
+
+describe("Dock icon spacing and running-app marks", () => {
+  test("defaults add no stage class, so today's Dock is unchanged", async () => {
+    const { dockSpacingClasses, normalizeIconSpacing, normalizeIndicator } = await import("../dock/styles");
+    expect(dockSpacingClasses(undefined)).toBe("");
+    expect(dockSpacingClasses({ iconSpacing: "normal", indicator: "line" })).toBe("");
+    expect(dockSpacingClasses({ iconSpacing: "roomy", indicator: "dot" })).toBe("space-roomy ind-dot");
+    expect(dockSpacingClasses({ iconSpacing: "compact", indicator: "none" })).toBe("space-compact ind-none");
+    expect(normalizeIconSpacing("huge")).toBe("normal");
+    expect(normalizeIndicator("bar")).toBe("line");
+  });
+
+  test("Settings writes exactly the config change", async () => {
+    const { setIconSpacing, setIndicator, dockAdvancedView } = await import("../dock/advanced");
+    const { sampleConfig } = await import("./fixtures");
+    const c = sampleConfig();
+    expect(dockAdvancedView(c).iconSpacing).toBe("normal");
+    expect(dockAdvancedView(c).indicator).toBe("line");
+    expect(setIconSpacing(c, "roomy").dock.iconSpacing).toBe("roomy");
+    expect(setIndicator(c, "dot").dock.indicator).toBe("dot");
+    expect(setIndicator(c, "nonsense").dock.indicator).toBe("line");
   });
 });

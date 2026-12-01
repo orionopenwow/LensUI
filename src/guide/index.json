@@ -392,6 +392,24 @@
    "source": "src/components/MessagesCard.tsx"
   },
   {
+   "id": "setting.theme.themetab.dock-finish",
+   "kind": "setting",
+   "title": "Dock finish",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Dock finish"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock finish"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "setting.theme.themetab.choose-a-theme",
    "kind": "setting",
    "title": "Choose a theme",
@@ -6650,25 +6668,6 @@
     "tab": "theme",
     "card": "ThemeTab",
     "label": "Dock and app icons"
-   },
-   "source": "src/themeux/customise.ts"
-  },
-  {
-   "id": "setting.theme.customise.dockFinish",
-   "kind": "setting",
-   "title": "Dock finish",
-   "text": "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it.",
-   "path": [
-    "Settings",
-    "Appearance",
-    "Customise",
-    "Dock finish"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "theme",
-    "card": "ThemeTab",
-    "label": "Dock finish"
    },
    "source": "src/themeux/customise.ts"
   },

@@ -144,6 +144,12 @@ pub struct DockConfig {
     /// App names next to (Taskbar/Studio) or under (other styles) the app icons.
     #[serde(default)]
     pub show_labels: bool,
+    /// Space between Dock icons: "compact" | "normal" (default) | "roomy".
+    #[serde(default = "default_dock_icon_spacing")]
+    pub icon_spacing: String,
+    /// How running apps are marked under their icons: "line" (default) | "dot" | "none".
+    #[serde(default = "default_dock_indicator")]
+    pub indicator: String,
     /// Dropping files on a Dock app opens them with that app.
     #[serde(default)]
     pub file_drop_open: bool,
@@ -173,6 +179,14 @@ fn default_dock_finish() -> String {
 
 fn default_dock_edge() -> String {
     "none".into()
+}
+
+fn default_dock_icon_spacing() -> String {
+    "normal".into()
+}
+
+fn default_dock_indicator() -> String {
+    "line".into()
 }
 
 fn default_dock_launch_animation() -> String {
@@ -556,6 +570,8 @@ impl Default for LensConfig {
                 minimize_feedback: false,
                 icon_sizes: std::collections::HashMap::new(),
                 show_labels: false,
+                icon_spacing: default_dock_icon_spacing(),
+                indicator: default_dock_indicator(),
                 file_drop_open: false,
                 scroll_cycles_windows: false,
                 suggested_apps: false,

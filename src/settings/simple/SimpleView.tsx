@@ -12,6 +12,7 @@ import { matchLookPointer } from "../../themes/featuredPointer";
 import { PackCard } from "../../components/ThemeGallery";
 import { CurrentThemeHero } from "../../themeux/ThemeTab";
 import { useStylePick } from "../../dock/useStylePick";
+import { DockFinishPicker } from "../../dock/DockFinishPicker";
 import { DOCK_STYLES, DockScenePreview, dockAlignmentOf } from "../../dock/styles";
 import { DEFAULT_AI_CONFIG } from "../../ai/contract";
 import { Segmented, Toggle } from "../../ui";
@@ -76,6 +77,9 @@ const Appearance: React.FC<SimpleProps> = ({ config, winTheme, onApplyConfig, up
       <div className="ss-hero">
         <CurrentThemeHero config={config} winTheme={winTheme} updateConfig={updateConfig} onApplyPack={onApplyConfig} />
       </div>
+      <Card title="Dock finish" desc="What the Dock is made of, and the rim around it. Works with any Dock style." wide>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
+      </Card>
       <Card title="Theme" desc="Twelve whole looks: colours, Dock, corners, font, backdrop and motion change together." wide>
         <div className="ss-packs" role="radiogroup" aria-label="Theme">
           {packs.map((p) => (
@@ -147,6 +151,9 @@ const Dock: React.FC<SimpleProps> = ({ config, accent, updateConfig }) => {
             </button>
           ))}
         </div>
+      </Card>
+      <Card title="Finish" desc="What the Dock is made of, from clear glass to brushed metal, walnut or leather, and its rim." wide>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
       </Card>
       <Card title="Size" desc={`${dock.iconSize} px icons`}>
         <div className="ss-size">
