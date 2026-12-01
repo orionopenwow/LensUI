@@ -608,6 +608,6 @@ mod tests {
         assert!(rehide[..900].contains("guardian::hang_restore_active()"));
         let taskbar = include_str!("../win_taskbar.rs");
         let hide = &taskbar[taskbar.find("pub fn set_native_taskbar_hidden(hide: bool)").unwrap()..];
-        assert!(hide[..hide.find("\n}\n").unwrap()].contains("guardian::poke()"));
+        assert!(hide[..hide.find("\n}").unwrap()].contains("guardian::poke()"));
     }
 }
