@@ -277,3 +277,13 @@ function rainbowFlow() {
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => (reducedMotion() ? stop() : start()));
 }
 rainbowFlow();
+
+// ---- Busy animated blocks stand still off screen -----------------------------------------------------
+// The theme gallery and the mini demos run well over a hundred small CSS animations. Running, each
+// one is its own compositor layer, so anything that repaints the page (dragging a window on a demo
+// desk, say) re-layers all of them every frame. Off screen they stop (animation: none, not paused:
+// a paused animation keeps its layer) and start again as they come back into view.
+{
+  const io = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle("is-offscreen", !e.isIntersecting); }, { rootMargin: "0px" });
+  document.querySelectorAll("[data-offscreen-still]").forEach((el) => io.observe(el));
+}

@@ -11,6 +11,7 @@ function tick(now) {
   if (now - last < 100 || document.hidden || reducedMotion()) return;
   last = now;
   for (const md of document.querySelectorAll(LIVE)) {
+    if (md.closest(".is-offscreen")) continue; // off screen (js/site.js): changing text there still repaints the page
     for (const el of md.querySelectorAll("[data-seq]")) {
       const ms = +el.dataset.ms || 1200;
       if (now - (el._t ?? 0) < ms) continue;
