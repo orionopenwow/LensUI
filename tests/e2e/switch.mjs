@@ -5,7 +5,9 @@
 //   * an update switch (restart_lens_cmd, the same path as Restart to update): the desktop is
 //     never without a Dock, the new Lens replaces the old one within the time limit, no other Lens
 //     window opens or closes on the way (no loading bar either: the old Lens stays up), and other
-//     apps' windows neither move nor hang.
+//     apps' windows neither move nor hang;
+//   * input: after start-up, and after a snip is escaped with a real Esc key, no Lens window may
+//     catch clicks in the middle of the screen.
 //
 //   node tests/e2e/switch.mjs     (E2E debug build; needs Playwright and Notepad)
 import { spawn, execFileSync } from "node:child_process";
@@ -83,6 +85,22 @@ try {
   if (extra.size) fail(`cold start: other Lens windows on screen after the switch: ${[...extra].join(", ")}`);
   else pass("cold start: only the Dock, Top Bar and desktop tab after the switch");
   checkWindowsStayed(st, "cold start");
+
+  // 1b. Nothing of Lens may catch clicks in the middle of the screen (an invisible top-most window
+  // over the desktop: Campton's PC, 2026-12-01), after start-up and after a snip is escaped.
+  const lensPidsNow = () => new Set(samples(startFile).flatMap((x) => x.lensPids));
+  const hitIsLens = () => { const h = ps("hit").trim(); return { h, lens: lensPidsNow().has(pidOf(h)) || /^Lens/.test(titleOf(h)) }; };
+  let hit = hitIsLens();
+  if (hit.lens) fail(`after start-up: a Lens window ("${titleOf(hit.h)}") catches clicks in the middle of the screen`);
+  else pass("after start-up: clicks in the middle of the screen reach other apps");
+  const dockForSnip = await page(s, "dock");
+  await invoke(dockForSnip, "snip_start", { mode: "region", delay: 0 }).catch((e) => fail(`snip: snip_start refused (${e.message})`));
+  await sleep(2500);
+  ps("esc");
+  await sleep(1500);
+  hit = hitIsLens();
+  if (hit.lens) fail(`snip: after Esc a Lens window ("${titleOf(hit.h)}") still catches clicks in the middle of the screen`);
+  else pass("snip: Esc takes the overlay away and clicks reach other apps again");
 
   // 2. Update switch, same path as Restart to update.
   const dock = await page(s, "dock");

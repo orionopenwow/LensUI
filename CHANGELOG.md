@@ -154,6 +154,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Snip can always be escaped.** On a PC with several displays the snip overlay could sit
+  invisible over the desktop and swallow every click, and Esc did nothing because the overlay
+  never got the keyboard. Esc is now read straight from the keyboard, and the overlay also goes by
+  itself if Lens is busy for 3 s or after 2 minutes. All of this works even while Lens's main thread is stuck.
+- **Opening Lens no longer freezes every Lens window for seconds.** Checking which catalogue
+  apps are installed ran winget on Lens's main thread at start-up (5.6 s on Campton's PC); it and
+  the installed-app icon lookups now run in the background.
 - **Starting Lens is one quiet step.** Windows stays as it was while Lens starts, with only a small
   centred loading bar on screen; every Lens window loads hidden. When the Dock, Top Bar and desktop
   tab are all ready they appear together and the taskbar goes in the same moment, with no pop-in.

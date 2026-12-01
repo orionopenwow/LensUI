@@ -330,6 +330,11 @@ reaching anyone again.
   start-up either waits until the Dock and Top Bar are ready (`build_lazy_windows`) or runs off the
   main thread. A sync `#[tauri::command]` never waits on a process, the network, a sleep or a
   channel (`app::mainwatch` names offenders in `lens.log`).
+- [ ] **No window can trap the person.** Anything full-screen or top-most closes on Esc read
+  from the keyboard itself (not only from its page, which may not have the focus), closes by
+  itself when Lens's main thread is stuck or after a time limit, and never covers the desktop
+  before its content is drawn. `tests/e2e/switch.mjs` fails if a Lens window catches clicks in the
+  middle of the screen after start-up or after a snip is escaped.
 - [ ] **A new window label has its capability** in `capabilities/default.json` (PR 201), and a
   settings change keeps old `config.json` files loading (defaults for every new field).
 - [ ] **The QA pass for the area** (§8 for looks, the feature's own checklist) is done and the PR
