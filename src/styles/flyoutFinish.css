@@ -148,6 +148,11 @@ body.lens-fx:is(.df-concrete, .df-enamel, .df-beige, .df-brushed) {
   --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
   --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 20px 52px rgb(0 0 0 / 0.2), 0 5px 14px rgb(0 0 0 / 0.1);
   --df-flyout-shadow: 0 14px 34px rgb(0 0 0 / 0.16);
+  /* A theme look's controls (bevel buttons, outlined chips) are drawn in the material's colours
+   * too, so their text (the material's ink) stays readable (docs/THEME_LOOKS.md). */
+  --look-panel-from: var(--lens-pack-elevated);
+  --look-panel-to: var(--df-sample);
+  --look-fg: var(--lens-fg);
   color: var(--lens-fg);
   color-scheme: light;
 }
@@ -193,6 +198,11 @@ body.lens-fx:is(.df-concrete, .df-enamel, .df-beige, .df-brushed) {
   --lens-bg-surface: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
   --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
   --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 26px 68px rgb(0 0 0 / 0.82), 0 6px 18px rgb(0 0 0 / 0.55);
+  /* A theme look's controls (bevel buttons, outlined chips) are drawn in the material's colours
+   * too, so their text (the material's ink) stays readable (docs/THEME_LOOKS.md). */
+  --look-panel-from: var(--lens-pack-elevated);
+  --look-panel-to: var(--df-sample);
+  --look-fg: var(--lens-fg);
   color: var(--lens-fg);
   color-scheme: dark;
 }
