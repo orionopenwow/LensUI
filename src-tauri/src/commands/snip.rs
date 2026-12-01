@@ -4,7 +4,7 @@
 //! Nothing runs until Lens Snip is turned on (Settings › Theme & Look… › Snip). Every action is one
 //! the user picks: nothing is uploaded, shared or sent on its own.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -464,8 +464,9 @@ fn show_overlay(app: &AppHandle, area: &Rect) -> Result<(), String> {
         None => build_overlay_on_main(app)?,
     };
     let gen = OVERLAY_SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
-    place_overlay(&win, area);
     let hwnd = overlay_hwnd(&win);
+    restore_clicks(hwnd);
+    place_overlay(&win, area);
     guard_overlay(&win, hwnd, gen);
     std::thread::spawn(move || {
         std::thread::sleep(OVERLAY_WATCHDOG);
@@ -583,10 +584,89 @@ fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
                 crate::tester::log("warn", "snip", &format!("overlay closed by its guard: {why}"));
                 service::end_session();
                 hide_overlay_now(&win, hwnd);
+                make_sure_hidden(&win, hwnd, gen);
                 return;
             }
         }
     });
+}
+
+/// After the guard closes the overlay: a show still queued on Lens's main thread (the first
+/// snip builds the overlay's WebView, and the show can land after the hide) must not bring it
+/// back. For a few seconds, hide it again whenever it is up with no snip running; if it stays
+/// up anyway (the main thread isn't getting to it), stop it catching clicks: it lets every click
+/// through and draws nothing, without needing the main thread.
+fn make_sure_hidden(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
+    let started = std::time::Instant::now();
+    let mut up_since: Option<std::time::Instant> = None;
+    let mut let_through = false;
+    while started.elapsed() < Duration::from_secs(15) {
+        std::thread::sleep(Duration::from_millis(60));
+        if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
+            return; // a new snip: its own guard takes over
+        }
+        if !overlay_visible(hwnd) {
+            up_since = None;
+            continue;
+        }
+        let since = *up_since.get_or_insert_with(std::time::Instant::now);
+        if since.elapsed() >= Duration::from_millis(300) {
+            eprintln!(
+                "[Lens Snip] The overlay came back after Esc ({} ms up, main thread stalled: {:?}); hiding it again.",
+                since.elapsed().as_millis(),
+                crate::app::mainwatch::stalled_for()
+            );
+            hide_overlay_now(win, hwnd);
+            if !let_through && since.elapsed() >= Duration::from_millis(900) {
+                let_through = true;
+                let_clicks_through(hwnd);
+            }
+            up_since = Some(std::time::Instant::now());
+        }
+    }
+    // Left click-through if it is somehow still up; the next snip puts the window's own styles
+    // back before showing it (show_overlay).
+    let _ = let_through;
+}
+
+#[cfg(windows)]
+const CLICK_THROUGH_EX: u32 = 0x0008_0000 | 0x0000_0020; // WS_EX_LAYERED | WS_EX_TRANSPARENT
+/// The overlay's own extended style while clicks are let through (0: not let through).
+static SAVED_EX_STYLE: AtomicIsize = AtomicIsize::new(0);
+
+fn let_clicks_through(hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE};
+        // Its own thread: a style change waits on the window's thread, which may be stuck.
+        std::thread::spawn(move || unsafe {
+            let h = HWND(hwnd as *mut _);
+            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+            if SAVED_EX_STYLE.compare_exchange(0, ex, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+                SetWindowLongPtrW(h, GWL_EXSTYLE, ex | CLICK_THROUGH_EX as isize);
+            }
+            eprintln!("[Lens Snip] The overlay lets clicks through until it is hidden.");
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
+}
+
+fn restore_clicks(hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        let ex = SAVED_EX_STYLE.swap(0, Ordering::SeqCst);
+        if ex != 0 {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWL_EXSTYLE};
+            unsafe {
+                SetWindowLongPtrW(HWND(hwnd as *mut _), GWL_EXSTYLE, ex);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
 }
 
 /// Built from its tauri.conf.json entry ("create": false), like Lens's other on-demand windows,

@@ -163,9 +163,20 @@ fn reveal(app: &AppHandle, took: Duration) {
     }
     // The Docks on other displays follow on the watcher's next pass (app::extra_docks).
     crate::app::boot::finish(app);
-    // An update switch: the old Lens steps aside now, with this one already on screen in the same
-    // place, so the desktop never goes empty and nothing moves.
-    crate::source_update::signal_swap_ready();
+    // An update switch: the old Lens steps aside once this Dock is really on screen (the show is
+    // posted to the main thread, which can be busy for a moment), so the desktop never goes
+    // empty and nothing moves.
+    let dock = app.get_webview_window("dock");
+    std::thread::spawn(move || {
+        let t0 = std::time::Instant::now();
+        while t0.elapsed() < Duration::from_secs(5) {
+            if dock.as_ref().map_or(true, |d| d.is_visible().unwrap_or(false)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        crate::source_update::signal_swap_ready();
+    });
     for task in tasks {
         task(app);
     }
