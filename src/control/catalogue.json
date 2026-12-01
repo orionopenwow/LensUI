@@ -1472,7 +1472,7 @@
       "category": "Behaviour",
       "default": "windows",
       "description": "Icons in Lens file lists (Desktop drawer, search, recent files): Windows' own icons and thumbnails, or Lens's minimal line icons.",
-      "example": "{\"args\":{\"changes\":{\"func.fileIcons\":\"windows\"}},\"tool\":\"lens_set\"}",
+      "example": "{\"args\":{\"changes\":{\"func.fileIcons\":\"minimal\"}},\"tool\":\"lens_set\"}",
       "label": "File and folder icons",
       "path": "func.fileIcons",
       "reversible": true,
