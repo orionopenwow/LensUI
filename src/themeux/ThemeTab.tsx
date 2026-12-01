@@ -36,6 +36,7 @@ import { ACCENT_CHROMA_MIN, ACCENT_STRENGTHS, chroma, normalizeAccentStrength, p
 import { textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
 import { AccentStrengthPreview } from "./AccentStrengthPreview";
 import { DockFinishPicker } from "../dock/DockFinishPicker";
+import { FILE_ICON_CHOICES, normalizeFileIcons } from "../icons/fileIcons";
 
 interface Props {
   config: LensConfig;
@@ -608,6 +609,12 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
               onChange={(id) => updateConfig({ ...config, iconStyle: { theme: config.iconStyle?.theme ?? "obsidian-squircle", shape: id } })}
             />
             <Chips
+              label="File and folder icons"
+              value={normalizeFileIcons(config.func.fileIcons)}
+              options={FILE_ICON_CHOICES}
+              onChange={(id) => updateConfig({ ...config, func: { ...config.func, fileIcons: normalizeFileIcons(id) } })}
+            />
+            <Chips
               label="Dock folder colour"
               value={config.folderStyle?.theme ?? "accent"}
               options={FOLDER_THEMES.map((f) => ({ id: f.id, label: f.label }))}
@@ -661,13 +668,6 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             <ValueSlider label="Text and panel scale" value={config.theme.uiScale ?? 100} min={90} max={125} unit="%" onChange={(v) => setTheme({ uiScale: v })} />
                     </>
         );
-      case "dockFinish":
-        return (
-          <>
-            <DockFinishPicker config={config} updateConfig={updateConfig} compact />
-            <div className="tux-help">These are the Everyday finishes and every rim. The other families (modern, glass and light, retro, futuristic and tactile materials) are in Dock &amp; Bar.</div>
-          </>
-        );
       case "schedule":
         return (
           <>
@@ -701,6 +701,17 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
     <>
       {/* ===== a. Current theme: always the first thing on the page ===== */}
       {!hideHero && <CurrentThemeHero config={config} winTheme={winTheme} updateConfig={updateConfig} onApplyPack={onApplyPack} />}
+      {/* ===== Dock finish: what the Dock is made of, right under the theme (Campton, 2026-12-01) ===== */}
+      <section className="tux-block" aria-label="Dock finish" data-guide-id="appearance.dockFinish">
+        <div className="tux-block-head">
+          <div className="tux-h2">Dock finish</div>
+          <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onOpenTab("dock")}>
+            More Dock options
+          </button>
+        </div>
+        <div className="tux-help">What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it. Works with any Dock style.</div>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
+      </section>
       {noFrameColours && (
         <div className="cc-card" role="note">
           <div className="cc-label">

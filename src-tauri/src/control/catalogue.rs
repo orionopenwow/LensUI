@@ -69,6 +69,14 @@ pub const RULES: &[Rule] = &[
     r("appSummon", "Summon keys", C::ChangeSettings, K),
     r("dndSchedule", "Do Not Disturb", C::QuickSettings, L),
     r("command", "Command & Shelf", C::ChangeSettings, L),
+    // Lens Mobile and camera gestures: an AI may tune them, but never switch on remote control or
+    // the camera, or widen what a phone may do.
+    r("mobile", "Lens Mobile", C::ChangeSettings, K),
+    r("mobile.enabled", "Lens Mobile", C::Destructive, B),
+    r("mobile.level", "Lens Mobile", C::Destructive, B),
+    r("gestures", "Camera gestures", C::ChangeSettings, L),
+    r("gestures.enabled", "Camera gestures", C::Destructive, B),
+    r("gestures.when", "Camera gestures", C::Destructive, B),
     // Never writable by an AI: its own permissions, AI privacy and keys, bookkeeping.
     r("mcp", "AI access", C::Destructive, B),
     r("ai", "AI access", C::Destructive, B),
@@ -163,6 +171,8 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("dock.systemArea", "Clock and system icons", "Whether the clock and system icons live in the Dock or the top bar.", r#"{"enum":["auto","dock","topbar"]}"#),
     ("dock.magnification", "Magnification", "How icons grow under the pointer: off, subtle or classic.", r#"{"enum":["off","subtle","classic"]}"#),
     ("dock.magnificationRange", "Magnification reach", "How many neighbouring icons grow with the hovered one.", r#"{"minimum":1,"maximum":4}"#),
+    ("dock.iconSpacing", "Dock icon spacing", "Space between Dock icons: compact, normal or roomy.", r#"{"enum":["compact","normal","roomy"]}"#),
+    ("dock.indicator", "Running app marks", "How open apps are marked under their Dock icons: a line, a dot, or no mark.", r#"{"enum":["line","dot","none"]}"#),
     ("dock.launchAnimation", "Launch animation", "How an icon reacts when you open an app.", r#"{"enum":["none","lift","bounce","jelly"]}"#),
     ("dock.pinsUserOrdered", "Keep my Dock order", "On once you reorder Dock pins in Lens. Off: pins from the Windows taskbar follow its order.", "{}"),
     ("dock.autoHide", "Dock auto-hide", "Never hide, hide when a window overlaps, or always hide.", r#"{"enum":["never","smart","always"]}"#),
@@ -188,6 +198,7 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("func.hideNativeTaskbar", "Hide Windows taskbar", "Hides the Windows taskbar while Lens runs (restored when Lens quits).", "{}"),
     ("func.runOnStartup", "Start with Windows", "Starts Lens when you sign in.", "{}"),
     ("func.clipboardHistory", "Clipboard history", "Keeps a private clipboard history on this PC.", "{}"),
+    ("func.fileIcons", "File and folder icons", "Icons in Lens file lists (Desktop drawer, search, recent files): Windows' own icons and thumbnails, or Lens's minimal line icons.", r#"{"enum":["windows","minimal"]}"#),
     ("func.popoutCloseDelay", "Pop-out close delay", "How long Quick Settings and Settings on the Dock wait before closing when the pointer leaves.", r#"{"enum":["short","normal","long"]}"#),
     ("wallpaper.scene", "Playground scene", "The live wallpaper (empty = show the wallpaper image). Since 0.6 every animated wallpaper is Backdrop Lab (backdrop); older scene names become the closest Backdrop Lab look unless you chose Undo for now.", r#"{"enum":["","backdrop","sand","ink","flow","constellation","aurora","rain","starfield","sky-clock"]}"#),
     ("wallpaper.fit", "Wallpaper fit", "How the wallpaper image fills the screen.", r#"{"enum":["cover","contain","fill","center"]}"#),

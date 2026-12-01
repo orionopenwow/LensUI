@@ -69,6 +69,7 @@ mod syssettings;
 mod app;
 mod apps;
 mod thumbdesk;
+mod shell_icons;
 mod cleaner;
 mod bridge;
 mod browser;
@@ -81,6 +82,8 @@ mod coreapps;
 mod commands;
 mod control;
 mod media;
+mod mobile;
+mod gestures;
 mod music;
 mod shelf;
 mod guide;
@@ -579,6 +582,7 @@ pub fn run() {
             commands::rightclick::clipper_write,
             commands::theme::get_config,
             commands::theme::save_config_cmd,
+            commands::theme::save_config_patch_cmd,
             commands::dock::set_dock_pill_width,
             commands::dock::set_dock_pill_rect_cmd,
             commands::dock::set_topbar_hit_rects_cmd,
@@ -592,6 +596,7 @@ pub fn run() {
             commands::dock::get_running_windows,
             attention::get_dock_attention,
             commands::dock::get_icon_for_path,
+            commands::dock::get_shell_icon,
             commands::dock::focus_window_cmd,
             commands::dock::window_action_cmd,
             commands::theme::set_windows_titlebar_accent_cmd,
@@ -641,7 +646,8 @@ pub fn run() {
             commands::surfaces::set_desktop_icons_hidden_cmd,
             commands::surfaces::get_desktop_icons_hidden_cmd,
             commands::surfaces::set_desktop_folder_expanded_cmd,
-            commands::surfaces::desktop_folder_moved_cmd,
+            commands::surfaces::desktop_folder_drag_cmd,
+            commands::surfaces::desktop_folder_bring_back_cmd,
             commands::surfaces::desktop_folder_layout_cmd,
             commands::desktop_organise::desktop_organise_apply,
             commands::desktop_organise::desktop_organise_history,
@@ -1026,6 +1032,23 @@ pub fn run() {
             commands::dashboard::open_dashboard,
             commands::dashboard::toggle_dashboard,
             commands::dashboard::dashboard_hide,
+            commands::mobile::mobile_status,
+            commands::mobile::mobile_set_on,
+            commands::mobile::mobile_pair,
+            commands::mobile::mobile_cancel_pair,
+            commands::mobile::mobile_remove_device,
+            commands::mobile::mobile_set_level,
+            commands::mobile::mobile_players,
+            commands::mobile::mobile_game_push,
+            commands::mobile::open_arcade_cmd,
+            commands::mobile::arcade_close,
+            commands::mobile::gestures_should_watch,
+            commands::mobile::gestures_apply,
+            commands::mobile::gestures_practice,
+            commands::mobile::gestures_state,
+            commands::mobile::gestures_fire,
+            commands::mobile::gestures_points,
+            commands::mobile::gestures_hand,
             commands::desktop_widgets::desktop_widgets_available,
             commands::desktop_widgets::desktop_widgets_state,
             commands::desktop_widgets::desktop_widgets_save,
@@ -1140,6 +1163,8 @@ pub fn run() {
             mission::commands::mc_apply,
         ]);
         move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            // Sync commands run inside this call, on the main thread: time them (app::mainwatch).
+            let _main = crate::app::mainwatch::command_started(invoke.message.command());
             #[cfg(feature = "admin")]
             if invoke.message.command().starts_with("mc_") {
                 return mission_handler(invoke);

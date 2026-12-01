@@ -9,7 +9,8 @@
  * Plan: docs/plans/dock-finishes-0.6.md.
  */
 
-export type DockFinishFamily = "everyday" | "modern" | "glass" | "retro" | "futuristic" | "tactile";
+/** Five families of eight, so every family fills the same tidy grid in the pickers. */
+export type DockFinishFamily = "everyday" | "depth" | "glass" | "metal" | "crafted";
 
 /**
  * Which text/hairline ink the plate needs:
@@ -31,61 +32,62 @@ export interface DockFinishInfo {
 
 export const DOCK_FINISH_FAMILIES: readonly { id: DockFinishFamily; label: string }[] = [
   { id: "everyday", label: "Everyday" },
-  { id: "modern", label: "Modern" },
-  { id: "glass", label: "Glass & light" },
-  { id: "retro", label: "Retro & skeuomorphic" },
-  { id: "futuristic", label: "Futuristic" },
-  { id: "tactile", label: "Tactile materials" },
+  { id: "depth", label: "Depth & shape" },
+  { id: "glass", label: "Glass & glow" },
+  { id: "metal", label: "Metal & retro" },
+  { id: "crafted", label: "Crafted" },
 ];
 
 export const DOCK_FINISHES: readonly DockFinishInfo[] = [
+  // Everyday: quiet, practical plates for all-day use.
   { id: "classic", label: "Classic", family: "everyday", ink: "theme", description: "The Lens Dock as it is today, with your theme's icon tiles.", aliases: ["default", "normal", "obsidian"] },
-
-  // Everyday: quiet, practical finishes for all-day use.
   { id: "matte", label: "Matte", family: "everyday", ink: "theme", description: "Flat matte plate with no gloss. Quiet and practical.", aliases: ["matte dark", "flat matte", "monochrome", "mono"] },
   { id: "charcoal", label: "Charcoal", family: "everyday", ink: "light", description: "Deep near-black with crisp high-contrast edges.", aliases: ["black", "flat black", "high contrast", "deep charcoal", "sandblasted"] },
   { id: "slate", label: "Slate", family: "everyday", ink: "theme", description: "Low-contrast blue-grey with a fine outline.", aliases: ["low contrast", "blue grey", "blue gray"] },
-  { id: "trench", label: "Trench", family: "everyday", ink: "theme", description: "Icons sit in a soft inset well inside the plate.", aliases: ["inset", "inner shadow", "recessed", "well"] },
-  { id: "bevel", label: "Soft Bevel", family: "everyday", ink: "theme", description: "A gentle raised edge that catches the light.", aliases: ["bevel", "soft bevel", "raised", "gradient", "subtle gradient"] },
-  { id: "tint", label: "Tint", family: "everyday", ink: "theme", description: "The plate takes a soft wash of your accent colour.", aliases: ["tinted", "accent", "coloured", "colored"] },
-  { id: "lifted", label: "Lifted", family: "everyday", ink: "theme", description: "Floats high above the desktop on a long soft shadow.", aliases: ["floating", "drop shadow", "shadow", "elevated"] },
-  { id: "glare", label: "Glare", family: "everyday", ink: "theme", description: "Clear glass with a diagonal streak of light.", aliases: ["reflective", "glare glass", "shine"] },
-  { id: "gunmetal", label: "Gunmetal", family: "everyday", ink: "light", description: "A dark brushed-metal slab.", aliases: ["dark metal", "brushed dark", "metal slab"] },
-  { id: "bezel", label: "Bezel", family: "everyday", ink: "light", description: "A dark inner panel framed by a metallic rim.", aliases: ["metallic bezel", "frame", "double border", "rim"] },
   { id: "sharp", label: "Sharp", family: "everyday", ink: "theme", description: "Square corners and square tiles. Precise and calm.", aliases: ["square", "rectangle", "rectangular", "sharp corners"] },
-  { id: "bare", label: "Bare", family: "everyday", ink: "theme", description: "No plate and no tiles, only your icons over the wallpaper.", aliases: ["borderless", "invisible", "transparent", "none"] },
   { id: "navy", label: "Navy", family: "everyday", ink: "light", description: "Muted dark navy, easy on the eyes.", aliases: ["blue", "dark blue", "midnight blue"] },
   { id: "paper", label: "Paper", family: "everyday", ink: "dark", description: "Clean white bar with the lightest shadow.", aliases: ["white", "clean white", "light bar"] },
-  { id: "halo", label: "Halo", family: "everyday", ink: "theme", description: "A soft accent glow around a quiet plate.", aliases: ["outer glow", "glow", "aura"] },
+  { id: "flat", label: "Flat", family: "everyday", ink: "theme", description: "Solid colours, crisp edges, no shadows.", aliases: ["flat vector", "plain", "solid"] },
 
-  { id: "clay", label: "Soft Clay", family: "modern", ink: "theme", description: "Puffy, pillowy tiles on a soft rounded plate.", aliases: ["3d", "playful", "puffy", "rounded"] },
-  { id: "flat", label: "Flat", family: "modern", ink: "theme", description: "Solid colours, crisp edges, no shadows.", aliases: ["flat vector", "plain", "solid"] },
-  { id: "prism", label: "Prism", family: "modern", ink: "dark", description: "A pastel spectrum sweeping across the plate.", aliases: ["rainbow", "gradient", "pastel", "iridescent"] },
-  { id: "hairline", label: "Hairline", family: "modern", ink: "theme", description: "Just thin outlines: an open, airy wireframe Dock.", aliases: ["wireframe", "outline", "thin", "line"] },
-  { id: "pods", label: "Pods", family: "modern", ink: "light", description: "No plate. Each app floats in its own dark pod.", aliases: ["segmented", "modules", "floating tiles", "separate"] },
+  // Depth & shape: wells, bevels, shadows and plate shapes.
+  { id: "trench", label: "Trench", family: "depth", ink: "theme", description: "Icons sit in a soft inset well inside the plate.", aliases: ["inset", "inner shadow", "recessed", "well"] },
+  { id: "bevel", label: "Soft Bevel", family: "depth", ink: "theme", description: "A gentle raised edge that catches the light.", aliases: ["bevel", "soft bevel", "raised", "gradient", "subtle gradient"] },
+  { id: "lifted", label: "Lifted", family: "depth", ink: "theme", description: "Floats high above the desktop on a long soft shadow.", aliases: ["floating", "drop shadow", "shadow", "elevated"] },
+  { id: "bezel", label: "Bezel", family: "depth", ink: "light", description: "A dark inner panel framed by a metallic rim.", aliases: ["metallic bezel", "frame", "double border", "rim"] },
+  { id: "bare", label: "Bare", family: "depth", ink: "theme", description: "No plate and no tiles, only your icons over the wallpaper.", aliases: ["borderless", "invisible", "transparent", "none"] },
+  { id: "clay", label: "Soft Clay", family: "depth", ink: "theme", description: "Puffy, pillowy tiles on a soft rounded plate.", aliases: ["3d", "playful", "puffy", "rounded"] },
+  { id: "hairline", label: "Hairline", family: "depth", ink: "theme", description: "Just thin outlines: an open, airy wireframe Dock.", aliases: ["wireframe", "outline", "thin", "line"] },
+  { id: "pods", label: "Pods", family: "depth", ink: "light", description: "No plate. Each app floats in its own dark pod.", aliases: ["segmented", "modules", "floating tiles", "separate"] },
 
+  // Glass & glow: clear, bright, tinted and glowing.
+  { id: "tint", label: "Tint", family: "glass", ink: "theme", description: "The plate takes a soft wash of your accent colour.", aliases: ["tinted", "accent", "coloured", "colored"] },
+  { id: "glare", label: "Glare", family: "glass", ink: "theme", description: "Clear glass with a diagonal streak of light.", aliases: ["reflective", "glare glass", "shine"] },
+  { id: "halo", label: "Halo", family: "glass", ink: "theme", description: "A soft accent glow around a quiet plate.", aliases: ["outer glow", "glow", "aura"] },
+  { id: "prism", label: "Prism", family: "glass", ink: "dark", description: "A pastel spectrum sweeping across the plate.", aliases: ["rainbow", "gradient", "pastel", "iridescent"] },
   { id: "frost", label: "Frost", family: "glass", ink: "theme", description: "Milky frosted glass with a bright top edge.", aliases: ["glassmorphism", "frosted", "blur", "acrylic"] },
   { id: "daylight", label: "Daylight", family: "glass", ink: "dark", description: "Bright, glossy and airy, with a soft sky sheen.", aliases: ["aero", "light", "clean", "white"] },
   { id: "shelf", label: "Glass Shelf", family: "glass", ink: "light", description: "A smoked glass shelf with a reflective lip.", aliases: ["glassy", "glass", "reflection", "shelf", "smoke", "smoky", "smoked", "obsidian glass"] },
+  { id: "neon", label: "Neon", family: "glass", ink: "light", description: "Night-black glass rimmed with a glowing accent tube.", aliases: ["cyberpunk", "glow", "synthwave", "neon glow"] },
 
-  { id: "beige", label: "Beige Box", family: "retro", ink: "dark", description: "Chunky raised bevels from the beige-computer era.", aliases: ["retro", "90s", "vintage", "classic pc", "bevel"] },
-  { id: "brushed", label: "Brushed", family: "retro", ink: "dark", description: "Brushed aluminium with machined, pressed keys.", aliases: ["aluminium", "aluminum", "metal", "metallic", "steel"] },
-  { id: "gel", label: "Gel", family: "retro", ink: "dark", description: "Glossy candy plastic with deep bevels.", aliases: ["plastic", "glossy", "candy", "beveled", "bevelled"] },
-  { id: "machined", label: "Machined", family: "retro", ink: "light", description: "Dark anodised metal with recessed, embossed keys.", aliases: ["dark skeuomorphic", "anodised", "embossed", "graphite"] },
+  // Metal & retro: machined metals and classic-computer plastics.
+  { id: "gunmetal", label: "Gunmetal", family: "metal", ink: "light", description: "A dark brushed-metal slab.", aliases: ["dark metal", "brushed dark", "metal slab"] },
+  { id: "beige", label: "Beige Box", family: "metal", ink: "dark", description: "Chunky raised bevels from the beige-computer era.", aliases: ["retro", "90s", "vintage", "classic pc", "bevel"] },
+  { id: "brushed", label: "Brushed", family: "metal", ink: "dark", description: "Brushed aluminium with machined, pressed keys.", aliases: ["aluminium", "aluminum", "metal", "metallic", "steel"] },
+  { id: "gel", label: "Gel", family: "metal", ink: "dark", description: "Glossy candy plastic with deep bevels.", aliases: ["plastic", "glossy", "candy", "beveled", "bevelled"] },
+  { id: "machined", label: "Machined", family: "metal", ink: "light", description: "Dark anodised metal with recessed, embossed keys.", aliases: ["dark skeuomorphic", "anodised", "embossed", "graphite"] },
+  { id: "carbon", label: "Carbon", family: "metal", ink: "light", description: "Fine carbon-fibre weave with a cyan instrument edge.", aliases: ["carbon fibre", "carbon fiber", "tech", "carbon weave", "woven"] },
+  { id: "anodized", label: "Anodized", family: "metal", ink: "light", description: "Satin blue-grey anodised titanium.", aliases: ["anodised", "titanium", "blue metal"] },
+  { id: "ribbed", label: "Ribbed", family: "metal", ink: "light", description: "Machined metal with fine vertical ribs.", aliases: ["ribs", "ridged", "grooved", "knurled"] },
 
-  { id: "neon", label: "Neon", family: "futuristic", ink: "light", description: "Night-black glass rimmed with a glowing accent tube.", aliases: ["cyberpunk", "glow", "synthwave", "neon glow"] },
-  { id: "carbon", label: "Carbon", family: "futuristic", ink: "light", description: "Fine carbon-fibre weave with a cyan instrument edge.", aliases: ["carbon fibre", "carbon fiber", "tech", "carbon weave", "woven"] },
-
-  { id: "anodized", label: "Anodized", family: "tactile", ink: "light", description: "Satin blue-grey anodised titanium.", aliases: ["anodised", "titanium", "blue metal"] },
-  { id: "ribbed", label: "Ribbed", family: "tactile", ink: "light", description: "Machined metal with fine vertical ribs.", aliases: ["ribs", "ridged", "grooved", "knurled"] },
-  { id: "mesh", label: "Mesh", family: "tactile", ink: "light", description: "Micro-perforated black grille.", aliases: ["perforated", "grille", "speaker", "dots"] },
-  { id: "concrete", label: "Concrete", family: "tactile", ink: "dark", description: "Pale poured concrete with a soft speckle.", aliases: ["cement", "stone", "slate stone", "raw"] },
-  { id: "linen", label: "Linen", family: "tactile", ink: "light", description: "Dark woven linen cloth.", aliases: ["cloth", "fabric", "woven", "textile"] },
-  { id: "grove", label: "Grove", family: "tactile", ink: "light", description: "Warm walnut grain with pressed wooden keys.", aliases: ["wood", "wooden", "natural", "organic", "walnut"] },
-  { id: "saddle", label: "Saddle", family: "tactile", ink: "light", description: "Dark tan leather with a hand-stitched edge.", aliases: ["leather", "stitched", "hand-tooled"] },
-  { id: "porcelain", label: "Porcelain", family: "tactile", ink: "dark", description: "Glazed white ceramic with a fine gold inlay.", aliases: ["ceramic", "gold", "china", "inlay"] },
-  { id: "enamel", label: "Enamel", family: "tactile", ink: "dark", description: "Glossy enamel badges set in a bright pin board.", aliases: ["enamel pin", "pin board", "badges", "pins"] },
-  { id: "foundry", label: "Foundry", family: "tactile", ink: "light", description: "Cast iron plate held down with rivets.", aliases: ["cast iron", "iron", "rivets", "industrial", "steampunk"] },
+  // Crafted: stone, cloth, wood, leather, ceramic and iron.
+  { id: "mesh", label: "Mesh", family: "crafted", ink: "light", description: "Micro-perforated black grille.", aliases: ["perforated", "grille", "speaker", "dots"] },
+  { id: "concrete", label: "Concrete", family: "crafted", ink: "dark", description: "Pale poured concrete with a soft speckle.", aliases: ["cement", "stone", "slate stone", "raw"] },
+  { id: "linen", label: "Linen", family: "crafted", ink: "light", description: "Dark woven linen cloth.", aliases: ["cloth", "fabric", "woven", "textile"] },
+  { id: "grove", label: "Grove", family: "crafted", ink: "light", description: "Warm walnut grain with pressed wooden keys.", aliases: ["wood", "wooden", "natural", "organic", "walnut"] },
+  { id: "saddle", label: "Saddle", family: "crafted", ink: "light", description: "Dark tan leather with a hand-stitched edge.", aliases: ["leather", "stitched", "hand-tooled"] },
+  { id: "porcelain", label: "Porcelain", family: "crafted", ink: "dark", description: "Glazed white ceramic with a fine gold inlay.", aliases: ["ceramic", "gold", "china", "inlay"] },
+  { id: "enamel", label: "Enamel", family: "crafted", ink: "dark", description: "Glossy enamel badges set in a bright pin board.", aliases: ["enamel pin", "pin board", "badges", "pins"] },
+  { id: "foundry", label: "Foundry", family: "crafted", ink: "light", description: "Cast iron plate held down with rivets.", aliases: ["cast iron", "iron", "rivets", "industrial", "steampunk"] },
 ] as const;
 
 const FINISH_IDS = new Set<string>(DOCK_FINISHES.map((f) => f.id));

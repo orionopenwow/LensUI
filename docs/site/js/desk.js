@@ -129,7 +129,13 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   const wins = new Map();
   let z = 10, hw = 100, focusedId = null;
   const work = () => ({ x: 0, y: TOP, w: W, h: H - TOP - WORK_BOTTOM });
-  function paint(w, extra = "") { w.el.style.transform = `translate3d(${w.x}px, ${w.y}px, 0)${extra}`; w.el.style.width = `${w.w}px`; w.el.style.height = `${w.h}px`; }
+  // Only the transform changes while a window moves, so the move stays a compositor-only update: writing
+  // width/height again (even unchanged) forces layout, a repaint and a whole-page re-layerize every frame.
+  function paint(w, extra = "") {
+    w.el.style.transform = `translate3d(${w.x}px, ${w.y}px, 0)${extra}`;
+    if (w._pw !== w.w) { w.el.style.width = `${w.w}px`; w._pw = w.w; }
+    if (w._ph !== w.h) { w.el.style.height = `${w.h}px`; w._ph = w.h; }
+  }
   function clampWin(w) {
     w.w = Math.min(w.w, W); w.h = Math.min(w.h, H - TOP);
     w.x = Math.max(80 - w.w, Math.min(W - 80, w.x));
@@ -169,10 +175,11 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     return w;
   }
   /** Shows another scene of the same real surface in an open window (tours step through these). */
-  function scene(app, src) {
+  /** keep: leave the old page showing until the new one paints (Chromium holds the paint on same-origin loads). */
+  function scene(app, src, { keep = false } = {}) {
     const w = open(app);
     if (!w || w.src === src) return w;
-    w.src = src; w.ready = false; w.el.classList.remove("is-ready");
+    w.src = src; w.ready = false; if (!keep) w.el.classList.remove("is-ready");
     if (visible) w.frame.src = appUrl(src, pack?.id);
     return w;
   }
@@ -752,8 +759,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
       setTimeout(placeFly, 60);
     },
     get edge() { return edge; },
-    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }). */
-    config(patch) { send({ lens: "config", patch }); },
+    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }).
+     *  The top bar gets it too: it wears the dock's finish and rim, as in the app. */
+    config(patch) { const m = { lens: "config", patch }; send(m); tell(topbar, m); },
     dockStyle(style, shape, align) {
       dstyle = String(style || "floating").toLowerCase(); if (align) dalign = align;
       setTimeout(placeFly, 60); setTimeout(placeFly, 420);

@@ -130,6 +130,10 @@ jobs:
         if: always()
         run: node tools/robust/flyout-close.mjs
 
+      - name: Desktop tab survives open / Condense / close cycles and drags
+        if: always()
+        run: node tools/robust/desktop-tab.mjs
+
       - name: Accessibility (axe-core)
         if: always()
         run: node tools/a11y/run.mjs
@@ -237,6 +241,13 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+
+      # Start-up smoke (DESIGN.md "Quality assurance"): Lens starts three times, plus once with
+      # every core busy, and the Dock and Top Bar must report ready within the budget with no load
+      # guard retries. The main channel runs the same check on the release exe before publishing.
+      - name: Start-up smoke (boots cleanly, Dock and Top Bar within budget)
+        shell: pwsh
+        run: node tests/e2e/startup.mjs
 
       - name: Snapshot Windows state
         shell: pwsh

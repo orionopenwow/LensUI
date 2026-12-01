@@ -2289,3 +2289,34 @@
 .dock-monitor-glyph {
   color: var(--lens-positive);
 }
+
+/* ======================================================================
+   Icon spacing (dock.iconSpacing) and running-app marks (dock.indicator).
+   The defaults ("normal", "line") add no class, so today's Dock is unchanged.
+   Spacing adds to (or takes from) each style's own gap with a margin, so it
+   works the same on every style and edge.
+   ====================================================================== */
+.dock-stage.space-compact:not(.dock-edge-left):not(.dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-inline: -2px;
+}
+.dock-stage.space-roomy:not(.dock-edge-left):not(.dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-inline: 3px;
+}
+.dock-stage.space-compact:is(.dock-edge-left, .dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-block: -2px;
+}
+.dock-stage.space-roomy:is(.dock-edge-left, .dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-block: 3px;
+}
+
+/* Dot: the same element masked to one round dot (never scaled), so every style's position rules,
+ * the focused accent and the attention colour still apply. Two or more windows keep their dots. */
+.dock-stage.dock-stage.ind-dot .dock-icons-row .dock-item-wrap .dock-indicator:not(.is-multi) {
+  --dock-ind-k: 1;
+  -webkit-mask: radial-gradient(circle at center, #000 1.6px, transparent 1.75px) center / 100% 100% no-repeat;
+  mask: radial-gradient(circle at center, #000 1.6px, transparent 1.75px) center / 100% 100% no-repeat;
+}
+/* None: no running marks; an app asking for attention still shows its mark. */
+.dock-stage.dock-stage.ind-none .dock-icons-row .dock-item-wrap .dock-indicator:not(.attention) {
+  visibility: hidden;
+}

@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   Palette,
   Music,
+  Smartphone,
   LayoutGrid,
   PanelBottom,
   Layers,
@@ -42,6 +43,7 @@ const ICONS: Record<string, React.FC<{ size?: number; strokeWidth?: number; colo
   quick: SlidersHorizontal,
   palette: Palette,
   music: Music,
+  smartphone: Smartphone,
   grid: LayoutGrid,
   dock: PanelBottom,
   layers: Layers,

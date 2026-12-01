@@ -8,6 +8,30 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
+  shows it in a row pinned under the page header on every page, with Get the update or Restart to
+  update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
+  Works for installed copies and for Lens run from the source folder.
+- **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
+  and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
+  and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
+  icons** switches back to Lens's minimal line icons. Icons load in the background and are cached,
+  so lists never wait on them.
+- **Lens Mobile.** Use your phone as a trackpad, keyboard and remote (Settings > Lens Mobile, off
+  by default). Scan a QR code and the page opens in the phone's browser, with no app to install
+  and no account. It has a trackpad with two- and three-finger gestures, a keyboard that types into
+  any app, music and slide remotes, your apps and windows, Lens actions, and hold-to-talk voice.
+  It works on your home network only, and every message is encrypted with a key from the QR code.
+  Each paired phone gets a fresh key of its own, and a Remote only level blocks the pointer and
+  typing. See docs/MOBILE.md.
+- **Camera gestures (preview).** Wake Lens with an open palm, then swipe to change desktop, swipe
+  up for the Overview, pinch to play or pause, or point to start voice. A fist stops watching for
+  10 minutes. Off by default, and by default the camera is only on while media plays. Hands are
+  recognised on your PC with the bundled MediaPipe model, and video is never saved or sent. Practice
+  shows what Lens sees. See docs/GESTURES.md.
+- **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
+  your hand or the keyboard.
+- **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
 - **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
   No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
   Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on
@@ -42,13 +66,19 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and can all be turned off with one switch, styled tooltips, and empty screens that say how they
   fill up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
-  any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
-  Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
-  Clay, Flat, Prism, Hairline, Pods), Glass & light (Frost, Daylight, Glass Shelf), Retro &
-  skeuomorphic (Beige Box, Brushed, Gel, Machined) and Futuristic and tactile materials (Neon,
-  Carbon, Anodized, Ribbed, Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold
-  inlay, Enamel pins, Foundry cast iron). Each has light and dark versions and keeps app icons in
+  any Dock style: 39 original finishes plus Classic, in five even families of eight. Everyday
+  (Matte, Charcoal, Slate, Sharp, Navy, Paper, Flat), Depth & shape (Trench, Soft Bevel, Lifted,
+  Bezel, Bare, Soft Clay, Hairline, Pods), Glass & glow (Tint, Glare, Halo, Prism, Frost, Daylight,
+  Glass Shelf, Neon), Metal & retro (Gunmetal, Beige Box, Brushed, Gel, Machined, Carbon, Anodized,
+  Ribbed) and Crafted (Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold inlay,
+  Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
+  on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
   full colour. Classic, today's look, stays the default.
+- **Dock finishes everywhere.** The finish picker sits near the top of Appearance, under Current
+  theme, and in Simple mode (Appearance and Dock & Bar), as well as in Dock & Bar.
+- **Dock icon spacing and running-app marks.** Dock & Bar › Size adds Icon spacing (compact, normal,
+  roomy) and Running app marks (a line, a dot, or none; an app asking for attention still shows its
+  mark). Lens Magic and Command can change both.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
 - **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
@@ -133,6 +163,50 @@ up and migrates `%APPDATA%\LensUI` where it can.
   you can move, with blur, markup, send and a new **Magic** section (copy text, summarise,
   translate, explain code, open links, copy tables as CSV). If the overlay can't open, Windows'
   Snipping Tool opens instead.
+- **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
+  rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
+  not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a
+  restart (which failed the same way until the build ended). A stuck main thread no longer counts
+  against a page's start-up time, pages get three times as long while Lens is compiling, and after
+  giving up the guard keeps retrying quietly and puts the Dock back by itself.
+- **Lens starts faster.** The Dock and Top Bar load first; the dozen other start-up windows are
+  built once both are ready, instead of all competing at once.
+- **A build that doesn't start never reaches anyone.** A Windows start-up smoke (three starts and
+  one with every core busy, each within its time budget, no load guard retries) runs on every PR,
+  and on the exact exe before the main channel or a release publishes it. Restart to update in a
+  source folder only goes as far as the last commit that passed it. DESIGN.md §9 sets out the
+  quality gate for every merge and update.
+- **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
+  keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
+  it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
+  sits on it or the pointer is over it, on every display; Settings closes on its own pop-out delay
+  as before. Settings dragged off the Dock no longer closes when the Dock hides.
+- **The Lens Magic orb in the Top Bar is crisp and colourful.** At 16 px the orb shrank its big
+  look, a nebula floating in a dark lens with three sparkles, into a muddy dark smudge. Orbs of 24 px
+  and under now take a small pose of their own: colour fills the disc, with no blur, a single glint
+  and a thin rim. The orb sheet visual test now also covers 200 % scaling.
+- **Things open on the display you opened them from.** Clicking Settings on another display's Dock
+  opened it on the main display. Settings, Quick settings, Search, the Widget drawer, the Launcher,
+  Overview, Lens Command, Lens setup, the Arcade and the other Lens windows now open on the display
+  you clicked or pressed from, and pop-outs join that display's own Dock (which keeps itself shown
+  while they are open). DESIGN.md is reworked around ten principles, with a new section on many
+  displays.
+- **Settings stays open with a Dock on every display.** The Dock on another monitor, while hidden,
+  closed Settings a moment after it opened (often just as you moved the pointer over it). Only the
+  Dock Settings was opened from, as it hides, closes Settings now.
+- **The Dock keeps seeing new windows while a Lens flyout is busy.** Refreshing the window list
+  read the titles of Lens's own windows, which waits on Lens's main thread; while Settings or Search
+  was busy (for example while you hovered it), the list stopped updating and windows opened from
+  there never showed up. Lens's own windows are now skipped before any title is read, and restyling
+  other apps' windows moved off the tracking thread, so a slow app can't stall it either.
+- **A change in Settings no longer gets undone by another Lens window.** Each window used to save
+  its whole copy of the settings, so the Dock, Top Bar or a flyout holding an older copy could put
+  back a switch you had just flipped. Windows now save only what they changed.
+- **One busy moment no longer reloads the Dock, Top Bar and desktop tab.** When Lens's main thread
+  was held up (after a snip, for example), the load guard took every page for dead and reloaded
+  them, losing their state. It now waits the stall out, and Lens's log names what held the main
+  thread. Stopping a recording, trimming it and listing microphones no longer freeze every Lens
+  window while ffmpeg runs.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title

@@ -3,7 +3,7 @@
 <div align="center">
   <picture><source srcset="./docs/brand/lens-logo-anim.webp" media="(prefers-reduced-motion: no-preference)"><img src="./docs/brand/lens-logo.svg" alt="Lens logo: a silver lens holding a rainbow nebula" width="112" /></picture>
   <h1>Lens</h1>
-  <p><strong>The everything desktop.</strong> The open-source desktop where look, apps and AI finally work as one.</p>
+  <p><strong>The everything desktop.</strong> An open-source desktop where look, apps and AI finally work as one.</p>
   <p>
     <a href="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml"><img src="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml/badge.svg" alt="build status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-09090b?style=flat-square" alt="MIT license" /></a>
@@ -117,6 +117,17 @@ More: [COMMAND.md](./docs/COMMAND.md) · [SHELF.md](./docs/SHELF.md) · [BROWSER
 - Windows, apps, workspaces, themes, volume, timers, the Shelf and questions, with confirm and undo.
 - Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.
 - "Hey Lens" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.
+
+### Lens Mobile & gestures
+
+Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.
+
+- Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.
+- Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.
+- Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.
+- Lens Arcade: three party games for phones, hands or the keyboard.
+
+More: [MOBILE.md](./docs/MOBILE.md) · [GESTURES.md](./docs/GESTURES.md)
 
 ### Lens Browser
 

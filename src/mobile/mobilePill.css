@@ -1,0 +1,4 @@
+.lmob-pill { display: inline-flex; align-items: center; gap: 4px; }
+.lmob-pill.live { color: var(--lens-accent-fg, #34d399); }
+.lmob-cam .lucide { color: #f87171; }
+.lmob-cam.awake { color: var(--lens-text, #fafafa); }

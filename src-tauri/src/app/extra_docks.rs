@@ -277,6 +277,16 @@ fn over_flyout(win: (i32, i32), fly: (i32, i32, i32, i32), scale: f64, c: (i32, 
 
 /// One watcher pass for every extra Dock: auto-hide on its own display, menus and hover cards
 /// that stay while in use, and click-through everywhere but the pill (or an open menu).
+/// Settings sits on this Dock's pill as a pop-out (the same test the main watcher uses).
+fn settings_docked_on(app: &AppHandle, cfg: &LensConfig, settings: Option<&tauri::WebviewWindow>, label: &str, scale: f64) -> bool {
+    if crate::app::flyout_geom::opens_like_windows(&cfg.dock.style) {
+        return false;
+    }
+    let Some((l, t, w, h)) = settings.and_then(crate::app::outside_click::rect_of) else { return false };
+    let Some(pill) = crate::app::invoker::pill_on_screen(app, label) else { return false };
+    crate::app::watcher::settings_is_docked(&cfg.dock.position, (l, t, l + w, t + h), pill, (12.0 * scale) as i32)
+}
+
 pub(crate) fn tick(
     app: &AppHandle,
     cfg: &LensConfig,
@@ -288,6 +298,24 @@ pub(crate) fn tick(
     use crate::app::watcher::{dock_guard_at, foreground_changed_since_open, foreground_hwnd, foreground_is_other_app, is_foreground, pass_overlaps, DockGuardInput, DOCK_FOCUS_GRACE_MS};
     let now = Instant::now();
     states.retain(|label, _| app.get_webview_window(label).is_some());
+    // Settings opened from this display belongs to this Dock (app/invoker.rs): while it is open,
+    // this Dock stays, as the main Dock does for Settings opened from it.
+    let settings_win = app.get_webview_window("settings");
+    let settings_vis = settings_win
+        .as_ref()
+        .map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+        .unwrap_or(false);
+    let settings_host = if settings_vis {
+        crate::app::invoker::settings_host_for(app, &cfg.func.target_monitor)
+    } else {
+        String::new()
+    };
+    let settings_focused = settings_vis && settings_win.as_ref().map(is_foreground).unwrap_or(false);
+    let settings_hovered = settings_vis
+        && match (settings_win.as_ref().and_then(crate::app::outside_click::rect_of), cursor) {
+            (Some(r), Some(c)) => crate::app::watcher::pointer_in_rect(r, c),
+            _ => false,
+        };
     for (label, win) in app.webview_windows() {
         if !is_extra(&label) {
             continue;
@@ -324,6 +352,10 @@ pub(crate) fn tick(
                 click_outside: !on_flyout && !over_pill && clicked,
                 foreground_other_app: foreground_is_other_app(),
                 foreground_changed: changed,
+                settings_visible: settings_vis && settings_host == label,
+                settings_focused: settings_vis && settings_host == label && settings_focused,
+                settings_hovered: settings_vis && settings_host == label && settings_hovered,
+                settings_docked: settings_vis && settings_host == label && settings_docked_on(app, cfg, settings_win.as_ref(), &label, scale),
                 ..Default::default()
             },
             &mut st.menu_idle_since,

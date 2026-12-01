@@ -144,6 +144,12 @@ pub struct DockConfig {
     /// App names next to (Taskbar/Studio) or under (other styles) the app icons.
     #[serde(default)]
     pub show_labels: bool,
+    /// Space between Dock icons: "compact" | "normal" (default) | "roomy".
+    #[serde(default = "default_dock_icon_spacing")]
+    pub icon_spacing: String,
+    /// How running apps are marked under their icons: "line" (default) | "dot" | "none".
+    #[serde(default = "default_dock_indicator")]
+    pub indicator: String,
     /// Dropping files on a Dock app opens them with that app.
     #[serde(default)]
     pub file_drop_open: bool,
@@ -173,6 +179,14 @@ fn default_dock_finish() -> String {
 
 fn default_dock_edge() -> String {
     "none".into()
+}
+
+fn default_dock_icon_spacing() -> String {
+    "normal".into()
+}
+
+fn default_dock_indicator() -> String {
+    "line".into()
 }
 
 fn default_dock_launch_animation() -> String {
@@ -257,6 +271,15 @@ pub struct FuncConfig {
     /// Advanced). "normal" is the original 1.5 s / 1.8 s; see `app::watcher::popout_delays`.
     #[serde(default = "default_popout_close_delay")]
     pub popout_close_delay: String,
+    /// Icons in Lens's file lists (Desktop drawer, Organise, search, recent files): "windows"
+    /// (the real Windows icons and thumbnails, the default) or "minimal" (Lens's line icons).
+    /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
+    #[serde(default = "default_file_icons")]
+    pub file_icons: String,
+}
+
+fn default_file_icons() -> String {
+    "windows".into()
 }
 
 fn default_popout_close_delay() -> String {
@@ -459,6 +482,12 @@ pub struct LensConfig {
     /// where it may read is the selection policy (`clip/selection_rules.rs`, selection.json).
     #[serde(default)]
     pub selection_bar: SelectionBarConfig,
+    /// Lens Mobile: the phone companion (docs/MOBILE.md). Off by default.
+    #[serde(default)]
+    pub mobile: crate::mobile::MobileConfig,
+    /// Camera gestures, preview (docs/GESTURES.md). Off by default; local only.
+    #[serde(default)]
+    pub gestures: crate::gestures::GesturesConfig,
 }
 
 impl Default for LensConfig {
@@ -541,6 +570,8 @@ impl Default for LensConfig {
                 minimize_feedback: false,
                 icon_sizes: std::collections::HashMap::new(),
                 show_labels: false,
+                icon_spacing: default_dock_icon_spacing(),
+                indicator: default_dock_indicator(),
                 file_drop_open: false,
                 scroll_cycles_windows: false,
                 suggested_apps: false,
@@ -567,6 +598,7 @@ impl Default for LensConfig {
                 per_monitor_bars: false,
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
+                file_icons: default_file_icons(),
             },
             window_controls: WindowControlsConfig {
                 enabled: true,
@@ -637,6 +669,8 @@ impl Default for LensConfig {
             tester: TesterConfig::default(),
             magic_waves: MagicWavesConfig::default(),
             selection_bar: SelectionBarConfig::default(),
+            mobile: Default::default(),
+            gestures: Default::default(),
         }
     }
 }
@@ -1097,5 +1131,79 @@ impl SelectionBarConfig {
         self.per_app.retain(|k, v| !k.is_empty() && k.len() <= 120 && v.len() <= 9);
         self.providers.retain(|k, v| ok_id(k) && matches!(v.as_str(), "local" | "default" | "claude"));
         self
+    }
+}
+
+/// Lays `patch` over `doc`: objects merge key by key, anything else (values, arrays) replaces.
+fn merge_json(doc: &mut serde_json::Value, patch: &serde_json::Value) {
+    match (doc, patch) {
+        (serde_json::Value::Object(d), serde_json::Value::Object(p)) => {
+            for (k, v) in p {
+                match d.get_mut(k) {
+                    Some(slot) if slot.is_object() && v.is_object() => merge_json(slot, v),
+                    _ => {
+                        d.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (d, p) => *d = p.clone(),
+    }
+}
+
+/// The current settings with one window's changes merged in (`save_config_patch_cmd`).
+///
+/// A window sends only the fields it changed, so a window holding an older copy of the settings
+/// can no longer put back what another window just changed (it used to send its whole copy).
+/// A patch that does not fit the settings (a wrong type) is refused; the settings are unchanged.
+pub fn apply_patch(current: &LensConfig, patch: &serde_json::Value) -> Result<LensConfig, String> {
+    if !patch.is_object() {
+        return Err("A settings change must be an object.".into());
+    }
+    let mut doc = serde_json::to_value(current).map_err(|e| e.to_string())?;
+    merge_json(&mut doc, patch);
+    serde_json::from_value(doc).map_err(|e| format!("That settings change doesn't fit: {e}"))
+}
+
+#[cfg(test)]
+mod patch_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_patch_changes_only_its_own_fields() {
+        // Settings turned the Dock's auto-hide on; the Dock, holding an older copy, then saved a
+        // new icon size. Only the icon size may change: the auto-hide stays on.
+        let mut current = LensConfig::default();
+        current.dock.auto_hide = "always".into();
+        current.theme.preset = "obsidian".into();
+        let next = apply_patch(&current, &json!({ "dock": { "iconSize": 61 } })).unwrap();
+        assert_eq!(next.dock.icon_size, 61);
+        assert_eq!(next.dock.auto_hide, "always");
+        assert_eq!(next.theme.preset, "obsidian");
+    }
+
+    #[test]
+    fn arrays_are_replaced_whole() {
+        let current = LensConfig::default();
+        assert!(current.workspaces.workspaces.len() > 1);
+        let one = serde_json::to_value(&current.workspaces.workspaces[0]).unwrap();
+        let next = apply_patch(&current, &json!({ "workspaces": { "workspaces": [one] } })).unwrap();
+        assert_eq!(next.workspaces.workspaces.len(), 1);
+        assert_eq!(next.workspaces.workspaces[0], current.workspaces.workspaces[0]);
+    }
+
+    #[test]
+    fn a_patch_that_does_not_fit_is_refused() {
+        let current = LensConfig::default();
+        assert!(apply_patch(&current, &json!({ "dock": { "iconSize": "huge" } })).is_err());
+        assert!(apply_patch(&current, &json!([1, 2])).is_err());
+    }
+
+    #[test]
+    fn an_empty_patch_keeps_everything() {
+        let current = LensConfig::default();
+        let next = apply_patch(&current, &json!({})).unwrap();
+        assert_eq!(serde_json::to_value(&next).unwrap(), serde_json::to_value(&current).unwrap());
     }
 }

@@ -109,7 +109,16 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
         position_settings_docked(app, &cfg, dock_w);
         return;
     }
-    if let Ok(Some(mon)) = lens_monitor(app, &cfg.func.target_monitor) {
+    // Built on first use: on the display it was invoked from (app/invoker.rs).
+    if let Some(mon) = crate::app::invoker::invoking_monitor(app, &cfg.func.target_monitor) {
+        place_by_rule(&cfg, label, win, &mon);
+    }
+}
+
+/// Places a surface that has a fixed spot on its display (the Widget drawer, Quick settings) on
+/// `mon`. Others are left alone (palette: centred by its config; anchored opens place themselves).
+pub(crate) fn place_by_rule(cfg: &LensConfig, label: &str, win: &tauri::WebviewWindow, mon: &tauri::window::Monitor) {
+    {
         let (pos, size, work) = (mon.position(), mon.size(), mon.work_area());
         let info = win_monitors::MonitorInfo {
             id: String::new(),
@@ -137,8 +146,9 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
             _ => None, // palette: centred by its config; anchored opens position it themselves
         };
         if let Some(r) = rect {
-            let _ = win.set_size(PhysicalSize::new(r.w, r.h));
-            let _ = win.set_position(PhysicalPosition::new(r.x, r.y));
+            // Twice: a move onto a display with other scaling is rescaled on the way (B-62).
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
         }
     }
 }
@@ -204,6 +214,14 @@ where
     None
 }
 
+/// How long the start-up windows wait for the Dock and Top Bar before being built anyway.
+const CORE_FIRST_LIMIT: Duration = Duration::from_secs(15);
+
+fn core_surfaces_ready() -> bool {
+    let set = surface_ready_set().lock().unwrap_or_else(|e| e.into_inner());
+    set.contains("dock") && set.contains("topbar")
+}
+
 /// How long one start-up window build may take before the next one is started anyway.
 const LAZY_BUILD_LIMIT: Duration = Duration::from_secs(20);
 
@@ -237,6 +255,18 @@ fn show_setup_on_launch(handle: &AppHandle) {
 
 /// Builds the start-up windows in `labels`, one at a time, off the main thread.
 fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
+    // The Dock and Top Bar first: each start-up window is a WebView2 page of its own, and building
+    // a dozen of them at once kept the Dock and Top Bar from loading for many seconds on a busy PC
+    // (2026-12-01). Wait until both report ready, or CORE_FIRST_LIMIT at most.
+    let waited = std::time::Instant::now();
+    while waited.elapsed() < CORE_FIRST_LIMIT && !core_surfaces_ready() {
+        thread::sleep(Duration::from_millis(50));
+    }
+    eprintln!(
+        "[Lens UI] Dock and Top Bar {} after {:.1}s; building the other windows.",
+        if core_surfaces_ready() { "ready" } else { "still loading" },
+        waited.elapsed().as_secs_f64()
+    );
     let mut all_built = true;
     for &label in labels {
         // Claim the label first: a first-use build (`ensure_window`) started from another thread at
@@ -297,6 +327,9 @@ pub(crate) fn run_setup(
 
     // The Dock, Top Bar and desktop tab exist from tauri.conf.json; watch them from the start, so
     // nothing later in setup can keep them from being guarded (B-31).
+    // Names whatever holds the main thread, and keeps the load guard from reloading pages that
+    // only could not answer because of it.
+    crate::app::mainwatch::start(&handle);
     crate::app::loadguard::start(&handle);
     // Hold to size: the caption engine opens the size flyout through this handle.
     crate::commands::size_flyout::init(&handle);
@@ -417,6 +450,15 @@ pub(crate) fn run_setup(
     crate::commands::thumbdesk::start_badge(handle.clone());
     // Desktop widgets (off by default): the host window just above the desktop.
     crate::commands::desktop_widgets::start(handle.clone());
+    // Lens Mobile and camera gestures (both off by default): serve / watch only if left on.
+    {
+        let h = handle.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(6));
+            crate::mobile::start_if_enabled(&h);
+            crate::commands::mobile::watch_gestures(&h);
+        });
+    }
 
     // Auto-tiling + workspaces (both default off; inert until enabled)
     {

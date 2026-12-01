@@ -91,6 +91,7 @@ import { PAGE_COMPONENTS } from "../settings/pages";
 import { GuideDrawer } from "../guide/GuideDrawer";
 import { openGuide } from "../guide/coach";
 import { SettingsNav, PageIcon } from "../settings/SettingsNav";
+import { SettingsUpdateBanner } from "../update/SettingsUpdateBanner";
 // Simple-mode cards load only when Simple mode shows them, so Advanced pays nothing for them.
 const SimpleView = React.lazy(() => import("../settings/simple/SimpleView").then((m) => ({ default: m.SimpleView })));
 import { MoreOptions } from "../settings/simple/MoreOptions";
@@ -396,6 +397,9 @@ export const ControlCenterSurface: React.FC = () => {
               ?
             </button>
             <FlyoutClose pinned inline label="Close Settings" onClose={() => invoke("hide_surface", { label: "settings" }).catch(oops("close Settings"))} />
+            {/* Restart to update on every page, pinned with the header: the Top Bar pill isn't
+                there for people who turn the Top Bar off. Hidden while there is no update. */}
+            <SettingsUpdateBanner onOpenUpdates={() => setTab("about#updates")} />
           </header>
           <div ref={stageRef} key={tab} className="lens-tab-stage" data-swap={swap.current.dir === "none" ? undefined : swap.current.dir}>
           {modeUnchosen(config) && <ModeHint mode={mode} onChoose={setMode} />}

@@ -698,6 +698,8 @@ pub(crate) fn show_command(app: &AppHandle, payload: serde_json::Value) {
     };
     let retry_payload = opened.payload.clone();
     if let Some(win) = crate::app::setup::ensure_window(app, "command", move |a| show_command(&a, retry_payload)) {
+        // On the display it was invoked from (app/invoker.rs).
+        crate::app::invoker::carry_to_invoker(app, "command");
         let _ = win.show();
         let _ = win.set_focus();
         crate::app::renderer::focus_page(&win);
@@ -802,9 +804,17 @@ pub(crate) fn sync_command_hotkeys(app: &AppHandle, cfg: &LensConfig) {
 /// For a Dock on the left, right or top edge: where a flyout of `w`×`h` physical pixels should
 /// sit, flush against the Dock (docs/KEYHOOK.md §10). `None` for a bottom Dock, which keeps each
 /// surface's own bottom placement.
+///
+/// Takes the pill of the Dock the flyout opens from (CSS px inside its window, 0 until reported):
+/// the main Dock's (`win_previews::pill_rect_css`) or another display's own Dock's
+/// (`extra_docks::reports`), and the monitor that Dock is on, as the caller found it
+/// (`invoker::surface_monitor` / `open_on_invoker`). Looking the monitor up again here from the
+/// preference put a flyout on the wrong monitor (B-63).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn side_dock_flyout(
     cfg: &LensConfig,
     monitor: &tauri::window::Monitor,
+    pill: (i32, i32, i32, i32),
     bar_h: i32,
     bottom_edge: i32,
     w: u32,
@@ -815,11 +825,7 @@ pub(crate) fn side_dock_flyout(
     if edge == "bottom" {
         return None;
     }
-    // The monitor the Dock is on, as the caller found it (`lens_monitor`). Looking it up again
-    // here from the preference put a flyout on the monitor under the pointer with "Follow the
-    // pointer", not on the Dock's (B-63).
     let m = monitor_info(monitor);
-    let pill = win_previews::pill_rect_css(); // CSS px inside the Dock window, 0 until reported
     let r = side_flyout_rect(&m, edge, pill, win_previews::dock_depth_css(), cfg.dock.grounded_margin_bottom, top_inset_px(cfg, bar_h), bottom_edge, w, h, align);
     Some((r.x, r.y))
 }

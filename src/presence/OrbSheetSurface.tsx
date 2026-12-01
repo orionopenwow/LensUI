@@ -1,6 +1,6 @@
 // Test-only surface (?surface=orbsheet): the Lens orb (LensCloud) at the sizes Lens shows it, from
 // the Top Bar's 16 px up to the setup's large orb, stilled. The visual suite records it at 100 %,
-// 125 % and 150 % display scaling so a jaggy rim, ring or sparkle shows up as a changed golden.
+// 125 %, 150 % and 200 % display scaling so a jaggy rim, ring or sparkle shows up as a changed golden.
 import React from "react";
 import { useLensState } from "../hooks/useLensState";
 import { LensCloud } from "./LensCloud";

@@ -30,6 +30,10 @@
    "label": "Music"
   },
   {
+   "id": "mobile",
+   "label": "Lens Mobile"
+  },
+  {
    "id": "store",
    "label": "Lens Apps"
   },
@@ -386,6 +390,24 @@
     "section": "messages"
    },
    "source": "src/components/MessagesCard.tsx"
+  },
+  {
+   "id": "setting.theme.themetab.dock-finish",
+   "kind": "setting",
+   "title": "Dock finish",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "Dock finish"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "Dock finish"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
   },
   {
    "id": "setting.theme.themetab.choose-a-theme",
@@ -6353,6 +6375,21 @@
    "source": "src/surfaces/ControlCenterSurface.tsx"
   },
   {
+   "id": "tab.mobile",
+   "kind": "tab",
+   "title": "Lens Mobile",
+   "text": "The Lens Mobile tab in Settings.",
+   "path": [
+    "Settings",
+    "Lens Mobile"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "mobile"
+   },
+   "source": "src/surfaces/ControlCenterSurface.tsx"
+  },
+  {
    "id": "tab.store",
    "kind": "tab",
    "title": "Lens Apps",
@@ -6619,7 +6656,7 @@
    "id": "setting.theme.customise.icons",
    "kind": "setting",
    "title": "Dock and app icons",
-   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders. Called Icons & folders before Lens 0.6.",
+   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons. Called Icons & folders before Lens 0.6.",
    "path": [
     "Settings",
     "Appearance",
@@ -6631,25 +6668,6 @@
     "tab": "theme",
     "card": "ThemeTab",
     "label": "Dock and app icons"
-   },
-   "source": "src/themeux/customise.ts"
-  },
-  {
-   "id": "setting.theme.customise.dockFinish",
-   "kind": "setting",
-   "title": "Dock finish",
-   "text": "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it.",
-   "path": [
-    "Settings",
-    "Appearance",
-    "Customise",
-    "Dock finish"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "theme",
-    "card": "ThemeTab",
-    "label": "Dock finish"
    },
    "source": "src/themeux/customise.ts"
   },
@@ -11653,6 +11671,73 @@
    "source": "docs/FEEDS_RESEARCH.md"
   },
   {
+   "id": "doc.gestures.0",
+   "kind": "doc",
+   "title": "Camera gestures (preview)",
+   "text": "Control Lens with your hand in front of the webcam. Camera gestures are off by default and local only. Hand tracking runs on your PC with Google's MediaPipe Hand Landmarker, bundled with Lens. Video frames stay in memory: they're never saved, and they never leave the PC. The plan and research are in plans/camera-gestures.md.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Camera gestures (preview)"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.1",
+   "kind": "doc",
+   "title": "Camera gestures (preview): Turning it on",
+   "text": "Settings › Lens Mobile › Camera gestures: - Camera gestures switch: off by default. - When : when the camera may be on. - While media plays (default): only while music or a video is playing. - Only in games : only in the Lens Arcade and Practice. - Always : always while the PC is unlocked. The camera is never on while the PC is locked. Windows shows its camera light whenever Lens is watching. - Sensitivity (1–5): how big a move counts. - To switch single gestures off, list them in gestures.off in config.json (for example [\"pinch\"] ). - Practice shows the hand skeleton Lens sees (never the video) and names each gesture as it's recognised. Nothing happens on your PC while you practise.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "Turning it on"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Turning it on"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.2",
+   "kind": "doc",
+   "title": "Camera gestures (preview): Gestures",
+   "text": "Gestures are small and distinct on purpose, so they're hard to do by accident. Gesture What it does --- --- Open palm, held still for 0.6 s Wakes gestures. A chip in the Top Bar says Lens is watching. It sleeps again after 4 s with no gesture. Swipe left / right Next / previous desktop. Mirrored, so it feels like pushing the screen. Swipe up Overview Swipe down Show desktop Pinch (close and open within 0.7 s) Play / pause Point, held 1 s Starts voice (when voice is on) Fist, held 1 s Stop watching: the camera turns off for 10 minutes Every gesture runs a low-risk Lens action. Gestures can't click, type, approve anything or run commands. After each gesture there's a 700 ms pause, so one swipe never fires twice. In the Lens Arcade, and in Practice, gestures are always awake. There, your hand's left/right position steers and a pinch is the A button. Lens Says asks for swipes and pinches.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "Gestures"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Gestures"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.3",
+   "kind": "doc",
+   "title": "Camera gestures (preview): How it works",
+   "text": "- A hidden gestures window runs MediaPipe Tasks Vision ( @mediapipe/tasks-vision 1.2.3, Apache-2.0). It uses one hand and the GPU, falling back to the CPU. - It checks about 5 times a second while waiting for the wake palm, and about 15 times a second while awake. - The model and runtime ship inside Lens ( public/mediapipe/ ). tools/gestures/fetch-model.mjs downloads them at build time and checks the model against a pinned SHA-256. Lens downloads nothing at run time. - The camera is allowed only in that window. Every other Lens window is refused camera access. Piece Where Tested --- --- --- Classifier: wake, swipes, pinch, held poses, hysteresis, cooldown src/gestures/classify.ts src/ tests /gestures.test.ts (synthetic hands) Camera window, Practice skeleton src/gestures/GesturesSurface.tsx parity screenshots When to watch, gesture → action, camera permission src-tauri/src/gestures.rs ca",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "How it works"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "How it works"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
    "id": "doc.in-page-lens.0",
    "kind": "doc",
    "title": "In-page Lens buttons",
@@ -13003,6 +13088,107 @@
     "heading": "Title watcher (how web-app badges update)"
    },
    "source": "docs/MESSAGES.md"
+  },
+  {
+   "id": "doc.mobile.0",
+   "kind": "doc",
+   "title": "Lens Mobile",
+   "text": "Use your phone as a trackpad, keyboard and remote for your PC, and as a game controller for the Lens Arcade. Lens Mobile is off by default . When you turn it on, Lens serves a small web page on your home network. You pair a phone once by scanning a QR code, and there's no app to install and no account. Nothing goes through the internet. Camera gestures, which work with the Arcade too, are in GESTURES.md.",
+   "path": [
+    "Docs",
+    "Lens Mobile"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Lens Mobile"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.1",
+   "kind": "doc",
+   "title": "Lens Mobile: Setting up",
+   "text": "Settings › Lens Mobile: 1. Turn on Lens Mobile . Lens starts a small server on your PC's home-network address, port 43121, and a phone icon appears in the Top Bar. 2. Press Pair a phone . A QR code appears; scan it with the phone's camera. The page opens in the phone's browser and connects. The code works once and expires after five minutes. 3. Optional: on the phone, use Add to Home Screen so Lens opens full screen like an app. Access picks what paired phones may do: Full control (pointer, typing, keys, media, apps) or Remote only (media, slides, volume, Lens actions; no pointer or typing). Each paired phone is listed with when it was last seen, and Forget cuts it off at once.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Setting up"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Setting up"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.2",
+   "kind": "doc",
+   "title": "Lens Mobile: On the phone",
+   "text": "Tab What it does --- --- Trackpad One finger moves the pointer; tap clicks; two-finger tap right-clicks; two-finger drag scrolls; tap and hold, then drag, to drag things. Three-finger swipe left/right changes desktop; up opens the Overview. A scroll strip sits on the right edge. Keys Types into whatever is focused on the PC, including corrections. Keys: Esc, Tab, arrows, Home/End, Page Up, Backspace, Delete, Enter. Shortcuts: Copy, Paste, Undo, Select all, Switch app, New tab, Close tab, Refresh. Media Music: play/pause, next, previous, seek, volume, mute and what's playing. Slides: next/previous slide, start and end the show, black screen. Apps Open your pinned apps, and switch to or close open windows. Lens buttons: Overview, Show desktop, Snip, Lens Command, Lock. Hold the mic button to talk to Lens voice (when voice is on). Play A game controller (stick and A/B) for the Lens Arcade. ",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "On the phone"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "On the phone"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.3",
+   "kind": "doc",
+   "title": "Lens Mobile: Lens Arcade",
+   "text": "Three small games on the PC screen, played with a phone's Play tab, your hand in front of the camera (when camera gestures are on), or the keyboard (arrows / WASD, Space = A). Open it from Settings › Lens Mobile › Lens Arcade or from the phone's Play tab. - Star Catcher : catch the stars, dodge the rocks. Up to four ships, one per player. - Paddle Duel : first to seven. A fair computer plays the other side when you're alone. - Lens Says : repeat the growing sequence of moves. With a phone it asks for stick moves and A; with your hand it asks for swipes and pinches. The rules are in src/arcade/games.ts (seeded and unit-tested in src/ tests /arcade.test.ts ); src/arcade/ArcadeSurface.tsx draws them.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Lens Arcade"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Lens Arcade"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.4",
+   "kind": "doc",
+   "title": "Lens Mobile: Security",
+   "text": "The phone and PC talk over a sealed link, so someone else on the same Wi-Fi can't read or forge commands. - Pairing secret. The QR code holds http://<ip :43121/#p=<id .<key . The key is in the URL fragment, which browsers never send over the network. The page removes it from the address bar straight away. - New key on first use. The first connection gives the phone a fresh key of its own, so the QR code (or a photo of it) is useless afterwards. A phone with a stale or unknown key is refused. - Sealed messages. After a random challenge from the PC, every message both ways is ChaCha20-Poly1305 encrypted and authenticated, with the challenge as associated data and a counter that must keep increasing (no replays). PC side: ring ; phone side: src-tauri/src/mobile/page/seal.js (cross-checked by test vectors in Rust and TypeScript). - Who may connect. Only private IPv4 addresses on the PC's own",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Security"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Security"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.5",
+   "kind": "doc",
+   "title": "Lens Mobile: How it's built",
+   "text": "Piece Where Tested --- --- --- HTTP + WebSocket server, gate, sessions, pairing src-tauri/src/mobile/mod.rs , ws.rs cargo test mobile:: Sealed frames src-tauri/src/mobile/seal.rs , page/seal.js Rust + src/ tests /mobileSeal.test.ts Commands and validation src-tauri/src/mobile/proto.rs cargo test mobile::proto Input (pointer, keys, text, media) src-tauri/src/mobile/input.rs (SendInput) on Windows Paired phones src-tauri/src/mobile/devices.rs (DPAPI) cargo test mobile::devices Phone page src-tauri/src/mobile/page/ (embedded in the app) tools/parity/mobile/e2e.mjs (real server + Chromium) Settings, Top Bar pill src/settings/pages/MobilePage.tsx , src/mobile/MobilePill.tsx parity screenshots tools/parity/mobile/shoot.mjs and pc.mjs take the phone and PC screenshots; e2e.mjs pairs a headless phone with a real server and checks that pointer, clicks, text, keys and media arrive.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "How it's built"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "How it's built"
+   },
+   "source": "docs/MOBILE.md"
   },
   {
    "id": "doc.music.0",
@@ -16453,6 +16639,23 @@
   {
    "id": "doc.third-party-notices.10",
    "kind": "doc",
+   "title": "Third-party notices: MediaPipe Tasks Vision — bundled (camera gestures)",
+   "text": "- Source: <https://github.com/google-ai-edge/mediapipe ( @mediapipe/tasks-vision 1.2.3 and the Hand Landmarker model hand landmarker.task ). Copyright Google LLC. - Licence: Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0 ). - Use: the JavaScript and WebAssembly runtime and the model are copied into the app at build time by tools/gestures/fetch-model.mjs (model pinned by SHA-256) and run only on your PC, only while camera gestures are on. Unmodified.",
+   "path": [
+    "Docs",
+    "Third-party notices",
+    "MediaPipe Tasks Vision — bundled (camera gestures)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/THIRD_PARTY_NOTICES.md",
+    "heading": "MediaPipe Tasks Vision — bundled (camera gestures)"
+   },
+   "source": "docs/THIRD_PARTY_NOTICES.md"
+  },
+  {
+   "id": "doc.third-party-notices.11",
+   "kind": "doc",
    "title": "Third-party notices: EasyList and EasyPrivacy — filter lists, downloaded at runtime",
    "text": "- Source: <https://easylist.to/ (EasyList, EasyPrivacy). Authors: The EasyList authors. - Licence: dual-licensed, GNU GPL v3 or Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0). - Used for: \"Lens blocks ads and trackers\" in Lens Browser. Lens downloads the two lists at runtime from easylist.to (weekly, through src-tauri/src/browser/net.rs ), keeps them in %APPDATA%\\LensUI\\browser\\filters\\ , and reads them as data. Lens does not ship, bundle or modify the lists ; they stay the EasyList authors' work under their licence. - The matcher that reads them ( src-tauri/src/browser/blocklist/rules.rs ) is Lens's own MIT code, written from the public filter syntax documentation. No code from uBlock Origin, Adblock Plus, Brave's adblock crate or any other blocker was used.",
    "path": [
@@ -16468,7 +16671,7 @@
    "source": "docs/THIRD_PARTY_NOTICES.md"
   },
   {
-   "id": "doc.third-party-notices.11",
+   "id": "doc.third-party-notices.12",
    "kind": "doc",
    "title": "Third-party notices: Ardia — ideas only (learned from, nothing used)",
    "text": "- Project: Ardia (ardia.dev), a Chromium browser for macOS. Licence: GPL-3.0. - Lens Browser's split view, Arc/Zen import of colours and splits, link rules, the agent command line for the person's own Claude Code / Codex, published benchmarks with their method, and a plain list of what the browser sends were learned from Ardia's public description . No code, assets, text or designs were copied; Lens's versions are its own and MIT-licensed.",
@@ -17364,7 +17567,7 @@
    "id": "doc.network.3",
    "kind": "doc",
    "title": "Every network address in Lens: Links in text",
-   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click developer.microsoft.com WebView2 download link in the notice for an outdated runtime Shown only when WebView2 is older than 120 learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.unicode.org Link in the in-app guide When you click",
+   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click developer.microsoft.com WebView2 download link in the notice for an outdated runtime Shown only when WebView2 is older than 120 learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.apache.org Licence link in the third-party notices (in-app guide) When you click www.unicode.org Link in the in-app guide When you click",
    "path": [
     "Docs",
     "Every network address in Lens",
@@ -17602,6 +17805,22 @@
     "lesson": "free-up-space"
    },
    "source": "guide/12-free-up-space.md"
+  },
+  {
+   "id": "lesson.phone-and-gestures",
+   "kind": "lesson",
+   "title": "Phone & gestures",
+   "text": "Use your phone as a trackpad, keyboard and remote, wave at the camera, and play the Arcade. Turn on Lens Mobile. Pair your phone. Try the trackpad. Wave at your camera (optional). Play a game",
+   "path": [
+    "Guide",
+    "Lessons",
+    "Phone & gestures"
+   ],
+   "target": {
+    "surface": "lesson",
+    "lesson": "phone-and-gestures"
+   },
+   "source": "guide/13-phone-and-gestures.md"
   }
  ],
  "lessons": [
@@ -18233,6 +18452,71 @@
     }
    ],
    "source": "guide/12-free-up-space.md"
+  },
+  {
+   "id": "phone-and-gestures",
+   "title": "Phone & gestures",
+   "summary": "Use your phone as a trackpad, keyboard and remote, wave at the camera, and play the Arcade.",
+   "minutes": 4,
+   "order": 13,
+   "requires": "config.mobile exists",
+   "requiresNote": "Lens Mobile isn't in this build yet. This lesson unlocks when it lands.",
+   "steps": [
+    {
+     "n": 1,
+     "title": "Turn on Lens Mobile",
+     "text": "Lens Mobile is off until you turn it on. It only answers phones on your home Wi-Fi, and nothing goes through the internet.",
+     "show": "settings:mobile:Lens Mobile",
+     "check": "config.mobile.enabled == true",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Lens Mobile"
+     }
+    },
+    {
+     "n": 2,
+     "title": "Pair your phone",
+     "text": "Press Pair a phone and point your phone's camera at the QR code. The page opens in your phone's browser with no app to install. Add it to your home screen so it opens full screen next time. The code works once and expires after five minutes.",
+     "show": "settings:mobile:Pair a phone",
+     "check": "event:phone-paired",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Pair a phone"
+     }
+    },
+    {
+     "n": 3,
+     "title": "Try the trackpad",
+     "text": "Drag one finger to move the pointer. Tap to click, tap with two fingers to right-click, and drag two fingers to scroll. Swipe three fingers left or right to change desktop, or up for the Overview. The Keys tab types into whatever is focused, and Media is a remote for music and slides."
+    },
+    {
+     "n": 4,
+     "title": "Wave at your camera (optional)",
+     "text": "Camera gestures are off until you turn them on. By default the camera is only on while music or a video plays, and the camera light shows whenever Lens is watching. Video stays on this PC and is never saved. Hold an open palm still to wake it, then swipe to change desktop, swipe up for the Overview, or pinch to play and pause. Practice shows what Lens sees before you rely on it.",
+     "show": "settings:mobile:Camera gestures",
+     "check": "config.gestures.enabled == true",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Camera gestures"
+     }
+    },
+    {
+     "n": 5,
+     "title": "Play a game",
+     "text": "Open the Arcade and pick Star Catcher, Paddle Duel or Lens Says. Phones join from their Play tab, your hand works when camera gestures are on, and the arrow keys always work.",
+     "show": "settings:mobile:Lens Arcade",
+     "check": "event:arcade-played",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Lens Arcade"
+     }
+    }
+   ],
+   "source": "guide/13-phone-and-gestures.md"
   }
  ]
 }

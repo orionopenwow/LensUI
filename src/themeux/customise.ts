@@ -18,14 +18,15 @@ export interface RowMeta {
   was?: string;
 }
 
+// "dockFinish" is not a row any more: the full finish picker sits near the top of Appearance, under
+// the Current theme card. Its summary stays for search and the Guide.
 export const GROUPS: readonly { title: string; rows: readonly RowMeta[] }[] = [
   {
     title: "Lens itself",
     rows: [
       { id: "shapes", title: "Shape of Lens", description: "How cards, tiles and the clock look across Lens.", was: "Shape style" },
       { id: "fonts", title: "Text size and font", description: "The font Lens uses and how big text and panels are.", was: "Fonts & scale" },
-      { id: "icons", title: "Dock and app icons", description: "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders.", was: "Icons & folders" },
-      { id: "dockFinish", title: "Dock finish", description: "What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it." },
+      { id: "icons", title: "Dock and app icons", description: "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons.", was: "Icons & folders" },
     ],
   },
   {
@@ -96,7 +97,8 @@ export function summary(id: RowId, config: LensConfig, wallpaper?: WallpaperFact
       const tile = config.iconStyle?.theme ?? "obsidian-squircle";
       const folder = FOLDER_THEMES.find((f) => f.id === (config.folderStyle?.theme ?? "accent"))?.label ?? "Accent";
       const tiles = tile === "native" ? "Full-colour icons, no tile" : `${TILE_LABEL[tile] ?? "Dark"} ${lower(TILE_SHAPE_LABEL[config.iconStyle?.shape ?? "squircle"] ?? "soft square")} tiles`;
-      return `${tiles} · ${lower(folder)} Dock folders`;
+      const files = config.func?.fileIcons === "minimal" ? " · minimal file icons" : "";
+      return `${tiles} · ${lower(folder)} Dock folders${files}`;
     }
     case "dockFinish": {
       const finish = dockFinishLabel(config.dock?.finish);

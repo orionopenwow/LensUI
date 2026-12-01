@@ -25,6 +25,7 @@ import { useUnifiedSearch } from "../search/useUnifiedSearch";
 import { TabHint, acceptTab } from "../search/TabHint";
 import { CATEGORIES } from "../search/quick";
 import { LazyPathIcon, ResultIcon, resultBadge } from "../search/ResultIcon";
+import { FileIcon } from "../icons/fileIcons";
 import type { InstalledApp, PinnedApp } from "../types/lens";
 import "./LauncherSurface.css";
 
@@ -464,11 +465,12 @@ export const LauncherSurface: React.FC = () => {
                     onContextMenu={(e) => openMenu(e, f.name, f.path)}
                   >
                     <span className="ln-icon" style={{ width: 22, height: 22 }}>
-                      {f.isDir ? (
-                        <Folder size={15} strokeWidth={2.2} />
-                      ) : (
-                        <FileText size={15} strokeWidth={2.2} />
-                      )}
+                      <FileIcon
+                        path={f.path}
+                        size={18}
+                        thumb
+                        fallback={f.isDir ? <Folder size={15} strokeWidth={2.2} /> : <FileText size={15} strokeWidth={2.2} />}
+                      />
                     </span>
                     <span className="ln-chip-label">{f.name}</span>
                     <span className="ln-chip-meta">{f.ageLabel}</span>

@@ -79,6 +79,10 @@ export interface DockConfig {
   iconSizes?: Record<string, number>;
   /** App names beside (bars) or under (centred Docks) app icons. */
   showLabels?: boolean;
+  /** Space between Dock icons. Missing = "normal". */
+  iconSpacing?: "compact" | "normal" | "roomy" | string;
+  /** How running apps are marked. Missing = "line". */
+  indicator?: "line" | "dot" | "none" | string;
   /** Drop files on a Dock app to open them with it. */
   fileDropOpen?: boolean;
   /** Mouse wheel over an app icon cycles its windows. */
@@ -100,6 +104,8 @@ export interface FuncConfig {
   autoClosePopouts?: boolean;
   /** How long a pop-out waits before closing: "short" | "normal" (default) | "long". */
   popoutCloseDelay?: "short" | "normal" | "long" | string;
+  /** File lists in flyouts: real Windows icons ("windows", default) or Lens line icons ("minimal"). */
+  fileIcons?: "windows" | "minimal" | string;
   /** Legacy in-process window styling (loads a DLL into every app). Off by default. */
   injectedHook?: boolean;
   /** Lens hosts tray icons itself in the Top Bar (experimental). */
@@ -216,6 +222,10 @@ export interface LensConfig {
   magicWaves?: Gen.MagicWavesConfig;
   /** The Magic selection bar and Magic Search (docs/plans/SELECTION_BAR.md); off by default. */
   selectionBar?: Gen.SelectionBarConfig;
+  /** Lens Mobile, the phone companion (docs/MOBILE.md). Off by default. */
+  mobile?: Gen.MobileConfig;
+  /** Camera gestures, preview (docs/GESTURES.md). Off by default. */
+  gestures?: Gen.GesturesConfig;
 }
 
 /** OS fields are optional on the frontend: older backends and the initial state omit them. */
