@@ -7,6 +7,7 @@ import { wallpaperHandlers } from "./wallpapers";
 import { emitLocal } from "./event";
 import { shellIconFor } from "./shellIcons";
 import { placeholderArt } from "../../../src/music/art";
+import { applyPatch } from "../../../src/hooks/configPatch";
 const params = new URLSearchParams(location.search);
 const preset = params.get("preset") || "obsidian";
 const W = (globalThis as any);
@@ -304,6 +305,7 @@ const handlers: Record<string, (a: any) => any> = {
   search_files_cmd: () => [],
   list_user_scripts_cmd: () => [],
   save_config_cmd: (a) => { config = a.newConfig; emitLocal("lens://config-updated", config); return null; },
+  save_config_patch_cmd: (a) => { config = applyPatch(config, a.patch); emitLocal("lens://config-updated", config); return config; },
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,
   get_icon_for_path: () => null,

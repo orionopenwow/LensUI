@@ -9,7 +9,7 @@
 #     badCount, worst, shot }
 # A row is bad when more than 4 % of its non-dot pixels differ from the title bar beside it by more
 # than 6 per channel. `shot` is a PNG of the title bar end (8x) written for every run, so a failure
-# can be looked at. Used by the caption-pixels scenario in tests/e2e/run.mjs (DESIGN.md: visual
+# can be looked at. Used by the caption-pixels scenario in tests/e2e/run.mjs (DESIGN.md §10: visual
 # parity rule).
 #
 # Scenarios

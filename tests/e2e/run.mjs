@@ -607,7 +607,7 @@ const SCENARIOS = [
       const out = join(process.cwd(), "tests/e2e/out/caption");
       mkdirSync(out, { recursive: true });
       const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep", "rest", "snaplayouts", "fullscreen", "unfullscreen", "minimize", "none"];
-      // DESIGN.md §9 "Nothing churns at rest": per 2.5 s rest on a dot. A feedback loop between the
+      // DESIGN.md §10 "Nothing churns at rest": per 2.5 s rest on a dot. A feedback loop between the
       // overlay and Windows (re-stacking, false mouse-leaves, cursor resets) shows up as hundreds.
       const REST = { reorders: 3, overlayEvents: 4, cursorChanges: 1, flashes: 1 };
       const probe = (pid, dir, lab) =>
@@ -641,7 +641,7 @@ const SCENARIOS = [
               continue;
             }
             if (r.scenario === "snaplayouts") {
-              // DESIGN.md §9: snap layouts open only after a deliberate rest on the green dot.
+              // DESIGN.md §10: snap layouts open only after a deliberate rest on the green dot.
               const sn = r.snap;
               if (!sn) problems.push(`${app} snaplayouts: no green dot found on the window`);
               else {

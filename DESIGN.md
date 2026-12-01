@@ -16,7 +16,8 @@
 6. [Many displays](#6-many-displays)
 7. [Words](#7-words)
 8. [Before you ship](#8-before-you-ship)
-9. [Visual parity: proving it looks right](#9-visual-parity-proving-it-looks-right)
+9. [Quality assurance: every merge, every update](#9-quality-assurance-every-merge-every-update)
+10. [Visual parity: proving it looks right](#10-visual-parity-proving-it-looks-right)
 
 ---
 
@@ -115,7 +116,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).
 - Proportions: `11.5px–12px` diameter (`5.75px` radius) with `20px` center-to-center spacing (`8px` gap), scaled per-monitor by DPI, matching Control Center's own traffic lights.
 - Rendered natively on Lens windows and across **all visible third-party Windows apps** via the Multi-Window Z-Ordered Win32 Caption Pool (`win_caption_engine.rs`) with occlusion-safe titlebar pixel matching and true per-window Z-order (no bleed-through).
-- **Blend rule:** on other apps' windows every overlay pixel that is not a dot is the title bar's own colour on that row, through focus changes, maximise, snap, hover and anything passing over the title bar. It is proved by the three rigs in §9, not by eye.
+- **Blend rule:** on other apps' windows every overlay pixel that is not a dot is the title bar's own colour on that row, through focus changes, maximise, snap, hover and anything passing over the title bar. It is proved by the three rigs in §10, not by eye.
 
 ### 3.6 Settings and first-run setup
 - **Unified Theme Control Array:** Color Wheel sits on the left (`212px`), paired directly inside the same card with the 3 brushed-metal rotary knobs on top and the Icon Style & Icon Shape chips tucked right beneath a `1px` hairline divider — zero dead vertical whitespace.
@@ -304,11 +305,72 @@ A surface or change is ready when every line holds:
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
-- [ ] **Visual parity:** anything Lens paints over Windows or another app (window dots, covers, borders, dimming, snip frames) passes its live pixel check on real Windows in CI, causes no churn while the pointer rests on it, opens nothing on its own after a click or a fullscreen change, hides for fullscreen and minimised windows, and a bug report with a screenshot first becomes a failing scene in that rig, then a fix (§9).
+- [ ] **Visual parity:** anything Lens paints over Windows or another app (window dots, covers, borders, dimming, snip frames) passes its live pixel check on real Windows in CI, causes no churn while the pointer rests on it, opens nothing on its own after a click or a fullscreen change, hides for fullscreen and minimised windows, and a bug report with a screenshot first becomes a failing scene in that rig, then a fix (§10).
+- [ ] **Starts clean:** the Windows start-up smoke passes and start-up stays inside its budget (§9).
 
 ---
 
-## 9. Visual parity: proving it looks right
+## 9. Quality assurance: every merge, every update
+
+Lens replaces the taskbar, so a build that does not start is not a small bug: it takes the person's
+desktop away. Installed copies take every push to main within the hour, and source folders rebuild
+from it, so every merge must be safe to land on someone's PC that hour. On 2026-12-01 a source
+folder rebuilding itself loaded the PC so heavily that the load guard gave up on the Dock and Top
+Bar, and starting Lens was slow on every start. This section is the rule set that keeps that from
+reaching anyone again.
+
+### 9.1 Before a merge (required)
+
+- [ ] **CI is green on the PR**, including **End-to-end on Windows**. Its first step is the
+  start-up smoke (`tests/e2e/startup.mjs`): Lens starts three times and once with every CPU core
+  busy; each time the Dock and Top Bar must report ready within the budget, with no load guard
+  retry, no "stopped answering", no give-up and no panic in the log. A red smoke blocks the merge.
+  Do not merge over it, re-run it into green or loosen its budget in the same PR.
+- [ ] **Start-up time did not grow.** The smoke prints each start's time in the job summary.
+  Compare it with main's last run; anything slower by more than a second is explained in the PR or
+  fixed first.
+- [ ] **Nothing new on the main thread at start-up.** A new window, command or watcher built at
+  start-up either waits until the Dock and Top Bar are ready (`build_lazy_windows`) or runs off the
+  main thread. A sync `#[tauri::command]` never waits on a process, the network, a sleep or a
+  channel (`app::mainwatch` names offenders in `lens.log`).
+- [ ] **A new window label has its capability** in `capabilities/default.json` (PR 201), and a
+  settings change keeps old `config.json` files loading (defaults for every new field).
+- [ ] **The QA pass for the area** (§8 for looks, the feature's own checklist) is done and the PR
+  says what was checked on a real PC and what was not.
+
+### 9.2 Before an update reaches anyone (enforced by CI)
+
+- **Main channel** (`main-channel.yml`): the exact release exe that ships is started by the
+  start-up smoke before anything is published. If it fails, nothing is uploaded and the
+  `main-build` tag stays on the last good commit.
+- **Source folders** (`source_update.rs`): Restart to update follows main only as far as the
+  `main-build` tag, so a source folder never builds a commit CI has not seen start. A folder that is
+  already past it (a hand pull) stays where it is until CI catches up.
+- **Releases** (`release.yml`): the same smoke runs on the release build before the release is
+  written.
+
+### 9.3 Start-up budget
+
+| Measure | Budget |
+|---|---|
+| Dock and Top Bar ready, exe start to ready, normal start | 20 s on CI (the load guard's own ready timeout) |
+| Same, every core busy | 60 s, and never a give-up |
+| Main thread stalls at start-up | none over 2 s in `lens.log` |
+
+The budgets start generous and only ever get tighter: when main is comfortably under one for a
+week, lower it in its own PR.
+
+### 9.4 When the desktop still breaks
+
+The load guard never leaves someone without a desktop: it brings the Windows taskbar back, says so
+once, and keeps retrying in the background, so the Dock returns by itself once the PC is less
+busy. It waits out a busy main thread instead of counting it against a page, and gives pages
+longer while Lens is compiling an update. Read `%APPDATA%\LensUI\logs\lens.log` first: the main
+thread watch names what held it, and the load guard says what it decided.
+
+---
+
+## 10. Visual parity: proving it looks right
 
 Anything Lens draws on top of Windows or another app has to be indistinguishable from what is under it except where it means to differ. "Looks fine here" is not proof (P10): a title bar that blended on one PC showed lines, a dark box and a slowly darkening patch on another. So each such look is proved at three levels, and a fix is not done until all three pass.
 

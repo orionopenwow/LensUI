@@ -271,7 +271,7 @@ What is guaranteed now:
   whenever only a few rows changed and stopped reading that row, so a colour caught from
   something passing over the title bar (an animation, a layered window `WindowFromPoint` looks
   through) stayed for good. Nothing now depends on the previous read.
-- **Live proof on real Windows:** the `caption-pixels` E2E scenario (DESIGN.md §9) compares
+- **Live proof on real Windows:** the `caption-pixels` E2E scenario (DESIGN.md §10) compares
   every non-dot overlay pixel with the title bar beside it on Notepad and a dark title bar,
   through focus, maximise, snap, hover and a layered window sweeping over the title bar.
 - **No churn under a resting pointer:** the overlay is only re-stacked when the first visible,

@@ -1522,7 +1522,7 @@ fn stop_recording() -> Option<(std::path::PathBuf, u64, String, u32)> {
     ))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_record_stop(app: AppHandle) -> Result<RecordState, String> {
     for l in ["snip-rec", "snip-recbar"] {
         if let Some(w) = app.get_webview_window(l) {
@@ -1579,7 +1579,7 @@ pub(crate) fn snip_record_state() -> RecordState {
 }
 
 /// Cuts a recording to `[start, end]` seconds into a new file next to it (never overwrites).
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_record_trim(path: String, start: f64, end: f64) -> Result<String, String> {
     let ff = ffmpeg().ok_or("Trimming needs ffmpeg.")?;
     let input = std::path::PathBuf::from(&path);
@@ -1618,7 +1618,7 @@ pub(crate) fn snip_record_trim(path: String, start: f64, end: f64) -> Result<Str
 }
 
 /// Microphones ffmpeg can record from (for the settings card).
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_record_mics() -> Vec<String> {
     let Some(ff) = ffmpeg() else { return vec![] };
     let out = hidden(std::process::Command::new(ff).args([
