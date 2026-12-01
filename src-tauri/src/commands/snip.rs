@@ -6,7 +6,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -403,6 +403,7 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
         }
     }
     let Some(up) = OverlayUp::take() else {
+        eprintln!("Lens Snip: a snip is already open; this press did nothing");
         return Ok(());
     };
     // The whole desktop, frozen before the overlay appears.
@@ -411,7 +412,15 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
     let pick = pick_on_overlay(&frame, &vb, &mons, &windows, mode);
     drop(up);
     match pick {
-        Ok(Some(p)) => finish_pick(app, p, &frame, (vb.x, vb.y), &windows, fg),
+        Ok(Some(p)) => {
+            let kind = p.kind();
+            let t = Instant::now();
+            let r = finish_pick(app, p, &frame, (vb.x, vb.y), &windows, fg);
+            if r.is_ok() {
+                eprintln!("Lens Snip: {kind} snip finished in {} ms", t.elapsed().as_millis());
+            }
+            r
+        }
         Ok(None) => Ok(()),
         Err(e) => {
             // The overlay could not open: hand over to Windows' own Snipping Tool rather than
@@ -497,9 +506,11 @@ fn finish_pick(app: &AppHandle, pick: Pick, frame: &Img, origin: (i32, i32), win
 
 /// Like Snipping Tool: the snip goes on the clipboard straight away, then opens in the editor.
 fn deliver(app: &AppHandle, snip: Snip) -> Result<(), String> {
+    let t = Instant::now();
     let png = image::encode_png(&snip.img, true)?;
-    if let Err(e) = set_clipboard(&snip.img, &png) {
-        eprintln!("[Lens Snip] could not copy the snip: {e}");
+    match set_clipboard(&snip.img, &png) {
+        Ok(()) => eprintln!("Lens Snip: {}×{} on the clipboard after {} ms", snip.img.w, snip.img.h, t.elapsed().as_millis()),
+        Err(e) => eprintln!("[Lens Snip] could not copy the snip: {e}"),
     }
     let info = SnipInfo {
         id: snip.id.clone(),
@@ -511,7 +522,12 @@ fn deliver(app: &AppHandle, snip: Snip) -> Result<(), String> {
         source_title: snip.source_title.clone(),
     };
     service::put_snip(snip);
-    open_studio_window(app, &info)
+    let r = open_studio_window(app, &info);
+    match &r {
+        Ok(()) => eprintln!("Lens Snip: editor shown after {} ms", t.elapsed().as_millis()),
+        Err(e) => eprintln!("[Lens Snip] could not open the editor: {e}"),
+    }
+    r
 }
 
 /// Magic Mouse (wave M3): captures `r` (physical px) at the end of a hold-and-drag gesture and
@@ -638,6 +654,7 @@ pub(crate) fn snip_start(
         .name("lens-snip".into())
         .spawn(move || {
             if let Err(e) = start(&app, &mode, delay) {
+                eprintln!("[Lens Snip] {e}");
                 let _ = app.emit("lens://snip/error", e);
             }
         })

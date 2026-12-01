@@ -90,6 +90,7 @@ async function cleanup() {
 async function promise(id, text, fn, sampleMs = 7000) {
   if (ONLY.length && !ONLY.includes(id)) return;
   await d("clipclear");
+  const logFrom = s.logs.join("").length;
   const fz = sampler(`freeze ${sampleMs}`);
   const t0 = Date.now();
   let ok = true;
@@ -112,6 +113,9 @@ async function promise(id, text, fn, sampleMs = 7000) {
   }
   results.push({ id, promise: text, ok, detail, ms: Date.now() - t0, freeze: f });
   console.log(`${ok ? "PASS" : "FAIL"} ${text}${detail ? ` — ${detail}` : ""}\n     freeze detector: ${JSON.stringify(f)}`);
+  // What Snip itself said meanwhile (overlay outcome, clipboard and editor timings, errors).
+  const said = s.logs.join("").slice(logFrom).split(/\r?\n/).filter((l) => /Lens Snip/.test(l));
+  for (const l of said.slice(-12)) console.log(`     lens: ${l.trim().slice(0, 240)}`);
   if (!ok) await d(`shot ${join(outDir, `snip-fail-${id}.png`)}`).catch(() => {});
   await cleanup().catch(() => {});
 }

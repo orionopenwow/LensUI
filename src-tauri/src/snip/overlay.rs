@@ -102,6 +102,19 @@ pub enum Pick {
 }
 
 impl Pick {
+    /// A short name for logs.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Pick::Region(_) => "rectangle",
+            Pick::Window { .. } => "window",
+            Pick::Screen(_) => "screen",
+            Pick::AllScreens(_) => "all-screens",
+            Pick::Freeform { .. } => "freeform",
+            Pick::Record(_) => "record",
+            Pick::Scroll { .. } => "scroll",
+        }
+    }
+
     /// The screen rect the snip covers.
     pub fn rect(&self) -> Rect {
         match self {

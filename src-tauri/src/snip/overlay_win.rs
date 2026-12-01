@@ -31,13 +31,16 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyState, ReleaseCapture, SetCapture, SetFocus, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_TAB};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetKeyState, RegisterHotKey, ReleaseCapture, SetCapture, SetFocus, UnregisterHotKey, MOD_NOREPEAT, VK_ESCAPE,
+    VK_RETURN, VK_SHIFT, VK_TAB,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW, KillTimer, LoadCursorW,
     PostQuitMessage, RegisterClassExW, SetCursor, SetForegroundWindow, SetTimer, SetWindowPos, ShowWindow, TranslateMessage,
     HCURSOR, HTCLIENT, HWND_TOPMOST, IDC_ARROW, IDC_CROSS, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
     SW_HIDE, SW_SHOW, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW,
+    WM_HOTKEY, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN, WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW,
     WS_EX_TOPMOST, WS_POPUP,
 };
 
@@ -47,6 +50,9 @@ use super::stitch::Img;
 
 const CLASS: PCWSTR = w!("LensSnipOverlay");
 const TIMER_ID: usize = 1;
+/// Esc as a hotkey while the overlay is up: Windows delivers it even when another app has the
+/// keyboard, and even for the briefest tap (which a 40 ms poll can miss).
+const ESC_HOTKEY_ID: i32 = 0x4C53; // "LS"
 const TIMER_MS: u32 = 40;
 /// No pointer or key input for this long cancels the snip.
 const IDLE_LIMIT: Duration = Duration::from_secs(180);
@@ -140,6 +146,8 @@ struct State {
     cross: HCURSOR,
     arrow: HCURSOR,
     result: Option<Option<Pick>>,
+    /// Why the overlay closed, for the log.
+    why: &'static str,
     esc_was_down: bool,
     last_input: Instant,
     started: Instant,
@@ -200,6 +208,7 @@ pub fn run(frame: &Img, origin: (i32, i32), monitors: &[Monitor], windows: Vec<T
                 cross,
                 arrow,
                 result: None,
+                why: "",
                 esc_was_down: esc_now,
                 last_input: Instant::now(),
                 started: Instant::now(),
@@ -215,6 +224,7 @@ pub fn run(frame: &Img, origin: (i32, i32), monitors: &[Monitor], windows: Vec<T
         let _ = SetForegroundWindow(home_hwnd);
         let _ = SetFocus(home_hwnd);
         SetTimer(home_hwnd, TIMER_ID, TIMER_MS, None);
+        let esc_hotkey = RegisterHotKey(home_hwnd, ESC_HOTKEY_ID, MOD_NOREPEAT, VK_ESCAPE.0 as u32).is_ok();
 
         let mut msg = MSG::default();
         loop {
@@ -227,8 +237,21 @@ pub fn run(frame: &Img, origin: (i32, i32), monitors: &[Monitor], windows: Vec<T
         }
 
         let _ = KillTimer(home_hwnd, TIMER_ID);
+        if esc_hotkey {
+            let _ = UnregisterHotKey(home_hwnd, ESC_HOTKEY_ID);
+        }
         let state = STATE.with(|c| c.borrow_mut().take());
         let Some(state) = state else { return Ok(None) };
+        let outcome = match &state.result {
+            Some(Some(p)) => format!("picked {}", p.kind()),
+            _ => format!("cancelled ({})", if state.why.is_empty() { "closed" } else { state.why }),
+        };
+        eprintln!(
+            "Lens Snip: overlay {outcome} after {} ms ({} display(s), Esc hotkey {})",
+            state.started.elapsed().as_millis(),
+            state.surfaces.len(),
+            if esc_hotkey { "on" } else { "unavailable, polling" }
+        );
         for s in &state.surfaces {
             let _ = ShowWindow(s.hwnd, SW_HIDE);
             let _ = DestroyWindow(s.hwnd);
@@ -344,6 +367,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             let _ = with_state(|st| {
                 if st.result.is_none() {
                     st.result = Some(None);
+                    st.why = "error in the overlay";
                 }
             });
             end_now();
@@ -383,7 +407,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
             Some(LRESULT(1))
         }
         WM_MOUSEMOVE => {
-            input(|st| {
+            input("", |st| {
                 let (x, y) = point_of(st, hwnd, lp);
                 st.ov.moved(x, y)
             });
@@ -392,7 +416,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
         WM_LBUTTONDOWN => {
             // Keep getting the pointer while a drag crosses to another display.
             SetCapture(hwnd);
-            input(|st| {
+            input("", |st| {
                 let (x, y) = point_of(st, hwnd, lp);
                 st.ov.press(x, y)
             });
@@ -401,7 +425,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
         WM_LBUTTONUP => {
             // Release before touching the state: it sends WM_CAPTURECHANGED synchronously.
             let _ = ReleaseCapture();
-            input(|st| {
+            input("toolbar ✕", |st| {
                 let (x, y) = point_of(st, hwnd, lp);
                 st.ov.release(x, y)
             });
@@ -409,7 +433,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
         }
         WM_RBUTTONDOWN => Some(LRESULT(0)),
         WM_RBUTTONUP => {
-            input(|st| st.ov.right_click());
+            input("right-click", |st| st.ov.right_click());
             Some(LRESULT(0))
         }
         WM_KEYDOWN | WM_SYSKEYDOWN => {
@@ -424,7 +448,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
             };
             match key {
                 Some(k) => {
-                    input(|st| st.ov.key(k));
+                    input("Esc key", |st| st.ov.key(k));
                     Some(LRESULT(0))
                 }
                 None => None,
@@ -434,24 +458,31 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT
             tick();
             Some(LRESULT(0))
         }
+        WM_HOTKEY if wp.0 as i32 == ESC_HOTKEY_ID => {
+            input("Esc hotkey", |_| Step::Cancel);
+            Some(LRESULT(0))
+        }
         // Never let Windows resize or move a display's overlay.
         WM_DPICHANGED => Some(LRESULT(0)),
         WM_CLOSE => {
-            input(|_| Step::Cancel);
+            input("WM_CLOSE", |_| Step::Cancel);
             Some(LRESULT(0))
         }
         _ => None,
     }
 }
 
-/// Feeds one input event to the overlay and acts on the answer.
-unsafe fn input(f: impl FnOnce(&mut State) -> Step) {
+/// Feeds one input event to the overlay and acts on the answer. `why` names a cancel for the log.
+unsafe fn input(why: &'static str, f: impl FnOnce(&mut State) -> Step) {
     let finished = with_state(|st| {
         st.last_input = Instant::now();
         if st.result.is_some() {
             return true;
         }
         let step = f(st);
+        if matches!(step, Step::Cancel) {
+            st.why = why;
+        }
         apply(st, step)
     })
     .unwrap_or(false);
@@ -507,11 +538,23 @@ unsafe fn tick() {
         if st.result.is_some() {
             return true;
         }
-        let down = GetAsyncKeyState(VK_ESCAPE.0 as i32) as u16 & 0x8000 != 0;
-        let pressed = down && !st.esc_was_down;
+        // Down now, or (low bit) pressed and released since the last poll: a quick tap.
+        let raw = GetAsyncKeyState(VK_ESCAPE.0 as i32) as u16;
+        let down = raw & 0x8000 != 0;
+        let pressed = !st.esc_was_down && raw & 0x8001 != 0;
         st.esc_was_down = down;
-        if pressed || st.last_input.elapsed() > IDLE_LIMIT || st.started.elapsed() > HARD_LIMIT {
+        let why = if pressed {
+            "Esc (polled)"
+        } else if st.last_input.elapsed() > IDLE_LIMIT {
+            "idle limit"
+        } else if st.started.elapsed() > HARD_LIMIT {
+            "time limit"
+        } else {
+            ""
+        };
+        if !why.is_empty() {
             st.result = Some(None);
+            st.why = why;
             return true;
         }
         st.ticks = st.ticks.wrapping_add(1);
