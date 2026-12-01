@@ -108,8 +108,10 @@ async function dockOnEdge(s, edge) {
   const ok = {
     bottom: w.w >= S.w - 4 && sb - p.b <= near + (sb - (w.y + w.h)),
     top: w.w >= S.w - 4 && p.t - S.y <= near + 60, // below the Top Bar
-    left: w.w < S.w / 2 && w.h > w.w && p.l - S.x <= near,
-    right: w.w < S.w / 2 && w.h > w.w && sr - p.r <= near,
+    // Side strips are the Dock depth wide (pill plus flyout room, 760 px), which is most of a
+    // small screen: judge by the strip's anchor and the pill, which must stand upright at the edge.
+    left: Math.abs(w.x - S.x) <= 2 && w.h < S.h && p.b - p.t > p.r - p.l && p.l - S.x <= near,
+    right: Math.abs(w.x + w.w - sr) <= 2 && w.h < S.h && p.b - p.t > p.r - p.l && sr - p.r <= near,
   }[edge];
   return ok ? null : `Dock not on the ${edge} edge: window ${JSON.stringify({ x: w.x, y: w.y, w: w.w, h: w.h })} pill ${JSON.stringify({ l: p.l, t: p.t, r: p.r, b: p.b })}`;
 }
