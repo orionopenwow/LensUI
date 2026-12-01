@@ -215,7 +215,7 @@ async function ask(q) {
     if (!onHome()) return goHome(`#scene/${sceneHit.id}`); // home maps #scene/… to the nearest tour
     if (!L.desk) {
       await say("lens", `${esc(sceneHit.line)} It's playing in its section, three steps on repeat.`, { stream: true });
-      await flyTo(document.getElementById(SECTION[sceneHit.id] ?? "f-dock"));
+      await flyTo(document.getElementById(SECTION[sceneHit.id]) ?? document.getElementById("f-dock"));
     } else {
       await say("lens", `${esc(sceneHit.line)} I've opened that tour on the desk: press Next to go step by step.`, { stream: true });
       await flyTo(document.getElementById("stage"));
