@@ -130,7 +130,8 @@ export const MagicSurface: React.FC<{ initial?: MagicInitial }> = ({ initial }) 
   // Settings, right-click order and usage are read each time the window opens (cheap, local).
   const refresh = useCallback(() => {
     if (preview) return;
-    magicGetConfig().then((c) => setCfg(c)).catch(quiet);
+    // A missing answer keeps what it has (a null config used to crash the window).
+    magicGetConfig().then((c) => c && setCfg(c)).catch(quiet);
     invoke<boolean>("desktop_widgets_available").then((v) => setDeskOn(!!v)).catch(quiet);
     invoke<{ settings?: { enabled?: boolean } }>("snip_status").then((s) => setSnipOn(!!s?.settings?.enabled)).catch(quiet);
     contextMenuGet()

@@ -1,0 +1,176 @@
+/*
+ * Flyouts in the Dock's style (DESIGN.md §3.8, src/shell/flyoutFinish.ts). In the desktop's own
+ * windows <body> carries the Dock's finish classes, so every flyout inherits the finish tokens of
+ * src/dock/finishes.css; these rules paint the flyouts' panels with them.
+ *
+ * Two kinds of surface:
+ *   panels  flyouts joined to a bar, the Dock or a screen edge (Quick settings, the launcher,
+ *           search, the widget drawer, the desktop drawer, Overview, the edge shelf, Magic's
+ *           panels). They take the material and the rim; their borders stay their own (drawn per
+ *           side so they meet the bar or the screen edge flush, §3.1).
+ *   menus   free-floating cards and menus (notifications, the size flyout, the selection bar,
+ *           Magic at the pointer, context and sort menus). They take the plate's border and inner
+ *           line (stitching, inlay) as well.
+ *
+ * Every surface sits on a solid base under the material: glass finishes show their sheen over the
+ * theme's surface (or the material's own colour), never a see-through panel, so text stays readable
+ * over any wallpaper. Materials with their own colour (ink dark / light) also bring that material's
+ * text, hairline and card tokens, and flyoutFinish.ts writes accent tokens fitted to it.
+ *
+ * Classic (no `df-on`) and Bare change nothing: the theme (and a theme look) keeps its panels.
+ * Performance: the same gradients as the Dock plate, no backdrop blur at all (cheaper than before).
+ */
+
+/* ---------- The material ---------- */
+:root body.lens-fx.df-on:not(.df-bare) :is(
+  .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+  .mini, .lmg, .msearch, .mstart-window,
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  text-shadow: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--df-flyout-shadow);
+}
+/* Menus take the plate's border and inner line too. */
+:root body.lens-fx.df-on:not(.df-bare) :is(
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+) {
+  border: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+}
+/* Classic with a rim: the theme's own panels, with the rim. */
+:root body.lens-fx.df-classic.de-on :is(
+  .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+  .mini, .lmg, .msearch, .mstart-window,
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+) {
+  box-shadow: var(--de-shadow), var(--lens-shadow-panel);
+}
+
+/* Lens Mini's caret towards the Dock sparkle is the panel's base colour. */
+:root body.lens-fx.df-on:not(.df-bare) .mini.is-dock::after {
+  background: var(--df-flyout-base);
+}
+
+/* Quick settings from the Top Bar or the Dock, in every finish (it used to be the Dock anchor only). */
+:root body.lens-fx.df-on:not(.df-bare) .qs-shell .qs-panel {
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--lens-shadow-panel);
+}
+
+/* The Top Bar's own menus (inside the bar) wear the finish too, instead of the theme's look. */
+:root body.lens-fx.df-on:not(.df-bare) .topbar.df-on :is([role="menu"], [role="listbox"]) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border: var(--df-flyout-border, var(--df-plate-border));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ---------- Ink: materials that keep their colour in every theme ---------- */
+
+/* A light material (Paper, Daylight, Prism, Brushed, Porcelain…): dark text and hairlines, light
+ * cards, and the light scheme's tiles and shadows. */
+:root body.lens-fx.df-ink-dark:not(.df-bare) :is(
+  .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+  .mini, .lmg, .msearch, .mstart-window,
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+),
+:root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on :is([role="menu"], [role="listbox"]) {
+  --lens-ink: 0 0 0;
+  --lens-on-fg: #fafafa;
+  --cc-accent: #18181b;
+  --lens-fg: #18181b;
+  --lens-fg-strong: #09090b;
+  --lens-fg-2: #27272a;
+  --lens-fg-3: #3f3f46;
+  --lens-fg-secondary: #45454d;
+  --lens-fg-muted: #52525b;
+  --lens-shade-k: 0.22;
+  --lens-well-k: 0.12;
+  --lens-border: rgb(0 0 0 / 0.12);
+  --lens-border-strong: rgb(0 0 0 / 0.22);
+  --lens-bg-hover: rgb(0 0 0 / 0.05);
+  --lens-focus-ring: rgb(0 0 0 / 0.92);
+  --lens-positive: #15803d;
+  --lens-danger: #be123c;
+  --lens-link: #1d4ed8;
+  --lens-link-hover: #1e40af;
+  --lens-badge-active: #065f46;
+  --lens-badge-open: #1d4ed8;
+  --lens-tile-top: #ffffff;
+  --lens-tile-bot: #ececf0;
+  --lens-tile-flat: #f1f1f3;
+  --lens-tile-duo-top: #ffffff;
+  --lens-tile-duo-bot: #f0f0f3;
+  /* Cards inside the panel: a lighter sheet of the material, never the dark theme's cards. */
+  --lens-pack-base: var(--df-sample);
+  --lens-pack-elevated: color-mix(in srgb, var(--df-sample), #ffffff 55%);
+  --lens-surface-solid: var(--df-sample);
+  --lens-bg-base: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-surface: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
+  --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 20px 52px rgb(0 0 0 / 0.2), 0 5px 14px rgb(0 0 0 / 0.1);
+  --df-flyout-shadow: 0 14px 34px rgb(0 0 0 / 0.16);
+  color: var(--lens-fg);
+  color-scheme: light;
+}
+/* A dark material (Charcoal, Navy, Neon, Gunmetal, Saddle, Grove…): light text and hairlines, and
+ * cards a shade lighter than the material. */
+:root body.lens-fx.df-ink-light:not(.df-bare) :is(
+  .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+  .mini, .lmg, .msearch, .mstart-window,
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+),
+:root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on :is([role="menu"], [role="listbox"]) {
+  --lens-ink: 255 255 255;
+  --lens-on-fg: #09090b;
+  --cc-accent: #fafafa;
+  --lens-fg: #fafafa;
+  --lens-fg-strong: #ffffff;
+  --lens-fg-2: #e4e4e7;
+  --lens-fg-3: #d4d4d8;
+  --lens-fg-secondary: #c4c4cc;
+  --lens-fg-muted: #a8a8b0;
+  --lens-shade-k: 1;
+  --lens-well-k: 1;
+  --lens-border: rgb(255 255 255 / 0.11);
+  --lens-border-strong: rgb(255 255 255 / 0.2);
+  --lens-bg-hover: rgb(255 255 255 / 0.06);
+  --lens-focus-ring: rgb(255 255 255 / 0.92);
+  --lens-positive: #4ade80;
+  --lens-danger: #fb7185;
+  --lens-link: #60a5fa;
+  --lens-link-hover: #93c5fd;
+  --lens-badge-active: #34d399;
+  --lens-badge-open: #93c5fd;
+  --lens-tile-top: #23242a;
+  --lens-tile-bot: #101014;
+  --lens-tile-flat: #17171b;
+  --lens-tile-duo-top: #1e1f26;
+  --lens-tile-duo-bot: #0d0e12;
+  --lens-pack-base: var(--df-sample);
+  --lens-pack-elevated: color-mix(in srgb, var(--df-sample), #ffffff 7%);
+  --lens-surface-solid: var(--df-sample);
+  --lens-bg-base: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-surface: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
+  --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 26px 68px rgb(0 0 0 / 0.82), 0 6px 18px rgb(0 0 0 / 0.55);
+  color: var(--lens-fg);
+  color-scheme: dark;
+}
+
+/* ---------- Forced colours: the system draws every flyout ---------- */
+@media (forced-colors: active) {
+  :root body.lens-fx :is(
+    .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+    .mini, .lmg, .msearch, .mstart-window,
+    .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+  ) {
+    outline: none;
+    box-shadow: none;
+  }
+}

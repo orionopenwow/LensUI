@@ -9,6 +9,7 @@ import { ensurePackLoaded, loadCustomPacksFromDisk } from "../themes/customPacks
 import { setLocale } from "../i18n";
 import { applyUiScale } from "../shell/uiScale";
 import { applyDockEdge } from "../shell/dockEdge";
+import { applyFlyoutFinish } from "../shell/flyoutFinish";
 import { applyShapeStyle } from "../themes/shapes/shapes";
 import "../themes/shapes/expressive.css";
 import "../themes/dotmatrix/dotmatrix.css";
@@ -104,6 +105,8 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
   applyUiScale(cfg.theme.uiScale);
   // Which edge the Dock is on, for flyouts that attach to it (src/shell/dockEdge.ts)
   applyDockEdge(cfg.dock.position);
+  // Every menu and flyout of the desktop wears the Dock's finish and rim (src/shell/flyoutFinish.ts)
+  applyFlyoutFinish(cfg.dock.finish, cfg.dock.edge);
   installKeyhookResponder();
 
   // Inject user Custom CSS override safely

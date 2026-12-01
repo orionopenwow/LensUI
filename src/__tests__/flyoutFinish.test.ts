@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { FINISH_SURFACES, flyoutFinishClasses } from "../shell/flyoutFinish";
+import { DOCK_FINISHES } from "../dock/finishes";
+
+const src = join(import.meta.dir, "..");
+const css = readFileSync(join(src, "styles/flyoutFinish.css"), "utf8");
+const main = readFileSync(join(src, "main.tsx"), "utf8");
+
+/** Every selector list inside `:is(...)` in flyoutFinish.css, as sorted class lists. */
+function isLists(): string[][] {
+  const out: string[][] = [];
+  for (const m of css.matchAll(/:is\(\s*([^)]*?)\s*\)\s*(?:,|\{)/g)) {
+    const items = m[1].split(",").map((s) => s.trim()).filter(Boolean);
+    if (items.length > 3) out.push([...items].sort());
+  }
+  return out;
+}
+
+function walkCss(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walkCss(p) : p.endsWith(".css") ? [p] : [];
+  });
+}
+
+describe("Flyouts in the Dock's style", () => {
+  test("Classic with no rim adds only the marker class, so flyouts look as before", () => {
+    expect(flyoutFinishClasses("classic", "none")).toBe("lens-fx df-classic");
+    expect(flyoutFinishClasses(undefined, undefined)).toBe("lens-fx df-classic");
+    expect(flyoutFinishClasses("nonsense", "nonsense")).toBe("lens-fx df-classic");
+  });
+
+  test("a finish and a rim give the same classes as the Dock itself", () => {
+    expect(flyoutFinishClasses("paper", "chamfer")).toBe("lens-fx df-on df-paper df-ink-dark de-on de-chamfer");
+    expect(flyoutFinishClasses("saddle", "none")).toBe("lens-fx df-on df-saddle df-ink-light");
+    expect(flyoutFinishClasses("frost", "razor")).toBe("lens-fx df-on df-frost de-on de-razor");
+    expect(flyoutFinishClasses("classic", "lip")).toBe("lens-fx df-classic de-on de-lip");
+  });
+
+  test("every finish surface is a real window that applies the theme (else it never gets the finish)", () => {
+    for (const s of FINISH_SURFACES) {
+      const m = main.match(new RegExp(`\\n\\s*${s}: lazy\\(\\(\\) =>\\s*import\\("([^"]+)"\\)`));
+      expect(m, `${s} is a surface in main.tsx`).toBeTruthy();
+      const base = join(src, m![1].replace(/^\.\//, ""));
+      const file = [".tsx", ".ts"].map((e) => base + e).find(existsSync);
+      expect(file, `${s} source`).toBeTruthy();
+      expect(readFileSync(file!, "utf8"), `${s} calls useLensState`).toMatch(/useLensState\(/);
+    }
+  });
+
+  test("windows that draw finish previews (Settings, setup) never carry the finish", () => {
+    for (const s of ["settings", "setup", "studio", "browser", "apps", "coreapp"]) expect(FINISH_SURFACES.has(s)).toBe(false);
+  });
+
+  test("every rule paints the same list of flyouts", () => {
+    const lists = isLists();
+    expect(lists.length).toBeGreaterThanOrEqual(6);
+    const panels = lists.reduce((a, b) => (b.length > a.length ? b : a));
+    const menus = lists.reduce((a, b) => (b.length < a.length ? b : a));
+    for (const l of lists) expect([panels.join(" "), menus.join(" ")]).toContain(l.join(" "));
+    // Menus are a subset of the full list.
+    for (const m of menus) expect(panels).toContain(m);
+  });
+
+  test("every flyout class in the list exists in Lens's CSS", () => {
+    const all = walkCss(src).filter((p) => !p.endsWith("flyoutFinish.css")).map((p) => readFileSync(p, "utf8")).join("\n");
+    const lists = isLists();
+    const classes = new Set(lists.flat().flatMap((s) => s.match(/\.[a-z][a-z0-9-]*/g) ?? []));
+    for (const c of classes) expect(all.includes(c), `${c} is styled somewhere`).toBe(true);
+  });
+
+  test("materials with their own colour have a sample to build cards and accents on", () => {
+    const finishCss = readFileSync(join(src, "dock/finishes.css"), "utf8");
+    for (const f of DOCK_FINISHES.filter((x) => x.ink !== "theme")) {
+      const block = finishCss.match(new RegExp(`\\n\\.df-${f.id} \\{([\\s\\S]*?)\\n\\}`));
+      expect(block?.[1] ?? "", f.id).toMatch(/--df-sample:\s*#[0-9a-f]{6}/i);
+    }
+  });
+
+  test("no blur behind a finished flyout (solid base, readable over any wallpaper)", () => {
+    for (const m of css.matchAll(/backdrop-filter:\s*([^;]+);/g)) expect(m[1].trim()).toBe("none");
+  });
+});
