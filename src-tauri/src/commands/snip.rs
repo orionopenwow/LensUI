@@ -545,6 +545,9 @@ pub(crate) fn own_window_titled(title: &str) -> isize {
         found: isize,
     }
     unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        crate::failsafe::guard::ffi_guard("snip.own_window", BOOL(0), || unsafe { each_guarded(h, l) })
+    }
+    unsafe fn each_guarded(h: HWND, l: LPARAM) -> BOOL {
         let f = &mut *(l.0 as *mut Find);
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
