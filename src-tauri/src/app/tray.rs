@@ -67,7 +67,7 @@ pub(crate) fn build_tray(app: &tauri::App) -> tauri::Result<()> {
                 let st = app.state::<AppState>();
                 let cfg = st.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let dock_w = *st.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-                position_settings_docked(app, &cfg, dock_w);
+                crate::commands::surfaces::open_settings_on_invoker(app, &cfg, dock_w);
                 if let Some(win) = ensure_window(app, "settings", |a| {
                     let st = a.state::<AppState>();
                     open_surface(a.clone(), st, "settings".into())
@@ -109,7 +109,7 @@ pub(crate) fn open_settings_at(app: &AppHandle, target: &str, then: Option<&str>
     let st = app.state::<AppState>();
     let cfg = st.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let dock_w = *st.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-    position_settings_docked(app, &cfg, dock_w);
+    crate::commands::surfaces::open_settings_on_invoker(app, &cfg, dock_w);
     if let Some(win) = ensure_window(app, "settings", |a| {
         let st = a.state::<AppState>();
         open_surface(a.clone(), st, "settings".into())

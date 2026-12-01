@@ -81,6 +81,13 @@ pub(crate) fn glide_show_surface(app: &AppHandle, label: &str, focus: bool) {
         "lens://surface-glide",
         serde_json::json!({ "label": label, "state": "pre" }),
     );
+    // Things open where you invoked them (app/invoker.rs, DESIGN.md "Many displays"). Settings
+    // was placed by its open (it joins that display's Dock); the rest are brought over here.
+    match label {
+        "settings" => {}
+        "widgets" => place_widgets_on_invoker(app),
+        _ => crate::app::invoker::carry_to_invoker(app, label),
+    }
     if let Some(win) = app.get_webview_window(label) {
         #[cfg(windows)]
         disable_dwm_transitions(&win);
@@ -113,6 +120,17 @@ pub(crate) fn glide_show_surface(app: &AppHandle, label: &str, focus: bool) {
     );
     surface_state::mark_shown(label, generation);
     note_shown(label);
+}
+
+/// The Widget drawer has a fixed spot on its display: it is placed there on the invoking display.
+fn place_widgets_on_invoker(app: &AppHandle) {
+    let (Some(win), Some(state)) = (app.get_webview_window("widgets"), app.try_state::<AppState>()) else {
+        return;
+    };
+    let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(mon) = crate::app::invoker::open_on_invoker(app, "widgets", &cfg.func.target_monitor) {
+        crate::app::setup::place_by_rule(&cfg, "widgets", &win, &mon);
+    }
 }
 
 /// When each surface was last shown by `glide_show_surface`. The watcher's click-outside rule for
@@ -360,7 +378,7 @@ pub(crate) fn sync_topbar_search_cmd(app: AppHandle, state: State<AppState>, que
     if !was_visible {
         dismiss_other_surfaces(&app, "palette");
         let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        if let Ok(Some(mon)) = lens_monitor(&app, &cfg.func.target_monitor) {
+        if let Some(mon) = crate::app::invoker::open_on_invoker(&app, "palette", &cfg.func.target_monitor) {
             let pos = mon.position();
             let size = mon.size();
             let scale = mon.scale_factor();
@@ -405,7 +423,7 @@ pub(crate) fn toggle_palette_anchored(app: AppHandle, state: State<AppState>, an
     dismiss_other_surfaces(&app, "palette");
 
     let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    if let Ok(Some(mon)) = lens_monitor(&app, &cfg.func.target_monitor) {
+    if let Some(mon) = crate::app::invoker::open_on_invoker(&app, "palette", &cfg.func.target_monitor) {
         let pos = mon.position();
         let size = mon.size();
         let work = mon.work_area();
@@ -418,7 +436,8 @@ pub(crate) fn toggle_palette_anchored(app: AppHandle, state: State<AppState>, an
             work.position.y + work.size.height as i32
         };
 
-        let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
+        let main_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
+        let (pill, dock_w) = dock_pill_on(&app, &mon, main_w);
         let (pal_w, pal_h, x, y) = if anchor == "bottom-dock" {
             // The search tray has its own width (app/flyout_geom.rs): a narrow Dock style never
             // squeezes it and the Taskbar style opens it where Windows Search opens.
@@ -451,7 +470,7 @@ pub(crate) fn toggle_palette_anchored(app: AppHandle, state: State<AppState>, an
 
         let (x, y) = if anchor == "bottom-dock" {
             crate::app::integration::side_dock_flyout(
-                &cfg, &mon, bar_h, bottom_edge, pal_w, pal_h,
+                &cfg, &mon, pill, bar_h, bottom_edge, pal_w, pal_h,
                 win_monitors::FlyoutAlign::Center,
             )
             .unwrap_or((x, y))
@@ -490,6 +509,16 @@ pub(crate) fn toggle_palette_anchored(app: AppHandle, state: State<AppState>, an
 }
 
 static QS_LAST_TAB: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The pill (CSS px inside its window) and pill width (logical px) of the Dock on `mon`, for a
+/// flyout that opens from it. Another display's own Dock reports its pill separately; the main
+/// Dock (or no Dock on that display) uses the main Dock's measurements.
+fn dock_pill_on(app: &AppHandle, mon: &tauri::window::Monitor, main_w: f64) -> ((i32, i32, i32, i32), f64) {
+    match crate::app::invoker::dock_on(app, mon) {
+        Some(d) if d.label != "dock" && d.pill_css.2 > 0 => (d.pill_css, d.pill_css.2 as f64),
+        _ => (win_previews::pill_rect_css(), main_w),
+    }
+}
 
 #[tauri::command]
 pub(crate) fn open_quicksettings_tab_cmd(
@@ -531,7 +560,9 @@ pub(crate) fn open_quicksettings_tab_cmd(
 
         let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-        if let Ok(Some(mon)) = lens_monitor(&app, &cfg.func.target_monitor) {
+        // Opens on the display it was invoked from, by that display's Dock (app/invoker.rs).
+        if let Some(mon) = crate::app::invoker::open_on_invoker(&app, "quicksettings", &cfg.func.target_monitor) {
+            let (pill, dock_w) = dock_pill_on(&app, &mon, dock_w);
             let pos = mon.position();
             let size = mon.size();
             let work = mon.work_area();
@@ -559,7 +590,7 @@ pub(crate) fn open_quicksettings_tab_cmd(
             };
             let (x, y) = if anchor_mode == "bottom-right" {
                 crate::app::integration::side_dock_flyout(
-                    &cfg, &mon, bar_h, bottom_edge, qs_w, qs_h,
+                    &cfg, &mon, pill, bar_h, bottom_edge, qs_w, qs_h,
                     win_monitors::FlyoutAlign::End,
                 )
                 .unwrap_or((x, y))
@@ -620,6 +651,13 @@ pub(crate) fn toggle_surface(app: AppHandle, label: String) {
             glide_hide_surface(&app, &label);
         } else {
             dismiss_other_surfaces(&app, &label);
+            if label == "settings" {
+                if let Some(state) = app.try_state::<AppState>() {
+                    let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                    let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
+                    open_settings_on_invoker(&app, &cfg, dock_w);
+                }
+            }
             glide_show_surface(&app, &label, true);
             if label == "settings" {
                 let _ = app.emit("lens://settings-open", true);
@@ -651,11 +689,12 @@ pub(crate) fn open_dock_popout_tab_cmd(app: AppHandle, state: State<AppState>, t
         return;
     }
     dismiss_other_surfaces(&app, "settings");
-    let _ = app.emit("lens://settings-open", true);
-    let _ = app.emit("lens://settings-tab", &tab);
     let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-    position_settings_docked(&app, &cfg, dock_w);
+    // Already open on another display: a press here brings it here (app/invoker.rs).
+    open_settings_on_invoker(&app, &cfg, dock_w);
+    let _ = app.emit("lens://settings-open", true);
+    let _ = app.emit("lens://settings-tab", &tab);
 
     if !win.is_visible().unwrap_or(false) || win.is_minimized().unwrap_or(false) {
         glide_show_surface(&app, "settings", true);
@@ -686,13 +725,12 @@ pub(crate) fn toggle_settings_docked(app: AppHandle, state: State<AppState>) {
     }
 
     dismiss_other_surfaces(&app, "settings");
+    let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
+    open_settings_on_invoker(&app, &cfg, dock_w);
     let _ = app.emit("lens://settings-open", true);
     // The settings wheel always opens on Quick settings; it doesn't reopen the page used last.
     let _ = app.emit("lens://settings-tab", "quick");
-
-    let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-    position_settings_docked(&app, &cfg, dock_w);
 
     glide_show_surface(&app, "settings", true);
 }
@@ -716,7 +754,7 @@ pub(crate) fn open_surface(app: AppHandle, state: State<AppState>, label: String
     if label == "settings" {
         let cfg = state.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let dock_w = *state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
-        position_settings_docked(&app, &cfg, dock_w);
+        open_settings_on_invoker(&app, &cfg, dock_w);
     }
     glide_show_surface(&app, &label, true);
     if label == "settings" {
@@ -724,12 +762,23 @@ pub(crate) fn open_surface(app: AppHandle, state: State<AppState>, label: String
     }
 }
 
-/// Lens setup fills the work area of the monitor Lens lives on. It is sized here, not maximised:
+/// Settings opens on the display it was invoked from, joined to that display's Dock, and every
+/// Dock page hears which Dock it now belongs to (app/invoker.rs, DESIGN.md "Many displays").
+pub(crate) fn open_settings_on_invoker(app: &AppHandle, cfg: &LensConfig, dock_w: f64) {
+    crate::app::invoker::open_on_invoker(app, "settings", &cfg.func.target_monitor);
+    position_settings_docked(app, cfg, dock_w);
+    crate::app::invoker::emit_settings_host(app);
+}
+
+/// Lens setup fills the work area of the display it was invoked from. It is sized here, not maximised:
 /// a maximised frameless window fed back into the work-area and window-placement watchers and
 /// overflowed the main thread's stack in CI (the failsafe scenarios).
 fn fit_setup_to_screen(app: &AppHandle) {
     let Some(win) = app.get_webview_window("setup") else { return };
-    let mon = win.current_monitor().ok().flatten().or_else(|| app.primary_monitor().ok().flatten());
+    let pref = crate::app::watcher::lens_monitor_pref(app);
+    let mon = crate::app::invoker::open_on_invoker(app, "setup", &pref)
+        .or_else(|| win.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
     let Some(mon) = mon else { return };
     let work = mon.work_area();
     let _ = win.set_position(PhysicalPosition::new(work.position.x, work.position.y));

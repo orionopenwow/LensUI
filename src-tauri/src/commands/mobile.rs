@@ -105,6 +105,8 @@ pub(crate) fn open_arcade(app: &AppHandle, game: &str, player: Option<u64>) {
         let fresh = app.get_webview_window(ARCADE).is_none();
         match ensure(&app, ARCADE) {
             Ok(w) => {
+                // On the display it was invoked from (app/invoker.rs).
+                crate::app::invoker::carry_to_invoker(&app, ARCADE);
                 let _ = w.show();
                 let _ = w.set_focus();
                 // A new window needs a moment before it listens.

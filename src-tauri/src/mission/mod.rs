@@ -166,6 +166,7 @@ pub fn git(op: &gitargs::GitOp) -> Result<String, String> {
 pub fn open(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.unminimize();
+        crate::app::invoker::carry_to_invoker(app, LABEL);
         let _ = w.show();
         let _ = w.set_focus();
         return;
@@ -176,6 +177,7 @@ pub fn open(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || match crate::app::setup::build_window_from_config(&app, LABEL) {
         Some(w) => {
+            crate::app::invoker::carry_to_invoker(&app, LABEL);
             let _ = w.show();
             let _ = w.set_focus();
         }
