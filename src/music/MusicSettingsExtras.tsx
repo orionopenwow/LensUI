@@ -41,7 +41,7 @@ export const MusicSetup: React.FC<{ cfg: MusicConfig; save: Save; spotifyConnect
   const root = useRef<HTMLDivElement>(null);
   // Content swaps slide 6 px in the direction of travel and crossfade (DESIGN.md §5.3).
   useLayoutEffect(() => {
-    glide(body.current, { x: 6 * dir.current, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "base", ease: "out" });
+    glide(body.current, { x: 6 * dir.current, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "pop", ease: "open" });
   }, [i]);
   const go = (n: number) => {
     dir.current = n > i ? 1 : -1;

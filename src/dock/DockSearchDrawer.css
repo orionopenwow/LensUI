@@ -87,7 +87,7 @@
   }
 }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(-n + 6) {
-  animation: dsd-row-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: dsd-row-in var(--lens-dur-pop) var(--lens-ease-open) both;
   animation-delay: calc(var(--lens-stagger) * (var(--dsd-i, 1) - 1));
 }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(2) { --dsd-i: 2; }
