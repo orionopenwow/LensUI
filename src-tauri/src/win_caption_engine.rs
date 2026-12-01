@@ -1427,7 +1427,11 @@ unsafe fn caption_wnd_proc_guarded(
                     window_changed: rect_of(target) != arm.rect,
                 };
                 // Win+Z opens snap layouts for the window in front; only offer it for that window.
-                if caption_rules::snap_hover_may_open(hover, SNAP_HOVER_MS - 50) {
+                let open = caption_rules::snap_hover_may_open(hover, SNAP_HOVER_MS - 50);
+                // One line per hover that reached the timer (rare: a rest on the green dot), so a
+                // stray snap layouts report can be traced from lens.log.
+                eprintln!("[caption] snap layouts {}: target={key:#x} {hover:?}", if open { "open" } else { "skipped" });
+                if open {
                     keybd_event(VK_LWIN_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
                     keybd_event(VK_Z_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
                     keybd_event(VK_Z_CODE, 0, KEYEVENTF_KEYUP, 0);
