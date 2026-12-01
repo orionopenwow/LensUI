@@ -82,7 +82,7 @@ export async function init(section) {
     accNow.innerHTML = `<i style="--c:${esc(shown)};background:${esc(shown)}"></i><b>${cur ? esc(nameOf(cur)) : "Theme’s own"}</b><code>${esc(String(shown).toUpperCase())}</code>`;
   }
   const setAcc = (a, at) => {
-    desk.setPack(desk.committed?.p ?? byId("obsidian"), { acc: a || null });
+    desk.setPack(desk.committed?.p ?? byId("obsidian"), { acc: a || null, wallpaper: desk.committed?.wallpaper });
     desk.wash(a || own(), at);
     mark();
   };

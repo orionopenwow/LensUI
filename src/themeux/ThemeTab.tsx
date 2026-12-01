@@ -28,7 +28,7 @@ import { SavedThemesCard } from "../components/SavedThemesCard";
 import { ThemeSharingCard } from "../plugins/ThemeSharingCard";
 import { AccessibilityCard } from "../components/AccessibilityCard";
 import { CursorSuiteCard } from "../components/CursorSuiteCard";
-import { DockScenePreview, dockStyleLabel, dockStyleOf, dockAlignmentOf } from "../dock/styles";
+import { DockScenePreview, dockStyleLabel, dockStyleOf, dockAlignmentOf, normalizeDockStyle } from "../dock/styles";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
 import { quiet } from "../ui/oops";
 import { Segmented } from "../ui/Segmented";
@@ -36,7 +36,9 @@ import { ACCENT_CHROMA_MIN, ACCENT_STRENGTHS, chroma, normalizeAccentStrength, p
 import { textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
 import { AccentStrengthPreview } from "./AccentStrengthPreview";
 import { DockFinishPicker } from "../dock/DockFinishPicker";
+import { DOCK_EDGES, DOCK_FINISHES } from "../dock/finishes";
 import { FILE_ICON_CHOICES, normalizeFileIcons } from "../icons/fileIcons";
+import { FONT_NAMES, FONT_STACKS } from "../themes/looks/look";
 
 interface Props {
   config: LensConfig;
@@ -166,6 +168,8 @@ const FONTS = [
   { id: "inter-sans", label: "Modern Sans", font: '"Segoe UI Variable Display", "Inter", system-ui, sans-serif' },
   { id: "tech-mono", label: "Tech Mono", font: '"Cascadia Code", Consolas, monospace' },
   { id: "editorial-serif", label: "Serif", font: "Georgia, Cambria, serif" },
+  // Faces the looks use (src/themes/looks/look.ts); any theme can take them.
+  ...(["pixel", "classic-ui", "tahoma", "lucida", "trebuchet"] as const).map((id) => ({ id, label: FONT_NAMES[id], font: FONT_STACKS[id] })),
 ];
 const SIZES = [
   { id: "compact", label: "Compact", iconSize: 34, barH: 30, scale: 94 },
@@ -250,6 +254,80 @@ const HeroPreview: React.FC<{ config: LensConfig; accent: string; pack?: ThemePa
 };
 
 /* ---------- current theme ---------- */
+
+/**
+ * A look was drawn with a Dock style and a Backdrop Lab wallpaper. A theme never changes either by
+ * itself (Dock & Bar and the wallpaper are the user's), so the hero offers each as one explicit,
+ * undoable click.
+ */
+const LookFinishRow: React.FC<{ config: LensConfig; pack: NonNullable<ReturnType<typeof packById>>; updateConfig: (next: LensConfig) => void }> = ({ config, pack, updateConfig }) => {
+  const [status, setStatus] = useState<string | null>(null);
+  const [undo, setUndo] = useState<(() => void) | null>(null);
+  const wallId = pack.look?.wallpaper;
+  const wall = wallId ? presetById(wallId) : undefined;
+  const dock = pack.dockStyle ? normalizeDockStyle(pack.dockStyle) : null;
+  const dockIsSet = !dock || dockStyleOf(config) === dock;
+  const finish = pack.look?.dock?.finish;
+  const edge = pack.look?.dock?.edge;
+  const finishIsSet = (!finish || config.dock.finish === finish) && (!edge || config.dock.edge === edge);
+  const finishName = finish ? DOCK_FINISHES.find((f) => f.id === finish)?.label ?? finish : DOCK_EDGES.find((e) => e.id === edge)?.label ?? edge;
+  if (!wall && dockIsSet && finishIsSet) return null;
+  const useFinish = () => {
+    const prev = config;
+    updateConfig({ ...config, dock: { ...config.dock, ...(finish ? { finish } : {}), ...(edge ? { edge } : {}) } });
+    setStatus(`Dock finish set to ${finishName}.`);
+    setUndo(() => () => updateConfig(prev));
+  };
+  const useDock = () => {
+    if (!dock) return;
+    const prev = config;
+    updateConfig({ ...config, dock: { ...config.dock, style: dock } });
+    setStatus(`Dock set to ${dockStyleLabel(dock)}.`);
+    setUndo(() => () => updateConfig(prev));
+  };
+  const useWallpaper = async () => {
+    if (!wall) return;
+    try {
+      const { setLiveWallpaper, restoreWallpaper } = await import("../studio/backdrop/apply");
+      const prev = await setLiveWallpaper(wall.state, { preset: wall.id });
+      setStatus(`Wallpaper set to ${wall.name}.`);
+      setUndo(() => () => void restoreWallpaper(prev).catch(quiet));
+    } catch (e) {
+      setStatus(`The wallpaper could not be changed (${String(e)}).`);
+      setUndo(null);
+    }
+  };
+  return (
+    <div className="tux-look-finish" role="group" aria-label={`Finish the ${pack.label} look`}>
+      <span className="tux-help">{pack.label} was drawn with</span>
+      {wall && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useWallpaper}>
+          {wall.name} wallpaper
+        </button>
+      )}
+      {!dockIsSet && dock && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useDock}>
+          {dockStyleLabel(dock)} dock
+        </button>
+      )}
+      {!finishIsSet && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useFinish}>
+          {finishName} finish
+        </button>
+      )}
+      {status && (
+        <span className="tux-help" role="status">
+          {status}
+          {undo && (
+            <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => { undo(); setUndo(null); setStatus(null); }}>
+              <RotateCcw size={12} /> Undo
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+};
 
 /**
  * The Current theme card: preview, Dark / Light / Auto, accent colour and strength, glass and
@@ -356,6 +434,7 @@ export const CurrentThemeHero: React.FC<{
               </div>
             )}
           </div>
+          {pack?.tier === "Looks" && <LookFinishRow config={config} pack={pack} updateConfig={updateConfig} />}
           {modified && pack && (
             <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onApplyPack(applyThemePack(config, pack.id))}>
               <RotateCcw size={12} /> Reset to {pack.label}

@@ -93,7 +93,7 @@ export const LooksPanel: React.FC<{
     }
     return !needle || p.name.toLowerCase().includes(needle) || p.group.toLowerCase().includes(needle) || (modeById(p.state.mode)?.name.toLowerCase().includes(needle) ?? false);
   });
-  const groups = ["Lens", "Soft", "Light", "Nature", "Pattern", "Glass", "Packs"].map((g) => ({ g, list: presetList.filter((p) => p.group === g) })).filter((x) => x.list.length);
+  const groups = ["Lens", "Soft", "Light", "Nature", "Pattern", "Glass", "Looks", "Packs"].map((g) => ({ g, list: presetList.filter((p) => p.group === g) })).filter((x) => x.list.length);
 
   return (
     <aside className="bd-left" aria-label="Looks and presets">
@@ -117,6 +117,7 @@ export const LooksPanel: React.FC<{
                 {f}
               </option>
             ))}
+            {tab === "presets" && <option value="Looks">Theme looks</option>}
             {tab === "presets" && <option value="Packs">Theme packs</option>}
           </select>
           <select aria-label="Motion" value={motion} onChange={(e) => setMotion(e.target.value as Motion)}>
@@ -152,7 +153,7 @@ export const LooksPanel: React.FC<{
           (groups.length ? (
             groups.map(({ g, list }) => (
               <div key={g} className="bd-group">
-                <div className="bd-group-title">{g === "Packs" ? "From your theme packs" : g}</div>
+                <div className="bd-group-title">{g === "Packs" ? "From your theme packs" : g === "Looks" ? "From theme looks" : g}</div>
                 <div className="bd-grid">
                   {list.map((p) => (
                     <button data-weight="light" key={p.id} role="option" aria-selected={current.name === p.name} className="bd-tile" onClick={() => onPickState(p.state, p.name)}>

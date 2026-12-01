@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { serve, launch, openSurface, settingsTabs, PRESETS, here as robustDir } from "../robust/lib.mjs";
+import { loadLookPacks, lookConfig } from "../parity/looks/config.mjs";
 
 const goldenDir = join(robustDir, "../parity/golden");
 const outDir = join(robustDir, "../visual/out");
@@ -30,6 +31,17 @@ const TOLERANCE = Number(process.env.VISUAL_TOLERANCE || 0.001);
 const REQUIRE = process.env.VISUAL_REQUIRE_GOLDENS === "1";
 const FIXED_TIME = "2026-01-15T10:30:00";
 const MASK = [".topbar-clock", ".wp-idle-clock", "[data-live]"];
+
+// The theme looks (src/themes/looks, docs/THEME_LOOKS.md): each one wearing its own pack only, on
+// Settings › Appearance, Quick settings, the Top Bar and the Dock. The side-by-side pairing with the
+// gallery art is tools/parity/looks/shoot.mjs.
+const LOOKS = await loadLookPacks();
+const LOOK_STATES = LOOKS.flatMap((p) => [
+  { id: "look-settings", surface: "settings", tab: /Appearance/, sizes: [[760, 560]] },
+  { id: "look-quicksettings", surface: "quicksettings", sizes: [[404, 580]] },
+  { id: "look-topbar", surface: "topbar", sizes: [[1366, 34]] },
+  { id: "look-dock", surface: "dock", sizes: [[1366, 640]] },
+].map((st) => ({ ...st, presets: [p.id], config: lookConfig(p) + (st.surface === "dock" && p.dockStyle ? `c.dock.style = ${JSON.stringify(p.dockStyle === "slim" ? "floating" : p.dockStyle)};` : "") })));
 
 /** Each state at two sizes: the window size Lens uses, and a second common size. */
 const STATES = [
@@ -115,6 +127,7 @@ const STATES = [
     params: `mcmock=1&page=${p}`,
     sizes: [[1180, 760]],
   })),
+  ...LOOK_STATES,
 ];
 
 /** Force :hover on every element matching `selector` (deterministic hover for a static frame). */
@@ -169,12 +182,15 @@ const diffPage = await (await browser.newContext()).newPage();
 const report = [];
 let failed = 0;
 let missing = 0;
-for (const preset of PRESET_LIST) {
+// States that name their own presets (the theme looks) run once per named preset, not per PRESETS entry.
+const ALL_PRESETS = [...new Set([...PRESET_LIST, ...(process.env.VISUAL_PRESETS ? [] : STATES.flatMap((s) => s.presets ?? []))])];
+for (const preset of ALL_PRESETS) {
   for (const st of STATES) {
+    if (st.presets ? !st.presets.includes(preset) : !PRESET_LIST.includes(preset)) continue;
     if (ONLY.length && !ONLY.includes(st.surface) && !ONLY.includes(st.id)) continue;
     for (const [width, height] of st.sizes) for (const scale of st.scales || [1]) {
       const name = `${st.id}-${preset}-${width}x${height}${scale === 1 ? "" : `@${scale}x`}`;
-      const page = await openSurface(browser, server.base, { deviceScaleFactor: scale, surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") ? "light" : "dark", init: st.init });
+      const page = await openSurface(browser, server.base, { deviceScaleFactor: scale, surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") || LOOKS.find((p) => p.id === preset)?.scheme === "light" ? "light" : "dark", init: st.init });
       if (st.config) {
         await page.evaluate((src) => { const c = JSON.parse(JSON.stringify(window.__lensConfig())); new Function("c", src)(c); window.__lensSetConfig(c); window.__lensEmit("lens://config-updated", c); }, st.config);
       }

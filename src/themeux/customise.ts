@@ -69,7 +69,7 @@ export const ORDER_LABEL: Record<string, string> = {
   "red-yellow-green": "close first, Mac style",
 };
 export const SHAPE_LABEL: Record<string, string> = { classic: "Lens default shapes", expressive: "Big rounded shapes", dotmatrix: "Flat tiles and LED digits" };
-export const FONT_LABEL: Record<string, string> = { "rounded-arial": "Rounded", "inter-sans": "Modern", "tech-mono": "Monospace", "editorial-serif": "Serif" };
+export const FONT_LABEL: Record<string, string> = { "rounded-arial": "Rounded", "inter-sans": "Modern", "tech-mono": "Monospace", "editorial-serif": "Serif", pixel: "Pixel", "classic-ui": "Classic", tahoma: "Tahoma", lucida: "Lucida", trebuchet: "Trebuchet" };
 export const SIZE_LABEL: Record<number, string> = { 94: "compact", 100: "normal size", 106: "roomy", 112: "large" };
 
 /** The few wallpaper facts the summary needs. */
