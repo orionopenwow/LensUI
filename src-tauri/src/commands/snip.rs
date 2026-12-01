@@ -508,9 +508,17 @@ fn finish_pick(app: &AppHandle, pick: Pick, frame: &Img, origin: (i32, i32), win
 fn deliver(app: &AppHandle, snip: Snip) -> Result<(), String> {
     let t = Instant::now();
     let png = image::encode_png(&snip.img, true)?;
-    match set_clipboard(&snip.img, &png) {
-        Ok(()) => eprintln!("Lens Snip: {}×{} on the clipboard after {} ms", snip.img.w, snip.img.h, t.elapsed().as_millis()),
-        Err(e) => eprintln!("[Lens Snip] could not copy the snip: {e}"),
+    // The clipboard on a thread of its own: emptying it waits on whichever app owned it last, and
+    // a slow or hung owner must never hold up the editor (Snipping Tool opens at once too).
+    {
+        let (img, png) = (snip.img.clone(), png.clone());
+        let spawned = std::thread::Builder::new().name("lens-snip-clip".into()).spawn(move || match set_clipboard(&img, &png) {
+            Ok(()) => eprintln!("Lens Snip: {}×{} on the clipboard after {} ms", img.w, img.h, t.elapsed().as_millis()),
+            Err(e) => eprintln!("[Lens Snip] could not copy the snip: {e}"),
+        });
+        if let Err(e) = spawned {
+            eprintln!("[Lens Snip] could not copy the snip: {e}");
+        }
     }
     let info = SnipInfo {
         id: snip.id.clone(),

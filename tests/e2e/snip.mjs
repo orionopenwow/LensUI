@@ -63,7 +63,10 @@ async function waitFor(label, read, ok, ms) {
 }
 const overlays = () => d("overlays");
 const overlaysUp = (n, label = "the overlay opens") => waitFor(label, overlays, (o) => o.count >= n, OPEN_MS);
-const overlaysGone = (label = "the overlay closes") => waitFor(label, overlays, (o) => o.count === 0, 1000);
+const overlaysGone = (label = "the overlay closes") =>
+  waitFor(label, overlays, (o) => o.count === 0, 1000).catch(async (e) => {
+    throw new Error(`${e.message}; still up: ${JSON.stringify((await d("overlayinfo")).windows)}`);
+  });
 
 let s; // the running Lens
 let dock;
@@ -308,7 +311,7 @@ await promise("one-at-a-time", "Pressing the shortcut again and again opens one 
   await overlaysUp(1);
   await sleep(800);
   const o = await overlays();
-  if (o.count > monitors) throw new Error(`${o.count} overlay windows for ${monitors} display(s)`);
+  if (o.count > monitors) throw new Error(`${o.count} overlay windows for ${monitors} display(s): ${JSON.stringify((await d("overlayinfo")).windows)}`);
   await d("key 27");
   await overlaysGone();
   await sleep(500);

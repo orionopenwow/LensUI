@@ -23,6 +23,7 @@
 #   key VK                      -> taps a virtual key (27 Esc, 13 Enter)
 #   hotkey                      -> Ctrl+Alt+X (Lens Snip's default shortcut)
 #   overlays                    -> {"count":n} visible Lens Snip overlay windows (one per display)
+#   overlayinfo                 -> {"windows":[{hwnd,tid,pid,x,y,w,h}]} the visible overlay windows, for failure reports
 #   clip                        -> {"image":bool,"w":..,"h":..} image on the clipboard
 #   clipclear                   -> empties the clipboard
 #   shot PATH                   -> PNG of the whole virtual desktop
@@ -88,6 +89,24 @@ public static class Desk {
     mouse_event(4, 0, 0, 0, IntPtr.Zero);
   }
   public static void RClick(int x, int y) { SetCursorPos(x, y); mouse_event(8, 0, 0, 0, IntPtr.Zero); mouse_event(16, 0, 0, 0, IntPtr.Zero); }
+  [DllImport("user32.dll")] public static extern bool OpenClipboard(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool EmptyClipboard();
+  [DllImport("user32.dll")] public static extern bool CloseClipboard();
+  /// Empties the clipboard with no owner window. (WinForms' Clipboard.Clear makes this helper's
+  /// OLE window the owner, and this thread doesn't pump messages while it waits on stdin, so the
+  /// next app to empty the clipboard waits seconds for it: that measured the helper, not Lens.)
+  public static bool ClipClear() {
+    for (int i = 0; i < 20; i++) { if (OpenClipboard(IntPtr.Zero)) { bool ok = EmptyClipboard(); CloseClipboard(); return ok; } System.Threading.Thread.Sleep(25); }
+    return false;
+  }
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  public static string OverlayInfo() {
+    var sb = new StringBuilder("["); bool first = true;
+    foreach (IntPtr h in Overlays()) { uint pid; uint tid = GetWindowThreadProcessId(h, out pid); RECT r; GetWindowRect(h, out r);
+      if (!first) sb.Append(","); first = false;
+      sb.Append("{\"hwnd\":" + h.ToInt64() + ",\"tid\":" + tid + ",\"pid\":" + pid + ",\"x\":" + r.L + ",\"y\":" + r.T + ",\"w\":" + (r.R - r.L) + ",\"h\":" + (r.B - r.T) + "}"); }
+    return sb.Append("]").ToString();
+  }
   public static System.Collections.Generic.List<IntPtr> Overlays() {
     var l = new System.Collections.Generic.List<IntPtr>(); IntPtr h = IntPtr.Zero;
     while ((h = FindWindowExW(IntPtr.Zero, h, "LensSnipOverlay", null)) != IntPtr.Zero) { if (IsWindowVisible(h)) l.Add(h); }
@@ -209,13 +228,14 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       "key" { [Desk]::Tap([byte][int]$a[1]); $out = '{"ok":true}' }
       "hotkey" { [Desk]::Hotkey(); $out = '{"ok":true}' }
       "overlays" { $out = "{`"count`":$([Desk]::Overlays().Count)}" }
+      "overlayinfo" { $out = "{`"windows`":$([Desk]::OverlayInfo())}" }
       "clip" {
         if ([System.Windows.Forms.Clipboard]::ContainsImage()) {
           $img = [System.Windows.Forms.Clipboard]::GetImage()
           $out = "{`"image`":true,`"w`":$($img.Width),`"h`":$($img.Height)}"; $img.Dispose()
         } else { $out = '{"image":false}' }
       }
-      "clipclear" { [System.Windows.Forms.Clipboard]::Clear(); $out = '{"ok":true}' }
+      "clipclear" { $out = "{`"ok`":$(if ([Desk]::ClipClear()) { 'true' } else { 'false' })}" }
       "shot" {
         $v = [System.Windows.Forms.SystemInformation]::VirtualScreen
         $bmp = New-Object System.Drawing.Bitmap $v.Width, $v.Height

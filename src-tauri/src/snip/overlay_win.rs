@@ -225,6 +225,11 @@ pub fn run(frame: &Img, origin: (i32, i32), monitors: &[Monitor], windows: Vec<T
         let _ = SetFocus(home_hwnd);
         SetTimer(home_hwnd, TIMER_ID, TIMER_MS, None);
         let esc_hotkey = RegisterHotKey(home_hwnd, ESC_HOTKEY_ID, MOD_NOREPEAT, VK_ESCAPE.0 as u32).is_ok();
+        eprintln!(
+            "Lens Snip: overlay up on thread {:?}, windows {:?}",
+            std::thread::current().id(),
+            all.iter().map(|(h, _)| h.0 as isize).collect::<Vec<_>>()
+        );
 
         let mut msg = MSG::default();
         loop {
