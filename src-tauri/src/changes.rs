@@ -57,6 +57,7 @@ pub const NOT_CHANGES: &[(&str, &str)] = &[
     ("win_tiler.rs", "SetWinEventHook, out of context: read-only listener that ends with the process"),
     ("win_caption_engine.rs", "SetWinEventHook, out of context: read-only listener that ends with the process"),
     ("snip/win.rs", "HKCU DWORD helpers; their callers are registered (print-screen, windows-accent)"),
+    ("snip/overlay_win.rs", "RegisterHotKey Esc only while the snip overlay is up; unregistered when it closes, and Windows drops it with the window and thread"),
     ("bridge/reg.rs", "HKCU key helpers; their callers are registered (browser-bridge, url-scheme, explorer-verbs, cleaner-verb)"),
 ];
 
