@@ -606,43 +606,38 @@ const SCENARIOS = [
       // every step land in tests/e2e/out/caption/ (the e2e-windows artifact).
       const out = join(process.cwd(), "tests/e2e/out/caption");
       mkdirSync(out, { recursive: true });
-      const apps = [
-        { name: "notepad", title: "", start: () => spawn("notepad.exe", [], { stdio: "ignore", detached: true }), kill: () => execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]) },
-        {
-          name: "dark",
-          title: "Lens caption lab",
-          start: () => spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-lab-window.ps1")], { stdio: "ignore", detached: true }),
-          kill: null,
-        },
-      ];
+      const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep"];
+      const probe = (pid, dir, lab) =>
+        JSON.parse(
+          execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(pid), steps.join(","), join(out, dir), ...(lab ? ["-Lab"] : [])], {
+            encoding: "utf8",
+            timeout: 240000,
+          }).trim(),
+        );
       const problems = [];
-      for (const app of apps) {
-        const proc = app.start();
+      // Notepad's light title bar, then a dark title bar the probe opens itself (-Lab).
+      for (const app of ["notepad", "dark"]) {
+        const np = app === "notepad" ? spawn("notepad.exe", [], { stdio: "ignore", detached: true }) : null;
         try {
-          await sleep(4000);
-          for (const sc of ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep"]) {
-            let r;
-            try {
-              r = JSON.parse(
-                execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(proc.pid), sc, join(out, app.name), ...(app.title ? [app.title] : [])], {
-                  encoding: "utf8",
-                  timeout: 90000,
-                }).trim(),
-              );
-            } catch (e) {
-              problems.push(`${app.name} ${sc}: probe failed: ${String(e.message || e).slice(0, 300)}`);
-              continue;
-            }
+          if (np) await sleep(2500);
+          let results;
+          try {
+            results = probe(np ? np.pid : 0, app, !np);
+          } catch (e) {
+            problems.push(`${app}: probe failed: ${String(e.stderr || e.message || e).slice(0, 600)}`);
+            continue;
+          }
+          for (const r of [].concat(results)) {
             if (!r.overlay) {
               // Hidden is allowed (native buttons show, never a wrong colour), but not for good.
-              if (sc === "none" || sc === "activate") problems.push(`${app.name} ${sc}: no Lens dots on the window`);
-              else console.log(`  caption-pixels ${app.name} ${sc}: overlay hidden`);
+              if (r.scenario === "none" || r.scenario === "activate") problems.push(`${app} ${r.scenario}: no Lens dots on the window`);
+              else console.log(`  caption-pixels ${app} ${r.scenario}: overlay hidden`);
             } else if (r.badCount > 0) {
-              problems.push(`${app.name} ${sc}: ${r.badCount} of ${r.rows} rows do not match the title bar (worst ${r.worst}; first ${JSON.stringify(r.badRows.slice(0, 4))}; ${r.shot})`);
-            } else console.log(`  caption-pixels ${app.name} ${sc}: every row matches the title bar`);
+              problems.push(`${app} ${r.scenario}: ${r.badCount} of ${r.rows} rows do not match the title bar (worst ${r.worst}; first ${JSON.stringify(r.badRows.slice(0, 4))}; ${r.shot})`);
+            } else console.log(`  caption-pixels ${app} ${r.scenario}: every row matches the title bar`);
           }
         } finally {
-          try { if (app.kill) app.kill(); else execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"]); } catch {}
+          if (np) try { execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]); } catch {}
         }
       }
       if (problems.length) throw new Error(problems.join("; "));
