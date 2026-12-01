@@ -301,7 +301,7 @@ async function waitDesk(page, sel = "#lab-desk") {
   const still = a === (await grab());
   report.stage.reducedMotionStill = still;
   // With reduced motion each exhibit shows its first step and stays there.
-  await p2.evaluate(() => document.getElementById("f-magic").scrollIntoView({ block: "center" }));
+  await p2.evaluate(() => document.querySelector("[data-exhibit]").closest("section").scrollIntoView({ block: "center" }));
   await p2.waitForTimeout(800);
   const rmStep = () => p2.evaluate(() => [...document.querySelectorAll("[data-exhibit]")].map((x) => x._xloop?.index ?? 0).join(","));
   const rm0 = await rmStep();
@@ -577,7 +577,7 @@ async function waitDesk(page, sel = "#lab-desk") {
   // label and one sentence), and each step shows real surfaces.
   {
     const caps = await D(() => [...document.querySelectorAll("[data-exhibit] .xbar")].map((b) => { const c = b.querySelector(".xcap"), cs = getComputedStyle(c), bs = getComputedStyle(b); return { px: parseFloat(cs.fontSize), solid: !/rgba?\(.*,\s*0\)|transparent/.test(bs.backgroundColor), label: !!b.querySelector(".xcap-l")?.textContent.trim(), text: (b.querySelector(".xcap-t")?.textContent ?? "").trim().length }; }));
-    expect(caps.length >= 3 && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
+    expect(caps.length >= (MAGIC_MOUSE_SECTION ? 3 : 2) && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
     if (MAGIC_MOUSE_SECTION) {
     const magicH = await D(() => document.querySelector("#f-magic h2")?.textContent + " | " + document.querySelector("#f-magic .kicker")?.textContent);
     expect(/Magic Mouse/.test(magicH) && !/Right-click anything/.test(magicH), "“Right-click anything” is now Magic Mouse", magicH);
