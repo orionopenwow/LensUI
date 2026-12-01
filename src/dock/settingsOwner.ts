@@ -20,6 +20,10 @@ export function settingsHostedBy(label: string, host: string, settingsOpen: bool
   return settingsOpen && label === (host || MAIN_DOCK_LABEL);
 }
 
-export function hidingDockClosesSettings(label: string, host: string, wasVisible: boolean, nowVisible: boolean, settingsOpen: boolean): boolean {
-  return settingsHostedBy(label, host, settingsOpen) && wasVisible && !nowVisible;
+/**
+ * `docked`: Settings still sits on the Dock as a pop-out. Dragged off, it is a window of its own
+ * and a hiding Dock leaves it be.
+ */
+export function hidingDockClosesSettings(label: string, host: string, wasVisible: boolean, nowVisible: boolean, settingsOpen: boolean, docked = true): boolean {
+  return settingsHostedBy(label, host, settingsOpen) && docked && wasVisible && !nowVisible;
 }
