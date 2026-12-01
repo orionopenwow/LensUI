@@ -37,12 +37,12 @@ export const DOCK_FINISH_FAMILIES: readonly { id: DockFinishFamily; label: strin
 
 export const DOCK_FINISHES: readonly DockFinishInfo[] = [
   // Everyday: plain plates in clearly different colours. Matte, the default, comes first.
-  { id: "matte", label: "Matte", family: "everyday", ink: "theme", description: "A flat matte plate in your theme's colours, no gloss. The Lens default.", aliases: ["default", "normal", "flat", "flat matte", "matte dark", "plain", "solid", "lifted", "sharp", "square"] },
+  { id: "matte", label: "Matte", family: "everyday", ink: "theme", description: "A flat matte plate in your theme's colours, no gloss. The Lens default.", aliases: ["default", "normal", "flat", "flat matte", "matte dark", "plain", "solid", "lifted", "sharp", "square", "charcoal", "black", "flat black", "dark", "high contrast", "gunmetal", "graphite", "machined"] },
   { id: "classic", label: "Classic", family: "everyday", ink: "theme", description: "The original glossy Lens Dock with framed icon tiles.", aliases: ["original", "glossy", "obsidian", "framed"] },
   { id: "paper", label: "Paper", family: "everyday", ink: "dark", description: "Warm off-white paper with the lightest shadow.", aliases: ["white", "clean white", "light bar"] },
-  { id: "charcoal", label: "Charcoal", family: "everyday", ink: "light", description: "Pure black with a crisp bright edge.", aliases: ["black", "flat black", "high contrast", "deep charcoal", "sandblasted", "gunmetal", "machined", "graphite", "dark metal"] },
   { id: "slate", label: "Slate", family: "everyday", ink: "light", description: "Mid stone grey with a cool edge.", aliases: ["grey", "gray", "stone", "low contrast", "blue grey", "blue gray", "anodised", "anodized", "titanium"] },
   { id: "navy", label: "Navy", family: "everyday", ink: "light", description: "Deep ink blue, easy on the eyes.", aliases: ["blue", "dark blue", "midnight blue"] },
+  { id: "plum", label: "Plum", family: "everyday", ink: "light", description: "Deep plum, rich and calm.", aliases: ["purple", "wine", "berry", "aubergine", "violet"] },
 
   // Glass & light: see-through, airy and bright.
   { id: "frost", label: "Frost", family: "glass", ink: "theme", description: "Milky frosted glass that lets your wallpaper glow through.", aliases: ["glassmorphism", "frosted", "blur", "acrylic", "glare", "reflective", "shine"] },
@@ -82,11 +82,12 @@ export const RETIRED_DOCK_FINISHES: Readonly<Record<string, string>> = {
   bevel: "clay",
   glare: "frost",
   halo: "tint",
-  gunmetal: "charcoal",
-  machined: "charcoal",
-  ribbed: "charcoal",
-  foundry: "charcoal",
-  linen: "charcoal",
+  charcoal: "matte",
+  gunmetal: "matte",
+  machined: "matte",
+  ribbed: "matte",
+  foundry: "matte",
+  linen: "matte",
   mesh: "carbon",
   anodized: "slate",
   concrete: "brushed",

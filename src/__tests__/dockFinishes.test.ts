@@ -96,7 +96,7 @@ describe("Dock finishes", () => {
     expect(normalizeDockFinish("beige")).toBe("paper");
     expect(normalizeDockFinish("halo")).toBe("tint");
     expect(normalizeDockFinish("glare")).toBe("frost");
-    expect(withDockFinish({ dock: { finish: "classic" } }, "gunmetal").dock.finish).toBe("charcoal");
+    expect(withDockFinish({ dock: { finish: "classic" } }, "gunmetal").dock.finish).toBe("matte");
     for (const [old, now] of Object.entries(RETIRED_DOCK_EDGES)) {
       expect(DOCK_EDGES.some((e) => e.id === old)).toBe(false);
       expect(normalizeDockEdge(old)).toBe(now);

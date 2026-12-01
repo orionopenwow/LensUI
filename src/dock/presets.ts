@@ -21,7 +21,7 @@ export interface DockPreset {
 export const DOCK_PRESETS: readonly DockPreset[] = [
   { id: "lens", label: "Lens", line: "The default: floating and matte", style: "floating", finish: "matte", edge: "none" },
   { id: "glass", label: "Glass", line: "Frosted, wallpaper shows through", style: "floating", finish: "frost", edge: "none" },
-  { id: "taskbar", label: "Taskbar", line: "Full width, like Windows", style: "taskbar", finish: "charcoal", edge: "none" },
+  { id: "taskbar", label: "Taskbar", line: "Full width, like Windows", style: "taskbar", finish: "shelf", edge: "none" },
   { id: "minimal", label: "Minimal", line: "Just your icons", style: "minimal", finish: "bare", edge: "none" },
 ] as const;
 

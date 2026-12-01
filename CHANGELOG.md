@@ -67,8 +67,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   fill up.
 - **Dock finishes, with flat Matte as the new default.** A new Finish setting (Settings > Dock)
   changes what the Dock is made of, with any Dock style: 24 original finishes in four even families
-  of six, each clearly different at a glance. Everyday (Matte, Classic, Paper, Charcoal, Slate,
-  Navy), Glass & light (Frost, Smoked Glass, Bare, Hairline, Sky, Prism), Bold (Neon, Pods, Bezel,
+  of six, each clearly different at a glance. Everyday (Matte, Classic, Paper, Slate, Navy,
+  Plum), Glass & light (Frost, Smoked Glass, Bare, Hairline, Sky, Prism), Bold (Neon, Pods, Bezel,
   Soft Clay, Tint, Gel) and Materials (Brushed, Carbon, Oak, Saddle leather, Porcelain with gold
   inlay, Enamel pins). New installs start on Matte, a flat plate in the theme's colours (Make your
   desktop still offers every finish on first run); anyone already on Classic, the original glossy
