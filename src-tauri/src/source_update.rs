@@ -3,7 +3,9 @@
 //! Signed releases update through `win_update` and GitHub Releases. A build made from the source
 //! folder has no update key, so it follows `origin/main` instead: every 30 minutes (unless updates
 //! are "off") it fetches main and, when there are new commits, the "Restart to update" pill
-//! appears in the Top Bar and in Settings › About & Testing › Updates.
+//! appears in the Top Bar and in Settings › About & Testing › Updates. It only goes as far as the
+//! `main-build` tag, which CI moves once a build of that commit passed the start-up smoke
+//! (`fetch_main`, DESIGN.md "Quality assurance").
 //!
 //! Clicking it never opens a console window and never leaves Lens closed while work happens:
 //!
@@ -62,6 +64,34 @@ pub fn busy() -> bool {
     BUSY.load(Ordering::SeqCst)
 }
 
+/// True while this Lens, or another one (a Lens restarted mid-update, Build-Lens-UI.bat), is
+/// compiling Lens in this source folder: the PC is then busy and pages load slowly. Read from the
+/// files a build keeps writing (its log, cargo's output folder), so it costs a few file reads.
+pub fn compiling() -> bool {
+    if busy() {
+        return true;
+    }
+    let Some(repo) = repo_root() else { return false };
+    let now = std::time::SystemTime::now();
+    let fresh = |p: PathBuf| {
+        std::fs::metadata(p)
+            .and_then(|m| m.modified())
+            .is_ok_and(|m| recently_written(now, m))
+    };
+    let target = repo.join("src-tauri").join("target");
+    fresh(target.join("release").join("deps"))
+        || fresh(target.join("release").join("build"))
+        || newest_log(&repo, now - std::time::Duration::from_secs(COMPILING_WINDOW_SECS)).is_some()
+}
+
+/// A build folder written within this many seconds counts as a build in progress.
+const COMPILING_WINDOW_SECS: u64 = 90;
+
+/// Pure: whether a file written at `modified` was written recently enough to mean a build runs.
+pub fn recently_written(now: std::time::SystemTime, modified: std::time::SystemTime) -> bool {
+    now.duration_since(modified).map(|d| d.as_secs() <= COMPILING_WINDOW_SECS).unwrap_or(true)
+}
+
 /// The repository a source build lives in: `<repo>\src-tauri\target\<profile>\lens-ui.exe`.
 pub fn repo_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -106,6 +136,63 @@ fn hidden_and_polite(cmd: &mut Command) -> &mut Command {
         cmd.creation_flags(0x0800_0000 | 0x0000_4000); // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
     }
     cmd
+}
+
+/// The tag main-channel.yml moves to a commit only after the build that ships from it passed the
+/// start-up smoke on Windows CI (DESIGN.md "Quality assurance").
+const VERIFIED_TAG: &str = "main-build";
+const VERIFIED_REF: &str = "refs/lens/verified-main";
+
+/// Where `origin/main` points after a fetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FollowTarget {
+    /// The newest commit CI proved boots: updates stop there.
+    Verified,
+    /// This folder is already past the newest proven commit (a hand-made pull or build): stay put
+    /// until CI catches up, never move backwards.
+    Head,
+    /// No proven commit applies (no tag, or a folder off main): follow main as before.
+    Main,
+}
+
+/// Pure: which commit a source folder follows. `head_in_verified`: HEAD is part of the proven
+/// commit; `verified_in_head`: the proven commit is part of HEAD; `head_in_main`: HEAD is on main.
+pub fn follow_target(have_verified: bool, head_in_verified: bool, verified_in_head: bool, head_in_main: bool) -> FollowTarget {
+    if !have_verified || std::env::var_os("LENS_UPDATE_UNVERIFIED").is_some() {
+        FollowTarget::Main
+    } else if head_in_verified {
+        FollowTarget::Verified
+    } else if verified_in_head && head_in_main {
+        FollowTarget::Head
+    } else {
+        FollowTarget::Main
+    }
+}
+
+/// Fetches main, then holds `origin/main` back to the newest commit CI proved boots, so a build
+/// that breaks start-up never reaches a source folder (2026-12-01: a folder rebuilt from main
+/// within the hour of every merge). Falls back to plain main if the tag can't be read.
+fn fetch_main(repo: &Path) -> Result<String, String> {
+    let fetched = git(repo, &["fetch", "--quiet", "origin", "main"])?;
+    let spec = format!("+refs/tags/{VERIFIED_TAG}:{VERIFIED_REF}");
+    let have = git(repo, &["fetch", "--quiet", "--no-tags", "origin", &spec]).is_ok()
+        && git_ok(repo, &["merge-base", "--is-ancestor", VERIFIED_REF, "origin/main"]);
+    let target = follow_target(
+        have,
+        have && git_ok(repo, &["merge-base", "--is-ancestor", "HEAD", VERIFIED_REF]),
+        have && git_ok(repo, &["merge-base", "--is-ancestor", VERIFIED_REF, "HEAD"]),
+        git_ok(repo, &["merge-base", "--is-ancestor", "HEAD", "origin/main"]),
+    );
+    match target {
+        FollowTarget::Verified => {
+            git(repo, &["update-ref", "refs/remotes/origin/main", VERIFIED_REF])?;
+        }
+        FollowTarget::Head => {
+            git(repo, &["update-ref", "refs/remotes/origin/main", "HEAD"])?;
+        }
+        FollowTarget::Main => {}
+    }
+    Ok(fetched)
 }
 
 fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
@@ -301,7 +388,7 @@ struct Moved {
 /// Step 1: fetch, tidy and move the folder to origin/main. Never deletes anyone's work.
 fn get_code(repo: &Path, step: &dyn Fn(&str, u8)) -> Result<Moved, String> {
     step("Getting the latest changes from GitHub…", 1);
-    git(repo, &["fetch", "--quiet", "origin", "main"]).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
+    fetch_main(repo).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
     let when = stamp();
     let mut moved = Moved::default();
 
@@ -385,7 +472,7 @@ fn moved_note(m: &Moved) -> String {
 /// Fetches origin/main and compares. Blocking (runs git); call off the UI thread.
 pub fn check(repo: &Path) -> UpdateStatus {
     let err = |m: String| UpdateStatus { state: "error".into(), message: m, ..base_status() };
-    if let Err(e) = git(repo, &["fetch", "--quiet", "origin", "main"]) {
+    if let Err(e) = fetch_main(repo) {
         return err(format!("Couldn't reach GitHub to look for changes on main ({e})."));
     }
     let read = || -> Result<Behind, String> {
@@ -562,8 +649,19 @@ pub fn build_failure(lines: &[String]) -> (String, Option<String>) {
 /// Its output goes to a file, never a pipe to Lens: if Lens goes away mid-build, a broken pipe
 /// would take the build down with it.
 const BUILD_WRAPPER: &str = r#"param([string]$Repo, [string]$Exe, [int]$LensPid, [int]$StartIfGone = 1)
-& powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools\build\build-lens.ps1') -NoBundle -KeepRunning -LowMemory
-$code = $LASTEXITCODE
+$build = { & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Repo 'tools\build\build-lens.ps1') -NoBundle -KeepRunning -LowMemory | Out-Host; return $LASTEXITCODE }
+$code = & $build
+if ($code -ne 0) {
+  # Lens was started again from the copy at lens-ui.exe while the build ran (a restart by hand),
+  # so cargo couldn't replace it at the very end. Windows lets a running exe be renamed: move it
+  # aside (cleaned up after the next update) and finish, which only relinks.
+  $log = Get-ChildItem -LiteralPath (Join-Path $Repo 'build-logs') -Filter 'build-*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($log -and (Select-String -LiteralPath $log.FullName -Pattern 'failed to remove file .*lens-ui\.exe' -Quiet)) {
+    $aside = Join-Path (Split-Path $Exe) ("lens-ui.{0}.exe.old" -f (Get-Date -Format 'yyyyMMddHHmmss'))
+    Move-Item -LiteralPath $Exe -Destination $aside -Force -ErrorAction SilentlyContinue
+    $code = & $build
+  }
+}
 if ($code -eq 0) { Remove-Item -LiteralPath (Join-Path $Repo '.dev\update-pending') -ErrorAction SilentlyContinue }
 if (-not (Test-Path -LiteralPath $Exe) -and (Test-Path -LiteralPath "$Exe.old")) { Move-Item -LiteralPath "$Exe.old" -Destination $Exe -Force }
 if ($StartIfGone -and -not (Get-Process -Id $LensPid -ErrorAction SilentlyContinue)) {
@@ -741,7 +839,7 @@ fn prepare_side_tree(repo: &Path, step: &dyn Fn(&str, u8)) -> Result<PathBuf, St
 
 fn prepare_side_tree_at(repo: &Path, side: &Path, step: &dyn Fn(&str, u8)) -> Result<PathBuf, String> {
     step("Getting the latest changes from GitHub…", 1);
-    git(repo, &["fetch", "--quiet", "origin", "main"]).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
+    fetch_main(repo).map_err(|e| format!("Couldn't reach GitHub ({e}). Check the internet connection and try again."))?;
     step("Setting up the new version beside this one…", 4);
     let side = side.to_path_buf();
     let _ = git(repo, &["worktree", "prune"]);
@@ -993,6 +1091,27 @@ mod tests {
 
     fn behind(branch: &str, commits: u32, ff: bool) -> Behind {
         Behind { branch: branch.into(), commits, fast_forward: ff, newest: "abc1234".into(), subjects: vec!["Fix the Dock".into(), "Add a theme".into()], ..Default::default() }
+    }
+
+    #[test]
+    fn source_folders_follow_only_commits_ci_proved_boot() {
+        use FollowTarget::*;
+        // Behind the proven commit: update up to it, not to the newest main.
+        assert_eq!(follow_target(true, true, false, true), Verified);
+        // Already past it (a hand pull): stay, never move backwards.
+        assert_eq!(follow_target(true, false, true, true), Head);
+        // No tag on GitHub (a fork) or a folder off main: main as before.
+        assert_eq!(follow_target(false, false, false, true), Main);
+        assert_eq!(follow_target(true, false, false, false), Main);
+    }
+
+    #[test]
+    fn a_build_folder_written_lately_means_a_build_runs() {
+        let now = std::time::SystemTime::now();
+        assert!(recently_written(now, now - std::time::Duration::from_secs(10)));
+        assert!(!recently_written(now, now - std::time::Duration::from_secs(600)));
+        // A timestamp a little in the future (clock skew) still counts.
+        assert!(recently_written(now, now + std::time::Duration::from_secs(2)));
     }
 
     #[test]
