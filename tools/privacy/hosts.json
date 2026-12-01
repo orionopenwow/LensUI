@@ -72,6 +72,7 @@
     "spicetify.app": { "kind": "link", "feature": "Mentioned in a Spicetify help line", "when": "Never contacted" },
     "clausqr.github.io": { "kind": "link", "feature": "Theme credit", "when": "Never contacted" },
     "aerotwist.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
+    "www.apache.org": { "kind": "link", "feature": "Licence link in the third-party notices (in-app guide)", "when": "When you click" },
     "developer.chrome.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "learn.microsoft.com": { "kind": "link", "feature": "Link in the in-app guide", "when": "When you click" },
     "developer.microsoft.com": { "kind": "link", "feature": "WebView2 download link in the notice for an outdated runtime", "when": "Shown only when WebView2 is older than 120" },

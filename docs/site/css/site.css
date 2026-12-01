@@ -1174,3 +1174,4 @@ button.mini, a.mini { cursor: pointer; }
 @media (max-width: 900px) { .ag-plan { grid-template-columns: 1fr; } .ag-plan li { grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; } .ag-plan li .ag-r { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .ag-plan li { transition: none; } .ag-plan li.is-now { transform: none; } }
 .ag-plan li.is-now .ag-r { color: var(--fg); }
+.xsec .clip.still + .why { margin-top: 28px; }

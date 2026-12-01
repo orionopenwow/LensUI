@@ -118,6 +118,17 @@ More: [COMMAND.md](./docs/COMMAND.md) · [SHELF.md](./docs/SHELF.md) · [BROWSER
 - Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.
 - "Hey Lens" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.
 
+### Lens Mobile & gestures
+
+Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.
+
+- Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.
+- Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.
+- Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.
+- Lens Arcade: three party games for phones, hands or the keyboard.
+
+More: [MOBILE.md](./docs/MOBILE.md) · [GESTURES.md](./docs/GESTURES.md)
+
 ### Lens Browser
 
 A light WebView2 browser with spaces, vertical tabs and an agent that stops for your OK.

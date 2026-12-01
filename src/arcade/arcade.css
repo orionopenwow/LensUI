@@ -1,0 +1,142 @@
+/* Lens Arcade: obsidian stage, matte cards, colour only in the games themselves. */
+.arc {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #09090b;
+  color: #fafafa;
+  font-family: "Arial Rounded MT Bold", "Arial Rounded", "Segoe UI Variable", system-ui, sans-serif;
+  user-select: none;
+}
+.arc-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 10px 0 18px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.arc-top b { font-size: 14px; }
+.arc-crumb { color: #71717a; font-size: 13px; }
+.arc-crumb::before { content: "/"; margin-right: 10px; color: #3f3f46; }
+.arc-players { flex: 1; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; overflow: hidden; height: 26px; }
+.arc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: #18181b;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  color: #a1a1aa;
+  font-size: 12px;
+}
+.arc-chip-phone { color: #fafafa; }
+.arc-chip-hand { color: #fafafa; }
+.arc-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #18181b;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  color: #fafafa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.arc-btn:hover { background: #232327; }
+.arc-primary { background: #fafafa; color: #09090b; border-color: transparent; }
+.arc-primary:hover { background: #e4e4e7; }
+.arc-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+.arc-close:hover { background: #18181b; color: #fafafa; }
+
+.arc-lobby { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; }
+.arc-lobby h1 { margin: 0; font-size: 34px; letter-spacing: -0.01em; }
+.arc-lead { margin: 0; color: #a1a1aa; font-size: 15px; max-width: 620px; text-align: center; line-height: 1.5; }
+.arc-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); gap: 18px; margin-top: 18px; }
+.arc-card {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  padding: 18px;
+  border-radius: 22px;
+  background: #111113;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  color: #fafafa;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.18s;
+}
+.arc-card:hover, .arc-card:focus-visible { transform: translateY(-3px); border-color: rgb(255 255 255 / 0.22); outline: none; }
+.arc-card b { font-size: 18px; }
+.arc-card span { color: #a1a1aa; font-size: 13.5px; line-height: 1.45; }
+.arc-card small { color: #71717a; font-size: 12px; }
+.arc-art { display: block; height: 150px; border-radius: 14px; background: #18181b; position: relative; overflow: hidden; margin-bottom: 4px; }
+.arc-card-stars .arc-art {
+  background:
+    radial-gradient(circle at 30% 30%, #fafafa 0 4px, transparent 5px),
+    radial-gradient(circle at 70% 22%, #fbbf24 0 6px, transparent 7px),
+    radial-gradient(circle at 56% 52%, #fafafa 0 3px, transparent 4px),
+    radial-gradient(circle at 22% 62%, #52525b 0 11px, transparent 12px),
+    #18181b;
+}
+.arc-card-stars .arc-art::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 20px);
+  bottom: 16px;
+  border-left: 20px solid transparent;
+  border-right: 20px solid transparent;
+  border-bottom: 28px solid #fafafa;
+}
+.arc-card-duel .arc-art {
+  background:
+    linear-gradient(#fafafa, #fafafa) 18px 40px / 9px 64px no-repeat,
+    linear-gradient(#60a5fa, #60a5fa) calc(100% - 18px) 56px / 9px 64px no-repeat,
+    radial-gradient(circle at 58% 48%, #60a5fa 0 8px, transparent 9px),
+    repeating-linear-gradient(transparent 0 10px, rgb(250 250 250 / 0.14) 10px 20px) 50% 0 / 3px 100% no-repeat,
+    #18181b;
+}
+.arc-card-says .arc-art {
+  background:
+    radial-gradient(circle at 50% 22%, #fbbf24 0 18px, transparent 19px),
+    radial-gradient(circle at 28% 52%, #60a5fa 0 18px, transparent 19px),
+    radial-gradient(circle at 72% 52%, #34d399 0 18px, transparent 19px),
+    radial-gradient(circle at 50% 82%, #f472b6 0 18px, transparent 19px),
+    #18181b;
+}
+.arc-keys { color: #52525b; font-size: 12px; margin-top: 14px; }
+
+.arc-stage { flex: 1; position: relative; min-height: 0; }
+.arc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.arc-hud { position: absolute; top: 16px; left: 22px; display: flex; align-items: baseline; gap: 14px; z-index: 1; pointer-events: none; }
+.arc-score { font-size: 34px; font-variant-numeric: tabular-nums; }
+.arc-sub { color: #a1a1aa; font-size: 16px; letter-spacing: 0.04em; }
+.arc-over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: rgb(9 9 11 / 0.72);
+  animation: arc-fade 0.25s ease-out;
+}
+.arc-over b { font-size: 36px; }
+.arc-over-btns { display: flex; gap: 10px; }
+@keyframes arc-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .arc-card, .arc-over { transition: none; animation: none; }
+}

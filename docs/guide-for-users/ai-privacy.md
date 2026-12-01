@@ -6,25 +6,25 @@ What Lens AI can see, where it goes, and how to keep it all on this PC. About 3 
 
 ## 1. AI is off until you turn it on
 
-**Where:** Settings › AI & Command
+**Where:** Settings › Lens Magic
 
 Nothing AI-related runs until you enable it. The first engine is a script engine that needs no model at all.
 
 ## 2. Choose an engine
 
-**Where:** Settings › AI & Command
+**Where:** Settings › Lens Magic
 
 Script (instant, offline), a local model (Ollama, LM Studio or llama.cpp on this PC), or Claude with your own key stored encrypted on this PC.
 
 ## 3. Pick a privacy mode
 
-**Where:** Settings › AI & Command
+**Where:** Settings › Lens Magic
 
 Local only (the default) never sends anything off this PC. Ask each time shows exactly which context would be sent before it goes. Allow cloud sends without asking.
 
 ## 4. See what was sent
 
-**Where:** Settings › AI & Command
+**Where:** Settings › Lens Magic
 
 The usage log lists which engine answered, token counts and which kinds of context were attached. It never stores your prompts or answers.
 
