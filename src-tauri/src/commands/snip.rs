@@ -501,7 +501,12 @@ pub(crate) fn overlay_close_reason(esc_pressed: bool, shown_for: Duration, stall
 fn overlay_hwnd(win: &tauri::WebviewWindow) -> isize {
     #[cfg(windows)]
     {
-        win.hwnd().map(|h| h.0 as isize).unwrap_or(0)
+        // Tauri's handle asks Lens's main thread, which may be busy (the first snip builds the
+        // overlay's WebView); Windows' own list of this process's windows never waits on it.
+        match win.hwnd().map(|h| h.0 as isize) {
+            Ok(h) if h != 0 => h,
+            _ => own_window_titled("Lens Snip"),
+        }
     }
     #[cfg(not(windows))]
     {
@@ -526,6 +531,38 @@ fn hide_overlay_now(win: &tauri::WebviewWindow, hwnd: isize) {
     std::thread::spawn(move || {
         let _ = w.hide();
     });
+}
+
+/// This process's top-level window with exactly this title (0: none).
+#[cfg(windows)]
+pub(crate) fn own_window_titled(title: &str) -> isize {
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId};
+    struct Find {
+        pid: u32,
+        title: Vec<u16>,
+        found: isize,
+    }
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        let f = &mut *(l.0 as *mut Find);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == f.pid {
+            let mut buf = [0u16; 128];
+            let n = GetWindowTextW(h, &mut buf) as usize;
+            if buf[..n] == f.title[..] {
+                f.found = h.0 as isize;
+                return BOOL(0);
+            }
+        }
+        BOOL(1)
+    }
+    let mut f = Find { pid: unsafe { GetCurrentProcessId() }, title: title.encode_utf16().collect(), found: 0 };
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut f as *mut Find as isize));
+    }
+    f.found
 }
 
 fn overlay_visible(hwnd: isize) -> bool {
@@ -565,10 +602,15 @@ fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
         // snip builds the overlay's WebView). Only a window that was seen on screen and then
         // went away was closed the normal way; until then keep guarding.
         let mut seen = false;
+        let mut hwnd = hwnd;
         loop {
             std::thread::sleep(Duration::from_millis(40));
             if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
                 return; // shown again: that showing has its own guard
+            }
+            #[cfg(windows)]
+            if hwnd == 0 {
+                hwnd = own_window_titled("Lens Snip");
             }
             let visible = overlay_visible(hwnd);
             if visible {

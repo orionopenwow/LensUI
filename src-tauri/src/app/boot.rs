@@ -12,13 +12,16 @@
 //! No bar when another Lens is still on screen (an update switch: the old Lens stays until the new
 //! one is ready), or when `LENS_NO_BOOT_BAR` is set.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, WebviewWindowBuilder};
 
 const LABEL: &str = "boot";
 static FINISHED: AtomicBool = AtomicBool::new(false);
+/// The bar's native window, read once it is built (on the main thread, where that is instant), so
+/// it can go off screen at the reveal without waiting on a busy main thread.
+static HWND_RAW: AtomicIsize = AtomicIsize::new(0);
 
 /// Pure: whether this start shows the bar.
 pub(crate) fn wanted(swapping: bool, opted_out: bool) -> bool {
@@ -47,6 +50,10 @@ pub(crate) fn show(app: &AppHandle) {
         // never trap the person, even if Lens stalls with it up.
         Ok(win) => {
             let _ = win.set_ignore_cursor_events(true);
+            #[cfg(windows)]
+            if let Ok(h) = win.hwnd() {
+                HWND_RAW.store(h.0 as isize, Ordering::SeqCst);
+            }
         }
         Err(e) => eprintln!("[Lens UI] The start-up bar could not open ({e}); starting without it."),
     }
@@ -72,19 +79,32 @@ pub(crate) fn finish(app: &AppHandle) {
     std::thread::spawn(move || {
         // The fill and fade take 280 ms in boot.html.
         std::thread::sleep(Duration::from_millis(320));
-        // Off screen first (a hide is quick even when the main thread is busy revealing), then
-        // destroy, not close: Lens keeps most windows alive by turning a close into a hide.
+        // Off screen first, without Lens's main thread (busy for a moment while every surface
+        // appears), then destroy, not close: Lens keeps most windows alive by turning a close
+        // into a hide.
         #[cfg(windows)]
-        if let Ok(h) = win.hwnd() {
-            use windows::Win32::Foundation::HWND;
-            use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE};
-            unsafe {
-                let _ = ShowWindowAsync(HWND(h.0 as *mut _), SW_HIDE);
-            }
-        }
+        hide_native(HWND_RAW.load(Ordering::SeqCst));
         let _ = win.hide();
         let _ = win.destroy();
     });
+}
+
+/// Takes the window off screen without waiting: both calls are posted to the window's thread,
+/// ahead of Tauri's own queue, and the caller never blocks on it.
+#[cfg(windows)]
+fn hide_native(raw: isize) {
+    if raw == 0 {
+        return;
+    }
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, ShowWindowAsync, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    };
+    let h = HWND(raw as *mut _);
+    unsafe {
+        let _ = SetWindowPos(h, HWND::default(), -32000, -32000, 0, 0, SWP_ASYNCWINDOWPOS | SWP_HIDEWINDOW | SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER);
+        let _ = ShowWindowAsync(h, SW_HIDE);
+    }
 }
 
 #[cfg(test)]

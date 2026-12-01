@@ -215,7 +215,11 @@ where
 }
 
 /// How long the start-up windows wait for the Dock and Top Bar before being built anyway.
-const CORE_FIRST_LIMIT: Duration = Duration::from_secs(15);
+const CORE_FIRST_LIMIT: Duration = Duration::from_secs(25);
+/// After the reveal, before the first start-up window is built.
+const REVEAL_SETTLE: Duration = Duration::from_millis(1500);
+/// Between two start-up window builds.
+const BETWEEN_BUILDS: Duration = Duration::from_millis(200);
 
 fn core_surfaces_ready() -> bool {
     let set = surface_ready_set().lock().unwrap_or_else(|e| e.into_inner());
@@ -238,11 +242,14 @@ fn show_setup_on_launch(handle: &AppHandle) {
 fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
     // The Dock and Top Bar first: each start-up window is a WebView2 page of its own, and building
     // a dozen of them at once kept the Dock and Top Bar from loading for many seconds on a busy PC
-    // (2026-12-01). Wait until both report ready, or CORE_FIRST_LIMIT at most.
+    // (2026-12-01). Wait until Lens has taken over the desktop, or CORE_FIRST_LIMIT at most, and
+    // then a moment more: the reveal itself (three pages shown, the bar taken away) runs on the
+    // main thread, and a WebView build right then kept the start-up bar on screen for seconds.
     let waited = std::time::Instant::now();
-    while waited.elapsed() < CORE_FIRST_LIMIT && !core_surfaces_ready() {
+    while waited.elapsed() < CORE_FIRST_LIMIT && !crate::app::loadguard::revealed() {
         thread::sleep(Duration::from_millis(50));
     }
+    thread::sleep(REVEAL_SETTLE);
     eprintln!(
         "[Lens UI] Dock and Top Bar {} after {:.1}s; building the other windows.",
         if core_surfaces_ready() { "ready" } else { "still loading" },
@@ -268,6 +275,8 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
             let _ = tx.send(());
         });
         let built = rx.recv_timeout(LAZY_BUILD_LIMIT).is_ok();
+        // A breath between builds, so clicks, hides and the Dock's own work get the main thread.
+        thread::sleep(BETWEEN_BUILDS);
         if built && label == "setup" {
             // After Lens has taken over the desktop, never over a half-started one.
             let waited = std::time::Instant::now();
