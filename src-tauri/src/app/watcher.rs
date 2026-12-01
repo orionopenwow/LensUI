@@ -1246,6 +1246,11 @@ pub(crate) fn spawn_watcher(
                             }
                         }
                     }
+                        let settings_hovered = settings_now_vis
+                            && match (watcher_handle.get_webview_window("settings").as_ref().and_then(crate::app::outside_click::rect_of), cursor) {
+                                (Some(r), Some(c)) => pointer_in_rect(r, c),
+                                _ => false,
+                            };
                         let guard = dock_guard(DockGuardInput {
                             menu_open,
                             dock_focused,
@@ -1257,6 +1262,8 @@ pub(crate) fn spawn_watcher(
                                 .get_webview_window("settings")
                             .map(|w| is_foreground(&w))
                                 .unwrap_or(false),
+                            settings_hovered: settings_hovered && settings_on_main_dock,
+                            settings_docked: settings_docked && settings_on_main_dock,
                             palette_visible: palette_in_use,
                         click_outside: !cursor_over_dock_window && !cursor_over_pill && clicked,
                         foreground_other_app: foreground_is_other_app(),
@@ -1713,6 +1720,12 @@ pub(crate) fn settings_is_docked(edge: &str, settings: (i32, i32, i32, i32), pil
     }
 }
 
+/// Is the point inside a (left, top, width, height) rect? Half-open, like Windows' RECT.
+pub(crate) fn pointer_in_rect(r: (i32, i32, i32, i32), (x, y): (i32, i32)) -> bool {
+    let (l, t, w, h) = r;
+    w > 0 && h > 0 && x >= l && x < l + w && y >= t && y < t + h
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct DockGuardInput {
     pub menu_open: bool,
@@ -1721,6 +1734,13 @@ pub(crate) struct DockGuardInput {
     pub cursor_over_dock_window: bool,
     pub settings_visible: bool,
     pub settings_focused: bool,
+    /// The pointer is over the Settings window. Settings opened from the Dock often never takes
+    /// the foreground (the app you were in keeps it), so focus alone let the Dock hide under a
+    /// Settings window you were reading or hovering, and the Dock took Settings with it.
+    pub settings_hovered: bool,
+    /// Settings sits on this Dock as a pop-out. Its own away timer (popout_close_delay) decides
+    /// when it closes; the Dock must not hide first and take it along on a shorter timer.
+    pub settings_docked: bool,
     pub palette_visible: bool,
     /// A mouse button is down somewhere outside the Dock window (a click elsewhere).
     pub click_outside: bool,
@@ -1869,7 +1889,7 @@ pub(crate) fn dock_guard_at(
         false
     };
     let settings_blocks = if i.settings_visible {
-        if i.settings_focused || menu_in_use {
+        if i.settings_focused || i.settings_hovered || i.settings_docked || menu_in_use {
             *settings_unfocused_since = None;
             true
         } else {
@@ -2037,6 +2057,20 @@ mod dock_guard_tests {
         let i = DockGuardInput { settings_visible: true, ..Default::default() };
         let r = run(i, &[0, 1000, 1600]);
         assert!(r[0].blocks_hide && r[1].blocks_hide && !r[2].blocks_hide);
+    }
+
+    #[test]
+    fn hovered_settings_keeps_the_dock() {
+        // Settings opened from the Dock without taking the foreground, pointer over it: the Dock
+        // must stay (it hid after 1.5 s and closed Settings with it).
+        let i = DockGuardInput { settings_visible: true, settings_hovered: true, ..Default::default() };
+        assert!(run(i, &[0, 1600, 9000]).iter().all(|g| g.blocks_hide));
+        assert!(pointer_in_rect((100, 50, 300, 400), (150, 60)));
+        assert!(!pointer_in_rect((100, 50, 300, 400), (400, 60)));
+        assert!(!pointer_in_rect((0, 0, 0, 0), (0, 0)));
+        // Docked Settings: its own away timer closes it, so the Dock waits for it.
+        let d = DockGuardInput { settings_visible: true, settings_docked: true, ..Default::default() };
+        assert!(run(d, &[0, 1600, 9000]).iter().all(|g| g.blocks_hide));
     }
 
     #[test]

@@ -144,6 +144,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
+  keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
+  it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
+  sits on it or the pointer is over it, on every display; Settings closes on its own pop-out delay
+  as before. Settings dragged off the Dock no longer closes when the Dock hides.
 - **Things open on the display you opened them from.** Clicking Settings on another display's Dock
   opened it on the main display. Settings, Quick settings, Search, the Widget drawer, the Launcher,
   Overview, Lens Command, Lens setup, the Arcade and the other Lens windows now open on the display

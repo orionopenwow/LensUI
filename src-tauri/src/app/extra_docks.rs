@@ -277,6 +277,16 @@ fn over_flyout(win: (i32, i32), fly: (i32, i32, i32, i32), scale: f64, c: (i32, 
 
 /// One watcher pass for every extra Dock: auto-hide on its own display, menus and hover cards
 /// that stay while in use, and click-through everywhere but the pill (or an open menu).
+/// Settings sits on this Dock's pill as a pop-out (the same test the main watcher uses).
+fn settings_docked_on(app: &AppHandle, cfg: &LensConfig, settings: Option<&tauri::WebviewWindow>, label: &str, scale: f64) -> bool {
+    if crate::app::flyout_geom::opens_like_windows(&cfg.dock.style) {
+        return false;
+    }
+    let Some((l, t, w, h)) = settings.and_then(crate::app::outside_click::rect_of) else { return false };
+    let Some(pill) = crate::app::invoker::pill_on_screen(app, label) else { return false };
+    crate::app::watcher::settings_is_docked(&cfg.dock.position, (l, t, l + w, t + h), pill, (12.0 * scale) as i32)
+}
+
 pub(crate) fn tick(
     app: &AppHandle,
     cfg: &LensConfig,
@@ -301,6 +311,11 @@ pub(crate) fn tick(
         String::new()
     };
     let settings_focused = settings_vis && settings_win.as_ref().map(is_foreground).unwrap_or(false);
+    let settings_hovered = settings_vis
+        && match (settings_win.as_ref().and_then(crate::app::outside_click::rect_of), cursor) {
+            (Some(r), Some(c)) => crate::app::watcher::pointer_in_rect(r, c),
+            _ => false,
+        };
     for (label, win) in app.webview_windows() {
         if !is_extra(&label) {
             continue;
@@ -339,6 +354,8 @@ pub(crate) fn tick(
                 foreground_changed: changed,
                 settings_visible: settings_vis && settings_host == label,
                 settings_focused: settings_vis && settings_host == label && settings_focused,
+                settings_hovered: settings_vis && settings_host == label && settings_hovered,
+                settings_docked: settings_vis && settings_host == label && settings_docked_on(app, cfg, settings_win.as_ref(), &label, scale),
                 ..Default::default()
             },
             &mut st.menu_idle_since,
