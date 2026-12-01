@@ -1571,8 +1571,16 @@ const SCENARIOS = [
         const pill = [...p.blocks].sort((a, b) => b[3] - a[3])[0];
         const target = [Math.round(pill[0] + pill[2] / 2 - 38), pill[1] - 8];
         await invoke(dock, "icon_room_test_move", { key: find(p)[0], x: target[0], y: target[1] });
-        p = await probe();
-        const from = find(p)[1];
+        // Explorer snaps a moved icon to its grid (and on screen) a moment later: wait until it
+        // holds still, then that is where the person "had" it.
+        let from = null;
+        for (let i = 0; i < 12; i++) {
+          await sleep(500);
+          p = await probe();
+          const at = find(p)[1];
+          if (from && at[0] === from[0] && at[1] === from[1]) break;
+          from = at;
+        }
         console.log(`note  icon-room: Dock ${JSON.stringify(pill)}, icon placed at ${JSON.stringify(from)} (asked ${JSON.stringify(target)})`);
         if (!covered(from, p)) {
           console.log("note  icon-room: Explorer snapped the icon clear of the Dock by itself; nothing to move (skipped)");
