@@ -3,7 +3,7 @@
 <div align="center">
   <picture><source srcset="./docs/brand/lens-logo-anim.webp" media="(prefers-reduced-motion: no-preference)"><img src="./docs/brand/lens-logo.svg" alt="Lens logo: a silver lens holding a rainbow nebula" width="112" /></picture>
   <h1>Lens</h1>
-  <p><strong>The everything desktop.</strong> The open-source desktop where look, apps and AI finally work as one.</p>
+  <p><strong>The everything desktop.</strong> An open-source desktop where look, apps and AI finally work as one.</p>
   <p>
     <a href="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml"><img src="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml/badge.svg" alt="build status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-09090b?style=flat-square" alt="MIT license" /></a>

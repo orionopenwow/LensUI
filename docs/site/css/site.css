@@ -750,6 +750,8 @@ footer.site .fine a { text-decoration: underline; text-underline-offset: 2px; }
 .dl-more a, .dl-more .soon { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); text-decoration: none; }
 .dl-more a:hover { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-2); background: none; }
 .dl-more .soon { color: var(--fg-3); }
+.dl-fine a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.dl-fine a:hover { color: var(--fg-2); }
 .dl-more .soon::after { content: "soon"; font-size: 0.68rem; padding: 1px 5px; border-radius: 6px; background: rgb(var(--ink) / .07); }
 .dl-more svg { width: 14px; height: 14px; }
 .dl-fine { margin: 10px 0 0; font-size: 0.76rem; color: var(--fg-3); }
@@ -857,6 +859,8 @@ footer.site .fine a { text-decoration: underline; text-underline-offset: 2px; }
 .head.center { margin-inline: auto; text-align: center; max-width: 720px; margin-bottom: 36px; }
 .head.center h2 { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.05; letter-spacing: -0.02em; }
 .xsec { padding-top: calc(var(--gap) * 1.15); }
+/* The first section tucks up under the hero: the download line already closes the hero, so no full gap. */
+.hero + .sec, .hero + link + .sec { padding-top: clamp(40px, 4.5vw, 56px); }
 .xnote { margin: 18px auto 0; text-align: center; color: var(--fg-3); font-size: 0.92rem; max-width: 70ch; }
 /* A stage shows real surfaces at their true size, scaled to the column. */
 .xstage { position: relative; width: 100%; overflow: hidden; border-radius: 20px; background: #0b0b0f; box-shadow: 0 0 0 1px var(--line-2), 0 40px 100px -40px rgb(0 0 0 / .6); }
