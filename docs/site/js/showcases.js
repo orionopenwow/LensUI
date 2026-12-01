@@ -18,11 +18,11 @@ export const STEP_MS = 5200;
 
 /** Window layouts as fractions of the work area: [app, x, y, w, h, scene?]. */
 const LAYOUT = {
-  docks: [["browser", 0.04, 0.04, 0.56, 0.8, "browser.html?scene=home"], ["notes", 0.62, 0.1, 0.34, 0.66, "coreapps.html?app=notes"]],
-  browser: [["browser", 0.05, 0.03, 0.9, 0.94, "browser.html?scene=home"]],
-  themes: [["browser", 0.04, 0.04, 0.56, 0.8, "browser.html?scene=home"], ["notes", 0.62, 0.1, 0.34, 0.66, "coreapps.html?app=notes"]],
-  magic: [["browser", 0.02, 0.04, 0.6, 0.9, "browser.html?scene=frame"]],
-  agent: [["browser", 0.02, 0.04, 0.62, 0.9, "browser.html?scene=dinner-plan"]],
+  docks: [["browser", 0.04, 0.04, 0.56, 0.8, "browser.html?site=1&scene=home"], ["notes", 0.62, 0.1, 0.34, 0.66, "coreapps.html?app=notes"]],
+  browser: [["browser", 0.05, 0.03, 0.9, 0.94, "browser.html?site=1&scene=home"]],
+  themes: [["browser", 0.04, 0.04, 0.56, 0.8, "browser.html?site=1&scene=home"], ["notes", 0.62, 0.1, 0.34, 0.66, "coreapps.html?app=notes"]],
+  magic: [["browser", 0.02, 0.04, 0.6, 0.9, "browser.html?site=1&scene=frame"]],
+  agent: [["browser", 0.02, 0.04, 0.62, 0.9, "browser.html?site=1&scene=dinner-plan"]],
 };
 
 /** Dock styles the Dock part cycles through, one per loop: [style, name, line, shape?, pack]. */
@@ -61,9 +61,9 @@ export const SHOWCASES = [
     id: "browser", title: "Lens Browser", line: "Light, with AI beside the page.",
     look: { pack: "obsidian", dock: "floating" },
     steps: [
-      { cap: "Lens Browser opens on one box: a search, an address, or a question.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?scene=home") },
-      { cap: "Ask it to do something: the AI works beside the page and lists every click and word.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?scene=agent") },
-      { cap: "Then it shows what it found: a map, a table and its pick, with why.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?scene=results") },
+      { cap: "Lens Browser opens on one box: a search, an address, or a question.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?site=1&scene=home") },
+      { cap: "Ask it to do something: the AI works beside the page and lists every click and word.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?site=1&scene=agent") },
+      { cap: "Then it shows what it found: a map, a table and its pick, with why.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?site=1&scene=results") },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const SHOWCASES = [
     steps: [
       { cap: "Right-click a link: the Lens menu opens right where you clicked, and knows it's a link.", target: (d) => d.overs.magic.el, go: (d) => d.openMagic("link", pointIn(d, "browser", 0.42, 0.3)) },
       { cap: "Pick Summarise: the answer appears in the same window.", target: (d) => d.overs.magic.el, go: (d) => d.openMagic("summary", pointIn(d, "browser", 0.42, 0.3)) },
-      { cap: "On a video page, the same menu gets the transcript.", target: (d) => d.overs.magic.el, go: (d) => { d.scene("browser", "browser.html?scene=transcript"); d.openMagic("transcript", pointIn(d, "browser", 0.42, 0.3)); } },
+      { cap: "On a video page, the same menu gets the transcript.", target: (d) => d.overs.magic.el, go: (d) => { d.scene("browser", "browser.html?site=1&scene=transcript"); d.openMagic("transcript", pointIn(d, "browser", 0.42, 0.3)); } },
     ],
     leave: (d) => d.hideMenu(),
   },
@@ -89,8 +89,8 @@ export const SHOWCASES = [
     id: "agent", title: "Agentic desktop", line: "Your agent, across your apps.",
     look: { pack: "obsidian", dock: "floating" },
     steps: [
-      { cap: "Claude Code, connected over MCP, asks Lens to book Friday dinner for 4. Lens Browser searches and picks a place.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?scene=dinner-plan") },
-      { cap: "Booking has a $25 no-show fee, so that step waits in the AI panel. Reading and searching ran on their own.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?scene=dinner") },
+      { cap: "Claude Code, connected over MCP, asks Lens to book Friday dinner for 4. Lens Browser searches and picks a place.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?site=1&scene=dinner-plan") },
+      { cap: "Booking has a $25 no-show fee, so that step waits in the AI panel. Reading and searching ran on their own.", target: (d) => winEl(d, "browser"), go: (d) => d.scene("browser", "browser.html?site=1&scene=dinner") },
       { cap: "“Needs your OK”: the form it will submit and what each step may do. Then the calendar and three messages, each asking first.", target: (d) => winEl(d, "approval"),
         go: (d) => { d.scene("approval", "approval.html?scene=dinner&drag=0"); const w = d.byApp("approval"); if (w) d.setRect(w, { x: d.W - 480, y: d.TOP + 24, w: 460, h: Math.min(600, d.H - d.TOP - 140) }); } },
     ],

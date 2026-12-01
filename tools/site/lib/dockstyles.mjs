@@ -67,3 +67,13 @@ export const styles = DOCK_STYLES.map((s) => ({ ...s, svg: renderToStaticMarkup(
   });
   return [...real, ...variants];
 }
+
+/** The real Dock finishes and rims (src/dock/finishes.ts): the site's Finish step lists exactly what Settings › Dock offers. */
+export async function loadDockFinishes() {
+  const tmp = join(root, "tools/site/.cache");
+  mkdirSync(tmp, { recursive: true });
+  const out = join(tmp, "dock-finishes.mjs");
+  await build({ entryPoints: [join(root, "src/dock/finishes.ts")], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error" });
+  const m = await import(pathToFileURL(out).href + "?t=" + Date.now());
+  return { families: m.DOCK_FINISH_FAMILIES, finishes: m.DOCK_FINISHES.map(({ id, label, family, description }) => ({ id, label, family, description })), edges: m.DOCK_EDGES };
+}

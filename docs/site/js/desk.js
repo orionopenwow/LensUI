@@ -20,7 +20,7 @@ export const getPacks = () => (packsP ??= fetch(new URL("data/packs.json", SITE)
  * Pinned order matches tools/site/live/site-core.ts. Every entry is a surface that exists in Lens.
  */
 export const APPS = {
-  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?scene=home", w: 860, h: 600, marker: ".lb-root" },
+  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?site=1&scene=home", w: 860, h: 600, marker: ".lb-root" },
   notes: { name: "Notes", icon: "lens-notes", src: "coreapps.html?app=notes", w: 600, h: 560, marker: ".ca-app-notes" },
   music: { name: "Lens Music", icon: "lens-music", src: "music.html?scene=np-expanded", w: 820, h: 520, marker: ".lm-np" },
   monitor: { name: "Monitor", icon: "lens-monitor", src: "coreapps.html?app=monitor", w: 720, h: 500, marker: ".ca-app-monitor" },
@@ -752,6 +752,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
       setTimeout(placeFly, 60);
     },
     get edge() { return edge; },
+    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }). */
+    config(patch) { send({ lens: "config", patch }); },
     dockStyle(style, shape, align) {
       dstyle = String(style || "floating").toLowerCase(); if (align) dalign = align;
       setTimeout(placeFly, 60); setTimeout(placeFly, 420);
