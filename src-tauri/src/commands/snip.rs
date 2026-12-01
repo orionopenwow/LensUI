@@ -560,13 +560,20 @@ fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
     std::thread::spawn(move || {
         let shown = std::time::Instant::now();
         let mut esc_was_down = esc_down();
+        // The show is posted to Lens's main thread, which can be slow to get to it (the first
+        // snip builds the overlay's WebView). Only a window that was seen on screen and then
+        // went away was closed the normal way; until then keep guarding.
+        let mut seen = false;
         loop {
             std::thread::sleep(Duration::from_millis(40));
             if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
                 return; // shown again: that showing has its own guard
             }
-            if shown.elapsed() > Duration::from_millis(800) && !overlay_visible(hwnd) {
-                return; // closed the normal way
+            let visible = overlay_visible(hwnd);
+            if visible {
+                seen = true;
+            } else if seen || shown.elapsed() > OVERLAY_WATCHDOG * 2 {
+                return; // closed the normal way (or never shown)
             }
             let esc = esc_down();
             let pressed = esc && !esc_was_down;

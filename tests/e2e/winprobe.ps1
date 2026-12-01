@@ -1,11 +1,11 @@
 # Window probe for tests/e2e/switch.mjs: places test windows and samples what is on screen.
 #   winprobe.ps1 place <pid> <x> <y> <w> <h>     move a process's main window
 #   winprobe.ps1 maximize <pid>                    maximise it
-#   winprobe.ps1 hit                               "pid|title" of the window a click at the centre of
+#   winprobe.ps1 hit                               "pid|L,T,R,B|title" of the window a click at the centre of
 #                                                  the primary screen would reach
 #   winprobe.ps1 esc                               press Esc (system-wide, like a person would)
 #   winprobe.ps1 sample <seconds> <out.jsonl> <pid,pid,...>
-#       every 100 ms, one JSON line: visible Lens windows (pid, title) and the rect and hung state
+#       every 100 ms, one JSON line: visible Lens windows ("pid|L,T,R,B|title") and the rect and hung state
 #       of each listed process's main window.
 param([string]$Cmd, [string]$A, [string]$B, [string]$C, [string]$D, [string]$E)
 
@@ -35,7 +35,8 @@ public static class LensProbe {
     var h = GetAncestor(WindowFromPoint(p), 2); // GA_ROOT
     uint pid; GetWindowThreadProcessId(h, out pid);
     var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
-    return pid + "|" + sb.ToString();
+    RECT r; GetWindowRect(h, out r);
+    return pid + "|" + r.L + "," + r.T + "," + r.R + "," + r.B + "|" + sb.ToString();
   }
   public static List<string> Lens(uint[] lensPids) {
     var o = new List<string>();
@@ -44,7 +45,8 @@ public static class LensProbe {
       uint pid; GetWindowThreadProcessId(h, out pid);
       if (Array.IndexOf(lensPids, pid) < 0) return true;
       var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
-      o.Add(pid + "|" + sb.ToString());
+      RECT r; GetWindowRect(h, out r);
+      o.Add(pid + "|" + r.L + "," + r.T + "," + r.R + "," + r.B + "|" + sb.ToString());
       return true;
     }, IntPtr.Zero);
     return o;

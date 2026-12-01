@@ -42,8 +42,13 @@ pub(crate) fn show(app: &AppHandle) {
         .cloned()
         .ok_or_else(|| tauri::Error::WindowNotFound)
         .and_then(|wc| WebviewWindowBuilder::from_config(app, &wc).and_then(|b| b.build()));
-    if let Err(e) = built {
-        eprintln!("[Lens UI] The start-up bar could not open ({e}); starting without it.");
+    match built {
+        // The bar only shows progress: clicks go through it to whatever is underneath, so it can
+        // never trap the person, even if Lens stalls with it up.
+        Ok(win) => {
+            let _ = win.set_ignore_cursor_events(true);
+        }
+        Err(e) => eprintln!("[Lens UI] The start-up bar could not open ({e}); starting without it."),
     }
 }
 
@@ -67,7 +72,17 @@ pub(crate) fn finish(app: &AppHandle) {
     std::thread::spawn(move || {
         // The fill and fade take 280 ms in boot.html.
         std::thread::sleep(Duration::from_millis(320));
+        // Off screen first (a hide is quick even when the main thread is busy revealing), then
         // destroy, not close: Lens keeps most windows alive by turning a close into a hide.
+        #[cfg(windows)]
+        if let Ok(h) = win.hwnd() {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE};
+            unsafe {
+                let _ = ShowWindowAsync(HWND(h.0 as *mut _), SW_HIDE);
+            }
+        }
+        let _ = win.hide();
         let _ = win.destroy();
     });
 }

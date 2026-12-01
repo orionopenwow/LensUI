@@ -32,10 +32,23 @@ function samples(file) {
     return { t: s.t, lensPids: arr(s.lensPids), lens: arr(s.lens), wins: arr(s.wins) };
   });
 }
-const titleOf = (entry) => entry.slice(entry.indexOf("|") + 1);
+// Probe entries are "pid|L,T,R,B|title".
+const titleOf = (entry) => entry.split("|").slice(2).join("|");
+const rectOf = (entry) => entry.split("|")[1];
 // Untitled helper windows (WebView2's, the tray's) have no size on screen; only named ones count.
 const named = (entries) => entries.map(titleOf).filter((t) => t.trim() !== "");
 const pidOf = (entry) => Number(entry.slice(0, entry.indexOf("|")));
+// Where and when unexpected windows were on screen, so a failure says which window it was.
+function describe(list, isUnexpected, from) {
+  const seen = new Map();
+  for (const x of list) for (const e of x.lens) {
+    if (!titleOf(e).trim() || !isUnexpected(titleOf(e))) continue;
+    const k = `${pidOf(e)}|${titleOf(e)}`;
+    const v = seen.get(k) || { first: x.t, last: x.t, rects: new Set() };
+    v.last = x.t; v.rects.add(rectOf(e)); seen.set(k, v);
+  }
+  return [...seen].map(([k, v]) => `"${k.split("|").slice(1).join("|")}" (pid ${k.split("|")[0]}, at ${[...v.rects].slice(0, 3).join(" / ")}, seen ${((v.first - from) / 1000).toFixed(1)} s to ${((v.last - from) / 1000).toFixed(1)} s)`).join("; ");
+}
 const SURFACES = new Set(["Lens Dock", "Lens Top Bar", "Lens Desktop Folder"]);
 
 const failures = [];
@@ -65,6 +78,8 @@ function checkWindowsStayed(list, label) {
     const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
     cfg.onboardingCompleted = true;
     cfg.setupSeenVersion = version;
+    // Set not to hide the Windows taskbar (hiding it grows maximised windows on purpose).
+    cfg.func = { ...(cfg.func || {}), hideNativeTaskbar: false };
     writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
   }
 }
@@ -102,7 +117,7 @@ try {
   else pass("cold start: only the loading bar before the switch");
   // First-run setup is expected on a fresh profile, after the switch.
   const extra = new Set(after.flatMap((x) => named(x.lens)).filter((t) => !SURFACES.has(t) && t !== "Lens setup"));
-  if (extra.size) fail(`cold start: other Lens windows on screen after the switch: ${[...extra].join(", ")}`);
+  if (extra.size) fail(`cold start: other Lens windows on screen after the switch: ${describe(after, (t) => !SURFACES.has(t) && t !== "Lens setup", revealAt)}`);
   else pass("cold start: only the Dock, Top Bar and desktop tab after the switch");
   checkWindowsStayed(st, "cold start");
 
@@ -116,10 +131,15 @@ try {
   const dockForSnip = await page(s, "dock");
   await invoke(dockForSnip, "snip_start", { mode: "region", delay: 0 }).catch((e) => fail(`snip: snip_start refused (${e.message})`));
   await sleep(2500);
+  const snipHit = hitIsLens();
+  if (!/Snip/.test(titleOf(snipHit.h))) console.log(`note: before Esc the middle of the screen was "${titleOf(snipHit.h)}", not the snip overlay`);
   ps("esc");
   await sleep(1500);
   hit = hitIsLens();
-  if (hit.lens) fail(`snip: after Esc a Lens window ("${titleOf(hit.h)}") still catches clicks in the middle of the screen`);
+  if (hit.lens) {
+    fail(`snip: after Esc a Lens window ("${titleOf(hit.h)}") still catches clicks in the middle of the screen`);
+    console.log(s.logs.join("").split(/\r?\n/).filter((l) => /Snip|snip/.test(l)).slice(-15).join("\n"));
+  }
   else pass("snip: Esc takes the overlay away and clicks reach other apps again");
 
   // 2. Update switch, same path as Restart to update.
@@ -141,7 +161,7 @@ try {
   if (!replaced) fail("update switch: the new Lens did not replace the old one within 70 s");
   else pass(`update switch: new Lens took over in ${((replaced.t - asked) / 1000).toFixed(1)} s`);
   const popped = new Set(during.flatMap((x) => named(x.lens)).filter((t) => !SURFACES.has(t)));
-  if (popped.size) fail(`update switch: windows opened on the way: ${[...popped].join(", ")}`);
+  if (popped.size) fail(`update switch: windows opened on the way: ${describe(during, (t) => !SURFACES.has(t), asked)}`);
   else pass("update switch: nothing else opened or closed on screen");
   checkWindowsStayed(sw, "update switch");
 } finally {
