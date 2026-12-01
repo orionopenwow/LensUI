@@ -180,6 +180,49 @@ const SCENARIOS = [
     },
   },
   {
+    id: "dock-style-live",
+    title: "Dock style and finish change at once while the Dock is open (Settings joined to it, pointer on it)",
+    async run(s) {
+      await setConfig(s, (c) => { c.dock.style = "floating"; c.dock.finish = "classic"; c.dock.position = "bottom"; c.dock.autoHide = "never"; });
+      // Settings opened from the Dock joins it: the Dock is "open" and busy the whole time.
+      const p = await settingsOnDock(s, "simple");
+      await sleep(600);
+      const pill = await pillOnScreen(s);
+      if (!pill) throw new Error("no Dock pill on screen");
+      const rowY = Math.round((pill.t + pill.b) / 2);
+      // The pointer rests on the pill, as when you hover the Dock with Settings up.
+      await d(`move ${Math.round((pill.l + pill.r) / 2)} ${rowY}`);
+      await sleep(500);
+      // A strip of the real screen left of the floating pill: empty desktop for Floating, the bar
+      // for Taskbar. The page can be right while the screen still shows the old Dock; this can't.
+      const left = Math.max(SCREEN.x, pill.l - 220);
+      const strip = () => d(`strip ${left} ${rowY} 200`);
+      const before = await strip();
+      const card = (i) => p.locator(".ss-docks .ss-dock").nth(i);
+      const t0 = Date.now();
+      await domClick(card(STYLES.indexOf("taskbar")));
+      await until("Taskbar: Dock page", async () => ((await stageClass(s)).includes("dock-style-taskbar") ? null : `stage is "${await stageClass(s)}"`), 1500);
+      await until("Taskbar: on the real screen", async () => {
+        const now = await strip();
+        return now.sig !== before.sig ? null : `screen left of the pill still shows the old Dock (mean ${now.mean})`;
+      }, 1500);
+      const taskbarMs = Date.now() - t0;
+      await domClick(card(STYLES.indexOf("floating")));
+      await until("Floating: Dock page", async () => ((await stageClass(s)).includes("dock-style-floating") ? null : `stage is "${await stageClass(s)}"`), 1500);
+      await until("Floating: on the real screen", async () => {
+        const now = await strip();
+        return now.sig === before.sig ? null : `screen left of the pill still shows the bar (mean ${now.mean}, was ${before.mean})`;
+      }, 1500);
+      // Finish: the pill itself must repaint on screen.
+      const pillStrip = () => d(`strip ${pill.l + 6} ${rowY} ${Math.max(8, Math.min(200, pill.r - pill.l - 12))}`);
+      const pBefore = await pillStrip();
+      await setConfig(s, (c) => { c.dock.finish = "charcoal"; });
+      await until("Finish: Dock page", async () => ((await stageClass(s)).includes("df-charcoal") ? null : `stage is "${await stageClass(s)}"`), 1500);
+      await until("Finish: on the real screen", async () => ((await pillStrip()).sig !== pBefore.sig ? null : "the pill on screen did not change"), 1500);
+      console.log(`      taskbar on screen ${taskbarMs} ms after the click`);
+    },
+  },
+  {
     id: "dock-size",
     title: "Size: the slider resizes the real Dock icons",
     async run(s) {

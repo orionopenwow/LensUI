@@ -13,6 +13,9 @@
 #                                  {"samples":n,"transitions":k,"states":"..."} where the state is
 #                                  "T" (click-through, i.e. hidden by Lens) or "S" (shown)
 #   slide X Y1 Y2 STEP DELAYMS  -> moves the cursor from (X,Y1) to (X,Y2) in STEP px steps
+#   strip X Y W                 -> {"sig":"..","mean":..} what the screen really shows on the row
+#                                  from (X,Y), W px wide, as DWM composed it (a picture of the
+#                                  desktop, not of a page), for checks that the pixels changed
 #   notepad max|normal|close    -> opens Notepad (maximised or normal) and focuses it, or closes it
 $ErrorActionPreference = "Stop"
 Add-Type -TypeDefinition @"
@@ -60,6 +63,24 @@ public static class Desk {
   }
 }
 "@
+Add-Type -AssemblyName System.Drawing
+function Strip([int]$x, [int]$y, [int]$w) {
+  $bmp = New-Object System.Drawing.Bitmap $w, 1
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
+  $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $w, 1), $op)
+  $g.Dispose()
+  $sb = New-Object System.Text.StringBuilder
+  $sum = 0
+  for ($i = 0; $i -lt $w; $i += 4) {
+    $c = $bmp.GetPixel($i, 0)
+    # Coarse (16 levels per channel), so compression noise and a moving clock don't count.
+    [void]$sb.Append(('{0:x}{1:x}{2:x}' -f ($c.R -shr 4), ($c.G -shr 4), ($c.B -shr 4)))
+    $sum += ($c.R + $c.G + $c.B) / 3
+  }
+  $bmp.Dispose()
+  "{`"sig`":`"$($sb.ToString())`",`"mean`":$([math]::Round($sum / [math]::Ceiling($w / 4), 1))}"
+}
 $notepad = $null
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   $a = $line.Trim().Split(" ", 3)
@@ -83,6 +104,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       "pos" { $out = [Desk]::Pos() }
       "click" { [Desk]::Click([int]$a[1], [int]$a[2]); $out = '{"ok":true}' }
       "win" { $out = [Desk]::Info($line.Substring(4)) }
+      "strip" { $p = $line.Split(" "); $out = Strip ([int]$p[1]) ([int]$p[2]) ([int]$p[3]) }
       "watch" {
         $i = $line.LastIndexOf(" ")
         $out = [Desk]::Watch($line.Substring(6, $i - 6), [int]$line.Substring($i + 1))
