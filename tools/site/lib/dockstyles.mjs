@@ -9,11 +9,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-/** Site-only looks built on a real style: a shape style plus the pack made for it (as Lens's packs do). */
-export const DOCK_VARIANTS = [
-  { id: "expressive", base: "islands", label: "Expressive", description: "Islands with soft, bold shapes and its own pack.", shape: "expressive", pack: "lens-expressive" },
-  { id: "dotmatrix", base: "islands", label: "Dot Matrix", description: "Islands drawn in dots, with its own pack.", shape: "dotmatrix", pack: "lens-dot-matrix" },
-];
+/**
+ * Site-only looks built on a real style: a shape style plus the pack made for it. Empty since 0.6
+ * pruned overlapping Dock styles: Expressive and Dot Matrix are Islands with their packs (theme
+ * cards), not styles of their own, so the site shows exactly the app's DOCK_STYLES. Kept so a look
+ * that is more than a pack can come back as a variant.
+ */
+export const DOCK_VARIANTS = [];
 
 /** The picture's SVG without its own size, role and label: the site's card names it. */
 const clean = (svg) => svg.replace(/^<svg[^>]*>/, (tag) => tag.replace(/\s(width|height|role|aria-label)="[^"]*"/g, "").replace(/class="dock-style-preview[^"]*"/, 'class="dsp" aria-hidden="true" focusable="false"'));
