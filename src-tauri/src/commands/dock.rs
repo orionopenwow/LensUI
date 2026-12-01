@@ -94,6 +94,16 @@ pub(crate) async fn get_icon_for_path(path: String) -> Option<String> {
         .flatten()
 }
 
+/// Real Windows icon or thumbnail for a file or folder in a Lens file list (shell_icons.rs).
+/// Never on the main thread; waits at most `shell_icons::WAIT`.
+#[tauri::command]
+pub(crate) async fn get_shell_icon(path: String, size: u32, thumb: bool) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::shell_icons::icon(&path, size, thumb))
+        .await
+        .ok()
+        .flatten()
+}
+
 #[tauri::command]
 pub(crate) fn focus_window_cmd(hwnd: isize) {
     focus_window(hwnd);

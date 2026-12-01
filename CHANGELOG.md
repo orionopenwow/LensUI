@@ -8,6 +8,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
+  and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
+  and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
+  icons** switches back to Lens's minimal line icons. Icons load in the background and are cached,
+  so lists never wait on them.
 - **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
   No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
   Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on

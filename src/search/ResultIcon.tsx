@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { SearchItem } from "./engine";
+import { FileIcon } from "../icons/fileIcons";
 
 // ---- Icon cache shared by every result in this window; at most 4 extractions at once ----
 const iconCache = new Map<string, string | null>();
@@ -110,6 +111,14 @@ export const LazyPathIcon: React.FC<{ path: string; size: number; fallback?: Rea
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "svg", "gif", "bmp", "heic"];
 const CODE_EXT = ["ts", "tsx", "js", "jsx", "rs", "py", "json", "css", "html", "md", "c", "cpp", "cs", "go", "java", "toml", "yaml", "yml"];
 
+/** Lens's line icon for a file, by extension. */
+export const MinimalFileIcon: React.FC<{ ext?: string; size: number }> = ({ ext, size: s }) => {
+  const e = (ext || "").toLowerCase();
+  if (IMAGE_EXT.includes(e)) return <ImageIcon size={s} strokeWidth={2.2} color="#34D399" />;
+  if (CODE_EXT.includes(e)) return <FileCode2 size={s} strokeWidth={2.2} color="#60A5FA" />;
+  return <FileText size={s} strokeWidth={2.2} color={e === "pdf" ? "#FB7185" : "#A78BFA"} />;
+};
+
 /** One icon vocabulary for every search result, in every surface. */
 export const ResultIcon: React.FC<{ item: SearchItem; size?: number }> = ({ item, size = 17 }) => {
   const s = size;
@@ -134,13 +143,9 @@ export const ResultIcon: React.FC<{ item: SearchItem; size?: number }> = ({ item
     case "script":
       return <SquareTerminal size={s} strokeWidth={2.2} color="#34D399" />;
     case "folder":
-      return <Folder size={s} strokeWidth={2.2} color="#FBBF24" />;
-    case "file": {
-      const e = (item.ext || "").toLowerCase();
-      if (IMAGE_EXT.includes(e)) return <ImageIcon size={s} strokeWidth={2.2} color="#34D399" />;
-      if (CODE_EXT.includes(e)) return <FileCode2 size={s} strokeWidth={2.2} color="#60A5FA" />;
-      return <FileText size={s} strokeWidth={2.2} color={e === "pdf" ? "#FB7185" : "#A78BFA"} />;
-    }
+      return <FileIcon path={item.path} size={s + 3} fallback={<Folder size={s} strokeWidth={2.2} color="#FBBF24" />} />;
+    case "file":
+      return <FileIcon path={item.path} size={s + 3} thumb fallback={<MinimalFileIcon ext={item.ext} size={s} />} />;
     case "app":
     case "window":
     default:

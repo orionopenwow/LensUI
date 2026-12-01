@@ -5,6 +5,7 @@ import { applyThemePack } from "../../../src/themes/packs";
 import { applyFeaturedLook, isFeatured } from "../../../src/themes/featured";
 import { wallpaperHandlers } from "./wallpapers";
 import { emitLocal } from "./event";
+import { shellIconFor } from "./shellIcons";
 import { placeholderArt } from "../../../src/music/art";
 const params = new URLSearchParams(location.search);
 const preset = params.get("preset") || "obsidian";
@@ -56,6 +57,7 @@ if (preset.startsWith("cc-") || preset.startsWith("living-")) config = applyThem
 if (params.get("pack")) config = applyThemePack(config, preset);
 // ?look=1: the whole featured look (font, glass, Dock style and feel), as "Apply" does it.
 if (params.get("look") && isFeatured(preset)) config = applyFeaturedLook(config, preset);
+if (params.get("fileicons")) config = { ...config, func: { ...config.func, fileIcons: params.get("fileicons") } };
 // ?shape=expressive|dotmatrix and ?dockStyle=islands: style-layer scenes (tools/parity/styles).
 // ?accent=2563EB (a custom accent, no #) and ?accentStrength=subtle|balanced|vivid: accent scenes.
 if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom", customAccent: `#${params.get("accent")}` };
@@ -289,6 +291,8 @@ const handlers: Record<string, (a: any) => any> = {
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,
   get_icon_for_path: () => null,
+  // Real Windows file icons (src/icons/fileIcons.tsx): harness stand-ins, see mock/shellIcons.ts.
+  get_shell_icon: (a) => shellIconFor(String(a?.path ?? "")),
   // A playing Spotify track with a timeline, for the Dock's music pop-out (DockMusicCard). `?musicArt=1`
   // adds generated artwork (src/music/art.ts, never real album art) so the sound glow takes its
   // colours; without it the glow falls back to the theme accent. `?musicPaused=1` pauses it.

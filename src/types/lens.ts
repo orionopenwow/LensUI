@@ -100,6 +100,8 @@ export interface FuncConfig {
   autoClosePopouts?: boolean;
   /** How long a pop-out waits before closing: "short" | "normal" (default) | "long". */
   popoutCloseDelay?: "short" | "normal" | "long" | string;
+  /** File lists in flyouts: real Windows icons ("windows", default) or Lens line icons ("minimal"). */
+  fileIcons?: "windows" | "minimal" | string;
   /** Legacy in-process window styling (loads a DLL into every app). Off by default. */
   injectedHook?: boolean;
   /** Lens hosts tray icons itself in the Top Bar (experimental). */

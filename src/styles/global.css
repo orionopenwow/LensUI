@@ -505,3 +505,17 @@ button {
   transform: translateY(calc((1 - var(--fill, 0)) * 100%));
   transition-duration: var(--lens-dur-base);
 }
+
+/* Real Windows file and folder icons in Lens file lists (src/icons/fileIcons.tsx). */
+.lens-file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.lens-file-icon > img {
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
