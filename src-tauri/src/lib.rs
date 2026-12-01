@@ -59,6 +59,7 @@ mod input;
 mod changes;
 mod desktop_shortcut;
 mod failsafe;
+mod guardian;
 mod win_update;
 mod source_update;
 mod tester;
@@ -163,6 +164,11 @@ fn ipc_handler<F: Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'st
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Crash-safe panic hook + Win32 Console Ctrl/Close handler so closing terminal or Ctrl+C ALWAYS restores taskbar
+    // The guardian (`--lens-guardian`), its launcher and the sign-in restore (`--restore-windows`)
+    // are this exe with a flag: they never start any of Lens (guardian/mod.rs).
+    if let Some(code) = guardian::early_exit_code() {
+        std::process::exit(code);
+    }
     // AI apps launch `lens-ui.exe --mcp-stdio`: act as the MCP bridge only, never start the shell.
     if win_mcp::is_stdio_invocation() {
         std::process::exit(win_mcp::run_stdio_bridge());
@@ -211,6 +217,9 @@ pub fn run() {
 
     win_crash::install_log_capture();
     install_exit_restore_handler();
+    // Before anything is hidden: put back what a Lens that is gone left behind, then start the
+    // journal and the guardian that hands Windows back however this Lens ends (FAILSAFE.md §11).
+    guardian::start();
     let default_panic = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         // A panic inside a guard (an OS callback, a timed call) is caught there and the event is
@@ -230,6 +239,8 @@ pub fn run() {
         win_workspaces::restore_all_windows();
         win_wallpaper::detach_wallpaper_window();
         win_focus_dim::shutdown();
+        // Other apps' windows Lens made see-through or recoloured (no messages sent: cannot hang).
+        win_dwm_engine::release_tracked_now();
         win_taskbar::restore_taskbar_for_exit();
         win_shell::emergency_restore_explorer("Lens crashed while it was the Windows shell.");
         default_panic(info);

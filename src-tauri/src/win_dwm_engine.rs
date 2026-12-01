@@ -60,6 +60,56 @@ fn styled_set() -> &'static Mutex<HashSet<isize>> {
     STYLED_BY_LENS.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
+/// Other apps' windows Lens has made see-through and recoloured right now, for the guardian's
+/// journal (guardian/mod.rs), which hands them back if Lens is killed.
+pub fn tracked_windows() -> (Vec<isize>, Vec<isize>) {
+    let layered = layered_set().lock().map(|s| s.iter().copied().collect()).unwrap_or_default();
+    let styled = styled_set().lock().map(|s| s.iter().copied().collect()).unwrap_or_default();
+    (layered, styled)
+}
+
+/// Panic path: hands back only the windows Lens styled, with calls that send no message to
+/// another app (so a frozen app cannot stall the exit). A style change goes only to windows
+/// that are responding. The guardian repeats this after the process is gone.
+pub fn release_tracked_now() {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::{COLORREF, HWND};
+        use windows::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongW, IsHungAppWindow, IsWindow, SetLayeredWindowAttributes, SetWindowLongW,
+            GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED,
+        };
+        let layered: Vec<isize> = layered_set().try_lock().map(|mut s| s.drain().collect()).unwrap_or_default();
+        let styled: Vec<isize> = styled_set().try_lock().map(|mut s| s.drain().collect()).unwrap_or_default();
+        unsafe {
+            for raw in layered {
+                let hwnd = HWND(raw as *mut _);
+                if IsWindow(hwnd).as_bool() && !IsHungAppWindow(hwnd).as_bool() {
+                    let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+                    let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+                    SetWindowLongW(hwnd, GWL_EXSTYLE, (ex & !WS_EX_LAYERED.0) as i32);
+                }
+            }
+            let def_color: u32 = 0xFFFF_FFFF; // DWMWA_COLOR_DEFAULT
+            let def_corner: u32 = 0; // DWMWCP_DEFAULT
+            for raw in styled {
+                let hwnd = HWND(raw as *mut _);
+                if !IsWindow(hwnd).as_bool() {
+                    continue;
+                }
+                for attr in [DWMWA_CAPTION_COLOR, DWMWA_BORDER_COLOR, DWMWA_TEXT_COLOR] {
+                    let _ = DwmSetWindowAttribute(hwnd, attr, &def_color as *const u32 as *const _, 4);
+                }
+                let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &def_corner as *const u32 as *const _, 4);
+            }
+        }
+    }
+}
+
 fn parse_hex_bgr(hex: &str, fallback: u32) -> u32 {
     let clean = hex.trim_start_matches('#');
     if clean.len() != 6 || !clean.is_ascii() {

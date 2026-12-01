@@ -303,6 +303,9 @@ mod imp {
     pub fn list_pinned() -> Vec<PinnedWindow> {
         Vec::new()
     }
+    pub fn pinned_hwnds() -> Vec<isize> {
+        Vec::new()
+    }
     pub fn pick_window(_timeout_ms: u32) -> Option<PickedWindow> {
         None
     }
@@ -803,6 +806,11 @@ mod win {
                 Ok(false)
             }
         }
+    }
+
+    /// The windows Lens has pinned on top right now (for the guardian's journal; no OS calls).
+    pub fn pinned_hwnds() -> Vec<isize> {
+        pinned().lock().map(|v| v.clone()).unwrap_or_default()
     }
 
     pub fn list_pinned() -> Vec<PinnedWindow> {

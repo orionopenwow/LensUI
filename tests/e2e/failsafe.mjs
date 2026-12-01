@@ -18,6 +18,13 @@
 //                    on: the command reports the failure, Lens keeps running.
 //   first-run-windows  a first start with the real first-run windows (setup, then the Lens
 //                    Browser welcome after setup's hand-off): settings saves keep Lens up.
+//   guardian-killed  Lens hides the taskbar and makes Notepad see-through, then is killed with
+//                    `taskkill /T /F` (End process tree): its guardian brings the taskbar back
+//                    and makes Notepad opaque again within seconds, then tidies up and exits.
+//   guardian-frozen  every Lens thread is frozen (a debugger attaches and never lets go): the
+//                    guardian brings the taskbar back while Lens is still frozen, and puts the
+//                    rest back once the frozen Lens is gone.
+//   guardian-quit    a clean Quit: the guardian has nothing to do, says so and exits.
 //
 // Lens' own data folder is saved before the first scenario and put back after the last one.
 //
@@ -40,6 +47,8 @@ const DATA = join(process.env.APPDATA || "", "LensUI");
 const CONFIG = join(DATA, "config.json");
 const FEATURES = join(DATA, "features.json");
 const BOOT = join(DATA, "boot-guard.json");
+const GUARDIAN_DIR = join(process.env.LOCALAPPDATA || "", "LensUI", "guardian");
+const GUARDIAN_LOG = join(DATA, "logs", "guardian.log");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------------------------
@@ -225,6 +234,64 @@ async function cleanStart() {
   const s = await startLens({ LENS_SAFE_MODE_CHOICE: "normal" });
   await waitForSurface(s, "dock");
   await quitLens(s);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The guardian (src-tauri/src/guardian, docs/FAILSAFE.md §11)
+// ---------------------------------------------------------------------------------------------
+
+const WIN32 = `Add-Type -Namespace LensE2E -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); [DllImport("kernel32.dll")] public static extern bool DebugActiveProcess(int pid);'`;
+const taskbarVisible = () => ps(`${WIN32}; [LensE2E.W]::IsWindowVisible([LensE2E.W]::FindWindow('Shell_TrayWnd', $null))`) === "True";
+const isLayered = (hwnd) => ps(`${WIN32}; ([LensE2E.W]::GetWindowLong([IntPtr]${hwnd}, -20) -band 0x80000) -ne 0`) === "True";
+const guardianCount = () => Number(ps("(Get-Process | Where-Object { $_.ProcessName -like 'lens-guardian-*' } | Measure-Object).Count")) || 0;
+const guardianLog = () => (existsSync(GUARDIAN_LOG) ? readFileSync(GUARDIAN_LOG, "utf8") : "");
+const journalOf = (pid) => join(GUARDIAN_DIR, `lens-${pid}.json`);
+
+/** Lens with the taskbar hidden and other apps' windows made see-through (glass opacity 60 %).
+ *  The settings before are kept and put back by `restoreConfig` once the scenario is over. */
+let configBefore = null;
+function configForGuardian() {
+  configBefore = readFileSync(CONFIG, "utf8");
+  const cfg = JSON.parse(configBefore);
+  cfg.func.hideNativeTaskbar = true;
+  cfg.theme.glassOpacity = 0.6;
+  writeFileSync(CONFIG, JSON.stringify(cfg));
+}
+function restoreConfig() {
+  if (configBefore !== null) writeFileSync(CONFIG, configBefore);
+  configBefore = null;
+}
+
+/** Starts Lens (and Notepad, a window for it to style) and waits until the taskbar is hidden,
+ *  the guardian runs and the journal says so. Returns { s, notepad } (notepad: hwnd or ""). */
+async function startGuarded(problems) {
+  configForGuardian();
+  spawn("notepad.exe", [], { stdio: "ignore", detached: true }).unref();
+  const s = await startLens({ LENS_SAFE_MODE_CHOICE: "normal" });
+  await waitForSurface(s, "dock");
+  expect(problems, await waitFor(() => !taskbarVisible(), 20000), "Lens did not hide the taskbar (this scenario needs it hidden)");
+  expect(problems, await waitFor(() => guardianCount() > 0, 20000), "no lens-guardian process is running next to Lens");
+  const journal = journalOf(s.proc.pid);
+  expect(problems, await waitFor(() => existsSync(journal) && readJson(journal).taskbarHidden === true, 10000), "the guardian's journal does not say the taskbar is hidden");
+  const notepad = ps("(Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle");
+  const styled = !!notepad && (await waitFor(() => isLayered(notepad), 20000));
+  if (!styled) console.log("      (Lens did not make Notepad see-through on this runner; the window part is not checked)");
+  return { s, notepad: styled ? notepad : "" };
+}
+
+/** After Lens is gone: everything back, the journal tidied away, the guardian gone. */
+async function expectGivenBack(problems, pid, notepad, t0) {
+  const back = await waitFor(() => taskbarVisible(), 10000);
+  expect(problems, back, "the taskbar did not come back within 10 s of Lens ending");
+  if (back) console.log(`      taskbar back ${Date.now() - t0} ms after Lens ended`);
+  if (notepad) expect(problems, await waitFor(() => !isLayered(notepad), 10000), "Notepad stayed see-through after Lens ended");
+  expect(problems, await waitFor(() => !existsSync(journalOf(pid)), 10000), "the guardian did not tidy away the journal");
+  expect(problems, await waitFor(() => guardianCount() === 0, 10000), "the guardian is still running after it put things back");
+  expect(problems, guardianLog().includes(`Lens ${pid} ended without putting things back`), `the guardian log does not report the restore:\n${guardianLog().slice(-800)}`);
+}
+
+function closeNotepad() {
+  ps("Stop-Process -Name notepad -Force -ErrorAction SilentlyContinue");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -592,6 +659,79 @@ const SCENARIOS = [
       } finally {
         await quitLens(s);
       }
+    },
+  },
+  {
+    id: "guardian-killed",
+    title: "Lens killed outright (End process tree): its guardian brings back the taskbar and the windows it changed",
+    async run(problems) {
+      let s;
+      try {
+        const g = await startGuarded(problems);
+        s = g.s;
+        const pid = s.proc.pid;
+        const t0 = Date.now();
+        execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+        await expectGivenBack(problems, pid, g.notepad, t0);
+      } finally {
+        await s?.browser.close().catch(() => {});
+        closeNotepad();
+        if (lensProcessCount() > 0) killLens();
+        restoreConfig();
+      }
+    },
+  },
+  {
+    id: "guardian-frozen",
+    title: "Lens frozen solid: the taskbar comes back while it is frozen, the rest once it is gone",
+    async run(problems) {
+      let s;
+      try {
+        const g = await startGuarded(problems);
+        s = g.s;
+        const pid = s.proc.pid;
+        // A debugger that attaches and never answers stops every thread of Lens. Windows calls
+        // its windows hung after 5 s; the guardian brings the taskbar back about 3 s later. When
+        // this PowerShell ends, Windows ends the frozen Lens with it (kill-on-exit).
+        const t0 = Date.now();
+        const out = ps(`${WIN32}; if (-not [LensE2E.W]::DebugActiveProcess(${pid})) { 'attach-failed'; exit }; $t = [Diagnostics.Stopwatch]::StartNew(); while ($t.ElapsedMilliseconds -lt 16000) { if ([LensE2E.W]::IsWindowVisible([LensE2E.W]::FindWindow('Shell_TrayWnd', $null))) { "back-after-$($t.ElapsedMilliseconds)"; exit }; Start-Sleep -Milliseconds 250 }; 'still-hidden'`);
+        if (out === "attach-failed") {
+          console.log("      (could not freeze Lens on this runner; skipped)");
+          return;
+        }
+        expect(problems, out.startsWith("back-after-"), `the taskbar did not come back while Lens was frozen (${out || "no answer"})`);
+        if (out.startsWith("back-after-")) console.log(`      taskbar back ${out.slice(11)} ms into the freeze`);
+        expect(problems, guardianLog().includes(`Lens ${pid} is not responding`), "the guardian log does not report the freeze");
+        await expectGivenBack(problems, pid, g.notepad, t0);
+      } finally {
+        await s?.browser.close().catch(() => {});
+        closeNotepad();
+        if (lensProcessCount() > 0) killLens();
+        restoreConfig();
+      }
+    },
+  },
+  {
+    id: "guardian-quit",
+    title: "a clean Quit: the guardian has nothing to put back and exits",
+    async run(problems) {
+      configForGuardian();
+      const s = await startLens({ LENS_SAFE_MODE_CHOICE: "normal" });
+      try {
+        await waitForSurface(s, "dock");
+      } catch (e) {
+        await quitLens(s);
+        restoreConfig();
+        throw e;
+      }
+      const pid = s.proc.pid;
+      expect(problems, await waitFor(() => guardianCount() > 0, 20000), "no lens-guardian process is running next to Lens");
+      await quitLens(s);
+      restoreConfig();
+      expect(problems, await waitFor(() => taskbarVisible(), 10000), "the taskbar is not back after Quit");
+      expect(problems, await waitFor(() => guardianLog().includes(`Lens ${pid} quit cleanly`), 10000), `the guardian did not see a clean quit:\n${guardianLog().slice(-800)}`);
+      expect(problems, await waitFor(() => guardianCount() === 0, 10000), "the guardian is still running after Lens quit");
+      expect(problems, !existsSync(journalOf(pid)), "the journal was left behind after a clean quit");
     },
   },
   {

@@ -17,6 +17,7 @@ once, and keep the rest running.**
 | 6 | Crash-loop guard | `failsafe/boot.rs`, `app/safe_start.rs` | Two starts that never reach "the UI is up" in five minutes: taskbar back, one question, Safe Mode. |
 | 7 | Config validation | `failsafe/config_check.rs`, `config.rs` | Only the damaged values (or sections) fall back to defaults; a copy of the old file is kept. |
 | 8 | Chaos tests | `tools/soak/run.mjs`, `tests/e2e/failsafe.mjs`, Rust unit tests | Each of the above is broken on purpose in CI. |
+| 11 | Guardian | `guardian/` | Lens killed, crashed in native code or frozen: a separate process brings back the taskbar, desktop icons and every window Lens changed. |
 
 Everything Lens reports stays on this PC: the session log (Tester Hub), `lens.log` and the crash
 reports folder. Nothing is uploaded.
@@ -224,6 +225,9 @@ Safety net until Lens restarts.
 | A callback panics; an OS call hangs, crashes or keeps failing | `guard`, `call`, `breaker` unit tests | Caught and counted; typed error; the feature is paused after three faults; an honest error never pauses anything |
 | Any order of show, hide and late acknowledgements | `surface_state` unit tests (every sequence of six requests) | The machine stays consistent; only the current hide can hide the window |
 | Dev or asset server unreachable | `app/loadguard.rs`, `app/autostart_guard.rs` (B-21) | The window stays hidden and click-through, is retried with backoff; then the taskbar comes back |
+| Lens killed with `taskkill /T /F` (End process tree) while it hides the taskbar and Notepad is see-through | `tests/e2e/failsafe.mjs` (`guardian-killed`), `guardian::journal` unit tests | The taskbar is back and Notepad opaque within seconds; the journal is tidied away; the guardian exits |
+| Every Lens thread frozen (a debugger attaches and never answers) | `tests/e2e/failsafe.mjs` (`guardian-frozen`), `HangTracker` unit tests | The taskbar comes back while Lens is still frozen; everything else once the frozen Lens is gone |
+| A clean Quit; an update swap to a new Lens; a swap whose new Lens dies | `tests/e2e/failsafe.mjs` (`guardian-quit`), `guardian::journal` unit tests | Nothing to do on Quit; the taskbar stays hidden while the new Lens runs; everything comes back if it is gone too |
 
 The headless suites run on every push (`.github/workflows/e2e.yml`, job "Fluidity, visuals, a11y,
 soak"). `tests/e2e/failsafe.mjs` runs on the Windows runner against the real app; it rewrites
@@ -317,3 +321,63 @@ Lens Command is not a pop-out: it stays open when focus leaves it, because a run
 may be in progress; Esc or × closes it. The rows a browser can drive are hyper-suite checks
 (`stuck:*` in `tools/hyper/run.mjs`): focus loss closes each pop-out, a refused close is tried
 again, and the Dock closes its menus on blur, on the watcher's "stale" signal and when it hides.
+
+## 11. The guardian: Windows comes back however Lens ends
+
+`src-tauri/src/guardian/`. Lens's own exit paths (Quit, the panic hook, closing the console) put
+everything back, but a Lens that is killed (Task Manager, `taskkill /F`), crashes in native code,
+overflows its stack or freezes runs none of them. The guardian covers those.
+
+**Journal.** A running Lens keeps `lens-<pid>.json` in `%LOCALAPPDATA%\LensUI\guardian`: whether it
+hid the taskbar or desktop icons, which other apps' windows it made see-through or recoloured,
+pinned on top or minimised for a workspace switch, and whether its live wallpaper or tray host ran.
+It is rewritten within a second of a change, and at once when the taskbar or icons are hidden or
+shown. Writes are whole-file-and-rename, so it is never read half written.
+
+**The guardian process.** At start-up Lens copies its exe to `lens-guardian-<size>-<time>.exe` in
+the same folder (once per build) and starts it with `--lens-guardian <pid>`. That copy never opens
+a window or a web view; it waits on the Lens process. It is started through a launcher that exits
+at once, so it is not Lens's child: End process tree and `taskkill /T` leave it running. Running
+from a copy means it never holds `lens-ui.exe` open, so the installer, a rebuild and the
+source-folder update can always replace it. If the guardian is killed, Lens starts another (up to
+five per run). `LENS_NO_GUARDIAN=1` starts Lens without one (debugging only).
+
+**When Lens ends.** The guardian reads the journal:
+
+| Journal says | Guardian does |
+|---|---|
+| `clean` (Quit and Restart to update put everything back) | Nothing; logs "quit cleanly" |
+| `handover` to the updated Lens, which is running | Nothing: the new Lens keeps the taskbar hidden, so it never flashes |
+| `handover`, but the new Lens is gone too | Everything below |
+| `running` (killed, crashed, frozen and closed) | Shows the taskbar and takes it out of auto-hide, shows the desktop icons, makes every see-through window opaque, resets recoloured title bars, borders and corners, unpins windows Lens pinned, restores windows Lens minimised for a workspace, re-applies the Windows wallpaper and tells apps the taskbar is back so their tray icons return |
+| no journal | Shows the taskbar only (the desktop icons may be hidden by the person's own Windows setting) |
+
+The taskbar and icons are left alone when another running Lens (the updated one, mid-swap) has
+them hidden. Each call into another app's window is asynchronous or skipped for a window that is
+not responding, so a frozen app cannot freeze the guardian. What it did goes to
+`%APPDATA%\LensUI\logs\guardian.log`.
+
+**When Lens freezes.** The guardian checks Lens's UI thread once a second (`IsHungAppWindow` on
+its windows). About 8 s into a freeze it brings the taskbar and desktop icons back and leaves a
+`hung-<pid>` marker, which stops Lens's watcher thread from hiding the taskbar again. About 20 s
+in, it asks once: "Lens has stopped responding … Close Lens now?" Yes ends Lens and everything is
+put back; No keeps waiting. When Lens answers again the marker goes, the question closes and Lens
+hides the taskbar again as usual.
+
+**Next sign-in.** If the session ends or the PC loses power with Lens and its guardian gone,
+Explorer starts with the taskbar still in auto-hide. While a release build has the taskbar hidden
+it keeps a per-user RunOnce entry, `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce`
+`LensUIRestore` = `"lens-ui.exe" --restore-windows` (change registry row `crash-guardian`). A
+clean Quit removes it; otherwise Windows runs it once at the next sign-in, and it puts back what
+any journal of a Lens that is gone lists and shows the taskbar unless a running Lens has it hidden.
+Every Lens start does the same sweep before it hides anything. Development builds skip the entry
+(they would open a console at sign-in). Nothing here touches Shell, Winlogon, ProfileList or any
+sign-in setting.
+
+**Updates.** The instant-swap update (`source_update::restart_into_build`) marks the journal
+`handover` with the new Lens's process id right after starting it, and back to `running` if the
+new Lens exits during the swap. The new Lens takes over the old journal's hidden taskbar for its
+first minute, so if it dies before it hides the taskbar itself, its guardian still brings it back.
+Restart to update for signed releases puts everything back first and marks the journal `clean`
+before the installer runs.
+

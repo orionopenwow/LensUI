@@ -155,6 +155,15 @@ pub const CHANGES: &[Change] = &[
         undo: undo_taskbar,
     },
     Change {
+        id: "crash-guardian",
+        label: "Taskbar restore at next sign-in",
+        scope: Scope::Persistent,
+        // Kept only while a release build has the taskbar hidden; Windows deletes it when it runs.
+        writes: &["HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce::LensUIRestore"],
+        sources: &["guardian/win.rs"],
+        undo: undo_crash_guardian,
+    },
+    Change {
         id: "window-styling",
         label: "Window styling",
         scope: Scope::Session,
@@ -480,6 +489,10 @@ fn undo_taskbar(config: &mut LensConfig) -> Result<String, String> {
     crate::win_taskbar::set_desktop_icons_hidden(false);
     config.func.hide_native_taskbar = false;
     Ok("Windows taskbar and desktop icons shown.".to_string())
+}
+
+fn undo_crash_guardian(_: &mut LensConfig) -> Result<String, String> {
+    crate::guardian::remove_signin_entry()
 }
 
 fn undo_window_styling(config: &mut LensConfig) -> Result<String, String> {

@@ -508,6 +508,11 @@ pub fn apply_workspaces_config(cfg: WorkspacesConfig) {
     emit();
 }
 
+/// The windows Lens has minimised for a workspace switch right now (for the guardian's journal).
+pub fn lens_minimized_windows() -> Vec<isize> {
+    ws().lens_minimized.iter().copied().collect()
+}
+
 /// Brings back every window Lens minimised for a workspace switch. Safe to call any time.
 pub fn restore_all_windows() {
     let hidden: Vec<isize> = {

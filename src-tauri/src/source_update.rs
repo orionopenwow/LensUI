@@ -950,6 +950,9 @@ pub fn restart_into_build(app: &tauri::AppHandle) -> Result<String, String> {
             return Err(format!("Couldn't start the new Lens ({e})."));
         }
     };
+    // The guardian leaves the taskbar hidden while the new Lens runs (and puts it back if the new
+    // Lens is gone too).
+    crate::guardian::handover_to(child.id());
     let app = app.clone();
     std::thread::spawn(move || {
         let started = std::time::Instant::now();

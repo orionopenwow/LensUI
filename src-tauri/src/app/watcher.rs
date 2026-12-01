@@ -559,8 +559,11 @@ pub(crate) fn spawn_watcher(
                 // so opening Control Center or focusing apps never lets Windows sneak the taskbar back
                 // Only re-hide when Windows actually brought its taskbar back: re-asserting an
                 // already-hidden taskbar ~2x/s made Explorer relayout the desktop (flicker).
+                // Not while the guardian has brought it back because Lens's UI stopped answering:
+                // it takes its marker away when Lens recovers, and then this hides it again.
                 if cfg.func.hide_native_taskbar
                     && tick % 8 == 0
+                    && !crate::guardian::hang_restore_active()
                     && win_taskbar::native_taskbar_visible()
                 {
                     set_native_taskbar_hidden(true);

@@ -263,6 +263,7 @@ pub(crate) fn restore_before_exit(app: &AppHandle) {
     win_dwm_engine::revert_dwm_theme();
     crate::win_taskbar::restore_taskbar_for_exit(); // and nothing may hide it again (B-132)
     win_shell::on_quit_restore_desktop(); // if Lens is the shell: bring Explorer back first
+    crate::guardian::mark_clean(); // everything is back: the guardian has nothing to do
 }
 
 /// Swapping straight into an updated Lens (source_update::restart_into_build): let go of
@@ -287,6 +288,7 @@ pub(crate) fn release_for_update_swap(app: &AppHandle) {
 /// The new Lens didn't start: put back what the swap kept (taskbar, wallpaper, Explorer if Lens
 /// was the shell).
 pub(crate) fn finish_failed_update_swap(_app: &AppHandle) {
+    crate::guardian::cancel_handover(); // this Lens is in charge again
     crate::win_taskbar::release_taskbar_hold();
     crate::win_taskbar::restore_taskbar_for_exit();
     win_wallpaper::detach_wallpaper_window();
