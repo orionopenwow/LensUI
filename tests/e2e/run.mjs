@@ -645,7 +645,7 @@ const SCENARIOS = [
               const sn = r.snap;
               if (!sn) problems.push(`${app} snaplayouts: no green dot found on the window`);
               else {
-                const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest`;
+                const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest (in front: ${sn.clickFg}/${sn.fullFg}/${sn.restFg}; Win+Z at ${JSON.stringify(sn.times)} ms from the rest)`;
                 const bad = [sn.pass && "passing over", sn.click && "a click", sn.fullscreen && "going fullscreen", sn.rest !== 1 && "a rest (expected exactly 1)"].filter(Boolean);
                 if (bad.length) problems.push(`${line} (wrong on ${bad.join(", ")})`);
                 else console.log(`  caption-pixels ${line}`);

@@ -44,6 +44,7 @@ namespace LensCap {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint f);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -114,13 +115,18 @@ namespace LensCap {
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
     static LLProc keep; static IntPtr hook;
     public static int WinZ;
+    // When each Win+Z happened, by the key event's own timestamp (GetTickCount clock), so a hook
+    // call that runs late (the script was busy) is still put in the right phase.
+    public static System.Collections.Generic.List<uint> Times = new System.Collections.Generic.List<uint>();
+    public static uint Now() { return (uint)Environment.TickCount; }
+    public static int Between(uint a, uint b) { int n = 0; foreach (var t in Times) if (t - a <= b - a) n++; return n; }
     public static void Start() {
-      WinZ = 0;
+      WinZ = 0; Times.Clear();
       if (hook != IntPtr.Zero) return;
       keep = (c, w, l) => {
         if (c >= 0 && (w.ToInt32() == 0x100 || w.ToInt32() == 0x104)) {
           int vk = Marshal.ReadInt32(l); int flags = Marshal.ReadInt32(l, 8);
-          if (vk == 0x5A && (flags & 0x10) != 0) WinZ++;
+          if (vk == 0x5A && (flags & 0x10) != 0) { WinZ++; Times.Add((uint)Marshal.ReadInt32(l, 12)); }
         }
         return CallNextHookEx(hook, c, w, l);
       };
@@ -352,24 +358,27 @@ function Run-Scenario([string]$Scenario) {
       [LensCap.Keys]::Start()
       try {
         # Passing over the dots at a hand's speed.
-        [LensCap.Keys]::WinZ = 0
+        $t0 = [LensCap.Keys]::Now()
         for ($x = $o.l - 60; $x -lt $o.r + 60; $x += 6) { [LensCap.U]::SetCursorPos($x, $gd.y) | Out-Null; Pump 18 }
         [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
         Pump 1200
-        $res.pass = [LensCap.Keys]::WinZ
+        $res.pass = [LensCap.Keys]::Between($t0, [LensCap.Keys]::Now())
         # A click on the green dot maximises; the pointer stays where it was.
-        [LensCap.Keys]::WinZ = 0
+        $res.clickFg = ([LensCap.U]::GetForegroundWindow() -eq $h)
+        $t0 = [LensCap.Keys]::Now()
         [LensCap.U]::SetCursorPos($gd.x, $gd.y) | Out-Null; Pump 150
         [LensCap.Keys]::Click()
         Pump 1600
-        $res.click = [LensCap.Keys]::WinZ
+        $res.click = [LensCap.Keys]::Between($t0, [LensCap.Keys]::Now())
         [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
         [LensCap.U]::ShowWindow($h, 9) | Out-Null
         [LensCap.U]::SetForegroundWindow($h) | Out-Null
         Pump 1800
         # Resting on the dot when the window goes fullscreen (a video's fullscreen button).
         $o = Overlay; $gd = if ($o) { GreenDot $o } else { $gd }
-        [LensCap.Keys]::WinZ = 0
+        Pump 300
+        $res.fullFg = ([LensCap.U]::GetForegroundWindow() -eq $h)
+        $t0 = [LensCap.Keys]::Now()
         [LensCap.U]::SetCursorPos($gd.x, $gd.y) | Out-Null; Pump 300
         $st = [LensCap.U]::GetWindowLong($h, -16)
         [LensCap.U]::ShowWindow($h, 3) | Out-Null
@@ -377,21 +386,30 @@ function Run-Scenario([string]$Scenario) {
         $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
         [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
         Pump 1600
-        $res.fullscreen = [LensCap.Keys]::WinZ
+        $res.fullscreen = [LensCap.Keys]::Between($t0, [LensCap.Keys]::Now())
         [LensCap.U]::SetWindowLong($h, -16, $st) | Out-Null
         [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
         [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
         [LensCap.U]::ShowWindow($h, 9) | Out-Null
         [LensCap.U]::SetForegroundWindow($h) | Out-Null
         Pump 1800
-        # A deliberate rest: this one opens them.
+        # A deliberate rest: this one opens them. Click the window's own title bar first (left
+        # end, away from the dots) so it is surely in front: Win+Z works on the foreground window.
+        $wr = WinRect
+        [LensCap.U]::SetCursorPos($wr.l + 120, $wr.t + 10) | Out-Null; Pump 100
+        [LensCap.Keys]::Click()
+        [LensCap.U]::SetCursorPos($wr.l - 200, $wr.t + 300) | Out-Null
+        Pump 1500
         $o = Overlay; $gd = if ($o) { GreenDot $o } else { $null }
-        [LensCap.Keys]::WinZ = 0
+        Pump 300
+        $res.restFg = ([LensCap.U]::GetForegroundWindow() -eq $h)
+        $t0 = [LensCap.Keys]::Now()
         if ($gd) {
           for ($k = 24; $k -ge 0; $k -= 4) { [LensCap.U]::SetCursorPos($gd.x - $k, $gd.y) | Out-Null; Pump 14 }
           Pump 1300
         }
-        $res.rest = [LensCap.Keys]::WinZ
+        $res.rest = [LensCap.Keys]::Between($t0, [LensCap.Keys]::Now())
+        $res.times = @([LensCap.Keys]::Times | ForEach-Object { [int]($_ - $t0) })
         [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
         if ($res.rest -gt 0) { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
         Pump 800
