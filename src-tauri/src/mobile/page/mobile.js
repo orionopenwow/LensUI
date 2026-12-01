@@ -451,9 +451,9 @@
     tick();
   }
   function setArt(url) {
-    var img = $("art");
-    if (url) { img.src = url; img.parentNode.classList.add("has"); }
-    else { img.removeAttribute("src"); img.parentNode.classList.remove("has"); }
+    var img = $("art"), glow = $("artglow");
+    if (url) { img.src = url; glow.src = url; img.parentNode.classList.add("has"); }
+    else { img.removeAttribute("src"); glow.removeAttribute("src"); img.parentNode.classList.remove("has"); }
   }
   function tick() {
     var pos = Math.min(nowDur, nowPos + (playing ? Date.now() - nowAt : 0));

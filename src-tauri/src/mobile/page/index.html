@@ -14,31 +14,49 @@
 <link rel="stylesheet" href="/mobile.css">
 </head>
 <body data-tab="pad">
+<!-- Interface icons: Lucide (lucide.dev, ISC licence). -->
 <svg class="defs" width="0" height="0" aria-hidden="true">
   <defs>
-    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></symbol>
-    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></symbol>
-    <symbol id="i-media" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
-    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15.2A2.8 2.8 0 0 0 7 17l1.4-2h7.2L17 17a2.8 2.8 0 0 0 5-1.8l-.8-6.6A4 4 0 0 0 17.3 5Z"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
-    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></symbol>
-    <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4ZM19 5v14"/></symbol>
-    <symbol id="i-pp" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
-    <symbol id="i-tri" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3Z"/></symbol>
-    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5ZM22 9l-6 6M16 9l6 6"/></symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M2 14h20"/><path d="M12 20v-6"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></symbol>
+    <symbol id="i-pp" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-tri" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-    <symbol id="i-desk" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-    <symbol id="i-snip" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-slides" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8M10 7l4 3-4 3V7Z"/></symbol>
-    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
-    <symbol id="i-orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 9.5a4.5 4.5 0 0 1 4-2.5"/></symbol>
+    <symbol id="i-desk" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-snip" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+    <symbol id="i-orb" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10"/><path d="m17 10 4 4-4 4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-selall" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/><line x1="7" x2="15" y1="8" y2="8"/><line x1="7" x2="17" y1="12" y2="12"/><line x1="7" x2="13" y1="16" y2="16"/></symbol>
+    <symbol id="i-switch" viewBox="0 0 24 24"><path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/></symbol>
+    <symbol id="i-closetab" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-newtab" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-bksp" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-aleft" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-aright" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
   </defs>
 </svg>
 
@@ -87,32 +105,38 @@
   <!-- Keyboard -->
   <section class="tab" id="tab-keys">
     <label class="typebox">
-      <span>Type here. It appears where the cursor is on your PC.</span>
-      <textarea id="type" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" aria-label="Type on your PC"></textarea>
+      <textarea id="type" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Type here. It appears on your PC." aria-label="Type on your PC"></textarea>
     </label>
     <div class="mods" id="mods">
       <button class="mod" data-mod="ctrl">Ctrl</button><button class="mod" data-mod="alt">Alt</button><button class="mod" data-mod="shift">Shift</button><button class="mod" data-mod="win">Win</button>
     </div>
     <div class="keygrid" id="keygrid">
-      <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="backspace">&#9003;</button><button data-key="enter" class="wide">Enter</button>
-      <button data-key="home">Home</button><button data-key="up">&#8593;</button><button data-key="end">End</button><button data-key="delete">Del</button>
-      <button data-key="left">&#8592;</button><button data-key="down">&#8595;</button><button data-key="right">&#8594;</button><button data-key="pageup">PgUp</button>
+      <div class="krow">
+        <button data-key="esc">Esc</button><button data-key="tab">Tab</button><button data-key="backspace" aria-label="Backspace"><svg><use href="#i-bksp"/></svg></button><button data-key="enter" class="enter" aria-label="Enter"><svg><use href="#i-enter"/></svg></button>
+      </div>
+      <div class="knav">
+        <div class="kjump"><button data-key="home">Home</button><button data-key="end">End</button><button data-key="pageup">PgUp</button><button data-key="delete">Del</button></div>
+        <div class="karrows">
+          <button data-key="up" class="ku" aria-label="Up"><svg><use href="#i-up"/></svg></button>
+          <button data-key="left" class="kl" aria-label="Left"><svg><use href="#i-aleft"/></svg></button><button data-key="down" class="kd" aria-label="Down"><svg><use href="#i-down"/></svg></button><button data-key="right" class="kr" aria-label="Right"><svg><use href="#i-aright"/></svg></button>
+        </div>
+      </div>
     </div>
     <h2 class="label">Shortcuts</h2>
     <div class="combos">
-      <button data-combo="ctrl+c">Copy</button><button data-combo="ctrl+v">Paste</button><button data-combo="ctrl+z">Undo</button><button data-combo="ctrl+a">Select all</button>
-      <button data-combo="alt+tab">Switch app</button><button data-combo="ctrl+w">Close tab</button><button data-combo="ctrl+t">New tab</button><button data-combo="f5">Refresh</button>
+      <button data-combo="ctrl+c"><svg><use href="#i-copy"/></svg>Copy</button><button data-combo="ctrl+v"><svg><use href="#i-paste"/></svg>Paste</button><button data-combo="ctrl+z"><svg><use href="#i-undo"/></svg>Undo</button><button data-combo="ctrl+a"><svg><use href="#i-selall"/></svg>Select all</button>
+      <button data-combo="alt+tab"><svg><use href="#i-switch"/></svg>Switch</button><button data-combo="ctrl+w"><svg><use href="#i-closetab"/></svg>Close tab</button><button data-combo="ctrl+t"><svg><use href="#i-newtab"/></svg>New tab</button><button data-combo="f5"><svg><use href="#i-refresh"/></svg>Refresh</button>
     </div>
     <div class="locked" id="keyslocked" hidden><svg><use href="#i-lock"/></svg><p>Typing is off for this phone. Choose <b>Everything</b> in Lens Settings &rsaquo; Lens Mobile to turn it on.</p></div>
   </section>
 
   <!-- Media -->
   <section class="tab" id="tab-media">
+    <div class="glow" aria-hidden="true"><img id="artglow" alt=""></div>
     <div class="seg" role="tablist"><button class="on" data-seg="music">Music</button><button data-seg="slides">Slides</button></div>
     <div class="music" id="music">
       <div class="art"><img id="art" alt=""><div class="noart" id="noart"><svg><use href="#i-media"/></svg></div></div>
-      <h1 id="title">Nothing is playing</h1>
-      <p id="artist">Play something on your PC</p>
+      <div class="meta"><h1 id="title">Nothing is playing</h1><p id="artist">Play something on your PC</p></div>
       <div class="seek"><span id="pos">0:00</span><input id="seekbar" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
       <div class="transport">
         <button class="round" data-media="prev" aria-label="Previous"><svg><use href="#i-prev"/></svg></button>
@@ -123,37 +147,36 @@
     </div>
     <div class="slides" id="slides" hidden>
       <p class="hint">Works in PowerPoint, Google Slides, Keynote on the web and PDFs.</p>
-      <button class="slide next" data-combo="right">Next slide<svg><use href="#i-right"/></svg></button>
-      <button class="slide" data-combo="left"><svg><use href="#i-left"/></svg>Back</button>
+      <button class="slide next" data-combo="right"><svg><use href="#i-aright"/></svg>Next slide</button>
+      <button class="slide" data-combo="left"><svg><use href="#i-aleft"/></svg>Back</button>
       <div class="row2"><button data-combo="f5">Start show</button><button data-combo="b">Black screen</button><button data-combo="esc">End show</button></div>
     </div>
   </section>
 
   <!-- Apps -->
   <section class="tab" id="tab-apps">
-    <h2 class="label">On your Dock</h2>
+    <h2 class="label">Your Dock</h2>
     <div class="appgrid" id="appgrid"></div>
     <h2 class="label">Open windows</h2>
     <div class="winlist" id="winlist"></div>
     <h2 class="label">Lens</h2>
     <div class="lensgrid">
-      <button data-lens="overview"><svg><use href="#i-grid"/></svg>Overview</button>
-      <button data-lens="show_desktop"><svg><use href="#i-desk"/></svg>Desktop</button>
-      <button data-lens="snip"><svg><use href="#i-snip"/></svg>Snip</button>
-      <button data-lens="command"><svg><use href="#i-orb"/></svg>Command</button>
-      <button id="voicebtn" aria-label="Hold to talk to Lens"><svg><use href="#i-mic"/></svg>Hold to talk</button>
-      <button data-lens="lock"><svg><use href="#i-lock"/></svg>Lock PC</button>
+      <button data-lens="overview"><i><svg><use href="#i-grid"/></svg></i>Overview</button>
+      <button data-lens="show_desktop"><i><svg><use href="#i-desk"/></svg></i>Desktop</button>
+      <button data-lens="snip"><i><svg><use href="#i-snip"/></svg></i>Snip</button>
+      <button data-lens="command"><i><svg><use href="#i-orb"/></svg></i>Command</button>
+      <button id="voicebtn" aria-label="Hold to talk to Lens"><i><svg><use href="#i-mic"/></svg></i>Hold to talk</button>
+      <button data-lens="lock"><i><svg><use href="#i-lock"/></svg></i>Lock PC</button>
     </div>
   </section>
 
   <!-- Games -->
   <section class="tab" id="tab-play">
     <div class="arcade" id="arcadelist">
-      <h2 class="label">Lens Arcade</h2>
-      <p class="hint">Games open on your PC screen. This phone becomes the controller, and friends can join from their phones.</p>
-      <button class="game" data-game="stars"><i class="gi stars"></i><b>Star Catcher</b><span>Steer the ship, catch the stars, dodge the rocks.</span></button>
-      <button class="game" data-game="duel"><i class="gi duel"></i><b>Paddle Duel</b><span>Two phones, one ball. First to 7.</span></button>
-      <button class="game" data-game="says"><i class="gi says"></i><b>Lens Says</b><span>Copy the moves. Learns the trackpad, or your hand gestures.</span></button>
+      <div class="arcadehead"><h2>Lens Arcade</h2><p class="hint">Games play on your PC. This phone is the controller, and friends can join from theirs.</p></div>
+      <button class="game" data-game="stars"><i class="gi stars"><svg><use href="#i-rocket"/></svg></i><b>Star Catcher</b><span>Steer the ship, catch the stars, dodge the rocks.</span><svg class="go"><use href="#i-right"/></svg></button>
+      <button class="game" data-game="duel"><i class="gi duel"><svg><use href="#i-swords"/></svg></i><b>Paddle Duel</b><span>Two phones, one ball. First to 7.</span><svg class="go"><use href="#i-right"/></svg></button>
+      <button class="game" data-game="says"><i class="gi says"><svg><use href="#i-hand"/></svg></i><b>Lens Says</b><span>Copy the moves with the trackpad or your hands.</span><svg class="go"><use href="#i-right"/></svg></button>
     </div>
     <div class="controller" id="controller" hidden>
       <div class="ctop"><button class="icon" id="quitgame" aria-label="Leave game"><svg><use href="#i-x"/></svg></button><b id="gamename">Star Catcher</b><span id="gamescore">0</span></div>
