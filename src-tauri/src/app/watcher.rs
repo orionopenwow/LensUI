@@ -1020,6 +1020,13 @@ pub(crate) fn spawn_watcher(
                         } else {
                             topbar_halo_sent = None;
                             }
+                        } else if topbar_win.is_visible().unwrap_or(false) {
+                            // Top Bar switched off: keep it off. A pass that read the config just
+                            // before the save could show it again after the save hid it, and
+                            // nothing hid it after that (the switch looked broken; caught by
+                            // tests/e2e/settings-apply.mjs, topbar-enable).
+                            crate::app::place::set_click_through(&topbar_win, true);
+                            crate::app::place::hide_window(&topbar_win);
                         }
                     }
 
