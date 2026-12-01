@@ -348,7 +348,7 @@ async function waitDesk(page, sel = "#lab-desk") {
   // Hero: no beta pill; a slim Download with the Windows mark; the other installers listed under it.
   expect(!(await page.$(".hero-pill")), "the beta pill is gone");
   expect(!!(await page.$(".hero .hero-dl svg")) && (await page.$eval(".hero .hero-dl", (b) => b.offsetHeight)) <= 48, "Download is slim and carries the Windows mark");
-  expect((await page.locator(".hero .dl-more > *").count()) >= 4, "other ways to install are listed under Download");
+  expect((await page.locator(".hero .dl-more > *").count()) >= 2 && /coming/i.test(await page.$eval(".hero .dl-fine", (e) => e.textContent)), "other ways to install are listed under Download, with what's coming in one quiet line");
   // The big hero demo desk is off for now; the page opens on the Dock widget, then the features in order.
   expect(!(await page.$("#desk-host, #stage, #sc-tabs")), "the hero demo desk is hidden");
   const order = await D(() => [...document.querySelectorAll("main > section[id]")].map((x) => x.id).join(","));

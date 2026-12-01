@@ -166,13 +166,13 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   <div class="inner hero-copy">
     <span class="hero-logo hero-mark" data-logo data-speed="0.8" data-site="./"><img class="poster" src="brand/lens-logo.svg" alt="The Lens logo: a silver lens holding a rainbow nebula" width="144" height="144" fetchpriority="high"></span>
     <h1 id="hero-h">The <span class="lens-rainbow">everything</span> desktop.</h1>
-    <p class="lede">The open-source desktop where look, apps and AI finally work as one.</p>
+    <p class="lede">An open-source desktop where look, apps and AI finally work as one.</p>
     <div class="actions">
       <a class="btn primary hero-dl" data-dl href="download.html">${OS_ICON.windows}<span class="lbl">Download for Windows</span></a>
       <a class="btn ghost hero-gh" href="${REPO}">${GH}<span>View on GitHub</span>${stars != null ? `<span class="stars" aria-label="${stars} stars">★ ${fmtStars(stars)}</span>` : ""}</a>
     </div>
-    <p class="dl-more" aria-label="Other ways to install"><a href="${REPO}/releases">Installer .exe &amp; .msi</a><a href="download.html#platforms">Build from source</a><span class="soon" title="Coming later">winget</span><span class="soon">Portable .zip</span><a class="os" href="download.html#platforms">${OS_ICON.mac}${OS_ICON.linux}macOS &amp; Linux: on the roadmap</a></p>
-    <p class="dl-fine">Windows 10 &amp; 11 · free and open source · installers from 0.3.0 on GitHub Releases · winget and .zip later</p>
+    <p class="dl-more" aria-label="Other ways to install"><a href="${REPO}/releases">Installer .exe &amp; .msi</a><a href="download.html#platforms">Build from source</a></p>
+    <p class="dl-fine">Windows 10 &amp; 11 · free and open source · <a href="download.html#platforms">winget, .zip, macOS and Linux are coming</a></p>
   </div>
   ${HERO_DESK ? `<div class="stage-wrap">
     <div class="stage" id="stage">
