@@ -126,6 +126,10 @@ jobs:
         if: always()
         run: node tools/robust/dock-slide.mjs
 
+      - name: First-time hints close, stay closed and take every click
+        if: always()
+        run: node tools/robust/hint-close.mjs
+
       - name: Dock pop-outs carry the shared close button
         if: always()
         run: node tools/robust/flyout-close.mjs

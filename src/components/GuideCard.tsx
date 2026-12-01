@@ -1,7 +1,9 @@
 /** Control Center card: Guide, the built-in helper that teaches Lens, the browser and Windows with search, lessons and "Show me". Off until turned on; works offline; AI answers are optional. */
 import React, { useEffect, useState } from "react";
 import { Compass } from "lucide-react";
-import { loadProgress, saveProgress } from "../guide/progress";
+import { loadProgress, updateProgress } from "../guide/progress";
+import { HINTS_OFF } from "../ui/hints";
+import { oops } from "../ui/oops";
 import { openGuide } from "../guide/coach";
 import { EMPTY_PROGRESS, type GuideProgress } from "../guide/types";
 
@@ -20,10 +22,10 @@ export const GuideCard: React.FC<GuideCardProps> = ({ lessonCount = 11, initialP
     if (!initialProgress) loadProgress().then(setP).catch(() => {});
   }, [initialProgress]);
 
-  const save = (patch: Partial<GuideProgress>) => {
-    const next = { ...p, ...patch };
-    setP(next);
-    void saveProgress(next);
+  const save = (patch: Partial<GuideProgress> | ((fresh: GuideProgress) => Partial<GuideProgress>)) => {
+    const change = (from: GuideProgress) => ({ ...from, ...(typeof patch === "function" ? patch(from) : patch) });
+    setP(change(p));
+    updateProgress(change).then(setP).catch(oops("save the Guide setting"));
   };
 
   const done = p.completed.length;
@@ -83,7 +85,8 @@ export const GuideCard: React.FC<GuideCardProps> = ({ lessonCount = 11, initialP
                   type="button"
                   className="cc-btn-ghost"
                   onClick={() => {
-                    save({ steps: {}, current: {}, completed: [], dismissedTips: [] });
+                    // Lessons and tips start over; "Hide all tips" stays as the person set it.
+                    save((fresh) => ({ steps: {}, current: {}, completed: [], dismissedTips: fresh.dismissedTips.filter((k) => k === HINTS_OFF) }));
                     setConfirmReset(false);
                   }}
                 >

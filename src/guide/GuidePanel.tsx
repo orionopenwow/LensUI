@@ -8,7 +8,8 @@ import { useAiRequest } from "../ai/client";
 import { answerOffline, buildGroundedPrompt, parseCitations, whereOf, type OfflineAnswer } from "./answer";
 import { GUIDE_EVENTS, guideEvent, showMe } from "./coach";
 import { safeEvaluate } from "./conditions";
-import { currentStep, lessonPercent, loadProgress, markStep, resetLesson, saveProgress, skipStep } from "./progress";
+import { oops } from "../ui/oops";
+import { currentStep, lessonPercent, loadProgress, markStep, resetLesson, skipStep, updateProgress } from "./progress";
 import { didYouKnow, suggestedQuestions, tipOfTheDay, type Tip } from "./tips";
 import type { GuideEntry, GuideIndex, GuideProgress, GuideState, Lesson } from "./types";
 import { EMPTY_PROGRESS } from "./types";
@@ -71,11 +72,9 @@ export const GuidePanel: React.FC<GuidePanelProps> = (props) => {
   }, [props.initialProgress]);
 
   const update = useCallback((fn: (p: GuideProgress) => GuideProgress) => {
-    setProgress((p) => {
-      const next = fn(p);
-      void saveProgress(next);
-      return next;
-    });
+    // Show it now; save from the file as it is on disk so a tip closed elsewhere stays closed.
+    setProgress(fn);
+    updateProgress(fn).then(setProgress).catch(oops("save your Guide progress"));
   }, []);
 
   // Lesson checks: guide events, the Settings tab, and "open guide" requests.

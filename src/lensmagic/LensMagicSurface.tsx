@@ -20,7 +20,7 @@ import { snipStart } from "../snip/api";
 import { GUIDE_INDEX } from "../guide/indexData";
 import { answerOffline } from "../guide/answer";
 import { didYouKnow } from "../guide/tips";
-import { loadProgress, saveProgress } from "../guide/progress";
+import { loadProgress, updateProgress } from "../guide/progress";
 import { openGuide, showMe } from "../guide/coach";
 import type { GuideProgress } from "../guide/types";
 import { shortcutsFor } from "../keys/shortcuts";
@@ -128,7 +128,7 @@ export const LensMagicSurface: React.FC = () => {
         setProgress(p);
         // The first open: the Top Bar orb drops its "new" ring.
         if (!p.used.includes(USED_ID)) {
-          saveProgress({ ...p, used: [...p.used, USED_ID] }).catch(quiet);
+          updateProgress((fresh) => ({ ...fresh, used: [...new Set([...fresh.used, USED_ID])] })).catch(quiet);
           void emit(USED_EVENT, null);
         }
       })
@@ -222,10 +222,8 @@ export const LensMagicSurface: React.FC = () => {
   };
 
   const dismissTip = async (id: string) => {
-    const fresh = await loadProgress();
-    const next = { ...fresh, dismissedTips: [...new Set([...fresh.dismissedTips, id])] };
-    setProgress(next);
-    saveProgress(next).catch(quiet);
+    const next = await updateProgress((fresh) => ({ ...fresh, dismissedTips: [...new Set([...fresh.dismissedTips, id])] })).catch(quiet);
+    if (next) setProgress(next);
   };
 
   // Voice: hold the mic to talk to Lens (push-to-talk), when voice is set up; otherwise it opens
@@ -311,7 +309,7 @@ export const LensMagicSurface: React.FC = () => {
 
         <div className="lmg-body">
           {!query && <Hint id="lens-magic-intro" title="This is Lens Magic">
-            It sees which app you're in and offers what fits. Ask anything, or hold the mic to talk. Nothing is sent to an AI until you ask.
+            It offers what fits the app you're in. Type, or hold the mic to talk. Nothing goes to an AI until you ask.
           </Hint>}
           {query.trim() ? (
             <section className="lmg-section" aria-label="Answers">

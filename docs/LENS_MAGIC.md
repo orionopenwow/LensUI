@@ -98,7 +98,8 @@ somewhere else to close it.
 Lens shows a short hint the first time you open some places (Lens Magic, Command, Settings). Close
 it with × and it never comes back. **Hide all tips** on any hint, or the switch under Lens Magic ›
 Shortcuts, turns every hint off; the same switch turns them back on. Hints are kept in the Guide's
-local progress file in `%APPDATA%\LensUI\guide\`.
+local progress file in `%APPDATA%\LensUI\guide\`. **Ask the Guide** on a hint opens the Guide, and
+turns it on first if it was off.
 
 Buttons without words show a short styled tooltip when you rest the pointer on them.
 

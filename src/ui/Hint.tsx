@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Lightbulb, X } from "lucide-react";
 import { loadProgress } from "../guide/progress";
-import { dismissHint, hintVisible, onHintsChanged, setHintsOn } from "./hints";
+import { closedThisSession, dismissHint, hintVisible, onHintsChanged, setHintsOn } from "./hints";
 import "./ui.css";
 
 /**
  * A first-time hint: one short line about what's here, shown once. × closes it for good; "Hide
  * all tips" turns every hint off (Lens Magic › Shortcuts turns them back on). Renders nothing until
- * the saved progress says it should show, so it never flashes.
+ * the saved progress says it should show, so it never flashes. A close hides it at once and it
+ * stays hidden in this window even if the save fails; other windows hear about it (hints.ts).
  */
 export const Hint: React.FC<{
   /** Stable id ("command-slash"); the saved "seen" marker. */
@@ -21,15 +22,20 @@ export const Hint: React.FC<{
   const [show, setShow] = useState(false);
   useEffect(() => {
     let alive = true;
-    const check = () =>
+    const check = () => {
+      if (closedThisSession(id)) return setShow(false);
       loadProgress()
-        .then((p) => alive && setShow(hintVisible(p, id)))
+        .then((p) => alive && setShow(hintVisible(p, id) && !closedThisSession(id)))
         .catch(() => alive && setShow(false));
-    void check();
-    const off = onHintsChanged(() => void check());
+    };
+    check();
+    const off = onHintsChanged(check);
+    // Windows that stay open hidden (Command, Lens Magic) look again when they come back.
+    window.addEventListener("focus", check);
     return () => {
       alive = false;
       off();
+      window.removeEventListener("focus", check);
     };
   }, [id]);
   if (!show) return null;
@@ -47,15 +53,22 @@ export const Hint: React.FC<{
               type="button"
               className="lens-hint-btn is-primary"
               onClick={() => {
-                action.onClick();
                 setShow(false);
                 void dismissHint(id);
+                action.onClick();
               }}
             >
               {action.label}
             </button>
           )}
-          <button type="button" className="lens-hint-btn" onClick={() => void setHintsOn(false)}>
+          <button
+            type="button"
+            className="lens-hint-btn"
+            onClick={() => {
+              setShow(false);
+              void setHintsOn(false);
+            }}
+          >
             Hide all tips
           </button>
         </div>

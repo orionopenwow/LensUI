@@ -439,13 +439,16 @@ button.lens-chip:hover {
 }
 .lens-hint-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--lens-accent-fill); color: var(--lens-on-accent-fill); }
 .lens-hint-text { flex: 1; min-width: 0; }
+/* Hints sit in pages and flyouts: never let a window drag region or a parent take their clicks. */
+.lens-hint, .lens-hint * { -webkit-app-region: no-drag; app-region: no-drag; }
+.lens-hint button { pointer-events: auto; }
 .lens-hint-title { font-weight: 700; }
 .lens-hint-body { color: var(--lens-fg-secondary); }
 .lens-hint-actions { display: flex; gap: 6px; margin-top: 6px; }
 .lens-hint-btn { padding: 3px 9px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.07); color: var(--lens-fg); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
 .lens-hint-btn:hover { background: rgb(var(--lens-ink) / 0.12); }
 .lens-hint-btn.is-primary { background: var(--lens-accent-fill); color: var(--lens-on-accent-fill); }
-.lens-hint-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--lens-fg-secondary); cursor: pointer; }
+.lens-hint-close { position: absolute; z-index: 1; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--lens-fg-secondary); cursor: pointer; }
 .lens-hint-close:hover { background: rgb(var(--lens-ink) / 0.08); color: var(--lens-fg); }
 .lens-hint-btn:focus-visible, .lens-hint-close:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
 

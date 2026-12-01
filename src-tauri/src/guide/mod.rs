@@ -33,8 +33,11 @@ pub struct GuideProgress {
     pub used: Vec<String>,
 }
 
+/// Ids are short slugs. `:` is allowed for namespaced entries such as the first-time hints'
+/// `hint:<id>` and `hint:off` (src/ui/hints.ts); without it every hint close was dropped on save
+/// and the hint came straight back.
 fn valid_id(s: &str) -> bool {
-    !s.is_empty() && s.len() <= MAX_ID_LEN && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+    !s.is_empty() && s.len() <= MAX_ID_LEN && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
 }
 
 fn clean_list(v: Vec<String>) -> Vec<String> {
@@ -182,6 +185,19 @@ mod tests {
         assert!(s.current.is_empty());
         assert_eq!(s.completed, vec!["a".to_string()]);
         assert_eq!(s.used.len(), MAX_LIST);
+    }
+
+    #[test]
+    fn hint_entries_survive_a_save() {
+        // src/ui/hints.ts keeps "hint:<id>" and "hint:off" in dismissedTips.
+        let d = tmp_dir("hints");
+        let path = d.join("progress.json");
+        let p = GuideProgress { dismissed_tips: vec!["hint:settings-intro".into(), "hint:off".into(), "alt-drag".into()], ..Default::default() };
+        save_to(&path, &p).unwrap();
+        assert_eq!(load_from(&path).dismissed_tips, vec!["hint:settings-intro", "hint:off", "alt-drag"]);
+        // Still no paths or spaces.
+        let bad = GuideProgress { dismissed_tips: vec!["hint:../x".into(), "hint: x".into(), "a/b".into()], ..Default::default() };
+        assert!(bad.sanitized().dismissed_tips.is_empty());
     }
 
     #[test]

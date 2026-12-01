@@ -3,6 +3,7 @@
 // (parity harness, older builds).
 import { invoke } from "@tauri-apps/api/core";
 import { EMPTY_PROGRESS, type GuideProgress, type Lesson } from "./types";
+import { quiet } from "../failsafe/calls";
 
 const LS_KEY = "lens.guide.progress";
 
@@ -56,6 +57,24 @@ export async function saveProgress(p: GuideProgress): Promise<void> {
       /* storage unavailable: progress lives for this session only */
     }
   }
+}
+
+/**
+ * Read, change and write the progress file in one step. Several windows (Settings, the Guide,
+ * Lens Magic, Command) write the same file, so a change must start from what is on disk now, never
+ * from a copy loaded when a panel opened: that copy would quietly undo a tip someone closed since.
+ * Changes from this window run one at a time. Returns what was saved.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+export function updateProgress(fn: (p: GuideProgress) => GuideProgress): Promise<GuideProgress> {
+  const run = queue.then(async () => {
+    const next = normalizeProgress(fn(await loadProgress()));
+    await saveProgress(next);
+    return next;
+  });
+  // The caller hears about a failure from `run`; the queue just moves on to the next change.
+  queue = run.catch(quiet);
+  return run;
 }
 
 // ---- pure helpers (tested) ------------------------------------------------------------------

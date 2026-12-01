@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { CoachMarkLayer } from "./CoachMarkLayer";
 import { GuidePanel, type GuideContext } from "./GuidePanel";
 import { GUIDE_EVENTS } from "./coach";
-import { loadProgress } from "./progress";
+import { loadProgress, updateProgress } from "./progress";
 import "./guide.css";
 
 export interface GuideDrawerProps {
@@ -27,13 +27,18 @@ export const GuideDrawer: React.FC<GuideDrawerProps> = ({ config, context, aiEna
 
   useEffect(() => {
     const show = () => {
-      // Re-read the switch: the Guide card may have just turned it on.
+      // Asking for the Guide ("Ask the Guide", "?", /guide) is the person turning it on: it is
+      // offline and local, and doing nothing on a click read as broken. Already on, it just opens.
       loadProgress()
-        .then((p) => {
-          setEnabled(p.enabled);
-          if (p.enabled) setOpen(true);
+        .then((p) => (p.enabled ? p : updateProgress((fresh) => ({ ...fresh, enabled: true }))))
+        .then(() => {
+          setEnabled(true);
+          setOpen(true);
         })
-        .catch(() => {});
+        .catch(() => {
+          setEnabled(true);
+          setOpen(true);
+        });
     };
     window.addEventListener(GUIDE_EVENTS.open, show);
     let un: (() => void) | null = null;

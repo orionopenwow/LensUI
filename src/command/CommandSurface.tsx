@@ -1140,7 +1140,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
                 ) : (
                   <>
                     <Hint id="command-intro" title="One box for everything">
-                      Type a question, or / for commands like /summarise and /translate. Tab switches between Ask, Do, Clipboard and Shelf. Nothing is sent until you press Enter.
+                      Ask a question, or type / for commands like /summarise. Tab switches between Ask, Do, Clipboard and Shelf. Nothing is sent until you press Enter.
                     </Hint>
                     <Starters templates={templates} onPick={(id) => setText(`/${id} `)} />
                   </>

@@ -101,6 +101,16 @@ const wsStatus = () =>
     : { enabled: false, active: "1", workspaces: [] };
 config.dndSchedule = { enabled: true, ranges: [{ startMin: 1320, endMin: 420, days: [0, 1, 2, 3, 4, 5, 6] }, { startMin: 540, endMin: 720, days: [1, 2, 3, 4, 5] }], autoFullscreen: true };
 const handlers: Record<string, (a: any) => any> = {
+  // The Guide's progress file (src-tauri/src/guide/mod.rs): kept in sessionStorage so a reload acts
+  // like a restart, with the same id check as the backend. Nothing saved: an empty file, as before.
+  guide_progress_get: () => JSON.parse(sessionStorage.getItem("parity.guide.progress") ?? "null"),
+  guide_progress_set: (a: any) => {
+    const ok = (s: unknown) => typeof s === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(s);
+    const p = { ...(a?.progress ?? {}) };
+    for (const k of ["completed", "dismissedTips", "used"]) p[k] = (p[k] ?? []).filter(ok);
+    sessionStorage.setItem("parity.guide.progress", JSON.stringify(p));
+    return p;
+  },
   // ThumbDesk (Settings › Gaming › Use a controller). ?thumbdesk=off shows the "Get ThumbDesk" state.
   thumbdesk_info: () =>
     params.get("thumbdesk") === "off"

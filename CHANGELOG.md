@@ -154,6 +154,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Tip cards close.** The × on a first-time tip (Settings, Command, Lens Magic) now closes it for
+  good, **Hide all tips** hides every tip and stays that way after a restart, and **Ask the Guide**
+  opens the Guide even before it has been turned on. Saves from several Lens windows no longer undo
+  each other.
 - **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
   keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
   it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
