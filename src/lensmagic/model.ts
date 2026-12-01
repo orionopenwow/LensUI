@@ -104,19 +104,21 @@ export interface WindowAction {
   /** magic_window_action verb ("snap:left", "maximize", "pin"…), or "snip" for a window snip. */
   action: string;
   label: string;
+  /** One or two words shown under the icon (the full label is its tooltip and accessible name). */
+  short: string;
 }
 
 /** Window actions for the front app. Moving to another display only with more than one. */
 export function windowActionsFor(ctx: LensMagicContext): WindowAction[] {
   if (!hasApp(ctx)) return [];
   const out: WindowAction[] = [
-    { action: "snap:left", label: "Snap left" },
-    { action: "snap:right", label: "Snap right" },
-    { action: "maximize", label: ctx.fullscreen ? "Restore" : "Maximise" },
-    { action: "pin", label: "Keep on top" },
-    { action: "snip", label: "Snip this window" },
+    { action: "snap:left", label: "Snap left", short: "Left" },
+    { action: "snap:right", label: "Snap right", short: "Right" },
+    { action: "maximize", label: ctx.fullscreen ? "Restore" : "Maximise", short: ctx.fullscreen ? "Restore" : "Maximise" },
+    { action: "pin", label: "Keep on top", short: "On top" },
+    { action: "snip", label: "Snip this window", short: "Snip" },
   ];
-  if (ctx.monitors > 1) out.splice(3, 0, { action: "monitor:next", label: "Next display" });
+  if (ctx.monitors > 1) out.splice(3, 0, { action: "monitor:next", label: "Move to the next display", short: "Move" });
   return out;
 }
 

@@ -47,5 +47,16 @@
       radial-gradient(circle closest-side, transparent calc(100% - 1.5px), rgb(240 241 246 / 0.7) calc(100% - 0.5px), rgb(240 241 246 / 0.45) 100%),
       radial-gradient(circle, rgb(5 5 7 / 0) 70%, rgb(5 5 7 / 0.45) 100%); }
 }
+/* Mid-size orbs (25-48 px: the Lens Magic header, setup rows, Ask rows). The big pose's dark lens
+   took half the disc at this size and left a small, soft smudge that read as low resolution. Here the
+   colour fills most of the disc, blur drops to half a pixel, the shading stays at the rim, and two
+   sparkles of at least 2 px replace three tiny ones. */
+@container (min-width: 25px) and (max-width: 48px) {
+  .lens-cloud i { width: 62%; height: 62%; left: calc(19% + var(--lc-x) * 1.3); top: calc(19% + var(--lc-y) * 1.3); opacity: 0.84; filter: blur(0.5px); }
+  .lens-cloud::after { --lc-star: max(2px, 6%);
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 45%, rgb(255 255 255 / 0)) 32% 28% / calc(var(--lc-star) * 1.6) calc(var(--lc-star) * 1.6) no-repeat, radial-gradient(closest-side, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.45) 45%, rgb(255 255 255 / 0)) 66% 64% / var(--lc-star) var(--lc-star) no-repeat,
+      radial-gradient(circle closest-side, transparent calc(100% - 2px), rgb(236 237 242 / 0.8) calc(100% - 0.75px), rgb(236 237 242 / 0.5) 100%),
+      radial-gradient(circle, rgb(5 5 7 / 0) 66%, rgb(5 5 7 / 0.55) 100%); }
+}
 @media (prefers-reduced-motion: reduce) { .lens-cloud, .lens-cloud i { animation: none !important; } }
 .is-still .lens-cloud, .is-still .lens-cloud i { animation: none !important; }

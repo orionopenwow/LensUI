@@ -118,6 +118,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Lens Magic has more feel, and a sharp orb.** The header orb is crisp at its size: orbs from 25
+  to 48 px get a new pose with the colour filling the disc and two clean sparkles, instead of a small
+  smudge in a dark ring, and the header orb is 32 px so it lands on whole pixels at 125 % and 150 %.
+  The flyout gains depth and a soft Magic glow that rises from the orb and brightens while you type or
+  talk. The Ask box lights with a thin spectrum ring, the app's commands are raised cards with a tinted
+  icon each, the window actions are labelled (Left, Right, Maximise, Move, On top, Snip), and quick
+  actions sit in a quieter tray below, so it's clear which is which. Every button sinks when pressed.
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
   against the windows on that display, and its apps, hover cards, menus and live previews open on

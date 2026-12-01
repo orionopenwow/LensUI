@@ -1,5 +1,7 @@
-/* Lens Magic flyout (src/lensmagic/LensMagicSurface.tsx). Obsidian glass, flush rows, bold icons,
-   a faint spectrum along the top edge that echoes the orb. Only transform and opacity animate. */
+/* Lens Magic flyout (src/lensmagic/LensMagicSurface.tsx). Obsidian glass with depth: a lit top edge,
+   a soft Magic glow that rises from the orb and brightens while you ask, raised cards for the app's
+   own commands, a quieter tray of quick actions. Calm by default: the glow breathes slowly and
+   stills with reduced motion. Only transform and opacity animate; colours change on state. */
 .lmg-window { width: 100vw; height: 100vh; padding: 0; animation: lmg-in var(--lens-dur-base, 180ms) var(--lens-ease-out, ease-out) both; }
 @keyframes lmg-in {
   from { opacity: 0; transform: translateY(-6px) scale(var(--lens-enter-scale, 0.97)); }
@@ -14,28 +16,57 @@
   padding: 14px 14px 10px;
   overflow: hidden;
   border-radius: var(--lens-radius, 14px);
-  background: var(--lens-bg-surface, #09090b);
-  box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.1);
+  /* Depth: a faint lift towards the top and a lit top edge over the theme's surface (a Dock finish
+     that styles flyouts replaces --lens-bg-surface, and this stays on top of it). */
+  background: linear-gradient(180deg, rgb(var(--lens-ink) / 0.035), rgb(var(--lens-ink) / 0) 38%), var(--lens-bg-surface, #09090b);
+  box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.1), inset 0 1px 0 rgb(var(--lens-ink) / 0.07);
   color: var(--lens-fg);
   font-family: var(--lens-font, "Arial Rounded MT Bold", Arial, sans-serif);
   isolation: isolate;
 }
-/* The orb's spectrum, very faint, bleeding down from the top edge. */
+/* The Magic glow: the orb's spectrum rising from where the orb sits (top left), fading by the Ask
+   box. It breathes very slowly, and brightens while you type or talk (.is-asking). */
 .lmg::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 120px;
+  inset: -40px -20px auto -40px;
+  height: 210px;
   background:
-    radial-gradient(60% 90% at 12% 0%, hsl(0 95% 60% / 0.12), transparent 70%),
-    radial-gradient(50% 80% at 38% 0%, hsl(45 95% 58% / 0.08), transparent 70%),
-    radial-gradient(50% 80% at 62% 0%, hsl(195 95% 58% / 0.1), transparent 70%),
-    radial-gradient(60% 90% at 90% 0%, hsl(270 95% 66% / 0.12), transparent 70%);
+    radial-gradient(34% 46% at 14% 22%, hsl(306 95% 62% / 0.2), transparent 72%),
+    radial-gradient(38% 50% at 30% 10%, hsl(255 95% 66% / 0.16), transparent 72%),
+    radial-gradient(40% 52% at 58% 4%, hsl(195 95% 58% / 0.12), transparent 72%),
+    radial-gradient(36% 46% at 86% 8%, hsl(45 95% 58% / 0.08), transparent 72%),
+    radial-gradient(30% 44% at 6% 46%, hsl(0 95% 60% / 0.1), transparent 72%);
+  opacity: 0.8;
   pointer-events: none;
   z-index: -1;
+  transition: opacity var(--lens-dur-slow, 240ms) var(--lens-ease-out, ease-out);
+  animation: lmg-breathe 9s ease-in-out infinite alternate;
 }
-.lmg-head { display: flex; align-items: center; gap: 10px; }
-.lmg-orb { position: relative; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
+.lmg.is-asking::before { opacity: 1; animation-play-state: paused; }
+@keyframes lmg-breathe {
+  from { opacity: 0.7; }
+  to { opacity: 0.95; }
+}
+:root[data-scheme="light"] .lmg::before { filter: saturate(1.25); }
+.lmg-head { display: flex; align-items: center; gap: 11px; }
+/* 32 px: whole device pixels at 100, 125, 150 and 200 % (30 px landed on half pixels at 125 % and
+   was resampled soft), and the cloud's mid-size pose (src/styles/lens-cloud.css). No overflow clip
+   here: the cloud's own anti-aliased mask is the edge, and a second clip stair-steps it. */
+.lmg-orb { position: relative; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; }
+/* A soft halo of the orb's colours behind it, stronger while you ask. */
+.lmg-orb::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, hsl(306 95% 62% / 0.55), hsl(255 95% 66% / 0.55), hsl(195 95% 58% / 0.5), hsl(140 90% 52% / 0.35), hsl(45 95% 58% / 0.4), hsl(0 95% 60% / 0.5), hsl(306 95% 62% / 0.55));
+  filter: blur(9px);
+  opacity: 0.45;
+  transition: opacity var(--lens-dur-slow, 240ms) var(--lens-ease-out, ease-out);
+  pointer-events: none;
+}
+.lmg-orb.is-billowing::before, .lmg-head:hover .lmg-orb::before { opacity: 0.8; }
 .lmg-title { flex: 1; min-width: 0; }
 .lmg-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .lmg-ctx { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: 12px; color: var(--lens-fg-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -44,14 +75,30 @@
 .lmg-icon-btn:hover { background: rgb(var(--lens-ink) / 0.08); color: var(--lens-fg); }
 .lmg-icon-sm { width: 22px; height: 22px; border-radius: 6px; }
 
-.lmg-ask { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: rgb(var(--lens-ink) / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.06); }
-.lmg-ask:focus-within { box-shadow: inset 0 0 0 2px var(--lens-accent); }
+.lmg-ask { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: rgb(var(--lens-ink) / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.08), inset 0 1px 2px rgb(0 0 0 / 0.18); transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-ask:hover { background: rgb(var(--lens-ink) / 0.075); }
+/* Focused: a thin ring in the orb's spectrum (Magic is listening), not the plain accent outline. */
+.lmg-ask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(100deg, hsl(306 95% 66%), hsl(255 95% 70%) 30%, hsl(195 95% 60%) 58%, hsl(45 95% 60%) 82%, hsl(0 95% 64%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out);
+}
+.lmg-ask:focus-within::before { opacity: 0.95; }
 .lmg-ask-icon { flex: none; color: var(--lens-accent); }
 .lmg-ask input { flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none; color: var(--lens-fg); font: inherit; font-size: 14px; }
 .lmg-ask input::placeholder { color: var(--lens-fg-secondary); }
 .lmg-mic { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgb(var(--lens-ink) / 0.07); color: var(--lens-fg); cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), transform var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
 .lmg-mic:hover { background: rgb(var(--lens-ink) / 0.12); }
-.lmg-mic:active, .lmg-mic.is-on { transform: scale(0.94); background: var(--lens-accent); color: #fff; }
+.lmg-mic.is-on { background: var(--lens-accent-fill, var(--lens-accent)); color: var(--lens-on-accent-fill, #fff); }
 .lmg-mic.is-setup { color: var(--lens-fg-secondary); }
 
 .lmg-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; margin: 0 -4px; padding: 2px 4px 4px; scrollbar-width: thin; }
@@ -66,21 +113,42 @@
   to { opacity: 1; transform: none; }
 }
 .lmg-h { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lens-fg-secondary); }
+/* The app's own section leads: its heading carries a small Magic spark. */
+.lmg-h-magic { display: flex; align-items: center; gap: 5px; color: var(--lens-fg); }
+.lmg-h-magic svg { color: hsl(275 90% 72%); }
+:root[data-scheme="light"] .lmg-h-magic svg { color: hsl(275 70% 48%); }
 
+/* App commands: raised cards (lit top edge, a soft drop) with an icon tinted from the orb's
+   spectrum, one hue per card. Hover lifts the fill and wakes the tint; the press sinks (heavy). */
 .lmg-cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.lmg-cmd { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 9px 10px; border: 0; border-radius: 10px; background: rgb(var(--lens-ink) / 0.05); color: var(--lens-fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), transform var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
-.lmg-cmd:hover { background: rgb(var(--lens-ink) / 0.1); }
-.lmg-cmd:active { transform: scale(0.98); }
-.lmg-cmd-label { font-size: 13px; font-weight: 700; }
+.lmg-cmd { --h: 306; position: relative; display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 10px 10px 10px 9px; border: 0; border-radius: 11px; background: linear-gradient(180deg, rgb(var(--lens-ink) / 0.08), rgb(var(--lens-ink) / 0.045)); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.06), inset 0 1px 0 rgb(var(--lens-ink) / 0.07), 0 1px 2px rgb(0 0 0 / 0.22); color: var(--lens-fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), box-shadow var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-cmd[data-i="1"] { --h: 255; }
+.lmg-cmd[data-i="2"] { --h: 195; }
+.lmg-cmd[data-i="3"] { --h: 40; }
+.lmg-cmd:hover { background: linear-gradient(180deg, rgb(var(--lens-ink) / 0.12), rgb(var(--lens-ink) / 0.07)); box-shadow: inset 0 0 0 1px hsl(var(--h) 90% 66% / 0.28), inset 0 1px 0 rgb(var(--lens-ink) / 0.1), 0 4px 14px -4px hsl(var(--h) 90% 55% / 0.35); }
+.lmg-cmd-icon { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-top: 1px; border-radius: 8px; background: hsl(var(--h) 90% 62% / 0.14); color: hsl(var(--h) 95% 78%); transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-cmd:hover .lmg-cmd-icon { background: hsl(var(--h) 90% 62% / 0.26); }
+.lmg-cmd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lmg-cmd-label { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lmg-cmd-hint { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--lens-fg-secondary); }
+:root[data-scheme="light"] .lmg-cmd { box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.08), 0 1px 2px rgb(0 0 0 / 0.08); }
+:root[data-scheme="light"] .lmg-cmd:hover { box-shadow: inset 0 0 0 1px hsl(var(--h) 70% 50% / 0.3), 0 4px 14px -4px hsl(var(--h) 70% 50% / 0.25); }
+:root[data-scheme="light"] .lmg-cmd-icon { background: hsl(var(--h) 80% 55% / 0.13); color: hsl(var(--h) 70% 38%); }
 
-.lmg-winbar { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.04); }
-.lmg-win { position: relative; flex: 1; display: inline-grid; place-items: center; height: 30px; border: 0; border-radius: 7px; background: none; color: var(--lens-fg); cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
-.lmg-win:hover { background: rgb(var(--lens-ink) / 0.1); }
+/* The app's window: a labelled strip of six small actions. */
+.lmg-winbar { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgb(var(--lens-ink) / 0.04); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.05); }
+.lmg-win { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 44px; padding: 0 2px; border: 0; border-radius: 8px; background: none; color: var(--lens-fg-secondary); font: inherit; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-win svg { color: var(--lens-fg); }
+.lmg-win-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 700; }
+.lmg-win:hover { background: rgb(var(--lens-ink) / 0.1); color: var(--lens-fg); }
 
-.lmg-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.lmg-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border: 0; border-radius: 10px; background: none; color: var(--lens-fg); font: inherit; font-size: 11.5px; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
-.lmg-tile:hover { background: rgb(var(--lens-ink) / 0.08); }
+/* Quick actions: Lens-wide, so quieter than the app's cards: flat tiles, an icon well, a
+   secondary label that lights up on hover. */
+.lmg-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.lmg-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 2px 7px; border: 0; border-radius: 10px; background: none; color: var(--lens-fg-secondary); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-tile-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.06); box-shadow: inset 0 1px 0 rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-tile:hover { background: rgb(var(--lens-ink) / 0.05); color: var(--lens-fg); }
+.lmg-tile:hover .lmg-tile-icon { background: rgb(var(--lens-ink) / 0.12); }
 
 .lmg-starters { display: flex; flex-wrap: wrap; gap: 6px; }
 .lmg-chip { padding: 6px 10px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
@@ -93,6 +161,8 @@
 .lmg-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--lens-fg); font: inherit; text-align: left; }
 button.lmg-row { cursor: pointer; }
 button.lmg-row:hover, .lmg-row.is-active { background: rgb(var(--lens-ink) / 0.08); }
+/* Asking Lens is the Magic moment: the chosen Ask row carries a faint spectrum edge. */
+.lmg-row-ask.is-active { box-shadow: inset 0 0 0 1px hsl(275 90% 70% / 0.28), 0 4px 14px -6px hsl(275 90% 60% / 0.35); }
 .lmg-row-icon { position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); }
 .lmg-row-orb { border-radius: 50%; overflow: hidden; background: none; }
 .lmg-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -120,7 +190,7 @@ button.lmg-row:hover, .lmg-row.is-active { background: rgb(var(--lens-ink) / 0.0
 .lmg-foot-btn:focus-visible, .lmg-icon-btn:focus-visible, .lmg-mic:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lmg-window, .lmg-section { animation: none; }
+  .lmg-window, .lmg-section, .lmg::before { animation: none; }
 }
 .lmg-hints-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding-top: 8px; border-top: 1px solid rgb(var(--lens-ink) / 0.06); font-size: 12px; color: var(--lens-fg-secondary); }
 .lmg-hints-row > span { flex: 1; }

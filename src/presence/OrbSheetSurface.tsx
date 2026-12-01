@@ -6,7 +6,7 @@ import { useLensState } from "../hooks/useLensState";
 import { LensCloud } from "./LensCloud";
 import "./orbSheet.css";
 
-const SIZES = [16, 20, 28, 44, 72];
+const SIZES = [16, 20, 28, 32, 44, 72];
 
 export const OrbSheetSurface: React.FC = () => {
   useLensState();

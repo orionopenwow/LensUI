@@ -10,8 +10,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import {
-  AppWindow, ArrowRight, ArrowUpRight, BellOff, BookOpen, ChevronDown, ClipboardList, Command, CornerDownLeft, Keyboard,
-  LayoutGrid, Lightbulb, Maximize2, Mic, MonitorUp, Palette, PanelLeft, PanelRight, Pin, Play, Scissors, Search, Sparkles, X,
+  AlignLeft, AppWindow, ArrowRight, ArrowUpRight, AudioLines, BellOff, BookOpen, ChevronDown, ClipboardList, Command, CornerDownLeft,
+  GitCompare, Keyboard, Languages, LayoutGrid, Lightbulb, ListTodo, Maximize2, MessageCircleQuestion, MessageSquareText, Mic, MonitorUp,
+  Palette, PanelLeft, PanelRight, PenLine, Pin, Play, ScanText, Scissors, Search, SearchCode, Sparkles, TriangleAlert, Wand2, X,
   type LucideIcon, Archive,
 } from "lucide-react";
 import { useLensState } from "../hooks/useLensState";
@@ -58,6 +59,22 @@ const QUICK_ICON: Record<QuickId, LucideIcon> = {
   overview: LayoutGrid,
   customise: Palette,
   dnd: BellOff,
+};
+
+/** One icon per app command (model.ts COMMAND_TEXT), so the cards scan at a glance. */
+const COMMAND_ICON: Record<string, LucideIcon> = {
+  summarise: AlignLeft,
+  "ask-page": MessageSquareText,
+  explain: MessageCircleQuestion,
+  translate: Languages,
+  extract: ScanText,
+  rewrite: PenLine,
+  fix: Wand2,
+  todo: ListTodo,
+  review: SearchCode,
+  "explain-error": TriangleAlert,
+  transcribe: AudioLines,
+  compare: GitCompare,
 };
 
 const WINDOW_ICON: Record<string, LucideIcon> = {
@@ -250,9 +267,9 @@ export const LensMagicSurface: React.FC = () => {
 
   return (
     <div className="lmg-window" key={openSeq}>
-      <div className="lmg" role="dialog" aria-label="Lens Magic">
+      <div className={`lmg ${query || listening ? "is-asking" : ""}`} role="dialog" aria-label="Lens Magic">
         <header className="lmg-head">
-          <span className={`lmg-orb ${query ? "is-billowing" : ""}`} aria-hidden="true">
+          <span className={`lmg-orb ${query || listening ? "is-billowing" : ""}`} aria-hidden="true">
             <LensCloud />
           </span>
           <div className="lmg-title">
@@ -366,22 +383,50 @@ export const LensMagicSurface: React.FC = () => {
           ) : (
             <>
               <section className="lmg-section" aria-label={hasApp(ctx) ? `For ${appName}` : "Things to try"}>
-                <div className="lmg-h">{hasApp(ctx) ? `For ${appName}` : "Things to try"}</div>
+                <div className="lmg-h lmg-h-magic">
+                  <Sparkles size={11} strokeWidth={2.6} aria-hidden /> {hasApp(ctx) ? `For ${appName}` : "Things to try"}
+                </div>
                 <div className="lmg-cmds">
-                  {commands.map((c, i) => (
-                    <button key={c.id} type="button" className="lmg-cmd" data-i={i} onClick={() => runInCommand(commandText(c.id)).catch(fail(c.label.toLowerCase()))}>
-                      <span className="lmg-cmd-label">{c.label}</span>
-                      <span className="lmg-cmd-hint">{c.hint}</span>
-                    </button>
-                  ))}
+                  {commands.map((c, i) => {
+                    const Icon = COMMAND_ICON[c.id] ?? Sparkles;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="lmg-cmd"
+                        data-i={i}
+                        data-weight="heavy"
+                        onClick={() => runInCommand(commandText(c.id)).catch(fail(c.label.toLowerCase()))}
+                      >
+                        <span className="lmg-cmd-icon" aria-hidden>
+                          <Icon size={15} strokeWidth={2.4} />
+                        </span>
+                        <span className="lmg-cmd-text">
+                          <span className="lmg-cmd-label">{c.label}</span>
+                          <span className="lmg-cmd-hint">{c.hint}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
                 {windowActions.length > 0 && (
                   <div className="lmg-winbar" role="group" aria-label={`${appName} window`}>
                     {windowActions.map((a) => {
                       const Icon = WINDOW_ICON[a.action] ?? AppWindow;
                       return (
-                        <button key={a.action} type="button" className="lmg-win" aria-label={a.label} data-tip={a.label} onClick={() => windowAction(a.action)}>
-                          <Icon size={15} strokeWidth={2.4} />
+                        <button
+                          key={a.action}
+                          type="button"
+                          className="lmg-win"
+                          aria-label={a.label}
+                          data-tip={a.short === a.label ? undefined : a.label}
+                          data-weight="medium"
+                          onClick={() => windowAction(a.action)}
+                        >
+                          <Icon size={15} strokeWidth={2.4} aria-hidden />
+                          <span className="lmg-win-label" aria-hidden>
+                            {a.short}
+                          </span>
                         </button>
                       );
                     })}
@@ -426,8 +471,17 @@ export const LensMagicSurface: React.FC = () => {
                     const Icon = QUICK_ICON[q.id];
                     const k = keyFor(q.shortcut);
                     return (
-                      <button key={q.id} type="button" className="lmg-tile" data-tip={k ? `${q.label} · ${k}` : q.label} onClick={() => runQuick(q.id).catch(fail(`open ${q.label}`))}>
-                        <Icon size={18} strokeWidth={2.3} aria-hidden />
+                      <button
+                        key={q.id}
+                        type="button"
+                        className="lmg-tile"
+                        data-tip={k ? `${q.label} · ${k}` : undefined}
+                        data-weight="medium"
+                        onClick={() => runQuick(q.id).catch(fail(`open ${q.label}`))}
+                      >
+                        <span className="lmg-tile-icon" aria-hidden>
+                          <Icon size={17} strokeWidth={2.3} />
+                        </span>
                         <span>{q.label}</span>
                       </button>
                     );

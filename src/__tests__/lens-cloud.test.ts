@@ -45,6 +45,22 @@ describe("lens-cloud orb", () => {
     expect(after.match(/rgb\(255 255 255 \/ 0\.95\)/g)).toHaveLength(1);
     expect(Number(after.match(/rgb\(5 5 7 \/ 0\) (\d+)%/)![1])).toBeGreaterThanOrEqual(65);
   });
+  test("mid-size orbs (the Lens Magic header) fill the disc with colour and keep crisp sparkles", () => {
+    // At 25-48 px the big pose's dark lens took half the disc and read as a low-resolution smudge.
+    const mid = css.match(/@container \(min-width: 25px\) and \(max-width: 48px\) \{([\s\S]*?)\n\}/)![1];
+    const blobs = mid.match(/\.lens-cloud i \{([^}]*)\}/)![1];
+    expect(Number(blobs.match(/width: (\d+)%/)![1])).toBeGreaterThanOrEqual(58);
+    expect(Number(blobs.match(/blur\(([\d.]+)px\)/)![1])).toBeLessThanOrEqual(0.5);
+    const after = mid.match(/\.lens-cloud::after \{([^}]*)\}/)![1];
+    expect(after).toMatch(/--lc-star: max\(2px, [\d.]+%\)/);
+    expect(Number(after.match(/rgb\(5 5 7 \/ 0\) (\d+)%/)![1])).toBeGreaterThanOrEqual(60);
+    // The header orb is a whole number of device pixels at 100/125/150/200 %, with no second clip.
+    const lmg = readFileSync(join(root, "src/lensmagic/lensMagic.css"), "utf8");
+    const orb = lmg.match(/\.lmg-orb \{([^}]*)\}/)![1];
+    expect(orb).toMatch(/width: 32px; height: 32px/);
+    expect(orb).not.toMatch(/overflow: hidden/);
+    expect(readFileSync(join(root, "src/presence/OrbSheetSurface.tsx"), "utf8")).toMatch(/SIZES = \[[^\]]*\b32\b/);
+  });
   test("the visual suite records the orb sheet at 100, 125, 150 and 200 % scaling", () => {
     const visual = readFileSync(join(root, "tools/visual/run.mjs"), "utf8");
     expect(visual).toMatch(/id: "orbsheet", surface: "orbsheet", scales: \[1, 1\.25, 1\.5, 2\]/);

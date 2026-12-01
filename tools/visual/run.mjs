@@ -105,9 +105,12 @@ const STATES = [
   { id: "feel", surface: "feel", page: "feel/index.html", forceHover: "[data-force-hover]", motion: true, sizes: [[960, 600]] },
   // Lens's own app icons (src/icons/lensApps.ts, DESIGN.md §3.7): the whole set at 16/24/32/48 px.
   { id: "iconsheet", surface: "iconsheet", sizes: [[420, 1080]] },
-  // The Lens orb (src/styles/lens-cloud.css) from the Top Bar's 16 px up, at 100/125/150 % display
+  // The Lens orb (src/styles/lens-cloud.css) from the Top Bar's 16 px up (32 px is the Lens Magic header), at 100/125/150/200 % display
   // scaling: its rim, bezel ring and sparkles must stay smooth, never stair-stepped.
-  { id: "orbsheet", surface: "orbsheet", scales: [1, 1.25, 1.5, 2], sizes: [[280, 96]] },
+  { id: "orbsheet", surface: "orbsheet", scales: [1, 1.25, 1.5, 2], sizes: [[320, 96]] },
+  // The Lens Magic flyout for a browser (src/lensmagic): its 32 px header orb, the Magic glow,
+  // the app's cards and the labelled window strip, at 100 and 125 % display scaling.
+  { id: "lensmagic", surface: "lensmagic", params: "magicapp=browser", scales: [1, 1.25], sizes: [[420, 620]] },
   // Lens Mission Control (dev builds only, docs/MISSION_CONTROL.md), every page on sample data.
   ...["pulse", "prs", "bugs", "suggestions", "checks", "roadmap", "quality", "releases", "dev", "local", "agents", "brain", "setup"].map((p) => ({
     id: `mission-${p}`,
