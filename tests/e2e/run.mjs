@@ -599,14 +599,17 @@ const SCENARIOS = [
   },
   {
     id: "caption-pixels",
-    title: "Lens's window dots blend into real title bars, pixel by pixel, through focus, maximise, snap, hover and things passing over the title bar",
+    title: "Lens's window dots blend into real title bars, pixel by pixel, through focus, maximise, snap, hover and things passing over the title bar; nothing churns while the pointer rests on them; they hide for fullscreen and minimised windows",
     async run(s) {
       // DESIGN.md "Visual parity": the live check. Every overlay pixel that is not a dot must be
       // the title bar's colour on its row, read from the screen beside the overlay. Screenshots of
       // every step land in tests/e2e/out/caption/ (the e2e-windows artifact).
       const out = join(process.cwd(), "tests/e2e/out/caption");
       mkdirSync(out, { recursive: true });
-      const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep"];
+      const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep", "rest", "fullscreen", "unfullscreen", "minimize", "none"];
+      // DESIGN.md §9 "Nothing churns at rest": per 2.5 s rest on a dot. A feedback loop between the
+      // overlay and Windows (re-stacking, false mouse-leaves, cursor resets) shows up as hundreds.
+      const REST = { reorders: 3, overlayEvents: 4, cursorChanges: 1, flashes: 1 };
       const probe = (pid, dir, lab) =>
         JSON.parse(
           execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(pid), steps.join(","), join(out, dir), ...(lab ? ["-Lab"] : [])], {
@@ -628,6 +631,24 @@ const SCENARIOS = [
             continue;
           }
           for (const r of [].concat(results)) {
+            if (r.rest) {
+              for (const st of [].concat(r.rest)) {
+                const over = Object.keys(REST).filter((k) => (st[k] ?? 0) > REST[k]);
+                const line = `${app} rest on the ${st.at > 0.5 ? "close" : "minimise"} dot: ${st.reorders} z-order changes, ${st.overlayEvents} overlay events, ${st.cursorChanges} pointer changes, ${st.flashes} flashes in ${st.frames} frames`;
+                if (over.length) problems.push(`${line} (over the limit: ${over.join(", ")})`);
+                else console.log(`  caption-pixels ${line}`);
+              }
+              continue;
+            }
+            if (r.expectHidden) {
+              if (r.leftOver > 0) problems.push(`${app} ${r.scenario}: ${r.leftOver} Lens dot overlay(s) still showing where they must be hidden`);
+              else console.log(`  caption-pixels ${app} ${r.scenario}: no dots, as it should be`);
+              continue;
+            }
+            if (r.scenario === "rest") {
+              problems.push(`${app} rest: no Lens dots to rest the pointer on`);
+              continue;
+            }
             if (!r.overlay) {
               // Hidden is allowed (native buttons show, never a wrong colour), but not for good.
               if (r.scenario === "none" || r.scenario === "activate") problems.push(`${app} ${r.scenario}: no Lens dots on the window`);

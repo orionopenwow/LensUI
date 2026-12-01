@@ -22,6 +22,11 @@
 #               WindowFromPoint cannot see, like an animation or another app's overlay. Nothing
 #               it shows may be left behind once it is gone.
 #   hover       the real pointer crosses the title bar, rests on each dot, then leaves
+#   rest        the pointer rests 2.5 s on the minimise dot, then the close dot; reports z-order
+#               changes, events on Lens's overlays, pointer changes and frames that flash
+#   fullscreen  maximised with the caption and frame dropped over the whole monitor, the way a
+#               browser shows a video or F11 (expects no dots); unfullscreen puts it back
+#   minimize    minimised (expects no dots left where it was), then restored
 param([int]$ProcId, [string]$Scenarios = "none", [string]$OutDir = ".", [switch]$Lab)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -42,6 +47,41 @@ namespace LensCap {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
+    [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, IntPtr title);
+  }
+  // Counts what happens while the pointer rests on a dot: z-order changes anywhere, events on
+  // Lens's overlay windows, and pointer changes. At rest all three should be (almost) zero; a
+  // feedback loop between the overlay and Windows shows up as hundreds (the "pointer stutters
+  // and the dots flash on hover" report).
+  public static class Churn {
+    public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObj, int idChild, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
+    [StructLayout(LayoutKind.Sequential)] struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public int x; public int y; }
+    [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO ci);
+    static WinEventProc keep;
+    static IntPtr hook;
+    public static int OverlayEvents, Reorders;
+    public static void Start() {
+      OverlayEvents = 0; Reorders = 0;
+      keep = (h, e, w, o, c, t, ti) => {
+        if (e == 0x8004) { Reorders++; return; }
+        if (w == IntPtr.Zero || o != 0) return;
+        var sb = new System.Text.StringBuilder(64);
+        GetClassName(w, sb, 64);
+        if (sb.ToString() == "LensNativeCaptionOverlay") OverlayEvents++;
+      };
+      hook = SetWinEventHook(0x8000, 0x800B, IntPtr.Zero, keep, 0, 0, 0);
+    }
+    public static void Stop() { if (hook != IntPtr.Zero) UnhookWinEvent(hook); hook = IntPtr.Zero; }
+    public static string Cursor() {
+      var ci = new CURSORINFO(); ci.cbSize = Marshal.SizeOf(ci);
+      GetCursorInfo(ref ci);
+      return ci.hCursor.ToString() + ":" + ci.flags;
+    }
   }
   // A click-through, never-activated, topmost layered window: WindowFromPoint looks through it,
   // the screen shows it. Stands in for animations and other apps' overlays over a title bar.
@@ -113,6 +153,19 @@ function Overlay {
     if ([math]::Abs($r.r - $win.r) -le 2 -and [math]::Abs($r.t - $win.t) -le 2) { return $r }
   }
 }
+# Every visible overlay's rectangle (for "no dots left where the window was").
+function VisibleOverlays {
+  $all = @()
+  $o = [IntPtr]::Zero
+  while ($true) {
+    $o = [LensCap.U]::FindWindowExW([IntPtr]::Zero, $o, "LensNativeCaptionOverlay", [IntPtr]::Zero)
+    if ($o -eq [IntPtr]::Zero) { return ,$all }
+    if (-not [LensCap.U]::IsWindowVisible($o)) { continue }
+    $r = New-Object LensCap.RECT
+    [LensCap.U]::GetWindowRect($o, [ref]$r) | Out-Null
+    $all += ,$r
+  }
+}
 function Pump([int]$ms) {
   $end = [DateTime]::Now.AddMilliseconds($ms)
   while ([DateTime]::Now -lt $end) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 15 }
@@ -158,6 +211,76 @@ function Run-Scenario([string]$Scenario) {
       }
       $g.Close(); $g.Dispose()
     }
+    # The pointer rests on the minimise dot, then the close dot: nothing may churn.
+    "rest" {
+      [LensCap.U]::ShowWindow($h, 9) | Out-Null
+      Pump 1800
+      $o = Overlay
+      if (-not $o) { return @{ scenario = $Scenario; overlay = $null } }
+      $ow = $o.r - $o.l
+      $y = $o.t + [int](($o.b - $o.t) / 2)
+      $stats = @()
+      foreach ($frac in 0.80, 0.20) {
+        $x = $o.l + [int]($ow * $frac)
+        # Arrive the way a hand does, then rest.
+        for ($k = 30; $k -ge 0; $k -= 3) { [LensCap.U]::SetCursorPos($x - $k, $y) | Out-Null; Pump 12 }
+        Pump 400
+        [LensCap.Churn]::Start()
+        $cursors = New-Object System.Collections.Generic.HashSet[string]
+        $flips = 0; $last = $null
+        $frames = 0; $flashes = 0; $prev = $null
+        $t0 = [DateTime]::Now
+        while (([DateTime]::Now - $t0).TotalMilliseconds -lt 2500) {
+          $c = [LensCap.Churn]::Cursor()
+          if ($last -ne $null -and $c -ne $last) { $flips++ }
+          $last = $c
+          if ((([DateTime]::Now - $t0).TotalMilliseconds) -ge $frames * 60) {
+            $bmp = New-Object System.Drawing.Bitmap $ow, ($o.b - $o.t)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($o.l, $o.t, 0, 0, $bmp.Size, [System.Drawing.CopyPixelOperation]::SourceCopy)
+            $g.Dispose()
+            if ($prev) {
+              $diff = 0
+              for ($yy = 0; $yy -lt $bmp.Height; $yy += 2) { for ($xx = 0; $xx -lt $bmp.Width; $xx += 2) {
+                $a = $bmp.GetPixel($xx, $yy); $b = $prev.GetPixel($xx, $yy)
+                if ([math]::Abs($a.R - $b.R) + [math]::Abs($a.G - $b.G) + [math]::Abs($a.B - $b.B) -gt 60) { $diff++ }
+              } }
+              if ($diff -gt 6) { $flashes++ }
+              $prev.Dispose()
+            }
+            $prev = $bmp; $frames++
+          }
+          Pump 2
+        }
+        if ($prev) { $prev.Dispose() }
+        [LensCap.Churn]::Stop()
+        $stats += ,@{ at = $frac; overlayEvents = [LensCap.Churn]::OverlayEvents; reorders = [LensCap.Churn]::Reorders; cursorChanges = $flips; frames = $frames; flashes = $flashes }
+      }
+      [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
+      $script:rest = $stats
+    }
+    # A browser-style fullscreen: maximised, caption and frame dropped, covering the monitor.
+    "fullscreen" {
+      [LensCap.U]::ShowWindow($h, 3) | Out-Null
+      Pump 600
+      $st = [LensCap.U]::GetWindowLong($h, -16)
+      $script:savedStyle = $st
+      [LensCap.U]::SetWindowLong($h, -16, ($st -band (-bnot 0x00C40000))) | Out-Null
+      $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
+      [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
+      $script:fsRect = $mon
+    }
+    "unfullscreen" {
+      if ($script:savedStyle) { [LensCap.U]::SetWindowLong($h, -16, $script:savedStyle) | Out-Null }
+      [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
+      [LensCap.U]::ShowWindow($h, 9) | Out-Null
+    }
+    "minimize" {
+      [LensCap.U]::ShowWindow($h, 9) | Out-Null
+      Pump 1500
+      $script:beforeMin = Overlay
+      [LensCap.U]::ShowWindow($h, 6) | Out-Null
+    }
     "hover" {
       $win = WinRect
       $y = $win.t + 15
@@ -170,6 +293,23 @@ function Run-Scenario([string]$Scenario) {
   # Long enough for the settle reads (1.4 s) and a round-robin re-read of a settled window.
   Pump 3200
 
+  if ($Scenario -eq "fullscreen") {
+    # No dots anywhere on the fullscreen window's top edge.
+    $m = $script:fsRect
+    $left = @(VisibleOverlays | Where-Object { $_.t -lt $m.Y + 60 -and $_.r -gt $m.X -and $_.l -lt $m.X + $m.Width })
+    return @{ scenario = $Scenario; expectHidden = $true; leftOver = $left.Count }
+  }
+  if ($Scenario -eq "minimize") {
+    $b = $script:beforeMin
+    $left = if ($b) { @(VisibleOverlays | Where-Object { [math]::Abs($_.r - $b.r) -le 2 -and [math]::Abs($_.t - $b.t) -le 2 }) } else { @() }
+    $res = @{ scenario = $Scenario; expectHidden = $true; leftOver = $left.Count; hadDots = [bool]$b }
+    [LensCap.U]::ShowWindow($h, 9) | Out-Null
+    Pump 1500
+    return $res
+  }
+  if ($Scenario -eq "rest") {
+    return @{ scenario = $Scenario; rest = $script:rest }
+  }
   $o = Overlay
   $name = "caption-{0:D2}-{1}" -f $script:step, $Scenario
   New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

@@ -36,12 +36,15 @@ pub fn clean_exclusions(raw: &[String]) -> Vec<String> {
 }
 
 /// A window whose frame covers its whole monitor and that is not simply maximised. Maximised
-/// windows are left alone here on purpose: with the taskbar hidden (which Lens does) a maximised
-/// window also covers the monitor, and it still has a title bar to put buttons on.
+/// windows that still have a title bar are left alone on purpose: with the taskbar hidden (which
+/// Lens does) a maximised window also covers the monitor, and it still has a title bar to put
+/// buttons on. A maximised window that dropped its caption is fullscreen: browsers put a video or
+/// F11 fullscreen that way, keeping the maximised state (the "dots over a fullscreen video"
+/// report). `has_caption`: the window's style still has `WS_CAPTION`.
 /// Rectangles are (left, top, right, bottom).
-pub fn is_fullscreen(window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32), maximised: bool) -> bool {
+pub fn is_fullscreen(window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32), maximised: bool, has_caption: bool) -> bool {
     let covers = window.0 <= monitor.0 && window.1 <= monitor.1 && window.2 >= monitor.2 && window.3 >= monitor.3;
-    covers && !maximised
+    covers && (!maximised || !has_caption)
 }
 
 /// The one decision the engine asks per window. Strongest reason first: protected → the
@@ -143,15 +146,20 @@ mod tests {
     fn fullscreen_is_a_window_over_the_whole_monitor_that_is_not_maximised() {
         let mon = (0, 0, 1920, 1080);
         // Borderless fullscreen and exclusive fullscreen, with or without a caption style.
-        assert!(is_fullscreen((0, 0, 1920, 1080), mon, false));
-        assert!(is_fullscreen((-8, -8, 1928, 1088), mon, false));
+        assert!(is_fullscreen((0, 0, 1920, 1080), mon, false, false));
+        assert!(is_fullscreen((0, 0, 1920, 1080), mon, false, true));
+        assert!(is_fullscreen((-8, -8, 1928, 1088), mon, false, true));
         // A second monitor to the right.
-        assert!(is_fullscreen((1920, 0, 4480, 1440), (1920, 0, 4480, 1440), false));
-        // Maximised (taskbar hidden, so it covers the monitor): still a normal window.
-        assert!(!is_fullscreen((0, 0, 1920, 1080), mon, true));
+        assert!(is_fullscreen((1920, 0, 4480, 1440), (1920, 0, 4480, 1440), false, false));
+        // Maximised (taskbar hidden, so it covers the monitor) with its title bar: a normal window.
+        assert!(!is_fullscreen((0, 0, 1920, 1080), mon, true, true));
+        // A browser video or F11 fullscreen: still maximised, caption dropped. Fullscreen.
+        assert!(is_fullscreen((0, 0, 1920, 1080), mon, true, false));
         // Maximised above a visible taskbar, a snapped half, an ordinary window.
-        assert!(!is_fullscreen((0, 0, 1920, 1040), mon, false));
-        assert!(!is_fullscreen((0, 0, 960, 1080), mon, false));
-        assert!(!is_fullscreen((200, 100, 1200, 800), mon, false));
+        assert!(!is_fullscreen((0, 0, 1920, 1040), mon, false, true));
+        assert!(!is_fullscreen((0, 0, 1920, 1040), mon, true, false));
+        assert!(!is_fullscreen((0, 0, 960, 1080), mon, false, true));
+        assert!(!is_fullscreen((200, 100, 1200, 800), mon, false, true));
     }
+
 }

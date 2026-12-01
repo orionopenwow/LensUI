@@ -154,6 +154,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Pointer stutter over the window dots.** Lens's window dots no longer make the pointer stutter
+  or the dots flash while the pointer rests on them: the overlay stopped re-stacking itself over
+  the window every few hundred milliseconds, and ignores false mouse-leaves and repeated cursor
+  changes. Windows CI now counts these while a real pointer rests on the dots.
+- **Window dots over fullscreen video.** Dots no longer show on a browser playing a video
+  fullscreen or a window in F11 fullscreen.
 - **Window buttons recover from anything that passes over a title bar.** If something crossed the
   title bar while Lens was reading its colour (an animation, another app's overlay), the lines it
   caught could stay behind the dots for good. Lens now re-reads every row from the title bar beside

@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GW_HWNDPREV, GW_OWNER, HWND_MESSAGE, HWND_TOP, HWND_TOPMOST, IDC_ARROW, IDC_HAND, MSG,
     OBJID_WINDOW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, SWP_NOACTIVATE,
     SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, ULW_ALPHA, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, GetCursorPos, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER,
+    WINEVENT_SKIPOWNPROCESS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, GetCursorPos, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, GetCursor, WM_DPICHANGED, GWL_STYLE, WS_CAPTION,
     WM_USER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_EX_TOPMOST, WS_POPUP,
 };
@@ -151,6 +151,34 @@ struct CaptionSlot {
     /// When the overlay was last hidden. The screen keeps showing it for a frame or so after
     /// that, so the area under it only counts as the truth once this is a little in the past.
     hidden_ms: u64,
+    /// When the overlay was last put back directly above its window. A z-order fix moves the
+    /// window under the pointer, which sends it mouse-leave, mouse-move and set-cursor messages;
+    /// repeated many times a second that was the "pointer stutters and the dots flash on hover"
+    /// report. Fixes are at most this often unless the window moved or the overlay reappears.
+    z_fix_ms: u64,
+}
+
+/// How often at most an overlay's place in the z-order is fixed when nothing else changed.
+const Z_FIX_MIN_MS: u64 = 1_000;
+
+/// The first window above `h` in the z-order that anyone can see, skipping hidden and cloaked
+/// windows and windows owned by `target` (Windows keeps owned windows such as hidden tooltips and
+/// input-method windows directly above their owner, so "the window right above it" was almost
+/// never the overlay, and every sync moved the overlay again).
+unsafe fn visible_above(h: HWND, target: HWND) -> HWND {
+    let mut cur = h;
+    for _ in 0..64 {
+        let Ok(up) = GetWindow(cur, GW_HWNDPREV) else { break };
+        if up.0.is_null() {
+            break;
+        }
+        let owned = GetWindow(up, GW_OWNER).is_ok_and(|o| o == target);
+        if IsWindowVisible(up).as_bool() && !owned && !is_cloaked(up) {
+            return up;
+        }
+        cur = up;
+    }
+    HWND(std::ptr::null_mut())
 }
 
 thread_local! {
@@ -570,6 +598,7 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
                 (rect.left, rect.top, rect.right, rect.bottom),
                 (m.left, m.top, m.right, m.bottom),
                 IsZoomed(hwnd).as_bool(),
+                (GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_CAPTION.0) == WS_CAPTION.0,
             );
             if fullscreen {
                 return BOOL(1);
@@ -912,6 +941,7 @@ unsafe fn sync_all_windows(mode: Resample) {
             cover,
             pad: target.pad,
             hidden_ms: now.saturating_sub(HIDDEN_SETTLE_MS),
+            z_fix_ms: 0,
         };
         let new_cover = || {
             if target.side == SIDE_LEFT {
@@ -1012,10 +1042,12 @@ unsafe fn sync_all_windows(mode: Resample) {
         let prev = GetWindow(target.hwnd, GW_HWNDPREV).unwrap_or(HWND(std::ptr::null_mut()));
         let has_cover = !slot.cover.0.is_null();
         let z_ok = if has_cover {
-            prev == slot.cover && GetWindow(slot.cover, GW_HWNDPREV).unwrap_or(HWND(std::ptr::null_mut())) == slot.overlay
+            visible_above(target.hwnd, target.hwnd) == slot.cover && visible_above(slot.cover, target.hwnd) == slot.overlay
         } else {
-            prev == slot.overlay
+            visible_above(target.hwnd, target.hwnd) == slot.overlay
         };
+        // Only a stale z-order alone: fixed at most once a second (see `z_fix_ms`).
+        let z_due = !z_ok && now >= slot.z_fix_ms + Z_FIX_MIN_MS;
         let becomes_visible = show && !slot.shown;
 
         slot.x = x;
@@ -1042,7 +1074,12 @@ unsafe fn sync_all_windows(mode: Resample) {
             }
         }
 
-        if show && (pos_changed || size_changed || !z_ok || becomes_visible) {
+        if show && (pos_changed || size_changed || z_due || becomes_visible) {
+            SLOTS.with(|s| {
+                if let Some(sl) = s.borrow_mut().get_mut(&key) {
+                    sl.z_fix_ms = now;
+                }
+            });
             let insert_after = if prev.0.is_null() || prev == slot.overlay || (has_cover && prev == slot.cover) {
                 if target.is_topmost {
                     HWND_TOPMOST
@@ -1243,14 +1280,19 @@ unsafe fn caption_wnd_proc_guarded(
     }
     match msg {
         WM_SETCURSOR => {
-            // Explicitly set crisp hand cursor over traffic-light buttons so Windows NEVER shows a wait/loading wheel!
-            if let Ok(hand) = LoadCursorW(None, IDC_HAND) {
-                SetCursor(hand);
-            } else if let Ok(arrow) = LoadCursorW(None, IDC_ARROW) {
-                SetCursor(arrow);
+            // The hand over the dots (never a wait wheel). Set only when it is not already the
+            // pointer: setting it again on every message is a visible stutter on some drivers.
+            if let Ok(hand) = LoadCursorW(None, IDC_HAND).or_else(|_| LoadCursorW(None, IDC_ARROW)) {
+                if GetCursor() != hand {
+                    SetCursor(hand);
+                }
             }
             LRESULT(1)
         }
+        // The overlay is sized and placed by the engine in physical pixels; Windows must not
+        // resize it when it crosses to a display at another scale (that resize moved it under the
+        // pointer, and the next sync moved it back).
+        WM_DPICHANGED => LRESULT(0),
         WM_MOUSEMOVE => {
             let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
             if let Some(key) = target_key {
@@ -1353,6 +1395,22 @@ unsafe fn caption_wnd_proc_guarded(
             LRESULT(0)
         }
         WM_MOUSELEAVE => {
+            // Windows also sends this when the overlay is moved or re-stacked under a pointer that
+            // never left. Believe it only when the pointer really is outside; otherwise keep the
+            // hover and ask to be told again (a false leave repainted the dots without glyphs and
+            // the next move painted them back: the "dots flash on hover" report).
+            let mut pt = POINT::default();
+            let mut r = RECT::default();
+            if GetCursorPos(&mut pt).is_ok() && GetWindowRect(hwnd, &mut r).is_ok() && pt.x >= r.left && pt.x < r.right && pt.y >= r.top && pt.y < r.bottom && WindowFromPoint(pt) == hwnd {
+                let mut tme = TRACKMOUSEEVENT {
+                    cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+                    dwFlags: TME_LEAVE,
+                    hwndTrack: hwnd,
+                    dwHoverTime: 0,
+                };
+                let _ = TrackMouseEvent(&mut tme);
+                return LRESULT(0);
+            }
             let _ = KillTimer(hwnd, SNAP_TIMER_ID);
             HOVER_SLOT.with(|h| h.borrow_mut().remove(&(hwnd.0 as isize)));
             let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());

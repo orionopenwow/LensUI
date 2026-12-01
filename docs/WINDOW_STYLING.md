@@ -274,6 +274,18 @@ What is guaranteed now:
 - **Live proof on real Windows:** the `caption-pixels` E2E scenario (DESIGN.md §9) compares
   every non-dot overlay pixel with the title bar beside it on Notepad and a dark title bar,
   through focus, maximise, snap, hover and a layered window sweeping over the title bar.
+- **No churn under a resting pointer:** the overlay is only re-stacked when the first visible,
+  unowned, uncloaked window above the target is not the overlay, and at most once a second (an
+  owned window such as a dialog legitimately sits between them). Before, it re-stacked on every
+  sync, and each re-stack under a still pointer sent mouse-leave/move/set-cursor messages: the
+  pointer stuttered and the dots flashed their hover state. False WM_MOUSELEAVEs (pointer still on
+  the overlay) are ignored, the hand cursor is only set when it is not already the cursor, and
+  WM_DPICHANGED is swallowed so Windows does not resize the overlay behind the engine's back. The
+  `rest` step of `caption-pixels` counts z-order changes, overlay events, pointer changes and
+  flashing frames during a 2.5 s rest on a dot.
+- **Fullscreen:** a maximised window that dropped `WS_CAPTION` and covers its monitor (a browser
+  video, F11) counts as fullscreen and gets no dots (`caption_rules::is_fullscreen`). The
+  `fullscreen` and `minimize` steps fail if any overlay is left showing.
 - **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
   plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
   keep the window's scale and place, and a click on the padding counts as the nearest button.
