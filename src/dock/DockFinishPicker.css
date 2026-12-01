@@ -1,10 +1,10 @@
 .dfk {
   display: grid;
-  gap: 14px;
+  gap: 20px;
 }
 .dfk-family {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 .dfk-family-label {
   font-size: 11px;
@@ -16,7 +16,7 @@
 .dfk-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
 }
 @media (max-width: 520px) {
   .dfk-grid {
@@ -73,9 +73,9 @@
 }
 .dfk-card {
   display: grid;
-  gap: 6px;
-  padding: 6px;
-  border-radius: calc(var(--lens-radius, 8px) * 0.75);
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border-radius: calc(var(--lens-radius, 8px) * 0.9);
   border: 1px solid transparent;
   background: transparent;
   color: var(--lens-fg);

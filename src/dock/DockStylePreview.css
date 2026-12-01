@@ -4,27 +4,22 @@
   overflow: hidden;
 }
 .dock-style-preview .dsp-screen {
-  fill: rgb(var(--lens-ink) / 0.04);
-  stroke: rgb(var(--lens-ink) / 0.14);
-  stroke-width: 1;
-}
-.dock-style-preview.is-selected .dsp-screen {
-  stroke: var(--lens-accent);
+  fill: rgb(var(--lens-ink) / 0.05);
 }
 .dock-style-preview .dsp-topbar {
   fill: rgb(var(--lens-ink) / 0.08);
 }
 .dock-style-preview .dsp-pill,
 .dock-style-preview .dsp-bar {
-  fill: var(--lens-pack-elevated, var(--lens-surface-solid));
-  stroke: rgb(var(--lens-ink) / 0.16);
-  stroke-width: 0.75;
+  fill: rgb(var(--lens-ink) / 0.14);
 }
+/* Clean drawings: shapes are soft fills, never stroked outlines. Selection tints the dock instead. */
 .dock-style-preview .dsp-ghost {
-  fill: none;
-  stroke: rgb(var(--lens-ink) / 0.22);
-  stroke-width: 0.75;
-  stroke-dasharray: 2 2;
+  fill: rgb(var(--lens-ink) / 0.06);
+}
+.dock-style-preview.is-selected .dsp-pill,
+.dock-style-preview.is-selected .dsp-bar {
+  fill: color-mix(in srgb, var(--lens-accent) 30%, rgb(var(--lens-ink) / 0.14));
 }
 .dock-style-preview .dsp-icon {
   fill: rgb(var(--lens-ink) / 0.62);
