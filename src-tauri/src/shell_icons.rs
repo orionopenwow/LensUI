@@ -116,6 +116,7 @@ fn stamp(path: &str) -> u64 {
 
 /// Straight (not premultiplied) RGBA from the BGRA, premultiplied pixels the shell hands back.
 /// Bitmaps without any alpha (JPEG thumbnails) come back opaque.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn bgra_premul_to_rgba(bgra: &mut [u8]) {
     let any_alpha = bgra.chunks_exact(4).any(|px| px[3] != 0);
     for px in bgra.chunks_exact_mut(4) {
@@ -137,6 +138,7 @@ pub fn bgra_premul_to_rgba(bgra: &mut [u8]) {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn rgba_to_png_data_url(rgba: &[u8], width: u32, height: u32) -> Option<String> {
     use base64::Engine;
     let mut png_buf = Vec::new();
