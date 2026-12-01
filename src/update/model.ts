@@ -107,3 +107,38 @@ export function notesLines(notes: string | null | undefined, max = 40): string[]
     .filter((l, i, all) => l.trim() !== "" || (i > 0 && all[i - 1].trim() !== ""))
     .slice(0, max);
 }
+
+export interface UpdateBanner {
+  /** One line on what is happening, e.g. "Lens 0.6.1 is ready". */
+  title: string;
+  /** The step, in plain words. */
+  sub: string;
+  /** The banner's button, or null while a step runs on its own. */
+  button: { label: string; action: "restart" | "download" | "open" } | null;
+  ready: boolean;
+}
+
+/** The banner pinned under the Settings page header (src/update/SettingsUpdateBanner.tsx), so an
+ *  update is never only on the Top Bar: people who turn the Top Bar off still see Restart to
+ *  update in every page of Settings. Null when there is nothing to say. Same states as the pill. */
+export function bannerOf(s: UpdateStatus): UpdateBanner | null {
+  const v = s.newVersion ? `Lens ${s.newVersion}` : "A Lens update";
+  switch (s.state) {
+    case "available":
+      return { title: `${v} is available`, sub: "Lens gets it in the background. Nothing restarts until you choose to.", button: { label: "Get the update", action: "download" }, ready: false };
+    case "downloading": {
+      const p = progressOf(s);
+      return { title: `Getting ${v}${p === null ? "…" : ` · ${p}%`}`, sub: s.message || "You can keep working. Lens says when it's ready.", button: null, ready: false };
+    }
+    case "ready":
+      return { title: `${v} is ready`, sub: "Restart to update. Lens starts again on its own in a few seconds.", button: { label: "Restart to update", action: "restart" }, ready: true };
+    case "installing":
+      return { title: installingPill(s.message), sub: s.message || "Lens starts again on its own.", button: null, ready: true };
+    case "error":
+      return s.newVersion
+        ? { title: "The update didn't finish", sub: s.message || "Updates has the reason and a way to try again.", button: { label: "Details", action: "open" }, ready: false }
+        : null;
+    default:
+      return null;
+  }
+}

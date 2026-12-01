@@ -1,5 +1,6 @@
 // HTML for the hand-designed pages: Home (hero desk, one section per idea with a real exhibit) and
 // Download. Text lives here and in content/features.mjs; theme values come from the real packs.
+import { miniDemo } from "./lib/minidemos.mjs";
 import { esc } from "./lib/markdown.mjs";
 import { WORKS_ON } from "./content/features.mjs";
 import { THUMBDESK } from "./content/thumbdesk.mjs";
@@ -9,6 +10,9 @@ import { REPO } from "./lib/layout.mjs";
 // The big hero demo desk (js/showcases.js tours) is off for now: the page opens on the Dock widget.
 // Set to true to bring it back; the code stays.
 export const HERO_DESK = false;
+// The Magic Mouse section (hold for Magic, drag to grab) is off the home page for now (Campton, 2026-12-01).
+// Set to true to bring it back; the section, its exhibit (js/exhibits.js) and its styles stay.
+export const MAGIC_MOUSE_SECTION = false;
 // Each exhibit plays three steps, slowly and on repeat: [step id, step label, caption].
 /** A tiny real Dock plate wearing a finish or rim: the app's own finishes.css paints it (media/dock-finishes.css). */
 const finChip = (cls, kind = "fin") => `<span class="dw-chip dfp ${cls}${kind === "rim" ? " dw-chip-rim" : ""}" aria-hidden="true"><span class="dfp-plate"><span class="dfp-tile"><span class="dfp-app dfp-app-1"></span></span><span class="dfp-tile"><span class="dfp-app dfp-app-3"></span></span></span></span>`;
@@ -17,6 +21,11 @@ const MAGIC_STEPS = [
   ["drag", "Hold, then drag", "Hold the left button a moment, then drag: you grab an area of the screen, once, only when you do."],
   ["grab", "Into Snip", "Let go: the area opens in Snip, ready to copy, copy its text, save, put on the Shelf or ask Claude."],
 ];
+// The Magic Dock's section mark: a little dock in glass, its apps in the logo's nebula colours, magnified
+// under the pointer like the real one. Fixed colours, so it reads the same in every accent.
+const DOCK_MARK = `<svg viewBox="0 22 48 22" aria-hidden="true"><defs><linearGradient id="kd-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset="1" stop-color="#ff9a4d"/></linearGradient><linearGradient id="kd-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#ffd25e"/></linearGradient><linearGradient id="kd-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe3a6"/><stop offset="1" stop-color="#4cc9f0"/></linearGradient><linearGradient id="kd-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4cc9f0"/><stop offset="1" stop-color="#7d86ff"/></linearGradient><linearGradient id="kd-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d86ff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="0.50" y="30" width="47.00" height="11" rx="5.5" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .32)" stroke-width="1"/><rect x="3.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-a)"/><rect x="10.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-b)"/><rect x="18.50" y="27" width="11" height="11" rx="3.1" fill="url(#kd-c)"/><rect x="31.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-d)"/><rect x="39.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-e)"/><circle cx="24" cy="39.6" r="0.8" fill="#fff"/></svg>`;
+// Lens Mobile's section mark: a phone in glass, its screen the nebula, a touch ripple on it.
+const MOBILE_MARK = `<svg viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="km-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset=".35" stop-color="#ffd25e"/><stop offset=".65" stop-color="#4cc9f0"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="3" y="1" width="18" height="30" rx="4.2" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .38)" stroke-width="1"/><rect x="5" y="4" width="14" height="22" rx="2.4" fill="url(#km-s)" opacity=".92"/><circle cx="13.5" cy="16" r="3.4" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/><circle cx="13.5" cy="16" r="1.4" fill="#fff"/><rect x="10" y="28" width="4" height="1.2" rx=".6" fill="rgb(255 255 255 / .6)"/></svg>`;
 // The agentic desktop: [step id, step label, caption].
 const AGENT_STEPS = [
   ["voice", "You say it", "Hold the voice key and say what you want: “Lens, book Friday dinner for four near me.”"],
@@ -184,7 +193,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 <link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.dock}</span>Magic Dock + Top Dock</p><h2 id="f-dock-h">One dock, ${word(dockStyles.length)} ways.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
     <div class="dockw" id="dockw">
       <div class="dockw-frame"><div id="dock-desk" class="desk-host"></div></div>
       <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b> on the bottom edge. ${esc(dockStyles[0]?.description ?? "")}</span></p>
@@ -230,7 +239,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
-<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
+${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Magic Mouse</p><h2 id="f-magic-h">Hold for Magic. Drag to grab.</h2><p>An optional pointer that works like your normal one, plus two moves: hold to open Magic where you point, or hold and drag to grab any area into Snip. It's off by default, and Lens asks before it turns on.</p></div>
     <div class="mx xmain" id="mx" data-exhibit="magic">
@@ -246,15 +255,22 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
     </div>
     <p class="fine center-fine">Today, Ctrl + Alt + right-click opens the same Magic window, and every Lens menu ends with a “Lens ›” row.</p>
   </div>
-</section>
+</section>` : ""}
 
 <section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
   <div class="inner">
-    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Your phone is the remote.</h2><p>Use your phone as a trackpad, keyboard and remote for the whole PC, or as a controller for party games. It's off until you turn it on in Settings › Lens Mobile.</p></div>
-    <figure class="clip still"><img src="media/shot-lens-mobile.webp" alt="Lens Mobile on a phone: trackpad, keys, music remote, apps and the game controller" loading="lazy" width="1100" height="619"></figure>
-    <ul class="why">
-      ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-mobile">${MOBILE_MARK}</span>Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
+    <div class="mob" data-exhibit="phone">
+      <figure class="mphone">
+        <div class="mphone-body">
+          <div class="mphone-screen" data-src="mobile/index.html"></div>
+        </div>
+        <figcaption class="mphone-cap" aria-live="polite"><b>Trackpad</b> <span>Glide to move, tap to click.</span></figcaption>
+      </figure>
+      <ul class="why mob-why">
+        ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -274,12 +290,87 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
         <p class="lab-now" aria-live="polite"></p>
       </aside>
     </div>
-    <div class="how-themes" id="how-themes">
-      <h3>How themes work</h3>
-      <ul>
-        <li><b>One file</b><span>A <code>.lenstheme</code> carries the colours, glass, corners, dock style and backdrop.</span></li>
-        <li><b>Export and share</b><span>“Download .lenstheme” saves the look on this desk. Import it in Settings › Appearance.</span></li>
-      </ul>
+    <link rel="stylesheet" href="css/themeshow.css">
+    <div class="tg" id="theme-gallery" aria-labelledby="tg-h">
+      <div class="tg-head">
+        <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk, or remix it into your own.</p></div>
+        <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
+      </div>
+      <div class="tg-main">
+        <div class="tg-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Theme ideas. Use the arrow keys to move.">
+          <div class="tg-slides" aria-live="off"></div>
+          <button type="button" class="tg-nav prev" data-step="-1" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="tg-nav next" data-step="1" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <div class="tg-prog" aria-hidden="true"><i></i></div>
+        </div>
+        <aside class="tg-side" aria-live="polite">
+          <p class="tg-count"><span class="tg-n">01</span> / <span class="tg-of">${TG_COUNT}</span> <span class="tg-fam"></span></p>
+          <h4 class="tg-name">Neon Tiles</h4>
+          <p class="tg-style"></p>
+          <p class="tg-blurb"></p>
+          <div class="tg-pal" role="img" aria-label="The look\u2019s palette"></div>
+          <dl class="tg-specs"></dl>
+          <div class="tg-acts"><button type="button" class="btn small primary" data-try>Try on the demo desk</button><button type="button" class="btn small ghost" data-remix>Remix it</button><button type="button" class="tg-pause" data-pause aria-pressed="false" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pz" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button></div>
+          <p class="tg-near"></p>
+        </aside>
+      </div>
+      <div class="tg-strip" role="tablist" aria-label="All looks"></div>
+      <p class="fine tg-fine">Concept art drawn for this page in the spirit of each style: original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries colours, glass, corners, window buttons and a living backdrop; Try it puts the closest built-in theme on the demo desk.</p>
+    </div>
+
+    <div class="tw" id="how-themes" aria-labelledby="tw-h">
+      <div class="tw-head"><p class="kicker">Theme packs</p><h3 id="tw-h">Make a look. Pass it on.</h3><p>A whole look fits in one small <code>.lenstheme</code> file. Here's the round trip, for real.</p></div>
+      <div class="tw-steps" role="tablist" aria-label="Make, export, share, import">
+        ${TW_STEPS.map(([id, t, d], i) => `<button type="button" role="tab" id="tw-t-${id}" aria-controls="tw-p-${id}" aria-selected="${i ? "false" : "true"}" tabindex="${i ? -1 : 0}" data-tw="${id}"><span class="tw-num">0${i + 1}</span><b>${esc(t)}</b><span>${d}</span></button>`).join("")}
+        <i class="tw-rail" aria-hidden="true"><i></i></i>
+      </div>
+      <div class="tw-panels">
+        <div class="tw-panel" role="tabpanel" id="tw-p-make" aria-labelledby="tw-t-make">
+          <div class="tw-make">
+            <div class="tw-ctl">
+              <label class="tw-l" for="tw-name">Name</label><input id="tw-name" class="tw-in" maxlength="32" value="My look" autocomplete="off" spellcheck="false">
+              <p class="tw-l" id="tw-base-l">Surface</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-base-l" data-k="base"></div>
+              <p class="tw-l" id="tw-acc-l">Accent</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-acc-l" data-k="accent"></div>
+              <label class="tw-l" for="tw-r">Corners <output for="tw-r" data-o="radius">10px</output></label><input id="tw-r" type="range" min="0" max="20" value="10" data-k="radius">
+              <label class="tw-l" for="tw-g">Glass <output for="tw-g" data-o="glass">88%</output></label><input id="tw-g" type="range" min="40" max="100" value="88" data-k="glass">
+            </div>
+            <div class="tw-prev" aria-label="Preview of your look" role="img"><div class="tw-pv"><i class="pv-top"></i><div class="pv-win"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-l w1"></i><i class="pv-l w2"></i><i class="pv-l w3"></i><i class="pv-btn"></i></div><div class="pv-win pv-w2"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-art"></i></div><div class="pv-dock"><i></i><i></i><i class="on"></i><i></i><i></i></div></div><p class="tw-prev-n"></p></div>
+          </div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-export" aria-labelledby="tw-t-export" hidden>
+          <div class="tw-exp">
+            <div class="tw-file"><div class="tw-file-h"><span class="tw-fn">my-look.lenstheme</span><span class="tw-fs"></span></div><pre class="tw-code" tabindex="0" aria-label="The file, line by line"></pre></div>
+            <ul class="tw-anat" aria-label="What each part does">
+              ${TW_ANATOMY.map(([g, t, d]) => `<li data-g="${g}" tabindex="0"><i></i><b>${esc(t)}</b><span>${d}</span></li>`).join("")}
+            </ul>
+          </div>
+          <div class="tw-row"><button type="button" class="btn small primary" data-dl>Download it</button><button type="button" class="btn small ghost" data-copy>Copy the text</button><span class="tw-msg" aria-live="polite"></span></div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-share" aria-labelledby="tw-t-share" hidden>
+          <div class="tw-share">
+            <div class="tw-orbit" aria-hidden="true">
+              <svg class="tw-paths" viewBox="0 0 600 340" preserveAspectRatio="none"><path d="M300 170 C 220 120, 160 80, 90 70"/><path d="M300 170 C 380 110, 450 80, 515 70"/><path d="M300 170 C 300 230, 300 260, 300 300"/></svg>
+              <div class="tw-ticket"><i class="tk-sw"></i><b class="tk-n">My look</b><span class="tk-f">.lenstheme · <span class="tk-s">1 KB</span></span></div>
+              ${TW_SHARE.map(([c, t]) => `<span class="tw-dest ${c}">${t}</span>`).join("")}
+            </div>
+            <ul class="tw-facts">
+              <li><b>Small and plain.</b><span>About a kilobyte of readable text, so it fits in a chat message, a gist or your dotfiles.</span></li>
+              <li><b>Safe to open.</b><span>Lens checks every value on import and clamps it to safe ranges. A theme can't run code or carry custom CSS.</span></li>
+              <li><b>Works anywhere.</b><span>Your custom surface travels inside the file, and it can carry a living backdrop from Backdrop Lab too.</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-import" aria-labelledby="tw-t-import" hidden>
+          <div class="tw-imp">
+            <label class="tw-drop" for="tw-file"><input id="tw-file" type="file" accept=".lenstheme,application/json" class="sr"><span class="tw-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></span><b>Drop a .lenstheme here</b><span>or click to choose one. It goes on the demo desk above, checked exactly as Lens checks it.</span></label>
+            <div class="tw-imp-side">
+              <button type="button" class="btn primary" data-wear>Wear the one you made</button>
+              <p class="tw-imp-msg" aria-live="polite"></p>
+              <p class="fine">In Lens: Settings › Appearance › Import. The look applies at once.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -317,6 +408,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
+<link rel="stylesheet" href="css/minidemos.css">
 <section id="overlays" class="sec xsec" aria-labelledby="ov-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to see what it does.</p></div>
@@ -350,14 +442,35 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 </dialog>
 `;
 }
-/** A small app in the compact grid: a small real picture, its name, one line. */
+/** A small app in the compact grid: a live mini demo of it (or a small real picture), its name, one line. */
 function miniTile(id, t, d, img, live) {
-  const pic = `<span class="mini-pic"><img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200"></span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span></span>`;
+  const demo = miniDemo(id);
+  const pic = `<span class="mini-pic">${demo || `<img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200">`}</span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span></span>`;
   const act = id === "thumbdesk" ? { href: THUMBDESK.home } : live ? { open: id } : {};
   return `<button type="button" class="mini" ${popAttrs(id, t, d, `media/${img}.webp`, act)}>${pic}</button>`;
 }
 /** A short clip that plays only when asked (click, or hover with a mouse). */
 const clip = (id, label) => `<figure class="clip" data-clip><video preload="none" muted playsinline loop poster="media/poster-${id}.webp" aria-label="${esc(label)}"><source src="media/${id}.mp4" type="video/mp4"></video><button type="button" class="clip-play" aria-label="Play: ${esc(label)}"><span aria-hidden="true">▶</span></button></figure>`;
+// Themes: the gallery's style filters (js/themescenes.js FAMILIES), and the theme-pack story.
+const TG_FAMILIES = [["all", "All"], ["linux", "Linux"], ["windows", "Windows"], ["mac", "Mac"], ["retro", "Retro"], ["art", "Art"]];
+const TG_COUNT = 16;
+const TW_STEPS = [
+  ["make", "Make", "Pick a surface, an accent, corners and glass."],
+  ["export", "Export", "Lens writes one small file. See what's inside."],
+  ["share", "Share", "Plain text, about a kilobyte. Send it anywhere."],
+  ["import", "Import", "Drop it in and the look is yours."],
+];
+const TW_ANATOMY = [
+  ["name", "Name", "What it's called in the theme picker."],
+  ["accent", "Accent", "The colour for focus, toggles and highlights."],
+  ["glass", "Glass", "How see-through surfaces are, and how much blur."],
+  ["corners", "Corners", "One radius for windows, menus and the dock."],
+  ["type", "Type and size", "The font, and how big everything is."],
+  ["chrome", "Window buttons", "The style, order and frame of title-bar buttons."],
+  ["pack", "Surface", "Your own base colour, carried inside so it works on any PC."],
+];
+const TW_SHARE = [["d1", "a chat"], ["d2", "a post"], ["d3", "your dotfiles"]];
+
 const IC = {
   magic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`,
   browser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>`,
