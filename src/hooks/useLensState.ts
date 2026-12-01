@@ -142,7 +142,8 @@ export function applyThemeWithTransition(cfg: LensConfig, winTheme: WindowsTheme
 /** What a theme switch changes: when this differs, every colour on the page changes at once. */
 function themeKey(cfg: LensConfig, winTheme: WindowsThemeInfo): string {
   const t = cfg.theme;
-  return [t.preset, t.accentMode, t.customAccent, winTheme.accentHex, t.contrast, t.fontFamily, t.shapeStyle, t.glassOpacity, t.blurPx, t.borderRadius, t.accentTintStrength, t.accentStrength ?? ""].join("|");
+  // The Dock's finish and rim repaint every flyout too (src/shell/flyoutFinish.ts): one frame, no fade.
+  return [t.preset, t.accentMode, t.customAccent, winTheme.accentHex, t.contrast, t.fontFamily, t.shapeStyle, t.glassOpacity, t.blurPx, t.borderRadius, t.accentTintStrength, t.accentStrength ?? "", cfg.dock?.finish ?? "", cfg.dock?.edge ?? ""].join("|");
 }
 let lastThemeKey: string | null = null;
 let releaseTimer: number | null = null;

@@ -72,6 +72,18 @@
 
 /* ---------- Ink: materials that keep their colour in every theme ---------- */
 
+/* A material that follows the theme but sits lighter (Matte, Slate, Tint, Clay, Frost…) or darker
+ * than the theme's own surface: the theme's secondary and muted text are tuned for that surface, so
+ * on the material they move a little towards the body text to stay readable (4.5:1). */
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) :is(
+  .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
+  .mini, .lmg, .msearch, .mstart-window,
+  .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
+) {
+  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 30%);
+  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 42%);
+}
+
 /* A light material (Paper, Daylight, Prism, Brushed, Porcelain…): dark text and hairlines, light
  * cards, and the light scheme's tiles and shadows. */
 :root body.lens-fx.df-ink-dark:not(.df-bare) :is(
@@ -87,8 +99,9 @@
   --lens-fg-strong: #09090b;
   --lens-fg-2: #27272a;
   --lens-fg-3: #3f3f46;
-  --lens-fg-secondary: #45454d;
-  --lens-fg-muted: #52525b;
+  /* Mid-tone materials (Concrete, Enamel, Beige) need firmer secondary text than a white sheet. */
+  --lens-fg-secondary: #2e2e34;
+  --lens-fg-muted: #3a3a41;
   --lens-shade-k: 0.22;
   --lens-well-k: 0.12;
   --lens-border: rgb(0 0 0 / 0.12);
@@ -97,8 +110,8 @@
   --lens-focus-ring: rgb(0 0 0 / 0.92);
   --lens-positive: #15803d;
   --lens-danger: #be123c;
-  --lens-link: #1d4ed8;
-  --lens-link-hover: #1e40af;
+  --lens-link: #1e40af;
+  --lens-link-hover: #1e3a8a;
   --lens-badge-active: #065f46;
   --lens-badge-open: #1d4ed8;
   --lens-tile-top: #ffffff;
@@ -133,8 +146,9 @@
   --lens-fg-strong: #ffffff;
   --lens-fg-2: #e4e4e7;
   --lens-fg-3: #d4d4d8;
-  --lens-fg-secondary: #c4c4cc;
-  --lens-fg-muted: #a8a8b0;
+  /* Mid-tone materials (Grove, Anodized, Linen) need firmer secondary text than near-black. */
+  --lens-fg-secondary: #e2e2e6;
+  --lens-fg-muted: #d0d0d6;
   --lens-shade-k: 1;
   --lens-well-k: 1;
   --lens-border: rgb(255 255 255 / 0.11);
@@ -143,8 +157,8 @@
   --lens-focus-ring: rgb(255 255 255 / 0.92);
   --lens-positive: #4ade80;
   --lens-danger: #fb7185;
-  --lens-link: #60a5fa;
-  --lens-link-hover: #93c5fd;
+  --lens-link: #93c5fd;
+  --lens-link-hover: #bfdbfe;
   --lens-badge-active: #34d399;
   --lens-badge-open: #93c5fd;
   --lens-tile-top: #23242a;

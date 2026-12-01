@@ -53,6 +53,17 @@ const STATES = [
   // The finish carries into the Dock's flyouts (the hover card and the joined search panel).
   { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
   { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
+  // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.8, src/styles/flyoutFinish.css):
+  // a light material (Paper), a dark one with stitching and a rim (Saddle + Lip), and glass (Frost),
+  // on the main flyouts. The full matrix with a contrast audit is tools/parity/finishes/surfaces.mjs.
+  { id: "flyfinish-qs-paper", surface: "quicksettings", config: "c.dock.finish = 'paper';", sizes: [[404, 580]] },
+  { id: "flyfinish-qs-saddle-lip", surface: "quicksettings", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", sizes: [[404, 580]] },
+  { id: "flyfinish-launcher-paper", surface: "launcher", config: "c.dock.finish = 'paper';", sizes: [[780, 640]] },
+  { id: "flyfinish-launcher-saddle-lip", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", sizes: [[780, 640]] },
+  { id: "flyfinish-palette-frost", surface: "palette", config: "c.dock.finish = 'frost';", query: "spo", sizes: [[660, 460]] },
+  { id: "flyfinish-desktop-porcelain", surface: "desktopfolder", params: "dfitems=1", config: "c.dock.finish = 'porcelain';", click: ".df-tab", sizes: [[420, 640]] },
+  { id: "flyfinish-widgets-grove", surface: "widgets", config: "c.dock.finish = 'grove';", sizes: [[360, 680]] },
+  { id: "flyfinish-magicsearch-neon", surface: "magicsearch", config: "c.dock.finish = 'neon';", sizes: [[420, 520]] },
   { id: "topbar", surface: "topbar", sizes: [[1920, 34], [1366, 34]] },
   { id: "settings", surface: "settings", sizes: [[760, 560], [1024, 700]] },
   { id: "settings-theme", surface: "settings", tab: /Appearance/, sizes: [[760, 560], [1024, 700]] },
