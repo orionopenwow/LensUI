@@ -696,7 +696,7 @@ mod tests {
     use super::*;
     use std::sync::mpsc;
     use windows::Win32::System::Threading::GetCurrentThreadId;
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowRect, GetWindowThreadProcessId, PostMessageW};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW};
 
     fn lp(x: i32, y: i32) -> LPARAM {
         LPARAM((((y as u16 as u32) << 16) | (x as u16 as u32)) as isize)
@@ -732,7 +732,8 @@ mod tests {
                     if h.0.is_null() {
                         break;
                     }
-                    if GetWindowThreadProcessId(h, None) == tid {
+                    // Only once shown: the overlay takes input from then on (as a person sees it).
+                    if GetWindowThreadProcessId(h, None) == tid && IsWindowVisible(h).as_bool() {
                         let mut r = RECT::default();
                         let _ = GetWindowRect(h, &mut r);
                         found.push((h, r.left));
