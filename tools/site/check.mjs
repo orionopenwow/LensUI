@@ -577,7 +577,7 @@ async function waitDesk(page, sel = "#lab-desk") {
   // label and one sentence), and each step shows real surfaces.
   {
     const caps = await D(() => [...document.querySelectorAll("[data-exhibit] .xbar")].map((b) => { const c = b.querySelector(".xcap"), cs = getComputedStyle(c), bs = getComputedStyle(b); return { px: parseFloat(cs.fontSize), solid: !/rgba?\(.*,\s*0\)|transparent/.test(bs.backgroundColor), label: !!b.querySelector(".xcap-l")?.textContent.trim(), text: (b.querySelector(".xcap-t")?.textContent ?? "").trim().length }; }));
-    expect(caps.length >= (MAGIC_MOUSE_SECTION ? 3 : 2) && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
+    expect(caps.length >= (MAGIC_MOUSE_SECTION ? 2 : 1) && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
     if (MAGIC_MOUSE_SECTION) {
     const magicH = await D(() => document.querySelector("#f-magic h2")?.textContent + " | " + document.querySelector("#f-magic .kicker")?.textContent);
     expect(/Magic Mouse/.test(magicH) && !/Right-click anything/.test(magicH), "“Right-click anything” is now Magic Mouse", magicH);
@@ -720,7 +720,21 @@ async function waitDesk(page, sel = "#lab-desk") {
     // Lens Browser: the steps are states of the real BrowserSurface.
     await page.evaluate(() => document.getElementById("f-browser").scrollIntoView({ block: "center" }));
     await page.mouse.move(2, 2);
-    expect(await page.waitForFunction(() => { const h = document.querySelector("#f-browser .xf"); return h.classList.contains("is-ready") && h.querySelector("iframe").contentDocument?.querySelector(".lb-root") && /scene=agent/.test(h.querySelector("iframe").src); }, null, { timeout: 15000 }).then(() => true, () => false), "the browser exhibit moves through the real browser by itself");
+    expect(await page.waitForFunction(() => { const h = document.querySelector("#f-browser .xf"); return h.classList.contains("is-ready") && h.querySelector("iframe").contentDocument?.querySelector(".lb-root .tp [data-place]"); }, null, { timeout: 15000 }).then(() => true, () => false), "the browser exhibit is the real browser on the rich example site");
+    // Two guided tours: nothing moves until the visitor starts one; Next steps through; Esc ends it.
+    expect(!(await page.$("#f-browser .xbar")) && (await page.locator("#f-browser [data-tour]").count()) === 2, "the browser exhibit offers two tours and no slide caption bar");
+    await page.click('#f-browser [data-tour="magic"]');
+    await page.waitForTimeout(900);
+    const t1 = await D(() => ({ stop: document.querySelector("#f-browser [data-exhibit]")._tour.stop, pop: !document.querySelector("#f-browser .bt-pop").hidden, h: document.querySelector("#f-browser .bt-pop-h").textContent, spot: document.querySelector("#f-browser .bt-spot").getBoundingClientRect().width, focus: document.activeElement?.className }));
+    await page.waitForTimeout(2500);
+    const still = await D(() => document.querySelector("#f-browser [data-exhibit]")._tour.stop);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(500);
+    const t2 = await D(() => document.querySelector("#f-browser [data-exhibit]")._tour.stop);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    const t3 = await D(() => ({ mode: document.querySelector("#f-browser [data-exhibit]")._tour.mode, again: !document.querySelector("#f-browser .bt-again").hidden }));
+    expect(t1.pop && t1.h && t1.spot > 20 && /bt-next/.test(t1.focus) && still?.[1] === 0 && t2?.[1] === 1 && t3.mode === "idle" && t3.again, "a tour shows a popover and spotlight, waits for Next (→ works), and Esc ends it", JSON.stringify({ t1, still, t2, t3 }));
     expect((await page.locator("#f-browser .why li").count()) === 5, "Lens Browser lists five things it does differently");
   }
   // The Guide: the orb opens it, / too; a chip acts on the desk; Esc collapses it.

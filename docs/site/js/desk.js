@@ -169,10 +169,11 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     return w;
   }
   /** Shows another scene of the same real surface in an open window (tours step through these). */
-  function scene(app, src) {
+  /** keep: leave the old page showing until the new one paints (Chromium holds the paint on same-origin loads). */
+  function scene(app, src, { keep = false } = {}) {
     const w = open(app);
     if (!w || w.src === src) return w;
-    w.src = src; w.ready = false; w.el.classList.remove("is-ready");
+    w.src = src; w.ready = false; if (!keep) w.el.classList.remove("is-ready");
     if (visible) w.frame.src = appUrl(src, pack?.id);
     return w;
   }

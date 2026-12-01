@@ -65,7 +65,7 @@ function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
     onStep(i);
   };
   // While a desk window is being dragged (html.is-calm) the loop waits, so the drag gets the frames.
-  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, ms); };
+  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, typeof ms === "function" ? ms(i) : ms); };
   const hold = (on) => { held = on; run(); };
   ex.addEventListener("pointerenter", () => hold(true));
   ex.addEventListener("pointerleave", () => hold(false));
@@ -180,7 +180,7 @@ function agent(ex) {
   const browserAt = (sceneId) => {
     if (!desk.byApp("browser")) desk.open("browser", [0.12, 0.02]);
     const w = desk.byApp("browser"); if (w) desk.setRect(w, { x: desk.W * 0.06, y: desk.TOP + 8, w: desk.W * 0.88, h: desk.H - desk.TOP - 96 }, { animate: false });
-    if (sceneId) desk.scene("browser", `browser.html?site=1&scene=${sceneId}`);
+    if (sceneId) desk.scene("browser", `browser.html?site=1&scene=${sceneId}`, { keep: true });
     return w;
   };
   async function step(k) {
@@ -198,35 +198,42 @@ function agent(ex) {
       for (const w of [...desk.wins.values()]) desk.close(w.id);
       const d = desk.dockIconAt("browser") ?? { x: desk.W / 2, y: desk.H - 40 };
       go({ x: d.x - 22, y: d.y - 22, w: 44, h: 44 }, "click", "Open Lens Browser", null, 2);
-      if (!(await wait(1800, g))) return;
+      if (!(await wait(520, g))) return;
       clickDock("Lens Browser");
-      if (!(await wait(250, g))) return;
+      if (!(await wait(120, g))) return;
       browserAt("home");
     } else if (k === 2) {
       browserAt("home");
       if (!(await ready("browser", g))) return;
-      if (!(await wait(400, g))) return;
+      if (!(await wait(150, g))) return;
       const box = inWin("browser", ".lb-newtab-search") ?? { x: desk.W * 0.4, y: desk.H * 0.3, w: 300, h: 40 };
-      go(box, "type", "Type the search", "dinner for 4 near me, Friday 8 pm", 3);
+      const q = "dinner for 4 near me, Friday 8 pm";
+      go(box, "type", "Type the search", q, 3);
+      // The words really land in the browser's box, a letter at a time.
+      if (!(await wait(420, g))) return;
+      const input = desk.doc("browser")?.querySelector(".lb-newtab-search input");
+      if (input) { input.focus({ preventScroll: true }); for (let c = 1; c <= q.length; c++) { input.value = q.slice(0, c); if (!(await wait(26, g))) return; } }
     } else if (k === 3) {
       browserAt("dinner-plan");
       if (!(await ready("browser", g))) return;
-      if (!(await wait(900, g))) return;
-      const row = inWin("browser", "[data-place]") ?? inWin("browser", "tbody tr") ?? (() => { const w = desk.byApp("browser"); return w ? { x: w.x + w.w * 0.12, y: w.y + w.h * 0.45, w: w.w * 0.4, h: 40 } : { x: desk.W * 0.3, y: desk.H * 0.45, w: 300, h: 40 }; })();
+      if (!(await wait(250, g))) return;
+      const row = inWin("browser", "[data-place]") ?? (() => { const w = desk.byApp("browser"); return w ? { x: w.x + w.w * 0.12, y: w.y + w.h * 0.45, w: w.w * 0.4, h: 40 } : { x: desk.W * 0.3, y: desk.H * 0.45, w: 300, h: 40 }; })();
       go(row, "click", "Pick Harbor & Vine", null, 4);
     } else {
       const w = browserAt("dinner");
       if (!(await ready("browser", g))) return;
-      const btn = inWin("browser", "[data-book], button[style*='d4383c'], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
+      const btn = inWin("browser", "[data-book], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
       go(btn, "click", "Book: asks first", null, 5);
-      if (!(await wait(1800, g))) return;
+      if (!(await wait(650, g))) return;
       mount(cardH);
       card.hidden = false;
-      if (!reducedMotion()) card.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+      if (!reducedMotion()) card.animate([{ opacity: 0, transform: "translateY(12px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
     }
   }
   const st3 = data(ex);
-  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), 8000);
+  // Brisk: each step is over in a couple of seconds; the OK card gets the longest look.
+  const AGENT_MS = [2300, 1900, 2700, 2300, 4600];
+  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), (k) => AGENT_MS[k] ?? 2600);
   window.lensSite = { ...(window.lensSite ?? {}), agentDesk: desk };
 }
 
