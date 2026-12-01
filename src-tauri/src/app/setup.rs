@@ -427,6 +427,8 @@ pub(crate) fn run_setup(
     // Dock, top bar and desktop tab stay hidden until their pages report ready (B-21); the load
     // guard watching them was started at the top of setup.
     position_dock_and_bars(&handle, &initial_config);
+    // Desktop icons clear of the bars: its own thread, which waits for the Dock and Top Bar.
+    crate::icon_room::start(&handle);
 
     // Shell mode: start the user's startup apps, then mark the boot good after ~20 s.
     if running_as_shell {

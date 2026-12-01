@@ -110,6 +110,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - **No dip:** icons magnify on hover with a neighbour wave, stay up on press (**never dip downward**) and animate up from themselves when launching. Dock icons press **medium** on click only; magnification is the Dock's own system (§5.5).
 - **One slot per app:** a running app shows on its pinned slot (no duplicates), with an instance mark and a full right-click menu.
 - **Its pop-outs are its own:** Settings and Quick settings opened from a Dock join that Dock's pill and belong to it (§6.4).
+- **Never on top of a desktop icon:** an icon the Dock or a Top Bar covers moves to the nearest free spot on its own display, and goes back where the person had it when the bar moves, the setting ("Keep desktop icons clear", on by default) is turned off, or Lens quits. Only covered icons move, never onto another icon or another display; an icon the person moves afterwards is theirs. `src-tauri/src/icon_room/`, docs/features/icon-room.md.
 
 ### 3.5 Window Controls (Traffic Lights)
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).

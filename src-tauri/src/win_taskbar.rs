@@ -17,6 +17,9 @@ pub fn exiting() -> bool {
 /// `RunEvent::Exit`, the panic hook, closing the console) calls this, never the plain restore.
 pub fn restore_taskbar_for_exit() {
     EXITING.store(true, Ordering::SeqCst);
+    // Desktop icons Lens moved clear of the bars go back where the person had them (it skips
+    // this itself while swapping into an update, and waits at most this long).
+    crate::icon_room::put_back_for_exit(std::time::Duration::from_millis(2500));
     if HELD_FOR_UPDATE.load(Ordering::SeqCst) {
         return; // swapping into an updated Lens, which keeps it hidden (hold_taskbar_for_update)
     }
@@ -33,6 +36,11 @@ static HELD_FOR_UPDATE: AtomicBool = AtomicBool::new(false);
 pub fn hold_taskbar_for_update() {
     HELD_FOR_UPDATE.store(true, Ordering::SeqCst);
     EXITING.store(true, Ordering::SeqCst);
+}
+
+/// True while exiting into an updated Lens: what Lens changed stays as it is for the new one.
+pub fn held_for_update() -> bool {
+    HELD_FOR_UPDATE.load(Ordering::SeqCst)
 }
 
 /// The swap failed: the next `restore_taskbar_for_exit` shows the taskbar again.

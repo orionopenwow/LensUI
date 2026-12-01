@@ -8,6 +8,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
+  lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
+  covers to the nearest free spot on the same display, and puts each one back where you had it when
+  the bar moves, when you turn it off, or when Lens closes. Icons you move yourself are left alone,
+  and nothing is ever stacked or sent to another display. On a packed desktop Settings says how many
+  icons are still covered. Settings › Dock & Bar › **Keep desktop icons clear** (on by default).
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
