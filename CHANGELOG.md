@@ -12,7 +12,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   crashes or freezes, the guardian brings back the Windows taskbar and desktop icons and puts every
   window Lens changed back to normal (see-through, recoloured, pinned on top, minimised for a
   workspace), plus the wallpaper and tray icons, within about a second of Lens ending. A frozen
-  Lens gets the taskbar back after about 8 seconds and an offer to close it after about 20. If the
+  Lens gets the taskbar back after about 6 seconds and an offer to close it after about 20. If the
   PC lost power with the taskbar hidden, it is brought back at the next sign-in. It never gets in
   the way of updates. Details in docs/FAILSAFE.md §11.
 - **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,

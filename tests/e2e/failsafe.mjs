@@ -690,9 +690,9 @@ const SCENARIOS = [
         const g = await startGuarded(problems);
         s = g.s;
         const pid = s.proc.pid;
-        // A debugger that attaches and never answers stops every thread of Lens. Windows calls
-        // its windows hung after 5 s; the guardian brings the taskbar back about 3 s later. When
-        // this PowerShell ends, Windows ends the frozen Lens with it (kill-on-exit).
+        // A debugger that attaches and never answers stops every thread of Lens. Its UI thread
+        // stops answering the guardian's pings, and 6 s later the taskbar comes back. When this
+        // PowerShell ends, Windows ends the frozen Lens with it (kill-on-exit).
         const t0 = Date.now();
         const out = ps(`${WIN32}; if (-not [LensE2E.W]::DebugActiveProcess(${pid})) { 'attach-failed'; exit }; $t = [Diagnostics.Stopwatch]::StartNew(); while ($t.ElapsedMilliseconds -lt 16000) { if ([LensE2E.W]::IsWindowVisible([LensE2E.W]::FindWindow('Shell_TrayWnd', $null))) { "back-after-$($t.ElapsedMilliseconds)"; exit }; Start-Sleep -Milliseconds 250 }; 'still-hidden'`);
         if (out === "attach-failed") {

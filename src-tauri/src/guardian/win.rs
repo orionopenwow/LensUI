@@ -73,6 +73,8 @@ extern "system" {
     fn guardian_PostMessageW(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) -> BOOL;
     #[link_name = "MessageBoxW"]
     fn guardian_MessageBoxW(owner: HWND, text: *const u16, caption: *const u16, kind: u32) -> i32;
+    #[link_name = "SendMessageTimeoutW"]
+    fn guardian_SendMessageTimeoutW(hwnd: HWND, msg: u32, wparam: usize, lparam: isize, flags: u32, ms: u32, result: *mut usize) -> isize;
     #[link_name = "GetClassNameW"]
     fn guardian_GetClassNameW(hwnd: HWND, buf: *mut u16, len: i32) -> i32;
 }
@@ -155,6 +157,10 @@ const SPI_GETDESKWALLPAPER: u32 = 0x0073;
 const SPI_SETDESKWALLPAPER: u32 = 0x0014;
 const HWND_BROADCAST: HWND = 0xFFFF;
 const WM_COMMAND: u32 = 0x0111;
+const WM_NULL: u32 = 0x0000;
+const SMTO_ABORTIFHUNG: u32 = 0x0002;
+/// How long Lens's UI thread may take to answer a ping before this check calls it unresponsive.
+const PING_MS: u32 = 1000;
 const IDYES: i32 = 6;
 const IDNO: usize = 7;
 const MB_YESNO: u32 = 0x0004;
@@ -276,6 +282,7 @@ struct HungCtx {
     tid: u32,
     visible: u32,
     hung: u32,
+    first: HWND,
 }
 
 unsafe extern "system" fn hung_cb(hwnd: HWND, lparam: isize) -> BOOL {
@@ -286,6 +293,9 @@ unsafe extern "system" fn hung_cb(hwnd: HWND, lparam: isize) -> BOOL {
         let tid = guardian_GetWindowThreadProcessId(hwnd, &mut pid);
         if pid == ctx.pid && (ctx.tid == 0 || tid == ctx.tid) && guardian_IsWindowVisible(hwnd) != 0 {
             ctx.visible += 1;
+            if ctx.first == 0 {
+                ctx.first = hwnd;
+            }
             if guardian_IsHungAppWindow(hwnd) != 0 {
                 ctx.hung += 1;
             }
@@ -294,14 +304,24 @@ unsafe extern "system" fn hung_cb(hwnd: HWND, lparam: isize) -> BOOL {
     })
 }
 
-/// True when Lens has windows on screen and Windows reports its UI thread as not responding
-/// (no messages handled for 5 s). Only windows of `main_thread` count (0: any thread of Lens).
+/// True when Lens has windows on screen and its UI thread does not answer: Windows already
+/// reports one of them hung, or a ping (WM_NULL) to one goes unanswered for a second. The ping
+/// matters: a thread frozen while idle has no message waiting, so Windows alone never calls it
+/// hung. Only windows of `main_thread` count (0: any thread of Lens). Takes up to a second.
 pub fn lens_not_responding(pid: u32, main_thread: u32) -> bool {
-    let mut ctx = HungCtx { pid, tid: main_thread, visible: 0, hung: 0 };
+    let mut ctx = HungCtx { pid, tid: main_thread, visible: 0, hung: 0, first: 0 };
     unsafe {
         guardian_EnumWindows(hung_cb, &mut ctx as *mut HungCtx as isize);
+        if ctx.visible == 0 {
+            return false;
+        }
+        if ctx.hung > 0 {
+            return true;
+        }
+        let mut result = 0usize;
+        guardian_SendMessageTimeoutW(ctx.first, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, PING_MS, &mut result) == 0
+            && guardian_IsWindow(ctx.first) != 0
     }
-    ctx.visible > 0 && ctx.hung > 0
 }
 
 // ----------------------------------------------------------------------------------- restore

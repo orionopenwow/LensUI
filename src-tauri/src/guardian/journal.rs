@@ -229,11 +229,10 @@ pub fn live_lens_hides_taskbar(journals: &[Journal], except: u32, alive: &dyn Fn
 
 // ------------------------------------------------------------------------------------- hangs
 
-/// Checks (one a second) Lens's windows must be hung in a row before the taskbar comes back.
-/// Windows only calls a window hung after 5 s without a message, so this is about 8 s.
-pub const RESTORE_AFTER_CHECKS: u32 = 3;
-/// Checks in a row before the person is asked whether to close Lens (about 20 s).
-pub const ASK_AFTER_CHECKS: u32 = 15;
+/// How long Lens's UI thread must go without answering before the taskbar comes back.
+pub const RESTORE_AFTER_MS: u64 = 6_000;
+/// How long before the person is asked whether to close Lens.
+pub const ASK_AFTER_MS: u64 = 20_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HangStep {
@@ -247,26 +246,29 @@ pub enum HangStep {
     Recovered,
 }
 
+/// Fed one check at a time with a clock in milliseconds; each step happens once per freeze.
 #[derive(Debug, Default, Clone)]
 pub struct HangTracker {
-    hung_checks: u32,
+    /// When the current run of unanswered checks began.
+    since_ms: Option<u64>,
     restored: bool,
     asked: bool,
 }
 
 impl HangTracker {
-    pub fn feed(&mut self, hung: bool) -> HangStep {
+    pub fn feed(&mut self, hung: bool, now_ms: u64) -> HangStep {
         if !hung {
             let acted = self.restored || self.asked;
             *self = HangTracker::default();
             return if acted { HangStep::Recovered } else { HangStep::Nothing };
         }
-        self.hung_checks = self.hung_checks.saturating_add(1);
-        if !self.restored && self.hung_checks >= RESTORE_AFTER_CHECKS {
+        let since = *self.since_ms.get_or_insert(now_ms);
+        let hung_for = now_ms.saturating_sub(since);
+        if !self.restored && hung_for >= RESTORE_AFTER_MS {
             self.restored = true;
             return HangStep::RestoreShell;
         }
-        if !self.asked && self.hung_checks >= ASK_AFTER_CHECKS {
+        if !self.asked && hung_for >= ASK_AFTER_MS {
             self.asked = true;
             return HangStep::Ask;
         }
@@ -466,28 +468,28 @@ mod tests {
     fn a_hang_brings_the_taskbar_back_then_asks_once_then_recovers() {
         let mut t = HangTracker::default();
         let mut steps = Vec::new();
-        for _ in 0..30 {
-            steps.push(t.feed(true));
+        // A check about every 2 s (each ping can take a second).
+        for i in 0..20u64 {
+            steps.push((i * 2000, t.feed(true, 100_000 + i * 2000)));
         }
-        let restore_at = steps.iter().position(|s| *s == HangStep::RestoreShell).unwrap();
-        let ask_at = steps.iter().position(|s| *s == HangStep::Ask).unwrap();
-        assert_eq!(restore_at as u32 + 1, RESTORE_AFTER_CHECKS);
-        assert_eq!(ask_at as u32 + 1, ASK_AFTER_CHECKS);
-        assert_eq!(steps.iter().filter(|s| **s != HangStep::Nothing).count(), 2, "each happens once per hang");
-        assert_eq!(t.feed(false), HangStep::Recovered);
-        assert_eq!(t.feed(false), HangStep::Nothing);
+        let restore_at = steps.iter().find(|(_, s)| *s == HangStep::RestoreShell).unwrap().0;
+        let ask_at = steps.iter().find(|(_, s)| *s == HangStep::Ask).unwrap().0;
+        assert_eq!(restore_at, RESTORE_AFTER_MS);
+        assert_eq!(ask_at, ASK_AFTER_MS);
+        assert_eq!(steps.iter().filter(|(_, s)| *s != HangStep::Nothing).count(), 2, "each happens once per hang");
+        assert_eq!(t.feed(false, 200_000), HangStep::Recovered);
+        assert_eq!(t.feed(false, 201_000), HangStep::Nothing);
     }
 
     #[test]
     fn a_short_stall_does_nothing() {
         let mut t = HangTracker::default();
-        for _ in 0..RESTORE_AFTER_CHECKS - 1 {
-            assert_eq!(t.feed(true), HangStep::Nothing);
-        }
-        assert_eq!(t.feed(false), HangStep::Nothing, "nothing was done, so nothing to undo");
-        // The count starts over after a recovery.
-        for _ in 0..RESTORE_AFTER_CHECKS - 1 {
-            assert_eq!(t.feed(true), HangStep::Nothing);
-        }
+        assert_eq!(t.feed(true, 0), HangStep::Nothing);
+        assert_eq!(t.feed(true, RESTORE_AFTER_MS - 1), HangStep::Nothing);
+        assert_eq!(t.feed(false, RESTORE_AFTER_MS), HangStep::Nothing, "nothing was done, so nothing to undo");
+        // The clock starts over after a recovery.
+        assert_eq!(t.feed(true, 50_000), HangStep::Nothing);
+        assert_eq!(t.feed(true, 50_000 + RESTORE_AFTER_MS - 1), HangStep::Nothing);
+        assert_eq!(t.feed(true, 50_000 + RESTORE_AFTER_MS), HangStep::RestoreShell);
     }
 }

@@ -16,10 +16,9 @@
 //!    the guardian reads the journal and restores the taskbar, the desktop icons, every window
 //!    Lens made see-through, recoloured, pinned on top or minimised, the wallpaper and the tray
 //!    icons, then exits. If the guardian itself is killed, Lens starts a new one.
-//! 3. **Hangs.** While Lens is alive, the guardian checks once a second whether Lens's UI thread
-//!    is answering. After about 8 s without an answer it brings the taskbar and desktop icons
-//!    back (Lens hides them again when it recovers); after about 20 s it asks once whether to
-//!    close Lens.
+//! 3. **Hangs.** While Lens is alive, the guardian pings Lens's UI thread every second or two.
+//!    After 6 s without an answer it brings the taskbar and desktop icons back (Lens hides them
+//!    again when it recovers); after 20 s it asks once whether to close Lens.
 //! 4. **Next sign-in.** While the taskbar is hidden, a release build keeps a per-user RunOnce
 //!    entry (`lens-ui.exe --restore-windows`). A clean exit removes it. If the PC lost power or
 //!    the session ended with Lens and its guardian gone, the entry runs once at the next sign-in
@@ -463,6 +462,7 @@ fn run_guardian(pid: u32, created: u64) -> i32 {
     log(&format!("watching Lens {pid}"));
     if let Some(watched) = win::Watched::open(pid, created) {
         let mut hang = HangTracker::default();
+        let clock = std::time::Instant::now();
         let asking = Arc::new(AtomicBool::new(false));
         while !watched.ended_within(1000) {
             let j = read_journal(pid);
@@ -471,7 +471,7 @@ fn run_guardian(pid: u32, created: u64) -> i32 {
             }
             let main_thread = j.as_ref().map(|j| j.main_thread).unwrap_or(0);
             let hung = win::lens_not_responding(pid, main_thread);
-            match hang.feed(hung) {
+            match hang.feed(hung, clock.elapsed().as_millis() as u64) {
                 HangStep::RestoreShell => {
                     let _ = std::fs::write(hang_marker_path(pid), b"");
                     if let Some(j) = &j {

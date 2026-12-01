@@ -357,9 +357,11 @@ them hidden. Each call into another app's window is asynchronous or skipped for 
 not responding, so a frozen app cannot freeze the guardian. What it did goes to
 `%APPDATA%\LensUI\logs\guardian.log`.
 
-**When Lens freezes.** The guardian checks Lens's UI thread once a second (`IsHungAppWindow` on
-its windows). About 8 s into a freeze it brings the taskbar and desktop icons back and leaves a
-`hung-<pid>` marker, which stops Lens's watcher thread from hiding the taskbar again. About 20 s
+**When Lens freezes.** The guardian checks Lens's UI thread every second or two: one of its
+windows reported hung by Windows (`IsHungAppWindow`), or a ping (`WM_NULL`) that goes unanswered
+for a second. The ping matters, because a thread frozen while idle has no message waiting and
+Windows alone never calls it hung. 6 s into a freeze it brings the taskbar and desktop icons back and leaves a
+`hung-<pid>` marker, which stops Lens's watcher thread from hiding the taskbar again. 20 s
 in, it asks once: "Lens has stopped responding … Close Lens now?" Yes ends Lens and everything is
 put back; No keeps waiting. When Lens answers again the marker goes, the question closes and Lens
 hides the taskbar again as usual.
