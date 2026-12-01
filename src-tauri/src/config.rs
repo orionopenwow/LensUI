@@ -276,6 +276,10 @@ pub struct FuncConfig {
     /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
     #[serde(default = "default_file_icons")]
     pub file_icons: String,
+    /// Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display,
+    /// and go back when the bar moves, this is turned off, or Lens quits (icon_room). ON by default.
+    #[serde(default = "default_true")]
+    pub icons_clear_of_bars: bool,
 }
 
 fn default_file_icons() -> String {
@@ -599,6 +603,7 @@ impl Default for LensConfig {
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
                 file_icons: default_file_icons(),
+                icons_clear_of_bars: true,
             },
             window_controls: WindowControlsConfig {
                 enabled: true,

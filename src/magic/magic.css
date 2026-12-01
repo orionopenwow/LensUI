@@ -22,7 +22,7 @@
   font-size: 12px;
   line-height: 16px;
   transform-origin: top left;
-  animation: magic-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: magic-in var(--lens-dur-open) var(--lens-ease-open);
 }
 .magic[data-flip-x] { transform-origin: top right; }
 .magic[data-flip-y] { transform-origin: bottom left; }

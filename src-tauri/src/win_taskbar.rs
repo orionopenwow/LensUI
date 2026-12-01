@@ -17,6 +17,9 @@ pub fn exiting() -> bool {
 /// `RunEvent::Exit`, the panic hook, closing the console) calls this, never the plain restore.
 pub fn restore_taskbar_for_exit() {
     EXITING.store(true, Ordering::SeqCst);
+    // Desktop icons Lens moved clear of the bars go back where the person had them (it skips
+    // this itself while swapping into an update, and waits at most this long).
+    crate::icon_room::put_back_for_exit(std::time::Duration::from_millis(2500));
     if HELD_FOR_UPDATE.load(Ordering::SeqCst) {
         return; // swapping into an updated Lens, which keeps it hidden (hold_taskbar_for_update)
     }

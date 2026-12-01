@@ -22,7 +22,7 @@
   font-family: var(--font-sans, system-ui);
   font-size: 13px;
   line-height: 20px;
-  animation: ap-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ap-in var(--lens-dur-open) var(--lens-ease-open);
   outline: none;
 }
 :root[data-scheme="light"] .ap-card { --ap-attn: #8a5a00; --ap-good: #047857; --ap-bad: #be123c; }

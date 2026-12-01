@@ -104,7 +104,7 @@
 }
 .la-roll-digit {
   display: inline-block;
-  animation: la-roll-in var(--lens-dur-slow) var(--lens-ease-out) both;
+  animation: la-roll-in var(--lens-dur-open) var(--lens-ease-open) both;
 }
 @keyframes la-roll-in {
   from {
@@ -136,7 +136,7 @@
 /* The detail page grows from the card that opened it */
 .la-detail {
   transform-origin: var(--la-origin-x, 50%) var(--la-origin-y, 0%);
-  animation: la-detail-in var(--lens-dur-slow) var(--lens-ease-out) both;
+  animation: la-detail-in var(--lens-dur-open) var(--lens-ease-open) both;
 }
 @keyframes la-detail-in {
   from {
@@ -206,7 +206,7 @@
   outline: none;
   transition: background var(--lens-dur-fast) var(--lens-ease-out);
   /* Rows arrive in order: the first six stagger, the rest come with the sixth. */
-  animation: la-row-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: la-row-in var(--lens-dur-pop) var(--lens-ease-open) both;
   animation-delay: calc(6 * var(--lens-stagger));
 }
 .la-lib-row:nth-child(1) {
