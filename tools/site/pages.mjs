@@ -250,11 +250,18 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 
 <section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
   <div class="inner">
-    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Your phone is the remote.</h2><p>Use your phone as a trackpad, keyboard and remote for the whole PC, or as a controller for party games. It's off until you turn it on in Settings › Lens Mobile.</p></div>
-    <figure class="clip still"><img src="media/shot-lens-mobile.webp" alt="Lens Mobile on a phone: trackpad, keys, music remote, apps and the game controller" loading="lazy" width="1100" height="619"></figure>
-    <ul class="why">
-      ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
+    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
+    <div class="mob" data-exhibit="phone">
+      <figure class="mphone">
+        <div class="mphone-body">
+          <div class="mphone-screen" data-src="mobile/index.html"></div>
+        </div>
+        <figcaption class="mphone-cap" aria-live="polite"><b>Trackpad</b> <span>Glide to move, tap to click.</span></figcaption>
+      </figure>
+      <ul class="why mob-why">
+        ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+      </ul>
+    </div>
   </div>
 </section>
 
