@@ -20,7 +20,7 @@
 // Each Lens surface is its own WebView2 window (a CDP page). Scenarios find a window by its
 // `surface` URL parameter and call backend commands the way the UI does, through
 // window.__TAURI_INTERNALS__.invoke.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
@@ -643,10 +643,8 @@ const SCENARIOS = [
             if (r.scenario === "snaplayouts") {
               // DESIGN.md §10: snap layouts open only after a deliberate rest on the green dot.
               const sn = r.snap;
-              try {
-                const log = readFileSync(join(process.env.APPDATA || "", "LensUI", "logs", "lens.log"), "utf8");
-                for (const l of log.split(/\r?\n/).filter((x) => x.includes("[caption] snap layouts")).slice(-8)) console.log(`  caption-pixels ${app} lens.log: ${l.slice(0, 400)}`);
-              } catch {}
+              // Lens's own decision per hover (stderr of the debug build), to trace a stray open.
+              for (const l of s.logs.join("").split(/\r?\n/).filter((x) => x.includes("[caption] snap layouts")).slice(-8)) console.log(`  caption-pixels ${app} lens: ${l.slice(0, 400)}`);
               if (!sn) problems.push(`${app} snaplayouts: no green dot found on the window`);
               else {
                 const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest (in front: ${sn.clickFg}/${sn.fullFg}/${sn.restFg}; Win+Z at ${JSON.stringify(sn.times)} ms from the rest)`;
