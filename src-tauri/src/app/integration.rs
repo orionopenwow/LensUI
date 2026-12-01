@@ -1,5 +1,5 @@
 //! Startup, config-change and shutdown wiring for the wave 4–6 features (shell keys, cursor
-//! suite, Playground, crash reports and updates, Lens Intelligence, the browser bridge, the
+//! suite, Playground, crash reports and updates, Lens Magic, the browser bridge, the
 //! Shelf and Lens Command). Each feature's own module stays self-contained; this file only
 //! connects them to the app, in one place, so quit/panic paths can't forget one.
 //!

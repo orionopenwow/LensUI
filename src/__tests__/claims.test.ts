@@ -7,7 +7,7 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
 const ABSOLUTE = /\b(never|nothing|always|no telemetry)\b/i;
-const SCANNED = ["README.md", "PRIVACY.md", "tools/site/content/features.mjs"];
+const SCANNED = ["README.md", "PRIVACY.md", "tools/site/content/features.mjs", "src/lensmagic/brand.ts"];
 
 const fragments = [...read("docs/claims.md").matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1].toLowerCase());
 

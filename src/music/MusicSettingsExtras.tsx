@@ -143,7 +143,7 @@ export const MusicLyricExtras: React.FC<{ cfg: MusicConfig; save: Save }> = ({ c
   const fallback = defaultLanguage(typeof navigator !== "undefined" ? navigator.language : "en");
   return (
     <>
-      <Row label="Offer translations" desc="Adds Translate to the lyrics. Lens's AI translates them: your local model when one is running, otherwise the AI chosen in Settings › AI, under its privacy mode (Local only never sends anything; Ask each time asks first). The lyric lines are all it sends. Translations are saved on this PC.">
+      <Row label="Offer translations" desc="Adds Translate to the lyrics. Lens's AI translates them: your local model when one is running, otherwise the AI chosen in Settings › Lens Magic, under its privacy mode (Local only never sends anything; Ask each time asks first). The lyric lines are all it sends. Translations are saved on this PC.">
         <Toggle on={cfg.lyricsTranslate} label="Offer translations" onChange={(v) => save({ lyricsTranslate: v })} />
       </Row>
       {cfg.lyricsTranslate && (

@@ -94,7 +94,7 @@ export function SiteStrip({ origin, saved, onForget, onClose }: { origin: string
   );
 }
 
-/** Settings › AI & Command › Lens Browser: every remembered answer. */
+/** Settings › Lens Magic › Lens Browser: every remembered answer. */
 export function SitePermissionsList({ saved, onForget }: { saved: SitePermissions; onForget(origin: string, kind: PermissionKind | null): void }) {
   const origins = Object.keys(saved).filter((o) => sitesKinds(saved, o).length).sort();
   if (!origins.length) return <div className="cc-desc">No site has been allowed or blocked yet. Sites ask before using your camera, microphone, location, notifications, clipboard or several downloads.</div>;

@@ -196,7 +196,7 @@ export const CommandCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
           <div className="cc-row" style={{ marginTop: 24 }}>
             <div>
               <div className="cc-label">Selection bar</div>
-              <div className="cc-desc">The selection bubble is now the Magic selection bar: Cut, Copy, Paste, Magic Search and your actions after you select text. Turn it on in AI & Command › Selection bar.</div>
+              <div className="cc-desc">The selection bubble is now the Magic selection bar: Cut, Copy, Paste, Magic Search and your actions after you select text. Turn it on in Lens Magic › Selection bar.</div>
             </div>
           </div>
           <div className="cc-row" style={{ marginTop: 12 }}>

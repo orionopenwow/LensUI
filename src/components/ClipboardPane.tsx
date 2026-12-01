@@ -44,7 +44,7 @@ function ago(tsMs: number, now: number): string {
 export const ClipboardPane: React.FC<Props> = ({ compact = false, onCopied }) => {
   const [query, setQuery] = useState("");
   const [snap, setSnap] = useState<ClipboardSnapshot>({ entries: [], paused: false });
-  // AI quick actions on a clip (only while Lens Intelligence is on; docs/AI_SURFACES.md §5).
+  // AI quick actions on a clip (only while Lens Magic is on; docs/AI_SURFACES.md §5).
   const { config } = useLensState();
   const aiOn = !!config?.ai?.enabled;
   const [ask, setAsk] = useState<{ prompt: string; context: AiContext } | null>(null);

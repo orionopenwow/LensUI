@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { render, setLinkResolver, slugify, esc } from "./lib/markdown.mjs";
 import { page, REPO, setStars } from "./lib/layout.mjs";
 import { writePacks } from "./lib/packs.mjs";
-import { loadDockStyles } from "./lib/dockstyles.mjs";
+import { loadDockStyles, loadDockFinishes } from "./lib/dockstyles.mjs";
 import { home, download } from "./pages.mjs";
 import { buildBrand } from "./lib/logo.mjs";
 import { writeIcons } from "./lib/icons.mjs";
@@ -79,6 +79,7 @@ const ORDER = ["first-five-minutes", "make-it-yours", "windows-like-a-pro", "liv
 const rank = (slug) => (ORDER.includes(slug) ? ORDER.indexOf(slug) : 99);
 userPages.sort((a, b) => rank(a.slug) - rank(b.slug));
 const REF = [
+  ["docs/LENS_MAGIC.md", "Lens Magic"],
   ["docs/DOCK_STYLES.md", "Dock styles"], ["docs/WINDOW_STYLING.md", "Window styling"], ["docs/PRODUCTIVITY.md", "Productivity input"],
   ["docs/PLAYGROUND.md", "Playground"], ["docs/CURSORS.md", "Pointer suite"], ["docs/AI.md", "AI core"], ["docs/AI_SURFACES.md", "AI surfaces"],
   ["docs/COMMAND.md", "Lens Command"], ["docs/SHELF.md", "Shelf"], ["docs/BROWSER_BRIDGE.md", "Browser bridge"], ["docs/TRANSCRIPTION.md", "Transcription"],
@@ -170,7 +171,7 @@ const visionHref = read("docs/VISION.md") ? `${REPO}/blob/main/docs/VISION.md` :
 // The Apps pane reads the Lens Apps catalogue (feature/lens-apps; vendored until merged).
 const appsCat = read("catalog/apps/catalog.json") ? JSON.parse(read("catalog/apps/catalog.json")) : JSON.parse(read("tools/site/vendor/apps/catalog.json"));
 write("data/apps.json", JSON.stringify({ apps: (appsCat.apps ?? appsCat).map((a) => ({ name: a.name, category: a.category, pitch: a.pitch, openSource: a.openSource, license: a.license })) }));
-write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles() }), scripts: ["js/home.js"] }));
+write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles(), dockFinishes: await loadDockFinishes() }), scripts: ["js/home.js"] }));
 write("download.html", page({ title: "Download", desc: "How to get Lens on Windows 10 and 11, where macOS and Linux stand, releases, and which Windows versions it works on.", path: "download.html", body: download({ log, stars }) }));
 
 // Testers: today's checklist from the daily notes.

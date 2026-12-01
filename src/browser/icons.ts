@@ -32,9 +32,9 @@ export function clearIcons() {
   subs.forEach((f) => f());
 }
 
-/** The full host of an http(s) URL, lower-cased ("www." kept). */
+/** The full host of an http(s) URL (or a Lens page, lens://apps), lower-cased ("www." kept). */
 export function rawHost(url: string): string {
-  const m = /^https?:\/\/(?:[^@/?#]*@)?([^/:?#]+)/i.exec(url.trim());
+  const m = /^(?:https?|lens):\/\/(?:[^@/?#]*@)?([^/:?#]+)/i.exec(url.trim());
   return m ? m[1].toLowerCase() : "";
 }
 

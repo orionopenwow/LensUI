@@ -607,7 +607,7 @@ pub fn read_resource(app: &AppHandle, client: &str, uri: &str) -> Result<Value, 
         }
         "lens://shelf/items" => {
             if g.level(client, Capability::UseShelf) != Level::Allowed {
-                return Err("Allow \"Use Shelf\" for this app in Lens (AI & Command › Permissions) to share Shelf items.".into());
+                return Err("Allow \"Use Shelf\" for this app in Lens (Lens Magic › Permissions) to share Shelf items.".into());
             }
             let items = d.shelf(&ShelfAction::List { shelf: None, limit: 100 })?;
             if d.external() {

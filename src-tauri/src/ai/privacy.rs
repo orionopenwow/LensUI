@@ -35,7 +35,7 @@ pub fn gate(mode: PrivacyMode, provider_is_local: bool, provider_label: &str) ->
     }
     match mode {
         PrivacyMode::LocalOnly => Gate::Deny(format!(
-            "{} is a cloud service and Lens Intelligence is set to Local only. Change the privacy mode in Lens settings › AI to use it.",
+            "{} is a cloud service and Lens Magic is set to Local only. Change the privacy mode in Lens settings › Lens Magic to use it.",
             provider_label
         )),
         PrivacyMode::AskEachTime => Gate::Ask,
@@ -113,7 +113,7 @@ pub fn check_local_endpoint(url: &str, allowed_hosts: &[String]) -> EndpointChec
         return EndpointCheck::UserAllowed;
     }
     EndpointCheck::Refused(format!(
-        "{} isn't on this PC. Add it under Allowed hosts in Lens settings › AI if you trust it.",
+        "{} isn't on this PC. Add it under Allowed hosts in Lens settings › Lens Magic if you trust it.",
         host
     ))
 }
