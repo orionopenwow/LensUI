@@ -15,7 +15,7 @@ import { oops } from "../ui/oops";
 
 export const WidgetDrawerSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  // "What was I doing?" (docs/AI_SURFACES.md §3d): only while Lens Intelligence is on.
+  // "What was I doing?" (docs/AI_SURFACES.md §3d): only while Lens Magic is on.
   const aiOn = !!config?.ai?.enabled;
   const runningWindows = useRunningWindows();
   const [aiInfo, setAiInfo] = useState<AiStatus | null>(null);

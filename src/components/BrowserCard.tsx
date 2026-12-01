@@ -15,7 +15,7 @@ const ENGINES: [string, string][] = [
   ["https://www.startpage.com/do/search?q={q}", "Startpage"],
 ];
 
-/** Settings › AI & Command › Lens Browser. */
+/** Settings › Lens Magic › Lens Browser. */
 export function BrowserCard() {
   const [s, setS] = useState<BrowserSettings | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

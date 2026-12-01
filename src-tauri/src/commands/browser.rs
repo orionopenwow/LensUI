@@ -672,7 +672,7 @@ pub async fn browser_agent_act(app: AppHandle, req: ActRequest) -> Result<ActRes
 /// Wraps page text as untrusted data for a model prompt.
 ///
 /// The text is scanned first: spans that hide or smuggle instructions are set aside (the model
-/// never sees them; they are listed in Settings › AI & Command › Agent safety), and what the
+/// never sees them; they are listed in Settings › Lens Magic › Agent safety), and what the
 /// scan found is remembered so the agent's next steps on this page are checked against it.
 #[tauri::command]
 pub fn browser_untrusted(app: AppHandle, url: String, text: String) -> String {

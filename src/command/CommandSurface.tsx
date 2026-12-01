@@ -32,6 +32,8 @@ import {
 } from "../clip/contract";
 import { DEFAULT_SHELF, approxTokens, formatTokens, shelfAdd, shelfAsContext, type ShelfItem } from "../shelf/contract";
 import { answersInText, runDo } from "./doMode";
+import { magicGet, magicRunRoutine, matchRoutine } from "../lensmagic/magicApi";
+import { quiet } from "../failsafe/calls";
 import { isNewOpen, pendingOpen } from "./openSeq";
 import { whereItLives } from "./teach";
 import { DO_EXAMPLES } from "./examples";
@@ -586,7 +588,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
       dispatch({ type: "attachReq", key: ansKey, reqId: id });
     } catch (err) {
       dispatch({ type: "attachReq", key: ansKey, reqId: `failed-${ansKey}` });
-      dispatch({ type: "done", done: { id: `failed-${ansKey}`, provider: "", model: "", error: String(err) || "AI is not set up yet. Choose a provider in Settings › AI." } });
+      dispatch({ type: "done", done: { id: `failed-${ansKey}`, provider: "", model: "", error: String(err) || "AI is not set up yet. Choose a provider in Settings › Lens Magic." } });
     }
   };
 
@@ -726,6 +728,22 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (isEditWidgetsPhrase(typed) && (await invoke<boolean>("desktop_widgets_available").catch(() => false))) {
       await hide();
       void editDesktopWidgets().then((err) => err && flash(err, false));
+      return;
+    }
+    // "focus", "run Wind down": one of the person's Lens Magic routines (Settings › Lens Magic ›
+    // Make it yours). Each step still goes through the usual approvals.
+    // No routines file yet (or it can't be read) just means no routine matches.
+    const routine = matchRoutine(typed, (await magicGet().catch(quiet))?.routines ?? []);
+    if (routine) {
+      try {
+        const reqId = await magicRunRoutine(routine.id);
+        dispatch({ type: "push", item: { kind: "action", key: newKey("act"), title: `Run ${routine.name}`, detail: "Your routine · offline", ok: true, ts: Date.now() } });
+        const rKey = newKey("a");
+        dispatch({ type: "push", item: { kind: "answer", key: rKey, reqId: null, text: "", status: "streaming", ts: Date.now() } });
+        dispatch({ type: "attachReq", key: rKey, reqId });
+      } catch (e) {
+        dispatch({ type: "push", item: { kind: "action", key: newKey("act"), title: `Run ${routine.name}`, detail: String(e), ok: false, ts: Date.now() } });
+      }
       return;
     }
     const out = await runDo(

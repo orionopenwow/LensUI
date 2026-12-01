@@ -1,6 +1,6 @@
 // Lyric translation (opt-in): asks Lens's AI to translate the lyric lines, with the same privacy
 // rules as every other AI request. The local model is used when one is running on this PC;
-// otherwise the provider chosen in Settings › AI, and a cloud provider only as its privacy mode
+// otherwise the provider chosen in Settings › Lens Magic, and a cloud provider only as its privacy mode
 // allows ("Ask each time" shows the usual Send / Don't send card first). Answers are saved on this
 // PC (music_translation_put) so a song is only sent once per language. Pure parts are tested in
 // src/__tests__/musicUpgrade.test.ts.
@@ -21,9 +21,9 @@ export function chooseProvider(status: { providers: ProviderLike[]; active: stri
   const local = status.providers.find((p) => p.kind === "local" && p.available);
   if (local) return { provider: local, reason: "" };
   const active = status.providers.find((p) => p.id === status.active);
-  if (!active || active.kind === "off") return { provider: null, reason: "Turn on Lens AI in Settings › AI to translate lyrics." };
-  if (active.kind === "script") return { provider: null, reason: "The built-in assistant can't translate. Start a local model (Ollama, LM Studio) or choose Claude in Settings › AI." };
-  if (!active.available) return { provider: null, reason: `${active.label} isn't ready. Check Settings › AI.` };
+  if (!active || active.kind === "off") return { provider: null, reason: "Turn on Lens AI in Settings › Lens Magic to translate lyrics." };
+  if (active.kind === "script") return { provider: null, reason: "The built-in assistant can't translate. Start a local model (Ollama, LM Studio) or choose Claude in Settings › Lens Magic." };
+  if (!active.available) return { provider: null, reason: `${active.label} isn't ready. Check Settings › Lens Magic.` };
   return { provider: active, reason: "" };
 }
 

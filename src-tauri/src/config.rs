@@ -440,7 +440,7 @@ pub struct LensConfig {
     pub app_summon: crate::win_summon::AppSummonConfig,
     #[serde(default)]
     pub dnd_schedule: crate::win_notifications::DndSchedule,
-    /// Lens Intelligence (off by default). API keys are never stored here.
+    /// Lens Magic (off by default). API keys are never stored here.
     #[serde(default)]
     pub ai: crate::ai::AiConfig,
     /// Lens Command / Mini / Edge Shelf settings. The frontend owns the shape

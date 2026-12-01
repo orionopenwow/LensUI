@@ -202,7 +202,7 @@ export interface LensConfig {
   desktopGroups?: unknown;
   configVersion?: number;
   mcp?: import("../components/McpCard").McpConfig;
-  /** Lens Intelligence settings (off by default). Keys are never part of the config. */
+  /** Lens Magic settings (off by default). Keys are never part of the config. */
   ai?: import("../ai/contract").AiConfig;
   hotCorners?: import("../types/generated").HotCornersConfig;
   altDrag?: import("../types/generated").AltDragConfig;

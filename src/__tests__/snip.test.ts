@@ -142,7 +142,7 @@ describe("actions bar", () => {
     const waiting = { ocrReady: false, hasText: false, aiOn: true };
     expect(onKey({ focus: 0 }, "2", {}, waiting).run).toBeUndefined();
     expect(disabledReason("copyText", waiting)).toBe("Reading text…");
-    expect(disabledReason("translate", { ocrReady: true, hasText: true, aiOn: false })).toContain("Lens Intelligence");
+    expect(disabledReason("translate", { ocrReady: true, hasText: true, aiOn: false })).toContain("Lens Magic");
     expect(disabledReason("copy", waiting)).toBeNull();
   });
 

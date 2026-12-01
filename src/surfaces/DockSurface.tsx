@@ -86,7 +86,7 @@ import { hideSurface, logFail, quiet, retryOnce, setDockMenuOpen } from "../fail
 
 export const DockSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  // Lens Intelligence in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
+  // Lens Magic in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
   const aiOn = !!config?.ai?.enabled;
   const askMode = useAskMode(aiOn);
   const [askPrompt, setAskPrompt] = useState<string | null>(null);

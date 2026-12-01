@@ -250,7 +250,7 @@ pub fn scan_text_with(settings: &Settings, text: &str, source: &str) -> Scanned 
 }
 
 /// [`scan_text_with`] using the saved settings; set-aside snippets go to the viewer in
-/// Settings › AI & Command › Agent safety (memory only, never written to disk).
+/// Settings › Lens Magic › Agent safety (memory only, never written to disk).
 pub fn scan_text(text: &str, source: &str, label: &str) -> Scanned {
     let settings = state::with(|s| s.settings.clone());
     let out = scan_text_with(&settings, text, source);
