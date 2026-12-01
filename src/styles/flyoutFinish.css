@@ -22,12 +22,31 @@
  */
 
 /* ---------- The material ---------- */
+/* A scrim over mid-tone materials, so a panel full of small text stays readable (4.5:1) while the
+ * Dock plate keeps the material's full depth: a little darker under light text, a little lighter
+ * under dark text. Measured by tools/parity/finishes/surfaces.mjs. */
+body.lens-fx {
+  --fx-scrim: transparent;
+}
+body.lens-fx:is(.df-grove, .df-anodized, .df-shelf, .df-linen, .df-saddle, .df-carbon) {
+  --fx-scrim: rgb(0 0 0 / 0.16);
+}
+body.lens-fx.df-anodized {
+  --fx-scrim: rgb(0 0 0 / 0.22);
+}
+/* Glass and accent washes over a dark theme sit lighter than its surface. */
+:root:not([data-scheme="light"]) body.lens-fx:is(.df-tint, .df-glare, .df-frost) {
+  --fx-scrim: rgb(0 0 0 / 0.16);
+}
+body.lens-fx:is(.df-concrete, .df-enamel, .df-beige, .df-brushed) {
+  --fx-scrim: rgb(255 255 255 / 0.2);
+}
 :root body.lens-fx.df-on:not(.df-bare) :is(
   .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-  .mini, .lmg, .msearch, .mstart-window,
+  .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ) {
-  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background: linear-gradient(var(--fx-scrim), var(--fx-scrim)), var(--df-flyout-bg, var(--df-plate-bg));
   background-color: var(--df-flyout-base);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -45,7 +64,7 @@
 /* Classic with a rim: the theme's own panels, with the rim. */
 :root body.lens-fx.df-classic.de-on :is(
   .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-  .mini, .lmg, .msearch, .mstart-window,
+  .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ) {
   box-shadow: var(--de-shadow), var(--lens-shadow-panel);
@@ -77,18 +96,19 @@
  * on the material they move a little towards the body text to stay readable (4.5:1). */
 :root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) :is(
   .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-  .mini, .lmg, .msearch, .mstart-window,
+  .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ) {
-  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 30%);
-  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 42%);
+  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 40%);
+  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 48%);
+  --lens-link: color-mix(in srgb, var(--df-t-link), var(--df-t-fg) 25%);
 }
 
 /* A light material (Paper, Daylight, Prism, Brushed, Porcelain…): dark text and hairlines, light
  * cards, and the light scheme's tiles and shadows. */
 :root body.lens-fx.df-ink-dark:not(.df-bare) :is(
   .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-  .mini, .lmg, .msearch, .mstart-window,
+  .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ),
 :root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on :is([role="menu"], [role="listbox"]) {
@@ -135,7 +155,7 @@
  * cards a shade lighter than the material. */
 :root body.lens-fx.df-ink-light:not(.df-bare) :is(
   .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-  .mini, .lmg, .msearch, .mstart-window,
+  .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ),
 :root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on :is([role="menu"], [role="listbox"]) {
@@ -181,7 +201,7 @@
 @media (forced-colors: active) {
   :root body.lens-fx :is(
     .qs-panel, .ln-shell, .pal-shell, .dfo-panel, .lens-glass.lens-flyout-host, .ov-shell, .edge-panel,
-    .mini, .lmg, .msearch, .mstart-window,
+    .mini, .lmg, .msearch, .mstart-window > .mstart,
     .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
   ) {
     outline: none;

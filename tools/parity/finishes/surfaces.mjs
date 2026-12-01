@@ -89,7 +89,9 @@ async function audit(page, rootSel) {
     const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
     const out = [];
     for (const run of runs) {
-      const m = run.color.match(/[\d.]+/g).map(Number);
+      // rgb(r g b / a) or color(srgb r g b / a) (channels 0..1), as color-mix() computes.
+      const nums = run.color.match(/[\d.]+/g).map(Number);
+      const m = run.color.startsWith("color(") ? [nums[0] * 255, nums[1] * 255, nums[2] * 255, nums[3]] : nums;
       const alpha = m[3] ?? 1;
       const x0 = Math.max(0, Math.floor(run.x)), y0 = Math.max(0, Math.floor(run.y));
       const w = Math.max(1, Math.min(cv.width - x0, Math.ceil(run.w))), h = Math.max(1, Math.min(cv.height - y0, Math.ceil(run.h)));
@@ -147,6 +149,7 @@ async function run({ preset, scene, finish }) {
   }
 }
 const runsBy = new Map();
+const notes = [];
 const CONC = Number(process.env.CONCURRENCY || 6);
 let next = 0;
 await Promise.all(Array.from({ length: CONC }, async () => { while (next < jobs.length) await run(jobs[next++]); }));
@@ -157,6 +160,8 @@ server.close?.();
 // lower (muted metadata the theme audit owns). Anything under 3:1 always fails.
 for (const [k, r] of runsBy) {
   const [preset, scene, finish, text, y] = k.split("|");
+  // Classic is the theme's own look: the theme audit (tools/themes/audit.ts) owns it. Noted, not failed.
+  if (finish === "classic") { if (r.median < 4.5) notes.push(`${preset} ${scene}: "${r.text}" ${r.median}:1 in the theme's own look`); continue; }
   const large = r.size >= 18 || (r.size >= 14 && r.weight >= 700);
   const need = large ? 3 : 4.5;
   if (r.median >= need) continue;
@@ -164,7 +169,8 @@ for (const [k, r] of runsBy) {
   const ok = r.median >= 3 && base && r.median >= base.median - 0.25;
   if (!ok) failures.push(`${preset} ${scene} ${finish}: "${r.text}" ${r.median}:1 (classic ${base ? base.median : "-"}) ${r.color} ${r.size}px`);
 }
-writeFileSync(join(shots, "surfaces-report.json"), JSON.stringify({ failures, report }, null, 1));
+writeFileSync(join(shots, "surfaces-report.json"), JSON.stringify({ failures, notes, report }, null, 1));
+for (const n of [...new Set(notes)]) console.log(`NOTE ${n}`);
 for (const f of failures.slice(0, 200)) console.log(`LOW ${f}`);
 console.log(`${report.length} renders, ${failures.length} low-contrast text runs, ${errors} pages with errors`);
 process.exit(failures.length || errors ? 1 : 0);

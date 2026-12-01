@@ -13,7 +13,7 @@ function isLists(): string[][] {
   const out: string[][] = [];
   for (const m of css.matchAll(/:is\(\s*([^)]*?)\s*\)\s*(?:,|\{)/g)) {
     const items = m[1].split(",").map((s) => s.trim()).filter(Boolean);
-    if (items.length > 3) out.push([...items].sort());
+    if (items.length > 3 && !items.every((i) => /^\.df-[a-z]+$/.test(i))) out.push([...items].sort());
   }
   return out;
 }
