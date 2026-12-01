@@ -10,12 +10,15 @@
 //! thread's message loop (WINEVENT_OUTOFCONTEXT).
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetAncestor, GetMessageW, GetWindowLongW, TranslateMessage, GA_ROOT,
+    DispatchMessageW, GetAncestor, GetMessageW, GetWindowLongW, GetWindowThreadProcessId,
+    TranslateMessage, GA_ROOT,
     GWL_EXSTYLE, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT, WS_EX_TOOLWINDOW,
 };
 
@@ -32,6 +35,51 @@ const EVENT_OBJECT_UNCLOAKED: u32 = 0x8018;
 
 static TRACKER_STARTED: AtomicBool = AtomicBool::new(false);
 static WINDOWS_DIRTY: AtomicBool = AtomicBool::new(false);
+
+/// Windows waiting to be styled by the styling thread.
+///
+/// Styling calls SetWindowLongW / SetLayeredWindowAttributes / DWM on other apps' windows, and
+/// those can wait on a busy or hung app (or on Lens's own main thread for its own windows). Run
+/// inline on the hook thread, one slow call held up every event after it and the Dock stopped
+/// seeing new windows, so the hook only queues the window and returns.
+static STYLE_QUEUE: OnceLock<Mutex<Sender<isize>>> = OnceLock::new();
+
+fn queue_style(hwnd: HWND) {
+    if let Some(tx) = STYLE_QUEUE.get() {
+        if let Ok(tx) = tx.lock() {
+            let _ = tx.send(hwnd.0 as isize);
+        }
+    }
+}
+
+/// Drains the queue: each window once per burst, in the order first asked.
+fn run_style_worker(rx: Receiver<isize>) {
+    while let Ok(first) = rx.recv() {
+        let batch = dedupe_batch(first, rx.try_iter());
+        for key in batch {
+            crate::win_dwm_engine::apply_opacity_to_hwnd(HWND(key as *mut _));
+        }
+    }
+}
+
+/// `first` and everything already queued behind it, each window once, first-asked order.
+pub(crate) fn dedupe_batch(first: isize, rest: impl Iterator<Item = isize>) -> Vec<isize> {
+    let mut out = vec![first];
+    for k in rest {
+        if !out.contains(&k) {
+            out.push(k);
+        }
+    }
+    out
+}
+
+/// True when `hwnd` belongs to Lens itself. Lens styles its own windows directly; touching them
+/// from here would wait on Lens's main thread.
+unsafe fn is_own_window(hwnd: HWND) -> bool {
+    let mut pid: u32 = 0;
+    GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    pid == std::process::id()
+}
 
 unsafe extern "system" fn window_event_cb(
     _hook: HWINEVENTHOOK,
@@ -63,7 +111,10 @@ unsafe fn window_event_cb_guarded(
     // When focus moves on, the previous window is restyled so per-app inactive opacity and the
     // native active-border colour switch over.
     if let Some(prev) = crate::win_focus_dim::notify_window_event(event, hwnd.0 as isize) {
-        crate::win_dwm_engine::apply_opacity_to_hwnd(HWND(prev as *mut _));
+        let prev = HWND(prev as *mut _);
+        if !is_own_window(prev) {
+            queue_style(prev);
+        }
     }
     // A destroyed window can no longer be inspected, so always treat it as a change.
     if event != EVENT_OBJECT_DESTROY {
@@ -77,11 +128,12 @@ unsafe fn window_event_cb_guarded(
             return;
         }
         // Style new and newly focused windows from here instead of from an injected DLL.
-        if event == EVENT_OBJECT_SHOW
+        if (event == EVENT_OBJECT_SHOW
             || event == EVENT_OBJECT_UNCLOAKED
-            || event == EVENT_SYSTEM_FOREGROUND
+            || event == EVENT_SYSTEM_FOREGROUND)
+            && !is_own_window(hwnd)
         {
-            crate::win_dwm_engine::apply_opacity_to_hwnd(hwnd);
+            queue_style(hwnd);
         }
     }
     WINDOWS_DIRTY.store(true, Ordering::Relaxed);
@@ -99,6 +151,11 @@ where
     }
     // Starts the focus-dim / border overlay thread only if those options are switched on.
     crate::win_focus_dim::init();
+
+    // Styling thread: styles windows the hook queued, so a slow app never stalls tracking.
+    let (tx, rx) = channel::<isize>();
+    let _ = STYLE_QUEUE.set(Mutex::new(tx));
+    thread::spawn(move || run_style_worker(rx));
 
     // Hook thread: owns the hooks and the message loop they are delivered on.
     thread::spawn(|| unsafe {
@@ -150,4 +207,15 @@ where
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dedupe_batch;
+
+    #[test]
+    fn a_burst_styles_each_window_once_in_first_asked_order() {
+        assert_eq!(dedupe_batch(7, [3, 7, 3, 9].into_iter()), vec![7, 3, 9]);
+        assert_eq!(dedupe_batch(1, std::iter::empty()), vec![1]);
+    }
 }
