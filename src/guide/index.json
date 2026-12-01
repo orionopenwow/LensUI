@@ -8699,6 +8699,21 @@
    "source": "docs/SNIP_RESEARCH.md"
   },
   {
+   "id": "hotkey.win-z",
+   "kind": "hotkey",
+   "title": "Win+Z",
+   "text": "- Snap layouts hover: the green dot sends Win+Z only after the pointer rests on it",
+   "path": [
+    "Keyboard",
+    "Win+Z"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/WINDOW_STYLING.md"
+   },
+   "source": "docs/WINDOW_STYLING.md"
+  },
+  {
    "id": "doc.agent-cli.0",
    "kind": "doc",
    "title": "`lens` on the command line: your own agent drives Lens Browser and the desktop",
