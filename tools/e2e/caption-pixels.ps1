@@ -1,5 +1,5 @@
 # Live visual parity for Lens's window dots, on a real Windows desktop with the real Lens running.
-#   pwsh tools/e2e/caption-pixels.ps1 <pid> <scenario> <outDir>
+#   pwsh tools/e2e/caption-pixels.ps1 <pid> <scenario> <outDir> [window title]
 # Does the scenario to the process's main window, lets the overlay settle, then reads the screen
 # and checks every overlay pixel that is not a dot against the title bar right beside the overlay,
 # row by row. Prints JSON:
@@ -20,7 +20,7 @@
 #               WindowFromPoint cannot see, like an animation or another app's overlay. Nothing
 #               it shows may be left behind once it is gone.
 #   hover       the real pointer crosses the title bar, rests on each dot, then leaves
-param([int]$ProcId, [string]$Scenario = "none", [string]$OutDir = ".")
+param([int]$ProcId, [string]$Scenario = "none", [string]$OutDir = ".", [string]$Title = "")
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -60,13 +60,24 @@ namespace LensCap {
 }
 '@
 
-$p = Get-Process -Id $ProcId -ErrorAction SilentlyContinue
-$h = if ($p) { $p.MainWindowHandle } else { [IntPtr]::Zero }
-if ($h -eq [IntPtr]::Zero) {
-  $p = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
-  if (-not $p) { throw "no Notepad window" }
-  $h = $p.MainWindowHandle
+# The window: by title when one is given (the lab window), else the process's main window, else
+# any Notepad window (newer Windows starts Notepad through a stub that exits). Waits up to 15 s.
+$h = [IntPtr]::Zero
+$deadline = [DateTime]::Now.AddSeconds(15)
+while ($h -eq [IntPtr]::Zero -and [DateTime]::Now -lt $deadline) {
+  if ($Title) {
+    $h = [LensCap.U]::FindWindowEx([IntPtr]::Zero, [IntPtr]::Zero, $null, $Title)
+  } else {
+    $p = Get-Process -Id $ProcId -ErrorAction SilentlyContinue
+    if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { $h = $p.MainWindowHandle }
+    else {
+      $p = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+      if ($p) { $h = $p.MainWindowHandle }
+    }
+  }
+  if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 300 }
 }
+if ($h -eq [IntPtr]::Zero) { throw "no window to test ($Title)" }
 function WinRect {
   $r = New-Object LensCap.RECT
   if ([LensCap.U]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [LensCap.U]::GetWindowRect($h, [ref]$r) | Out-Null }
@@ -151,7 +162,7 @@ $ow = $o.r - $o.l; $oh = $o.b - $o.t
 $beside = 40
 $bmp = New-Object System.Drawing.Bitmap ($ow + $beside), $oh
 $gr = [System.Drawing.Graphics]::FromImage($bmp)
-$gr.CopyFromScreen($o.l - $beside, $o.t, 0, 0, $bmp.Size, [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt)
+$gr.CopyFromScreen($o.l - $beside, $o.t, 0, 0, $bmp.Size, [System.Drawing.CopyPixelOperation]::SourceCopy)
 $gr.Dispose()
 
 $scale = $ow / 138.0

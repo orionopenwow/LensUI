@@ -607,9 +607,10 @@ const SCENARIOS = [
       const out = join(process.cwd(), "tests/e2e/out/caption");
       mkdirSync(out, { recursive: true });
       const apps = [
-        { name: "notepad", start: () => spawn("notepad.exe", [], { stdio: "ignore", detached: true }), kill: () => execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]) },
+        { name: "notepad", title: "", start: () => spawn("notepad.exe", [], { stdio: "ignore", detached: true }), kill: () => execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]) },
         {
           name: "dark",
+          title: "Lens caption lab",
           start: () => spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-lab-window.ps1")], { stdio: "ignore", detached: true }),
           kill: null,
         },
@@ -623,7 +624,7 @@ const SCENARIOS = [
             let r;
             try {
               r = JSON.parse(
-                execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(proc.pid), sc, join(out, app.name)], {
+                execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(proc.pid), sc, join(out, app.name), ...(app.title ? [app.title] : [])], {
                   encoding: "utf8",
                   timeout: 90000,
                 }).trim(),
