@@ -9,6 +9,9 @@ import { REPO } from "./lib/layout.mjs";
 // The big hero demo desk (js/showcases.js tours) is off for now: the page opens on the Dock widget.
 // Set to true to bring it back; the code stays.
 export const HERO_DESK = false;
+// The Magic Mouse section (hold for Magic, drag to grab) is off the home page for now (Campton, 2026-12-01).
+// Set to true to bring it back; the section, its exhibit (js/exhibits.js) and its styles stay.
+export const MAGIC_MOUSE_SECTION = false;
 // Each exhibit plays three steps, slowly and on repeat: [step id, step label, caption].
 /** A tiny real Dock plate wearing a finish or rim: the app's own finishes.css paints it (media/dock-finishes.css). */
 const finChip = (cls, kind = "fin") => `<span class="dw-chip dfp ${cls}${kind === "rim" ? " dw-chip-rim" : ""}" aria-hidden="true"><span class="dfp-plate"><span class="dfp-tile"><span class="dfp-app dfp-app-1"></span></span><span class="dfp-tile"><span class="dfp-app dfp-app-3"></span></span></span></span>`;
@@ -230,7 +233,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
-<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
+${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Magic Mouse</p><h2 id="f-magic-h">Hold for Magic. Drag to grab.</h2><p>An optional pointer that works like your normal one, plus two moves: hold to open Magic where you point, or hold and drag to grab any area into Snip. It's off by default, and Lens asks before it turns on.</p></div>
     <div class="mx xmain" id="mx" data-exhibit="magic">
@@ -246,7 +249,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
     </div>
     <p class="fine center-fine">Today, Ctrl + Alt + right-click opens the same Magic window, and every Lens menu ends with a “Lens ›” row.</p>
   </div>
-</section>
+</section>` : ""}
 
 <section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
   <div class="inner">
