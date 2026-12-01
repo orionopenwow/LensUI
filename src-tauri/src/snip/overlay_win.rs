@@ -336,11 +336,10 @@ fn fill_surface(frame: &Img, origin: (i32, i32), r: &Rect, bright: &mut [u8], di
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    // No panic may cross into Windows: cancel the snip instead.
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(hwnd, msg, wp, lp))) {
-        Ok(Some(r)) => r,
-        Ok(None) => DefWindowProcW(hwnd, msg, wp, lp),
-        Err(_) => {
+    // No panic may cross into Windows (docs/FAILSAFE.md §3): cancel the snip instead.
+    let handled = crate::failsafe::guard::ffi_guard_else(
+        "snip.overlay_wndproc",
+        || {
             eprintln!("[Lens Snip] the overlay hit an error; cancelling the snip");
             let _ = with_state(|st| {
                 if st.result.is_none() {
@@ -348,8 +347,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 }
             });
             end_now();
-            LRESULT(0)
-        }
+            Some(LRESULT(0))
+        },
+        || handle(hwnd, msg, wp, lp),
+    );
+    match handled {
+        Some(r) => r,
+        None => DefWindowProcW(hwnd, msg, wp, lp),
     }
 }
 
