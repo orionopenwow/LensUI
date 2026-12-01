@@ -331,7 +331,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
       </aside>
     </div>
     <link rel="stylesheet" href="css/themeshow.css">
-    <div class="tg" id="theme-gallery" aria-labelledby="tg-h">
+    <div class="tg" id="theme-gallery" data-offscreen-still aria-labelledby="tg-h">
       <div class="tg-head">
         <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk, or remix it into your own.</p></div>
         <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
@@ -452,7 +452,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
 <section id="overlays" class="sec xsec" aria-labelledby="ov-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to see what it does.</p></div>
-    <div class="mini-grid" id="core-grid" data-cycle>
+    <div class="mini-grid" id="core-grid" data-cycle data-offscreen-still>
       ${SMALL.map(([id, t, d, img, live]) => miniTile(id, t, d, img, live)).join("")}
       ${CORE.filter(([id]) => id !== "notes").map(([id, t, d]) => miniTile(id, t, d, `core-${id}`, true)).join("")}
     </div>

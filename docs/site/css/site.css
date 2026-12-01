@@ -403,8 +403,11 @@ tr:last-child td { border-bottom: 0; }
 /* Window buttons = Lens's real TrafficLights (src/components/TrafficLights.tsx, classic style):
    Yellow · Green · Red, 14 px, 10 px apart, glyphs on hover. */
 .lw-body { flex: 1; min-height: 0; overflow: auto; position: relative; scrollbar-width: thin; }
-.lw-loading { position: absolute; inset: 14px; border-radius: 8px; background: linear-gradient(90deg, transparent, rgb(var(--ink) / .05), transparent) 0 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }
-@keyframes shimmer { to { background-position: -200% 0; } }
+/* Loading shimmers move a band with transform, on the compositor: a background-position animation
+   repaints every frame, and on this page each repaint re-layers the whole document. */
+.lw-loading { position: absolute; inset: 14px; border-radius: 8px; overflow: hidden; }
+.lw-loading::before, .xf:not(.is-ready)::before { content: ""; position: absolute; top: 0; bottom: 0; left: -100%; width: 100%; background: linear-gradient(90deg, transparent, rgb(var(--ink) / .05), transparent); animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { to { transform: translateX(200%); } }
 .rz { position: absolute; z-index: 2; }
 .rz-n, .rz-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; } .rz-n { top: -3px; } .rz-s { bottom: -3px; }
 .rz-e, .rz-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; } .rz-e { right: -3px; } .rz-w { left: -3px; }
@@ -866,7 +869,7 @@ footer.site .fine a { text-decoration: underline; text-underline-offset: 2px; }
 .xf { position: absolute; inset: 0; }
 .xf iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; opacity: 0; transition: opacity .25s; }
 .xf.is-ready iframe { opacity: 1; }
-.xf:not(.is-ready)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(var(--ink) / .05), transparent); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.xf:not(.is-ready) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .xf:not(.is-ready)::before { animation: none; } }
 .xsteps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
 .xstep { display: grid; gap: 2px; padding: 12px 14px; border: 0; border-radius: 14px; text-align: left; background: var(--card); color: var(--fg-2); box-shadow: 0 0 0 1px var(--line); cursor: pointer; font: inherit; }
@@ -1317,3 +1320,6 @@ button.mini, a.mini { cursor: pointer; }
 .bx.is-narrow .bt-start { padding: 18px 16px 16px; }
 .bx.is-narrow .bt-pop-p { min-height: 0; }
 @media (max-width: 520px) { .bt-start-b { grid-template-columns: 1fr; } }
+
+/* js/site.js: busy animated blocks stop while they're off screen (each running animation is a layer). */
+[data-offscreen-still].is-offscreen *, [data-offscreen-still].is-offscreen *::before, [data-offscreen-still].is-offscreen *::after { animation: none !important; }
