@@ -263,6 +263,17 @@ What is guaranteed now:
   after calibration plus the title bar's whole change since (`caption_paint::follow_from`), not
   shifted again from the last read, so rounding and clamping at black or white can no longer pile
   up into a darker block over time.
+- **Every live read starts again from the title bar beside the overlay** (the "lines still there"
+  report, with the first two fixes in). Calibration keeps up to 4 matching strips per row
+  (`caption_paint::calibrate`), and each live read lets them vote (`caption_paint::follow`): the
+  colour most of a row's strips agree on is the row's colour, and rows without a vote are the
+  calibrated colour moved by the title bar's median change. The old follow kept a row's colour
+  whenever only a few rows changed and stopped reading that row, so a colour caught from
+  something passing over the title bar (an animation, a layered window `WindowFromPoint` looks
+  through) stayed for good. Nothing now depends on the previous read.
+- **Live proof on real Windows:** the `caption-pixels` E2E scenario (DESIGN.md §9) compares
+  every non-dot overlay pixel with the title bar beside it on Notepad and a dark title bar,
+  through focus, maximise, snap, hover and a layered window sweeping over the title bar.
 - **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
   plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
   keep the window's scale and place, and a click on the padding counts as the nearest button.

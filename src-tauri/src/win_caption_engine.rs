@@ -173,10 +173,10 @@ thread_local! {
     static COVERS: RefCell<HashSet<isize>> = RefCell::new(HashSet::new());
     /// A press on the green dot that may become a hold, per overlay.
     static PRESSES: RefCell<HashMap<isize, crate::size_flyout::Press>> = RefCell::new(HashMap::new());
-    /// Per window and overlay row: which candidate strip beside the overlay shows the title bar's
-    /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden.
-    /// With it, the colours painted right after that read (`caption_paint::follow_from`'s base).
-    static CALIB: RefCell<HashMap<isize, (Vec<Option<u8>>, Vec<u32>)>> = RefCell::new(HashMap::new());
+    /// Per window and overlay row: which candidate strips beside the overlay show the title bar's
+    /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden,
+    /// and the colours painted right after that read (`caption_paint::follow`'s base).
+    static CALIB: RefCell<HashMap<isize, (Vec<paint::Voters>, Vec<u32>)>> = RefCell::new(HashMap::new());
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -407,14 +407,12 @@ unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32,
         return Some(rows);
     }
 
-    let (mut map, base) = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
-    if map.len() != h as usize || prev.len() != h as usize || base.len() != h as usize {
+    let (voters, base) = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
+    if voters.len() != h as usize || prev.len() != h as usize || base.len() != h as usize {
         // Calibrated for another size: keep the colours until the next hidden read.
         return keep();
     }
-    let rows = paint::follow_from(&base, prev, &mut map, &mut strip);
-    CALIB.with(|c| c.borrow_mut().insert(key, (map, base)));
-    Some(rows)
+    Some(paint::follow(&base, prev, &voters, &mut strip))
 }
 
 /// Median of the row colours (for the slot's summary colour and the fallback of the next read).

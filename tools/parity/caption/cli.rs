@@ -241,13 +241,13 @@ fn run_app(a: &[String]) -> (i32, u64) {
     // 1. Opens active, overlay hidden: read under it and calibrate (new), or nothing (old).
     let opened = screen(active, false, true);
     let truth: Vec<Option<u32>> = (0..h as usize).map(|y| p::row_median(&opened, sw as usize, y, left as usize, w as usize)).collect();
-    let mut map = p::calibrate(&truth, strips.len(), strip_on(&opened));
+    let map = p::calibrate(&truth, strips.len(), strip_on(&opened));
     let truth = p::checked_truth(&truth, &map, |_| true);
     let shown_rows = p::fill_rows(&truth, 0x18181B);
     // 2. Deactivates (and hover content appears) with the overlay showing: read again.
     let later = screen(inactive, true, true);
     let rows = if new {
-        p::follow(&shown_rows, &mut map, strip_on(&later))
+        p::follow(&shown_rows, &shown_rows, &map, strip_on(&later))
     } else {
         let (gap, cols) = p::sample_strip(w);
         let sx = left - gap - cols;

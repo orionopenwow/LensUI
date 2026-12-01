@@ -144,6 +144,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Window buttons recover from anything that passes over a title bar.** If something crossed the
+  title bar while Lens was reading its colour (an animation, another app's overlay), the lines it
+  caught could stay behind the dots for good. Lens now re-reads every row from the title bar beside
+  the buttons each time, so they clear on their own, and a new check on real Windows proves it.
 - **Window buttons keep matching the title bar over time.** The patch behind Lens's coloured dots
   could turn into a dark grey box when Lens couldn't read the title bar, or slowly get darker after
   hovers and light flyouts passed over it. Lens now takes the colour from the title bar beside the

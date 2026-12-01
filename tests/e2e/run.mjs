@@ -598,6 +598,56 @@ const SCENARIOS = [
     },
   },
   {
+    id: "caption-pixels",
+    title: "Lens's window dots blend into real title bars, pixel by pixel, through focus, maximise, snap, hover and things passing over the title bar",
+    async run(s) {
+      // DESIGN.md "Visual parity": the live check. Every overlay pixel that is not a dot must be
+      // the title bar's colour on its row, read from the screen beside the overlay. Screenshots of
+      // every step land in tests/e2e/out/caption/ (the e2e-windows artifact).
+      const out = join(process.cwd(), "tests/e2e/out/caption");
+      mkdirSync(out, { recursive: true });
+      const apps = [
+        { name: "notepad", start: () => spawn("notepad.exe", [], { stdio: "ignore", detached: true }), kill: () => execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]) },
+        {
+          name: "dark",
+          start: () => spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-lab-window.ps1")], { stdio: "ignore", detached: true }),
+          kill: null,
+        },
+      ];
+      const problems = [];
+      for (const app of apps) {
+        const proc = app.start();
+        try {
+          await sleep(4000);
+          for (const sc of ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep"]) {
+            let r;
+            try {
+              r = JSON.parse(
+                execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(process.cwd(), "tools/e2e/caption-pixels.ps1"), String(proc.pid), sc, join(out, app.name)], {
+                  encoding: "utf8",
+                  timeout: 90000,
+                }).trim(),
+              );
+            } catch (e) {
+              problems.push(`${app.name} ${sc}: probe failed: ${String(e.message || e).slice(0, 300)}`);
+              continue;
+            }
+            if (!r.overlay) {
+              // Hidden is allowed (native buttons show, never a wrong colour), but not for good.
+              if (sc === "none" || sc === "activate") problems.push(`${app.name} ${sc}: no Lens dots on the window`);
+              else console.log(`  caption-pixels ${app.name} ${sc}: overlay hidden`);
+            } else if (r.badCount > 0) {
+              problems.push(`${app.name} ${sc}: ${r.badCount} of ${r.rows} rows do not match the title bar (worst ${r.worst}; first ${JSON.stringify(r.badRows.slice(0, 4))}; ${r.shot})`);
+            } else console.log(`  caption-pixels ${app.name} ${sc}: every row matches the title bar`);
+          }
+        } finally {
+          try { if (app.kill) app.kill(); else execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"]); } catch {}
+        }
+      }
+      if (problems.length) throw new Error(problems.join("; "));
+    },
+  },
+  {
     id: "setup-wizard",
     title: "the setup slides can be skipped and completed",
     async run(s) {

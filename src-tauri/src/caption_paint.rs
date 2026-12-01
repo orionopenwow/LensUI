@@ -326,18 +326,32 @@ pub fn candidate_strips(w: i32, room: i32) -> Vec<i32> {
     (0..n).map(|i| gap + i * cols).collect()
 }
 
-/// For each overlay row, the nearest candidate strip whose colour is the truth on that row.
-/// `truth[y]` is the colour read under the overlay (`None` where another window covers it);
-/// `strip(y, i)` is candidate `i`'s colour on row `y` (`None` where the pixel is not the target's).
-/// Candidates are tried nearest first and `strip` is only asked until one matches, so a clean
-/// title bar costs one read per row.
-pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<Option<u8>> {
+/// Which candidate strips beside the overlay vouch for a row: bit `i` is candidate `i`.
+pub type Voters = u16;
+/// How many matching strips are kept per row, nearest first. More than one, so content that moves
+/// into one strip (a hover, longer title text) is outvoted instead of taken or trusted blindly.
+pub const MAX_VOTERS: u32 = 4;
+
+/// For each overlay row, the nearest strips (up to [`MAX_VOTERS`]) whose colour is the truth on
+/// that row. `truth[y]` is the colour read under the overlay (`None` where another window covers
+/// it); `strip(y, i)` is candidate `i`'s colour on row `y` (`None` where the pixel is not the
+/// target's). `0` for a row no strip matches.
+pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<Voters> {
     truth
         .iter()
         .enumerate()
         .map(|(y, t)| {
-            let t = (*t)?;
-            (0..n_cands).find(|&i| strip(y, i).is_some_and(|c| close_rgb(c, t, MATCH_TOL))).map(|i| i as u8)
+            let Some(t) = *t else { return 0 };
+            let mut v: Voters = 0;
+            for i in 0..n_cands.min(Voters::BITS as usize) {
+                if v.count_ones() >= MAX_VOTERS {
+                    break;
+                }
+                if strip(y, i).is_some_and(|c| close_rgb(c, t, MATCH_TOL)) {
+                    v |= 1 << i;
+                }
+            }
+            v
         })
         .collect()
 }
@@ -371,12 +385,12 @@ pub const TRUTH_TOL: u32 = 6;
 /// a window still animating into a maximise or snap, an app repainting, or an overlay the screen
 /// had not dropped yet put other pixels there, and a row whose strip never matched kept that
 /// colour for good (`follow` has nothing to correct it with). So a row is believed when a strip
-/// beside the overlay matched it (`map[y]`), when no strip could be read on that row at all
+/// beside the overlay matched it (`voters[y]`), when no strip could be read on that row at all
 /// (`readable(y)` false: a window in front), or when it lies within [`TRUTH_TOL`] of the checked
 /// rows around it. Any other row takes the colour between its checked neighbours. With no row
 /// checked there is nothing to compare against, and the read is kept as it is.
-pub fn checked_truth(truth: &[Option<u32>], map: &[Option<u8>], mut readable: impl FnMut(usize) -> bool) -> Vec<Option<u32>> {
-    let ok: Vec<Option<u32>> = (0..truth.len()).map(|y| if map.get(y).copied().flatten().is_some() { truth[y] } else { None }).collect();
+pub fn checked_truth(truth: &[Option<u32>], voters: &[Voters], mut readable: impl FnMut(usize) -> bool) -> Vec<Option<u32>> {
+    let ok: Vec<Option<u32>> = (0..truth.len()).map(|y| if voters.get(y).is_some_and(|v| *v != 0) { truth[y] } else { None }).collect();
     if ok.iter().all(Option::is_none) {
         return truth.to_vec();
     }
@@ -435,76 +449,63 @@ fn shift_rgb(c: u32, d: [i32; 3]) -> u32 {
     ch(16, d[0]) | ch(8, d[1]) | ch(0, d[2])
 }
 
-/// One live read while the overlay shows. `prev` is what the overlay paints now (one colour per
-/// row), `map` the calibration from [`calibrate`] (updated: rows whose strip turned out to be app
-/// content lose it), `strip(y, i)` as in `calibrate`. Returns the new colour per row.
-#[allow(dead_code)] // the engine uses `follow_from`; tests and the parity tool use this
-pub fn follow(prev: &[u32], map: &mut [Option<u8>], strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<u32> {
-    follow_from(prev, prev, map, strip)
-}
-
-/// [`follow`], with rows that have no clean strip worked out from `base`, the colours painted
-/// right after calibration, rather than from `prev` (the "covers keep degrading" report). Moving
-/// those rows by each read's change and then by the next one chained every rounding and every
-/// clamp at black or white: a hover that lit the strips and went away left them a little darker
-/// each time. From `base`, a row is always the calibrated colour plus the title bar's whole change
-/// since then, so any number of reads land where one read would.
-pub fn follow_from(base: &[u32], prev: &[u32], map: &mut [Option<u8>], mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<u32> {
-    let base = if base.len() >= prev.len() { base } else { prev };
-    let n = prev.len().min(map.len());
-    // (row, colour now) for every calibrated row whose strip is readable now.
-    let mut read: Vec<(usize, u32)> = Vec::new();
-    for y in 0..n {
-        if let Some(i) = map[y] {
-            if let Some(c) = strip(y, i as usize) {
-                read.push((y, c & 0x00FF_FFFF));
+/// One live read while the overlay shows: the colour of every row, worked out afresh from the
+/// title bar beside the overlay (the "covers keep degrading" and "lines still there" reports).
+///
+/// The old follow kept a row's previous colour whenever only a few rows changed, taking that for
+/// app content moving into their strip, and stopped reading the strip. That was a one-way door:
+/// a colour caught from something passing over the title bar (an animation, a layered window
+/// `WindowFromPoint` cannot see) was kept for good once the title bar looked normal again, and
+/// rows without a strip were shifted from the last read, so roundings and clamps piled up. Now
+/// nothing depends on the previous read:
+///
+/// - a row's strips (`voters[y]`, from [`calibrate`]) vote; the colour most of them agree on is
+///   the row's colour, so content in one strip is outvoted;
+/// - `change` is the title bar's whole change since calibration: the median, over rows with a
+///   vote, of (colour now − `base`), where `base` is what was painted right after calibration;
+/// - a row with no vote, or a lone strip that leaves the rest behind, is `base` moved by `change`.
+///
+/// `prev` (what is painted now) only decides whether most rows moved together, which is when even
+/// lone strips are believed. Any number of reads land where one read would.
+pub fn follow(base: &[u32], prev: &[u32], voters: &[Voters], mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<u32> {
+    let n = base.len().min(voters.len());
+    // (colour, votes for it, readable voters) per row.
+    let polls: Vec<Option<(u32, u32, u32)>> = (0..n)
+        .map(|y| {
+            let v = voters[y];
+            let seen: Vec<u32> = (0..Voters::BITS as usize).filter(|i| v & (1 << i) != 0).filter_map(|i| strip(y, i).map(|c| c & 0x00FF_FFFF)).collect();
+            let mut best: Option<(u32, u32)> = None;
+            for &c in &seen {
+                let votes = seen.iter().filter(|&&o| close_rgb(o, c, MATCH_TOL)).count() as u32;
+                match best {
+                    Some((_, b)) if votes <= b => {}
+                    _ => best = Some((c, votes)),
+                }
             }
-        }
+            best.map(|(c, votes)| (c, votes, seen.len() as u32))
+        })
+        .collect();
+    // Rows whose strips agree (a strict majority, or a lone strip).
+    let agreed: Vec<(usize, u32, u32)> = polls
+        .iter()
+        .enumerate()
+        .filter_map(|(y, p)| p.and_then(|(c, votes, seen)| (votes * 2 > seen || seen == 1).then_some((y, c, votes))))
+        .collect();
+    if agreed.is_empty() {
+        return base[..n].to_vec();
     }
-    let mut out = prev.to_vec();
-    if read.is_empty() {
-        return out;
-    }
-    let changed: Vec<&(usize, u32)> = read.iter().filter(|(y, c)| !close_rgb(*c, prev[*y], MATCH_TOL)).collect();
-    if changed.is_empty() {
-        // Small drifts inside the tolerance are still taken, so gradients stay exact.
-        for &(y, c) in &read {
+    // The median change per channel, so a few rows with content in their strips cannot pull it.
+    let change: [i32; 3] = [16u32, 8, 0].map(|sh| {
+        let mut d: Vec<i32> = agreed.iter().map(|&(y, c, _)| ((c >> sh) & 0xFF) as i32 - ((base[y] >> sh) & 0xFF) as i32).collect();
+        d.sort_unstable();
+        d[d.len() / 2]
+    });
+    let moved = agreed.iter().filter(|&&(y, c, _)| prev.get(y).is_none_or(|&p| !close_rgb(c, p, MATCH_TOL))).count();
+    let together = moved * 2 >= agreed.len();
+    let mut out: Vec<u32> = (0..n).map(|y| shift_rgb(base[y], change)).collect();
+    for &(y, c, votes) in &agreed {
+        if votes >= 2 || together || close_rgb(c, out[y], TRUTH_TOL) {
             out[y] = c;
-        }
-        return out;
-    }
-    if changed.len() * 2 >= read.len() {
-        // Most rows moved together: the title bar itself changed. Rows without a clean strip
-        // follow by the average change of the rows that have one.
-        let mut sum = [0i64; 3];
-        for &(y, c) in &read {
-            let p = base[y];
-            for (k, sh) in [16u32, 8, 0].iter().enumerate() {
-                sum[k] += ((c >> sh) & 0xFF) as i64 - ((p >> sh) & 0xFF) as i64;
-            }
-        }
-        let cnt = read.len() as i64;
-        let avg = [(sum[0] as f64 / cnt as f64).round() as i32, (sum[1] as f64 / cnt as f64).round() as i32, (sum[2] as f64 / cnt as f64).round() as i32];
-        let mut has = vec![false; n];
-        for &(y, c) in &read {
-            out[y] = c;
-            has[y] = true;
-        }
-        for y in 0..n {
-            if !has[y] {
-                out[y] = shift_rgb(base[y], avg);
-            }
-        }
-    } else {
-        // A few rows changed on their own: app content moved into their strip. Keep their colour
-        // and stop reading that strip for them.
-        for &&(y, _) in &changed {
-            map[y] = None;
-        }
-        for &(y, c) in &read {
-            if map[y].is_some() {
-                out[y] = c;
-            }
         }
     }
     out
@@ -1131,14 +1132,14 @@ mod tests {
         let truth = vec![Some(bar); h];
         // A green pill right next to the buttons on rows 7..30, two strips wide.
         let strip = scene(bar, 0x3A4E1A, 7..30, 0..2);
-        let map = calibrate(&truth, 6, &strip);
+        let voters = calibrate(&truth, 6, &strip);
         for y in 0..h {
-            let want = if (7..30).contains(&y) { 2 } else { 0 };
-            assert_eq!(map[y], Some(want), "row {y}");
+            let want: Voters = if (7..30).contains(&y) { 0b11_1100 } else { 0b1111 };
+            assert_eq!(voters[y], want, "row {y}: the nearest {MAX_VOTERS} matching strips");
         }
         // The old single-strip read paints those rows green; the calibrated read never does.
-        let rows = follow(&vec![bar; h], &mut map.clone(), &strip);
-        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        let base = vec![bar; h];
+        assert!(follow(&base, &base, &voters, &strip).iter().all(|&c| c == bar));
     }
 
     #[test]
@@ -1147,48 +1148,74 @@ mod tests {
         let (active, inactive) = (0x202020, 0x2B2B2B);
         let truth = vec![Some(active); h];
         // Rows 7..30 have no clean strip at all (the element spans every candidate).
-        let mut map = calibrate(&truth, 4, scene(active, 0x3A4E1A, 7..30, 0..4));
-        assert!(map[7..30].iter().all(Option::is_none) && map[..7].iter().all(Option::is_some));
+        let voters = calibrate(&truth, 4, scene(active, 0x3A4E1A, 7..30, 0..4));
+        assert!(voters[7..30].iter().all(|v| *v == 0) && voters[..7].iter().all(|v| *v != 0));
         // Deactivation: the title bar fades to the inactive colour, the element stays.
-        let rows = follow(&vec![active; h], &mut map, scene(inactive, 0x3A4E1A, 7..30, 0..4));
+        let base = vec![active; h];
+        let rows = follow(&base, &base, &voters, scene(inactive, 0x3A4E1A, 7..30, 0..4));
         assert!(rows.iter().all(|&c| c == inactive), "rows without a clean strip move with the rest: {rows:06X?}");
     }
 
     #[test]
-    fn content_moving_into_a_strip_is_not_taken_for_the_title_bar() {
+    fn content_moving_into_a_strip_is_outvoted() {
         let h = 31;
         let bar = 0xF3F3F3;
-        let mut map = calibrate(&vec![Some(bar); h], 3, scene(bar, 0, 0..0, 0..0));
-        assert!(map.iter().all(|m| *m == Some(0)));
-        // A hover highlight appears in the nearest strip on rows 8..20 (a minority of rows).
-        let rows = follow(&vec![bar; h], &mut map, scene(bar, 0xDADADA, 8..20, 0..1));
+        let voters = calibrate(&vec![Some(bar); h], 3, scene(bar, 0, 0..0, 0..0));
+        assert!(voters.iter().all(|v| *v == 0b111));
+        let base = vec![bar; h];
+        // A hover highlight appears in the nearest strip on rows 8..20.
+        let rows = follow(&base, &base, &voters, scene(bar, 0xDADADA, 8..20, 0..1));
         assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
-        assert!(map[8..20].iter().all(Option::is_none), "those rows stop reading that strip");
-        assert!(map[..8].iter().all(|m| *m == Some(0)));
-        // Later the window deactivates: every row still follows.
-        let rows = follow(&vec![bar; h], &mut map, scene(0xFAFAFA, 0xDADADA, 8..20, 0..1));
+        // Later the window deactivates with the highlight still there: every row follows.
+        let rows = follow(&base, &rows, &voters, scene(0xFAFAFA, 0xDADADA, 8..20, 0..1));
         assert!(rows.iter().all(|&c| c == 0xFAFAFA), "{rows:06X?}");
+        // A row with a single strip whose strip changes on its own takes the title bar's change.
+        let one = [0b1, 0b1, 0b1, 0b1];
+        let rows = follow(&[bar; 4], &[bar; 4], &one, |y, _| Some(if y == 2 { 0x404040 } else { bar }));
+        assert_eq!(rows, vec![bar; 4]);
+    }
+
+    #[test]
+    fn something_passing_over_the_title_bar_is_never_kept() {
+        // The "lines still there" report: a light band sweeps over the title bar beside the
+        // buttons (an animation, a layered window WindowFromPoint cannot see), more rows at one
+        // read, fewer at the next. The old follow took the band where most rows changed, then
+        // kept it where only a few rows changed back, and stopped reading those rows for good.
+        let h = 34;
+        let bar = 0x1E2C33;
+        let voters = calibrate(&vec![Some(bar); h], 6, scene(bar, 0, 0..0, 0..0));
+        let base = vec![bar; h];
+        let mut rows = base.clone();
+        for band in [0..30, 6..30, 6..15, 25..34, 6..9, 0..0] {
+            rows = follow(&base, &rows, &voters, scene(bar, 0xB3B7BB, band, 0..6));
+        }
+        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        // The same with the band over the nearest strips only: it never shows at all.
+        let mut rows = base.clone();
+        for band in [0..30, 6..15, 25..34] {
+            rows = follow(&base, &rows, &voters, scene(bar, 0xB3B7BB, band, 0..2));
+            assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        }
     }
 
     #[test]
     fn covered_rows_and_gradients() {
+        let base = [0x101010, 0x111111, 0x121212];
         // A window in front covers the strip on one row: it moves with the rows that can be read.
-        let rows = follow(&[0x101010, 0x111111, 0x121212], &mut [Some(0), Some(0), Some(0)], |y, _| if y == 1 { None } else { Some(0x202020) });
-        assert_eq!(rows, vec![0x202020, 0x202020, 0x202020], "+15, the average change");
-        // While only a minority of rows can be read and none changed, the rest keep their colour.
-        let rows = follow(&[0x101010, 0x111111, 0x121212], &mut [Some(0), Some(0), Some(0)], |y, _| if y == 0 { Some(0x101010) } else { None });
-        assert_eq!(rows, vec![0x101010, 0x111111, 0x121212]);
+        let rows = follow(&base, &base, &[1, 1, 1], |y, _| if y == 1 { None } else { Some(base[y] + 0x0F0F0F) });
+        assert_eq!(rows, vec![0x1F1F1F, 0x202020, 0x212121], "+15, the average change");
         // Drifts within the tolerance (a gradient settling) are taken exactly.
-        let rows = follow(&[0x101010, 0x111111], &mut [Some(0), Some(0)], |y, _| Some(if y == 0 { 0x111111 } else { 0x121212 }));
+        let rows = follow(&base[..2], &base[..2], &[1, 1], |y, _| Some(if y == 0 { 0x111111 } else { 0x121212 }));
         assert_eq!(rows, vec![0x111111, 0x121212]);
-        // Nothing calibrated: nothing to follow, the colours stay.
-        assert_eq!(follow(&[0xABCDEF], &mut [None], |_, _| Some(0)), vec![0xABCDEF]);
+        // Nothing calibrated or nothing readable: the colours painted after calibration.
+        assert_eq!(follow(&[0xABCDEF], &[0x000000], &[0], |_, _| Some(0)), vec![0xABCDEF]);
+        assert_eq!(follow(&[0xABCDEF], &[0x000000], &[1], |_, _| None), vec![0xABCDEF]);
     }
 
     #[test]
     fn a_read_under_the_overlay_that_is_not_the_title_bar_is_not_painted() {
-        // The reported screenshot: a plain dark-green title bar, but the read under the overlay
-        // caught other pixels (light lines on rows 3..15, the app's green content on rows 20..34).
+        // The first reported screenshot: a plain dark-green title bar, but the read under the
+        // overlay caught other pixels (light lines on rows 3..15, app green on rows 20..34).
         let h = 34;
         let bar = 0x162312;
         let truth: Vec<Option<u32>> = (0..h)
@@ -1203,13 +1230,11 @@ mod tests {
             })
             .collect();
         let strip = scene(bar, 0, 0..0, 0..0);
-        let map = calibrate(&truth, 4, &strip);
-        let rows = fill_rows(&checked_truth(&truth, &map, |_| true), 0);
+        let voters = calibrate(&truth, 4, &strip);
+        let rows = fill_rows(&checked_truth(&truth, &voters, |_| true), 0);
         assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
-        // And nothing is left for `follow` to never correct: later reads keep it plain.
-        let mut map = calibrate(&rows.iter().map(|&c| Some(c)).collect::<Vec<_>>(), 4, &strip);
-        assert!(map.iter().all(Option::is_some));
-        assert!(follow(&rows, &mut map, &strip).iter().all(|&c| c == bar));
+        // Later reads follow the strips on every row, including the ones that had no vote.
+        assert!(follow(&rows, &rows, &voters, &strip).iter().all(|&c| c == bar));
     }
 
     #[test]
@@ -1228,39 +1253,31 @@ mod tests {
         let h = 31;
         let strip = scene(bar, 0, 0..0, 0..0);
         let truth: Vec<Option<u32>> = (0..h).map(|y| strip_consensus(4, |i| strip(y, i))).collect();
-        let map = calibrate(&truth, 4, &strip);
-        assert!(map.iter().all(Option::is_some));
-        assert!(fill_rows(&checked_truth(&truth, &map, |_| true), 0x18181B).iter().all(|&c| c == bar));
+        let voters = calibrate(&truth, 4, &strip);
+        assert!(voters.iter().all(|v| *v != 0));
+        assert!(fill_rows(&checked_truth(&truth, &voters, |_| true), 0x18181B).iter().all(|&c| c == bar));
     }
 
     #[test]
     fn rows_without_a_clean_strip_do_not_drift_over_many_reads() {
         let h = 31;
         let bar = 0x1E2C33;
-        // Rows 7..30 have no clean strip (content beside the buttons on every candidate).
+        // Rows 7..30 have no clean strip (content beside the buttons on every candidate), and
+        // they are a little lighter than the top rows (a gradient).
         let el = 0x2A6F86;
-        // A gradient: those rows are a little lighter than the top ones.
         let low = 0x2E3C43;
         let truth: Vec<Option<u32>> = (0..h).map(|y| Some(if (7..30).contains(&y) { low } else { bar })).collect();
         let calm = scene(bar, el, 7..30, 0..4);
-        let mut map = calibrate(&truth, 4, &calm);
+        let voters = calibrate(&truth, 4, &calm);
         let base = fill_rows(&truth, 0);
         // The title bar flashes white and back (a hover glow, a light flyout passing) 50 times.
         let lit = scene(0xFFFFFF, el, 7..30, 0..4);
         let mut rows = base.clone();
         for _ in 0..50 {
-            rows = follow_from(&base, &rows, &mut map, &lit);
-            rows = follow_from(&base, &rows, &mut map, &calm);
+            rows = follow(&base, &rows, &voters, &lit);
+            rows = follow(&base, &rows, &voters, &calm);
         }
         assert_eq!(rows, base, "{rows:06X?}");
-        // The old chained shift clamps at white and comes back darker.
-        let mut map2 = calibrate(&truth, 4, &calm);
-        let mut old = base.clone();
-        for _ in 0..3 {
-            old = follow(&old, &mut map2, &lit);
-            old = follow(&old, &mut map2, &calm);
-        }
-        assert_ne!(old[10], low, "the check would have caught the drift");
     }
 
     #[test]
@@ -1269,23 +1286,23 @@ mod tests {
         // App content beside the buttons on every candidate: the plain read under the buttons stays.
         let bar = 0x202020;
         let truth = vec![Some(bar); h];
-        let map = calibrate(&truth, 4, scene(bar, 0x3A4E1A, 7..30, 0..4));
-        assert_eq!(checked_truth(&truth, &map, |_| true), truth);
+        let voters = calibrate(&truth, 4, scene(bar, 0x3A4E1A, 7..30, 0..4));
+        assert_eq!(checked_truth(&truth, &voters, |_| true), truth);
         // A gradient whose middle rows have no clean strip: those rows keep their own colour.
         let grad: Vec<Option<u32>> = (0..h as u32).map(|y| Some(0x10_10_10 + y * 0x01_01_01)).collect();
-        let map: Vec<Option<u8>> = (0..h).map(|y| if (8..24).contains(&y) { None } else { Some(0) }).collect();
-        assert_eq!(checked_truth(&grad, &map, |_| true), grad);
+        let voters: Vec<Voters> = (0..h).map(|y| if (8..24).contains(&y) { 0 } else { 1 }).collect();
+        assert_eq!(checked_truth(&grad, &voters, |_| true), grad);
         // A row no strip could be read on (a window in front beside the overlay) is believed.
         let odd = {
             let mut t = vec![Some(bar); 3];
             t[1] = Some(0xFFFFFF);
             t
         };
-        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |y| y != 1), odd);
-        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |_| true), vec![Some(bar); 3]);
+        assert_eq!(checked_truth(&odd, &[1, 0, 1], |y| y != 1), odd);
+        assert_eq!(checked_truth(&odd, &[1, 0, 1], |_| true), vec![Some(bar); 3]);
         // Rows another window covers under the overlay stay unknown; nothing checked keeps the read.
-        assert_eq!(checked_truth(&[Some(bar), None], &[Some(0), None], |_| true), vec![Some(bar), None]);
-        assert_eq!(checked_truth(&odd, &[None, None, None], |_| true), odd);
+        assert_eq!(checked_truth(&[Some(bar), None], &[1, 0], |_| true), vec![Some(bar), None]);
+        assert_eq!(checked_truth(&odd, &[0, 0, 0], |_| true), odd);
     }
 
     #[test]

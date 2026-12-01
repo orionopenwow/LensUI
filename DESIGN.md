@@ -16,6 +16,7 @@
 6. [Many displays](#6-many-displays)
 7. [Words](#7-words)
 8. [Before you ship](#8-before-you-ship)
+9. [Visual parity: proving it looks right](#9-visual-parity-proving-it-looks-right)
 
 ---
 
@@ -114,6 +115,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).
 - Proportions: `11.5px–12px` diameter (`5.75px` radius) with `20px` center-to-center spacing (`8px` gap), scaled per-monitor by DPI, matching Control Center's own traffic lights.
 - Rendered natively on Lens windows and across **all visible third-party Windows apps** via the Multi-Window Z-Ordered Win32 Caption Pool (`win_caption_engine.rs`) with occlusion-safe titlebar pixel matching and true per-window Z-order (no bleed-through).
+- **Blend rule:** on other apps' windows every overlay pixel that is not a dot is the title bar's own colour on that row, through focus changes, maximise, snap, hover and anything passing over the title bar. It is proved by the three rigs in §9, not by eye.
 
 ### 3.6 Settings and first-run setup
 - **Unified Theme Control Array:** Color Wheel sits on the left (`212px`), paired directly inside the same card with the 3 brushed-metal rotary knobs on top and the Icon Style & Icon Shape chips tucked right beneath a `1px` hairline divider — zero dead vertical whitespace.
@@ -302,3 +304,22 @@ A surface or change is ready when every line holds:
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
+- [ ] **Visual parity:** anything Lens paints over Windows or another app (window dots, covers, borders, dimming, snip frames) passes its live pixel check on real Windows in CI, and a bug report with a screenshot first becomes a failing scene in that rig, then a fix (§9).
+
+---
+
+## 9. Visual parity: proving it looks right
+
+Anything Lens draws on top of Windows or another app has to be indistinguishable from what is under it except where it means to differ. "Looks fine here" is not proof (P10): a title bar that blended on one PC showed lines, a dark box and a slowly darkening patch on another. So each such look is proved at three levels, and a fix is not done until all three pass.
+
+1. **Logic, every PR, any machine.** The decisions are pure functions with unit tests (`src-tauri/src/caption_paint.rs`: rendering, sampling, calibration, following). Each reported glitch is first turned into a test that reproduces its numbers from the screenshot (the reported title bar colour and the wrong rows), then fixed. A test of a sequence of reads, not just one, because a glitch that builds up over time only shows across many.
+2. **Simulated pixels, every PR, headless.** `tools/parity/caption/run.mjs` runs the real Rust code over every theme pack, Windows' own title bars and app scenes at 100–250 % scaling, composites the overlay and fails on any pixel outside the dots that differs by more than 2 per channel. It also checks that the old behaviour fails, so the rig can catch what it claims to catch.
+3. **Live pixels, every PR, real Windows.** The `caption-pixels` scenario in `tests/e2e/run.mjs` runs the real Lens on the Windows runner over Notepad's light title bar and a dark title bar (`tools/e2e/caption-lab-window.ps1`). For each step (settle, lose focus, regain it, maximise, restore, snap, the real pointer hovering each dot, and a click-through layered window sweeping light bands over the title bar while the window is activated, maximised and restored), `tools/e2e/caption-pixels.ps1` reads the screen and compares every non-dot overlay pixel with the title bar beside it, row by row. A row fails when more than 4 % of its pixels differ by more than 6 per channel. 8× screenshots of every step are in the `e2e-windows` artifact under `caption/`.
+
+Rules that came out of this:
+
+- **No one-way doors.** State that can only be set, never corrected by a later read, turns one bad frame into a permanent glitch. Every live read re-derives the colours from the screen; a colour is believed when several independent samples agree, never because it was believed before.
+- **Never paint a guess.** When nothing trustworthy can be read, keep the last good colours or keep the overlay hidden so Windows' own buttons show. A built-in fallback colour is never painted.
+- **No chained arithmetic.** Work from the last calibrated state plus the total change, not from the previous frame, so rounding and clamping cannot pile up.
+- **Things the hit test cannot see are on the screen.** `WindowFromPoint` looks through layered click-through windows (animations, other apps' overlays, Lens's own effects), but the screen capture does not. The live rig sweeps one over the title bar on purpose.
+- **What CI cannot reach is said out loud.** The runner has no Mica, accent title bars or mixed-DPI monitors. A PR that touches these looks lists what still needs a look on a real PC (the checklist in `docs/WINDOW_STYLING.md`).
