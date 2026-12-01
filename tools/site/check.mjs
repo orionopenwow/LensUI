@@ -78,7 +78,8 @@ const audit = () => {
   document.querySelectorAll("[id]").forEach((e) => (ids[e.id] = (ids[e.id] || 0) + 1));
   Object.entries(ids).filter(([, n]) => n > 1).forEach(([id]) => out.push(`duplicate id: ${id}`));
   // Contrast: every visible text node's colour against its first opaque background.
-  const parse = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
+  // color-mix() computes to "color(srgb r g b / a)" with channels 0..1; rgb() uses 0..255.
+  const parse = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); return c.startsWith("color(srgb") ? [v[0] * 255, v[1] * 255, v[2] * 255, ...v.slice(3)] : v; };
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && (c[3] ?? 1) > 0.9) return c; if (getComputedStyle(e).backgroundImage !== "none" && e !== el) return null; } return parse(getComputedStyle(document.body).backgroundColor); };
   const done = new Set();
