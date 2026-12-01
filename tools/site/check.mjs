@@ -371,7 +371,11 @@ async function waitDesk(page, sel = "#lab-desk") {
     for (const w of d.wins.values()) { const doc = w.frame.contentDocument; if (!w.ready || !doc?.querySelector(L.APPS[w.app].marker)) bad.push(w.app); }
     return bad;
   });
-  expect(!(await realOnDesk()).length, "every window on the desk is the real surface", (await realOnDesk()).join(", "));
+  // waitDesk only waits for the first ready window; give the rest up to 8 s to finish loading
+  // before judging (on slow runners a window can still be loading here, then pass a moment later).
+  let notReal = await realOnDesk();
+  for (let t = 0; notReal.length && t < 16; t++) { await page.waitForTimeout(500); notReal = await realOnDesk(); }
+  expect(!notReal.length, "every window on the desk is the real surface", notReal.join(", "));
   const box = await deskBox(page);
   await page.waitForTimeout(600);
   // Nothing hand-built stands in for the app: the demo has no mock title bars, menus or app bodies.
