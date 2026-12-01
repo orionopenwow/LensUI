@@ -8,6 +8,9 @@
 #  and shows "Restart to update". The pre-release never becomes "Latest", so the README's download
 #  link keeps pointing at the newest published release.
 #
+#  Nothing is published unless the build boots cleanly on Windows CI (tests/e2e/startup.mjs); the
+#  main-build tag, which source folders follow, moves only then too.
+#
 #  Needs the same secrets as release.yml (docs/RELEASING.md). Without them it skips, green.
 name: main-channel
 
@@ -110,6 +113,18 @@ jobs:
           } | ConvertTo-Json -Depth 5 -Compress
           Set-Content -Path main-override.json -Value $override -Encoding utf8NoBOM
           bun run tauri build --bundles nsis --config main-override.json
+
+      # The quality gate (DESIGN.md "Quality assurance"): the exact exe this push ships must start
+      # cleanly, Dock and Top Bar within the budget, also with every core busy. If it doesn't,
+      # nothing is published and the main-build tag stays where it was, so neither installed copies
+      # nor source folders (which follow that tag) get this build.
+      - name: Start-up smoke on the build that ships (gate)
+        if: steps.keys.outputs.ok == '1'
+        shell: pwsh
+        env:
+          LENS_EXE: src-tauri/target/release/lens-ui.exe
+          LENS_SAFE_MODE_CHOICE: normal
+        run: node tests/e2e/startup.mjs
 
       - name: Mission Control stays out (bundle)
         if: steps.keys.outputs.ok == '1'

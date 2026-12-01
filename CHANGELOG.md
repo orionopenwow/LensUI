@@ -154,6 +154,19 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
+  rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
+  not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a
+  restart (which failed the same way until the build ended). A stuck main thread no longer counts
+  against a page's start-up time, pages get three times as long while Lens is compiling, and after
+  giving up the guard keeps retrying quietly and puts the Dock back by itself.
+- **Lens starts faster.** The Dock and Top Bar load first; the dozen other start-up windows are
+  built once both are ready, instead of all competing at once.
+- **A build that doesn't start never reaches anyone.** A Windows start-up smoke (three starts and
+  one with every core busy, each within its time budget, no load guard retries) runs on every PR,
+  and on the exact exe before the main channel or a release publishes it. Restart to update in a
+  source folder only goes as far as the last commit that passed it. DESIGN.md §9 sets out the
+  quality gate for every merge and update.
 - **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
   keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
   it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
