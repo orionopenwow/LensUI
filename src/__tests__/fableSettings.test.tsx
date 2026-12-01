@@ -429,9 +429,9 @@ describe("flourishes", () => {
     expect(html).toMatch(/tux-accent-sample is-current" data-strength="balanced"/);
   });
 
-  test("the note beside Accent strength is one fixed line, so a theme switch never moves the page", () => {
+  test("the note beside Accent strength wraps to at most two lines, within the row height, so a theme switch never moves the page", () => {
     expect(read("src/themeux/ThemeTab.tsx")).toContain('className="cc-desc tux-accent-note"');
-    expect(read("src/surfaces/ControlCenterSurface.css")).toMatch(/\.tux-accent-note \{[^}]*min-height: 16px;[^}]*white-space: nowrap;/);
+    expect(read("src/surfaces/ControlCenterSurface.css")).toMatch(/\.tux-accent-note \{[^}]*min-height: 16px;[^}]*-webkit-line-clamp: 2;/);
   });
 
   test("the swatch tick lands once with the spring; swatches no longer scale on hover", () => {

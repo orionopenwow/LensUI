@@ -635,7 +635,8 @@
 }
 
 /* Accent strength: the control, one live sample of the chosen strength
-   (src/themeux/AccentStrengthPreview.tsx) and a one-line note, all on one row. */
+   (src/themeux/AccentStrengthPreview.tsx) and a short note, on one row; at narrow widths
+   the note takes up to two lines rather than being cut off. */
 .tux-accent-row {
   display: flex;
   align-items: center;
@@ -653,8 +654,10 @@
   min-width: 0;
   min-height: 16px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .tux-accent-sample {
   display: inline-flex;
