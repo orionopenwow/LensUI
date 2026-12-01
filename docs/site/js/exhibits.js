@@ -53,7 +53,7 @@ export const STEP_MS = 5200;
 function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
   const cap = ex.querySelector(".xcap-t") ?? ex.querySelector(".xcap"), dots = [...ex.querySelectorAll(".xdots i")], pause = ex.querySelector("[data-xpause]");
   const capK = ex.querySelector(".xcap-k"), capL = ex.querySelector(".xcap-l"), strip = ex.querySelector(".xcap");
-  let i = 0, timer = 0, seen = false, held = false, paused = false, taken = false;
+  let i = 0, timer = 0, seen = false, held = false, paused = false, taken = false, busy = false;
   const show = (k) => {
     i = (k + n) % n;
     dots.forEach((d, j) => d.classList.toggle("on", j === i));
@@ -62,10 +62,13 @@ function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
       if (reducedMotion()) put();
       else { strip.classList.add("is-fade"); setTimeout(() => { put(); strip.classList.remove("is-fade"); }, 260); }
     }
-    onStep(i);
+    // A step that returns a promise holds the clock until its action has played (slow machines).
+    busy = false;
+    const r = onStep(i);
+    if (r?.then) { busy = true; const me = i; r.finally(() => { if (i === me) { busy = false; run(); } }); }
   };
   // While a desk window is being dragged (html.is-calm) the loop waits, so the drag gets the frames.
-  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, typeof ms === "function" ? ms(i) : ms); };
+  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !busy && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, typeof ms === "function" ? ms(i) : ms); };
   const hold = (on) => { held = on; run(); };
   ex.addEventListener("pointerenter", () => hold(true));
   ex.addEventListener("pointerleave", () => hold(false));
