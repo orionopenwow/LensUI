@@ -54,12 +54,12 @@ Every card and option in Lens Settings, grouped by tab. Each line is where to fi
 - **Shell mode (advanced)** — Start Lens instead of the Windows taskbar and desktop when you sign in. This account only.
 - Also here: Run Lens when Windows starts, Legacy in-app window styling (experimental), Create rarely used windows on demand, System tray in the Top Bar (experimental), Clipboard history, Keyboard tiling shortcuts, Alt+1–9 opens Dock apps, Global shortcuts.
 
-## AI & Command
+## Lens Magic
 
 - **From your browser and files** — From your browser and files. Bridge inbox
 - **Claude Desktop and Claude Code** — One click lets Claude see and arrange your desktop through Lens. Every change goes through Lens's approval card and the safety check, and is logged.
-- **Who answers** — Every suggestion waits for your Approve. Nothing runs on its own.
-  Options: Privacy, AI may suggest.
+- **Lens Magic is on** — Every suggestion waits for your Approve. Nothing runs on its own.
+  Options: Who answers, Privacy, AI may suggest.
 - **Lens Command** — One box for asking, doing, your Shelf and clipboard history. Opens with.
   Options: Shortcut, Opens in, Offer as context when it opens, Look, Keep the conversation when it closes, Show the Shelf beside it, Lens Mini, Edge Shelf, Selection bar, Read the selection when I open Mini, Which AI each command uses.
 - **Clipboard history** — Keeps what you copy so you can paste it again from Lens Command. Stored encrypted on this PC only; never synced.
@@ -85,7 +85,7 @@ Every card and option in Lens Settings, grouped by tab. Each line is where to fi
   Options: Saving and sharing, Recording, Lens Snip, Shortcut, Use the Print Screen key, Start in, After a capture, Include the pointer, Suggest what to hide, Text language, Frame, Save to, File name, Recent apps, Show recent apps, Pins, Format, Quality, Frames per second, Microphone, Keep a history, Keep for.
 - **Lens Browser** — Spaces, vertical tabs, the Lens right-click menu, YouTube transcripts, and an agent that always asks before it submits. It keeps its own sign-ins, separate from your main browser, and nothing syncs.
   Options: Sleep tabs after, Tabs awake at most, Search with, Lens blocks ads and trackers, Site icons, Lens right-click menu on pages, Hold right-click for Magic, Lens buttons on pages, Link rules, Privacy: what is sent, Site permissions.
-- **Permissions** — Permissions. AI & Command ›
+- **Permissions** — Permissions. Lens Magic ›
 - **Agent safety** — Checks every step an AI agent takes, from Lens, voice or Claude, before it runs. It works on this PC and sends nothing anywhere.
 - **Guide** — Ask "how do I…" and get the exact setting with a Show me button, or follow short interactive lessons. Works offline; nothing about what you use leaves this PC.
   Options: Tip of the day, Lessons.

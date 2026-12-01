@@ -9,6 +9,8 @@ export interface DockResult {
   badge: string;
   kind: "apps" | "files" | "folders" | "recent" | "action";
   iconUrl: string | null | undefined;
+  /** File, folder or app path, for its real Windows icon. */
+  path?: string;
   run: () => void;
 }
 
@@ -42,6 +44,7 @@ export function toDockResults(
       badge: armed ? "Confirm ↵" : resultBadge(item),
       kind: KIND_MAP[item.kind],
       iconUrl: item.iconUrl,
+      path: item.path,
       run: () => {
         activate(item);
       },

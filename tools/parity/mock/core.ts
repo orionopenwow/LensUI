@@ -5,6 +5,7 @@ import { applyThemePack } from "../../../src/themes/packs";
 import { applyFeaturedLook, isFeatured } from "../../../src/themes/featured";
 import { wallpaperHandlers } from "./wallpapers";
 import { emitLocal } from "./event";
+import { shellIconFor } from "./shellIcons";
 import { placeholderArt } from "../../../src/music/art";
 const params = new URLSearchParams(location.search);
 const preset = params.get("preset") || "obsidian";
@@ -56,12 +57,15 @@ if (preset.startsWith("cc-") || preset.startsWith("living-")) config = applyThem
 if (params.get("pack")) config = applyThemePack(config, preset);
 // ?look=1: the whole featured look (font, glass, Dock style and feel), as "Apply" does it.
 if (params.get("look") && isFeatured(preset)) config = applyFeaturedLook(config, preset);
+if (params.get("fileicons")) config = { ...config, func: { ...config.func, fileIcons: params.get("fileicons") } };
 // ?shape=expressive|dotmatrix and ?dockStyle=islands: style-layer scenes (tools/parity/styles).
 // ?accent=2563EB (a custom accent, no #) and ?accentStrength=subtle|balanced|vivid: accent scenes.
 if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom", customAccent: `#${params.get("accent")}` };
 if (params.get("accentStrength")) (config.theme as any).accentStrength = params.get("accentStrength");
 if (params.get("shape")) config.theme.shapeStyle = params.get("shape");
 if (params.get("dockStyle")) config.dock.style = params.get("dockStyle");
+// ?magic=claude|cloud|local: Lens Magic on with that AI (the orb's engine label, Settings).
+if (params.get("magic")) (config as any).ai = { ...((config as any).ai ?? {}), enabled: true, provider: params.get("magic"), cloud_preset: "openai", local_model: "llama3.2:3b" };
 // ?dockFinish=brushed&dockEdge=chamfer: Dock finishes (src/dock/finishes.ts, tools/parity/finishes).
 if (params.get("dockFinish")) config.dock.finish = params.get("dockFinish");
 if (params.get("dockEdge")) config.dock.edge = params.get("dockEdge");
@@ -121,12 +125,52 @@ const handlers: Record<string, (a: any) => any> = {
     providers: [
       { id: "script", kind: "script", label: "Offline helper", available: true, model: "", is_local: true, needs_key: false, has_key: false },
       { id: "local", kind: "local", label: "Ollama", available: true, model: "llama3.2:3b", is_local: true, needs_key: false, has_key: false },
-      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: false },
+      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: params.get("magic") === "claude" },
+      { id: "cloud", kind: "cloud", label: "OpenAI", available: params.get("magic") === "cloud", model: "gpt-4o-mini", is_local: false, needs_key: true, has_key: params.get("magic") === "cloud" },
     ],
-    active: "off",
+    active: params.get("magic") ?? "off",
     privacy: "local_only",
   }),
   ai_usage_log: () => [],
+  // Lens Magic (docs/LENS_MAGIC.md). ?magicstore=1 has a few routines and skills saved.
+  ai_cloud_presets: () => [
+    { id: "openai", label: "OpenAI", default_model: "gpt-4o-mini", key_url: "https://platform.openai.com/api-keys", has_key: params.get("magic") === "cloud" },
+    { id: "gemini", label: "Google Gemini", default_model: "gemini-2.5-flash", key_url: "https://aistudio.google.com/apikey", has_key: false },
+    { id: "openrouter", label: "OpenRouter", default_model: "openrouter/auto", key_url: "https://openrouter.ai/keys", has_key: false },
+    { id: "groq", label: "Groq", default_model: "llama-3.3-70b-versatile", key_url: "https://console.groq.com/keys", has_key: false },
+    { id: "mistral", label: "Mistral", default_model: "mistral-small-latest", key_url: "https://console.mistral.ai/api-keys", has_key: false },
+  ],
+  magic_get: () =>
+    params.get("magicstore")
+      ? {
+          version: 1,
+          routines: [
+            { id: "r-1", name: "Focus", steps: ["do not disturb for 60 minutes", "volume 20", "open spotify"] },
+            { id: "r-2", name: "Wind down", steps: ["night light on", "brightness 40", "make it cosy"] },
+            { id: "r-3", name: "Present", steps: ["do not disturb for 2 hours", "show desktop"] },
+          ],
+          skills: [
+            { id: "s-1", name: "Short answers", description: "Any question", instructions: "Answer in three sentences or fewer unless I ask for more. Lead with the answer.", enabled: true, source: "you" },
+            { id: "s-2", name: "Release notes", description: "Writing release notes or changelogs", instructions: "Group changes under New, Improved and Fixed.", enabled: false, source: "imported" },
+          ],
+        }
+      : { version: 1, routines: [], skills: [] },
+  magic_save: (a: any) => a.store,
+  magic_reset: () => null,
+  magic_preview_steps: (a: any) =>
+    (a.steps ?? []).map((t: string) => {
+      const known: [RegExp, string, string][] = [
+        [/do not disturb for (\d+) (minutes|hours?)/i, "set_dnd", "Turn on Do not disturb for $1 $2"],
+        [/^volume (\d+)/i, "set_volume", "Set the volume to $1%"],
+        [/^brightness (\d+)/i, "set_brightness", "Set brightness to $1%"],
+        [/night light on/i, "set_night_light", "Turn on night light"],
+        [/^open (\w+)/i, "launch_app", "Open $1"],
+        [/show desktop/i, "show_desktop", "Show the desktop"],
+      ];
+      const hit = known.find(([re]) => re.test(t));
+      return hit ? { text: t, summary: t.replace(hit[0], hit[2]), tool: hit[1], ok: true } : { text: t, summary: "", tool: null, ok: false };
+    }),
+  magic_run_routine: () => "ai-mock-routine",
   // The offline intent engine (ai/intent.rs) for a couple of common phrasings.
   ai_intent: (a: any) =>
     /dark mode/i.test(a.text ?? "")
@@ -247,6 +291,8 @@ const handlers: Record<string, (a: any) => any> = {
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,
   get_icon_for_path: () => null,
+  // Real Windows file icons (src/icons/fileIcons.tsx): harness stand-ins, see mock/shellIcons.ts.
+  get_shell_icon: (a) => shellIconFor(String(a?.path ?? "")),
   // A playing Spotify track with a timeline, for the Dock's music pop-out (DockMusicCard). `?musicArt=1`
   // adds generated artwork (src/music/art.ts, never real album art) so the sound glow takes its
   // colours; without it the glow falls back to the theme accent. `?musicPaused=1` pauses it.
@@ -413,6 +459,26 @@ export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {
 }
 export function convertFileSrc(p: string) { return p; }
 export function isTauri() { return false; }
+
+// The Desktop tab suite (tools/robust/desktop-tab.mjs, ?dfitems=1): sample desktop items, the
+// icons start shown, and the drawer answers with where its tab sits (the fly-out origin). Without
+// the flag nothing changes, so the goldens stay as they are.
+if (params.get("dfitems") === "1") {
+  let hidden = false;
+  const items = Array.from({ length: 14 }, (_, i) => {
+    const kind = i % 3;
+    const name = kind === 0 ? `Project ${i + 1}` : kind === 1 ? `notes-${i + 1}.md` : `App ${i + 1}.lnk`;
+    return { name, path: `C:\\Users\\u\\Desktop\\${name}`, isDir: kind === 0, ext: kind === 1 ? "md" : kind === 2 ? "lnk" : "", isShortcut: kind === 2 };
+  });
+  Object.assign(handlers, {
+    list_desktop_items_cmd: () => items,
+    get_desktop_icons_hidden_cmd: () => hidden,
+    set_desktop_icons_hidden_cmd: (a: any) => (hidden = !!a?.hide),
+    set_desktop_folder_expanded_cmd: (a: any) => (a?.expanded ? [42, 230] : [42, 34]),
+    desktop_folder_layout_cmd: () => ({ edge: "left" }),
+    desktop_folder_drag_cmd: (a: any) => (a?.phase === "end" ? { edge: "left" } : null),
+  });
+}
 
 // Lens Music for the Now Playing window and Immersive (tools/visual/run.mjs, ?music=1): Music on, a
 // playing sample track with generated artwork and original placeholder lyrics. Without the flag the
@@ -620,6 +686,33 @@ if (params.get("music") === "1") {
       /* no storage in this context */
     }
   }
+}
+
+// Lens Mobile (?mobile=on | pair), camera gestures (?gestures=on), the Lens Arcade (docs/MOBILE.md).
+{
+  const mobileOn = params.get("mobile");
+  if (mobileOn) (config as any).mobile = { enabled: true, level: "full" };
+  if (params.get("gestures")) (config as any).gestures = { enabled: true, when: "media", sensitivity: 3, off: [] };
+  const now = Date.now();
+  const info = () => ({
+    on: !!mobileOn,
+    pairUrl: mobileOn === "pair" ? `http://192.168.1.20:43121/#p=0123456789abcdef.${"Q".repeat(43)}` : null,
+    pairExpiresMs: mobileOn === "pair" ? now + 4.6 * 60_000 : null,
+    address: "192.168.1.20:43121",
+    level: "full",
+    devices: mobileOn
+      ? [
+          { id: "a1", name: "iPhone", addedMs: now - 3 * 864e5, lastSeenMs: now, connected: true },
+          { id: "b2", name: "Pixel 8", addedMs: now - 10 * 864e5, lastSeenMs: now - 2 * 3600e3, connected: false },
+        ]
+      : [],
+    connected: mobileOn ? 1 : 0,
+    note: null,
+  });
+  for (const k of ["mobile_status", "mobile_set_on", "mobile_pair", "mobile_cancel_pair", "mobile_remove_device", "mobile_set_level"]) handlers[k] = info;
+  handlers.mobile_players = () => (mobileOn ? [{ player: 1, name: "iPhone" }, { player: 2, name: "Pixel 8" }] : []);
+  for (const k of ["mobile_game_push", "open_arcade_cmd", "arcade_close", "gestures_apply", "gestures_practice", "gestures_state", "gestures_hand", "gestures_points"]) handlers[k] = () => null;
+  handlers.gestures_should_watch = () => ({ watch: false, games: false, sensitivity: 3 });
 }
 
 // Desktop drawer and Organise (src/surfaces/desktop). The `desktopfolder` surface gets a cluttered

@@ -69,6 +69,7 @@ mod syssettings;
 mod app;
 mod apps;
 mod thumbdesk;
+mod shell_icons;
 mod cleaner;
 mod bridge;
 mod browser;
@@ -81,6 +82,8 @@ mod coreapps;
 mod commands;
 mod control;
 mod media;
+mod mobile;
+mod gestures;
 mod music;
 mod shelf;
 mod guide;
@@ -592,6 +595,7 @@ pub fn run() {
             commands::dock::get_running_windows,
             attention::get_dock_attention,
             commands::dock::get_icon_for_path,
+            commands::dock::get_shell_icon,
             commands::dock::focus_window_cmd,
             commands::dock::window_action_cmd,
             commands::theme::set_windows_titlebar_accent_cmd,
@@ -641,7 +645,8 @@ pub fn run() {
             commands::surfaces::set_desktop_icons_hidden_cmd,
             commands::surfaces::get_desktop_icons_hidden_cmd,
             commands::surfaces::set_desktop_folder_expanded_cmd,
-            commands::surfaces::desktop_folder_moved_cmd,
+            commands::surfaces::desktop_folder_drag_cmd,
+            commands::surfaces::desktop_folder_bring_back_cmd,
             commands::surfaces::desktop_folder_layout_cmd,
             commands::desktop_organise::desktop_organise_apply,
             commands::desktop_organise::desktop_organise_history,
@@ -804,6 +809,14 @@ pub fn run() {
             commands::ai::ai_intent,
             commands::ai::ai_run_intent,
             commands::ai::ai_usage_log,
+            commands::ai::ai_cloud_presets,
+            commands::ai::magic_get,
+            commands::ai::magic_save,
+            commands::ai::magic_reset,
+            commands::ai::magic_skill_parse,
+            commands::ai::magic_skill_markdown,
+            commands::ai::magic_preview_steps,
+            commands::ai::magic_run_routine,
             commands::voice::voice_setup_find,
             commands::voice::voice_setup_use_found,
             commands::voice::voice_status,
@@ -1018,6 +1031,23 @@ pub fn run() {
             commands::dashboard::open_dashboard,
             commands::dashboard::toggle_dashboard,
             commands::dashboard::dashboard_hide,
+            commands::mobile::mobile_status,
+            commands::mobile::mobile_set_on,
+            commands::mobile::mobile_pair,
+            commands::mobile::mobile_cancel_pair,
+            commands::mobile::mobile_remove_device,
+            commands::mobile::mobile_set_level,
+            commands::mobile::mobile_players,
+            commands::mobile::mobile_game_push,
+            commands::mobile::open_arcade_cmd,
+            commands::mobile::arcade_close,
+            commands::mobile::gestures_should_watch,
+            commands::mobile::gestures_apply,
+            commands::mobile::gestures_practice,
+            commands::mobile::gestures_state,
+            commands::mobile::gestures_fire,
+            commands::mobile::gestures_points,
+            commands::mobile::gestures_hand,
             commands::desktop_widgets::desktop_widgets_available,
             commands::desktop_widgets::desktop_widgets_state,
             commands::desktop_widgets::desktop_widgets_save,

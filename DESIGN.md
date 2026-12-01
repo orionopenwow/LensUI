@@ -1,74 +1,121 @@
-# Lens — Living Design Document
+# Lens design
 
-> **Mission, brand and design philosophy:** [`docs/brain/IDENTITY.md`](docs/brain/IDENTITY.md) is the top-level source (it wins on conflicts). This file holds the surface specs.
+> **What this is.** The one place that says how Lens looks, moves and behaves, and why. Every surface (the Docks, the Top Bar, Settings, Quick settings, Search, the Launcher, Overview, Command, Magic, the Lens apps and the native Win32 overlays) follows it, so Lens feels like one calm desktop instead of a pile of features.
+>
+> **How to read it.** Start with §1, the ten principles: they decide every case this document doesn't spell out. §2 to §7 are the rules for each part, and §8 is the check before you ship. Mission, brand and the promises Lens keeps are in [`docs/brain/IDENTITY.md`](docs/brain/IDENTITY.md); where the two disagree, IDENTITY wins and this file gets fixed. Agents also obey [`AGENTS.md`](AGENTS.md).
+>
+> **How to change it.** Change this file in the same PR as the decision or the code that sets a new rule. Keep section numbers stable: code and tests cite them (`§3.7`, `§4.1`, `§5.1`–`§5.5`).
 
-> **Purpose:** Single source of truth for Lens's visual language, motion physics, surface geometry, and interaction patterns. Every surface (`TopBar`, `Dock`, `QuickSettings`, `ControlCenter`, `CommandPalette`, `WidgetDrawer`, and native Win32 overlays) must follow this document so the shell feels unified, intentional, and cohesive.
+## Contents
+
+1. [Principles](#1-principles)
+2. [Look: colour, type, icons](#2-look-colour-type-icons)
+3. [Surfaces and geometry](#3-surfaces-and-geometry)
+4. [Controls](#4-controls)
+5. [Motion & Feel](#5-motion--feel)
+6. [Many displays](#6-many-displays)
+7. [Words](#7-words)
+8. [Before you ship](#8-before-you-ship)
 
 ---
 
-## 1. Core Aesthetic Philosophy
+## 1. Principles
 
-- **Obsidian Monochrome Chrome:** Lens's own chrome is permanently monochrome Black & White (`#09090b` obsidian surfaces, `#fafafa` high-contrast foreground, `rgb(255 255 255 / 0.08–0.14)` hairline borders).
-- **Intentional Color:** Color is reserved strictly for:
-  1. Full-color application icons in the Dock (**never** strip color or apply monochrome filters to app icons).
-  2. Minimal semantic accents on active quick-control tiles and fill bars (Volume blue `#60A5FA`, Night Mode amber `#FBBF24`, Audio cyan `#38BDF8`, Power emerald `#34D399`).
-  3. The person's accent (the Color Wheel, or the Windows accent). Inside Lens it appears only on things that are **on or selected**: switch tracks, the mark under a running app, focus rings, slider and meter fills, selected chips and tabs, the one primary button of a card or step, a soft wash on the selected row, and selected text (`::selection`, the accent with its readable ink). How much is the **Accent strength** setting (Subtle · Balanced · Vivid, default Balanced). Surfaces, text and resting controls stay monochrome, and a white, black or grey accent shows no colour at all. Always through the accent tokens (§4.1), never the raw `--lens-accent`.
-  4. Window buttons (**Yellow `#FEBC2E` · Green `#28C840` · Red `#FF5F57`** by default).
-- **Zero Visual Clutter:** Never wrap standalone utility icons in unnecessary pill boxes or double borders. Let bold pure-white iconography breathe directly on the obsidian glass.
+Ten rules. When a case isn't covered below, the principle decides it. Each one has a line that says what it never allows, because that is where bugs and drift come from.
+
+**P1. One desktop, one language.** The same row, chip, slider, close button, press and glide everywhere, from the Dock to the smallest Lens app. *Never* a new control style for one feature.
+
+**P2. Calm by default.** Matte monochrome chrome; colour is earned (§2.1); badges and motion only when something needs you. *Never* counters, pulses or colour for their own sake.
+
+**P3. Things open where you invoked them.** Whatever you open appears on the display you opened it from: the Dock you clicked, the bar you clicked, the window whose button you pressed, the display your pointer is on when you press a key. *Never* on the main display because that is where it was last time, or where it happened to be built (§6.1).
+
+**P4. Every display obeys your rules.** A setting applies to the Dock, bars and pop-outs on every display, the same way. Each display's Dock hides, reveals, magnifies and opens pop-outs by your rules on its own edge. *Never* a setting that quietly works on the main display only (§6.3).
+
+**P5. Everything comes from somewhere, as one shape.** A pop-out grows from the button that opened it and goes back there; a flyout off a bar or Dock is one shape with it, with no seam. *Never* a panel that appears from nowhere or floats beside the thing it belongs to (§3.1, §5.3).
+
+**P6. Light to look at, weighty to touch.** Lens looks quiet, and every press has weight: it sinks, holds and springs back (§5.1). *Never* a dead click, a flat colour flash or a hover that scales.
+
+**P7. Show, then ask; undo everything.** Preview what a change will do, offer one main button, and put Undo next to the result. Changes to Windows are reversible from Remove all. *Never* apply on hover, three equal buttons, or a one-way change.
+
+**P8. Simple first, depth on demand.** The first screen shows what most people need; the rest is one step away (Simple and Advanced, "More"). *Never* every option at once.
+
+**P9. Robust by construction.** One owner for each piece of state, checked against the real window, with timeouts and fallbacks. An event every window hears is filtered by who owns it (§6.4). *Never* two flags that can disagree, or a "should never happen" branch.
+
+**P10. Native on Windows, measured not guessed.** Honour Windows' light/dark, accent, scaling, focus and keys; the Taskbar style sits at Windows proportions. Quality is proved by rigs (parity, goldens, perf, failsafe, real-Windows E2E), not by "looks fine here". *Never* steal focus, fight the OS, or ship a look nobody measured.
 
 ---
 
-## 2. Typography
+## 2. Look: colour, type, icons
 
-- **Primary Family:** `"Arial Rounded MT Bold"`, `"Arial Rounded"`, `"Segoe UI Variable"`, `system-ui`, `sans-serif`.
-- **Numeric Discipline:** All clocks, percentages, pixel readouts, and telemetry metrics use `font-variant-numeric: tabular-nums` so numbers never jitter when updating.
+### 2.1 Colour
+
+- **Obsidian monochrome chrome.** Lens's own surfaces are near-black (`#09090b`) or near-white (`#fafafa`) with hairline borders (`rgb(255 255 255 / 0.08–0.14)` on dark). Matte, not glossy: depth comes from a faint top highlight and a hairline, never from glare, heavy gradients or neon.
+- **Colour is earned.** It appears only in:
+  1. Full-colour application icons in the Dock. **Never** strip colour or apply monochrome filters to app icons.
+  2. The person's accent (the Color Wheel, or the Windows accent), only on things that are **on or selected**: switch tracks, the mark under a running app, focus rings, slider and meter fills, selected chips and tabs, the one primary button of a card or step, a soft wash on the selected row, and selected text (`::selection`, the accent with its readable ink). How much is the **Accent strength** setting (Subtle · Balanced · Vivid, default Balanced). Surfaces, text and resting controls stay monochrome, and a white, black or grey accent shows no colour at all. Always through the accent tokens (§4.1), never the raw `--lens-accent`.
+  3. Minimal semantic accents on active quick-control tiles and fill bars (Volume blue `#60A5FA`, Night Mode amber `#FBBF24`, Audio cyan `#38BDF8`, Power emerald `#34D399`), and semantic meaning (attention, danger).
+  4. Window buttons (**Yellow `#FEBC2E` · Green `#28C840` · Red `#FF5F57`** by default, §3.5).
+  5. The Lens cloud, the one rainbow moment (the orb, Lens Magic's presence; `src/styles/lens-cloud.css`). It billows; it never spins or flips.
+- **Themes change colour and material, not layout.** Switching theme never moves or resizes anything.
+- **Zero visual clutter.** Never wrap a standalone utility icon in a pill or a double border. Bold white icons breathe directly on the glass.
+
+### 2.2 Typography
+
+- **Family:** `"Arial Rounded MT Bold"`, `"Arial Rounded"`, `"Segoe UI Variable"`, `system-ui`, `sans-serif`.
+- **Numbers never jitter:** clocks, percentages, pixel readouts and meters use `font-variant-numeric: tabular-nums`.
 - **Hierarchy:**
-  - Surface Header Title: `13px`, weight `600`, `#fafafa`.
-  - Section Label: `11px`, uppercase or semibold, `#a1a1aa`, `letter-spacing: 0.04em`.
-  - Body / Control Label: `12px–12.5px`, weight `500–600`, `#fafafa`.
-  - Metadata / Subtext: `10.5px–11px`, `#71717a`.
+  - Surface title: `13px`, weight `600`, `#fafafa`.
+  - Section label: `11px`, uppercase or semibold, `#a1a1aa`, `letter-spacing: 0.04em`.
+  - Body and control label: `12px–12.5px`, weight `500–600`, `#fafafa`.
+  - Metadata and subtext: `10.5px–11px`, `#71717a`.
+- Strong type and spacing replace boxes, lines and labels.
+
+### 2.3 Icons
+
+- Lucide-style line icons with bold strokes (`2–2.6`); no bubble around a standalone utility icon.
+- Icon chips (26 px, 8 px radius, matte fill and hairline) only where an icon names a control (Quick settings tiles); filled with the accent when that control is on.
+- Lens's own app icons are one set with one look (§3.7). Third-party app icons are never touched.
 
 ---
 
-## 3. Surface Architecture & Seamless Geometry
+## 3. Surfaces and geometry
 
-### 3.1 Flush `0px` Unified Flow-Out
-- Popouts anchored to the Top Bar (`QuickSettings`, `CommandPalette`) attach **flush at `0px` gap** directly beneath the Top Bar (`border-top: none`, `border-right: none`, `border-radius: 0 0 0 var(--lens-radius)`).
-- No floating gap or disconnected double-edge between the Top Bar and its flow-out drawer.
-- All popouts auto-dismiss cleanly on window blur (`Escape` or clicking outside) and mutually exclude each other (opening Search closes Quick Settings, and vice versa).
+### 3.1 One shape, flush flow-outs
+
+- A pop-out anchored to the Top Bar (Quick settings, Search) attaches **flush at `0px`** beneath it (`border-top: none`, `border-right: none`, `border-radius: 0 0 0 var(--lens-radius)`). A pop-out off a Dock joins that Dock's pill the same way, on whichever display the Dock is (§6.2). No floating gap, no double edge, rounded only on the outer corners.
+- Every pop-out has the same small × (top-right) and closes on `Escape` and on a click outside.
+- Pop-outs exclude each other: opening Search closes Quick settings, and the other way round.
+- Window roundness `0–20px` (`8px` default, matching Windows 11); window opacity `40–100 %`. Hit targets at least `32px`.
 
 ### 3.2 Top Bar
-- **Left:** Basic Virtual Desktops switcher (`<` · `Desktops` · `>` · `+`).
-- **Center:** Active window title (`App — Title`).
+
+- **Left:** the virtual desktops switcher (`<` · `Desktops` · `>` · `+`).
+- **Centre:** the active window's title (`App — Title`).
 - **Right:**
-  - Integrated **matte-glassware search capsule** — no `"Search..."` placeholder text, subtle recessed specular glass rim + bold pure-white magnifying glass (`strokeWidth: 2.55`), smoothly expanding on focus (`132px → 216px`) and streaming live into the flush Command Palette dropdown.
-  - **Free-floating bold system icons** (`Wi-Fi`, `Volume`, `Gear`) — **no bubble/pill wrapper**, thick pure-white strokes (`strokeWidth: 2.55–2.6`, `16px`).
-  - **Hover Magnify & Dedicated Routing:** Each icon scales up smoothly (`scale(1.26)`) with a soft white halo on hover and opens its own dedicated flush area:
-    - `Wi-Fi` → **Wi-Fi & Network** area (connections, hotspot, VPN, Ethernet, proxy).
-    - `Volume` → **Sound & Mixer** area (Master Volume + live Per-App Volume Mixer + output/input devices).
-    - `Gear` → **Quick Settings** (with the 3-way usable flick bar: `Quick` · `Theme` · `All`).
-  - **Clock:** Clean tabular date & time (`Sat, Nov 21 · 03:30 PM`).
-- **Auto-Hide on Overlap:** Enabled by default; stays pinned open whenever Search or Quick Settings is active.
+  - The **search capsule**: no `"Search..."` placeholder, a subtle recessed glass rim and a bold white magnifier (`strokeWidth: 2.55`), widening on focus (`132px → 216px`) and streaming results into the flush Search pop-out.
+  - **Free-floating system icons** (`Wi-Fi`, `Volume`, `Gear`): no pill around them, white strokes `2.55–2.6` at `16px`. Hover brightens the icon and adds a soft halo; each opens its own flush area: Wi-Fi → Wi-Fi & Network; Volume → Sound & Mixer (master, per-app mixer, devices); Gear → Quick settings.
+  - **Clock:** tabular date and time (`Sat, Nov 21 · 03:30 PM`).
+- **Auto-hide on overlap** is on by default; the bar stays while Search or Quick settings is open.
 
-### 3.3 Unified Flow-Out Quick Settings (with Usable Flick)
-- A single cohesive right-aligned drawer with a **3-way usable flick switcher** at the top:
-  1. **`Quick`** — 3×2 quick toggles, Volume & Brightness `PillFillBar`s, expandable Night Mode card (Strength + Manual / Sunset–Sunrise / Schedule), and real Per-App Volume Mixer (`IAudioSessionManager2`).
-  2. **`Theme & Desktop`** — Instant access to **all** theme and desktop controls without leaving the flow-out: Visual Master Theme cards, live Windows Accent Color Wheel, Opacity / Roundness / Accent Strength fill bars, Traffic Light controls, Dock & Top Bar behavior toggles, Taskbar & Startup switches, Folder Theme quick-apply, plus a 1-click pop-out to full Lens Control Center.
-  3. **`All Settings`** — Full Windows Settings launcher grid + live CPU/RAM/Uptime telemetry strip + Widget Drawer trigger.
-- **Flick Interactions:** Click any segment, **scroll wheel** over the flick bar, **horizontal drag/swipe**, or press `ArrowLeft` / `ArrowRight` to flick smoothly between panes.
+### 3.3 Quick settings
 
-### 3.4 Grounded Bottom Dock
-- Flush to the bottom edge (`0px` margin default), preserving soft rounded pill geometry.
-- **Infinite Auto-Fit:** Dynamically scales icon/gap sizing to accommodate any number of pinned and running apps without overflowing.
-- **Zero-Dip Click Physics:** Icons magnify smoothly on hover (with neighbor wave), stay elevated on `:active` (**never dip downward**), and animate upward from themselves when launching.
-- **Slot Unification:** Running apps appear directly on their pinned slot (zero duplicates), with a subtle instance indicator and rich right-click context menu.
+- One right-aligned flow-out with a flick switcher at the top (`Quick` · `Theme` · `All`): quick toggles, Volume and Brightness fill bars, the Night Mode card and the per-app mixer; every theme and desktop control without leaving the flow-out; and the Windows Settings grid with live CPU, RAM and uptime.
+- Flick by clicking a segment, the scroll wheel over the switcher, a horizontal drag, or `ArrowLeft` / `ArrowRight`.
+
+### 3.4 The Dock
+
+- Grounded to its edge (`0px` margin by default) with soft rounded pill geometry, on every display that has one (§6.3).
+- **Auto-fit:** icon and gap sizes scale so any number of pinned and running apps fit without overflowing.
+- **No dip:** icons magnify on hover with a neighbour wave, stay up on press (**never dip downward**) and animate up from themselves when launching. Dock icons press **medium** on click only; magnification is the Dock's own system (§5.5).
+- **One slot per app:** a running app shows on its pinned slot (no duplicates), with an instance mark and a full right-click menu.
+- **Its pop-outs are its own:** Settings and Quick settings opened from a Dock join that Dock's pill and belong to it (§6.4).
 
 ### 3.5 Window Controls (Traffic Lights)
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).
 - Proportions: `11.5px–12px` diameter (`5.75px` radius) with `20px` center-to-center spacing (`8px` gap), scaled per-monitor by DPI, matching Control Center's own traffic lights.
 - Rendered natively on Lens windows and across **all visible third-party Windows apps** via the Multi-Window Z-Ordered Win32 Caption Pool (`win_caption_engine.rs`) with occlusion-safe titlebar pixel matching and true per-window Z-order (no bleed-through).
 
-### 3.6 Control Center & First-Run Setup Wizard
+### 3.6 Settings and first-run setup
 - **Unified Theme Control Array:** Color Wheel sits on the left (`212px`), paired directly inside the same card with the 3 brushed-metal rotary knobs on top and the Icon Style & Icon Shape chips tucked right beneath a `1px` hairline divider — zero dead vertical whitespace.
 - **Obvious Left-Pane Navigation:** Plain-English, scannable labels (`Theme & Look`, `Bottom Dock`, `Top Bar`, `Window Buttons`, `Folder Icons`, `Virtual Desktops`, `Widgets & Stats`, `Taskbar & Startup`, plus `Setup Wizard` & `Quit Lens`).
 - **Startup Setup Wizard (`SetupWizard.tsx`):** Greets first-run users (`onboardingCompleted === false`) and is re-launchable anytime from the sidebar. 5 live-preview steps: *Welcome → Pick a look (6 recommended packs) → Pick a Dock (Floating, Slim, Taskbar, Split, Unified) → Work with Windows (hide taskbar, start with Windows) → Done (summary, self-test, where settings live)*. Every step can be skipped (skipping also undoes that step's changes), Back always works, Alt+←/→ change step and Esc leaves.
@@ -80,11 +127,11 @@
 - **Every theme, same tile:** the dark tile is kept on light themes too. On a dark dock the hairline separates it; on a light dock the tile itself is the edge (~15:1), and the glyph is ~17:1 on the tile either way. A light tile would vanish into a light dock (~1.1:1).
 - **Lens Browser is the one exception:** it keeps the Lens logo (a silver lens with the colour inside), drawn flat on the same tile so it stays crisp at icon sizes: solid ring, soft colour, no turbulence, blur, drop shadow, stars or pinstripe rims.
 - **The full rainbow logo is for brand moments only** (site hero and logo, About, installer, tray, the Lens orb): never as an app icon.
-- **Third-party app icons are untouched:** full colour, never filtered (§1).
+- **Third-party app icons are untouched:** full colour, never filtered (§2.1).
 
 ---
 
-## 4. Signature Interactive Controls
+## 4. Controls
 
 | Control | Component | Rules |
 |---|---|---|
@@ -92,6 +139,7 @@
 | **Rotary Knob** | `RotaryDial` | `88px` brushed-metal tactile dial with non-passive mouse-wheel, vertical drag, and double-click reset. |
 | **Color Wheel** | `ColorWheel` | Outer Hue Ring + inner `68×68` SV Square with a live `18px` zoomed color circle loupe (**never** a crosshair) and 8 curated swatches. |
 | **Toggle Switch** | Pill | `38×21px` capsule; active track `--lens-accent-ui` with a `--lens-on-accent-ui` knob (`#fafafa` / `#09090b` when the accent has no colour; `#FBBF24` with a dark knob for Night Mode), smooth `cubic-bezier(0.22, 1, 0.36, 1)` slide. |
+| **Tooltips** | custom pills | `aria-label` for meaning; a custom Obsidian pill only where a label helps. **Never** a native `title="..."` tooltip. |
 
 ### 4.1 Accent tokens
 
@@ -152,7 +200,7 @@ Every interactive element declares one weight (`data-weight` or the UI-kit prop)
   - a tab into the page.
 
   Closing returns it to the same place, quicker.
-- **One shape.** Flow-outs that leave a bar or dock are one shape with it during the motion too: no seam appears mid-animation (§3.1).
+- **One shape.** Flow-outs that leave a bar or dock are one shape with it during the motion too: no seam appears mid-animation (§3.1, P5).
 - **Lists arrive in order.** Items stagger by `--lens-stagger` (30 ms), first 6 items only, then the rest appear together. Leaving lists don't stagger.
 - **Content swaps** (a page change in Settings, a step in a setup flow) crossfade with a 6 px slide in the direction of travel (forward → from the right, back → from the left), using `--lens-dur-base`.
 - **Interruptible.** Any animation can be reversed mid-way from where it is (glide/Presence), never restarted from the end. Rapid toggling never queues animations.
@@ -184,3 +232,73 @@ Every interactive element declares one weight (`data-weight` or the UI-kit prop)
 3. Pop-outs: add `data-opens="<surface label>"` to the button that opens one (the Dock's Settings and Quick settings buttons have it; its search opens inside the Dock, so there is no pop-out to grow) and `useGrowFromTrigger(label, rootRef)` on the pop-out's root. In-window cards and panels use `growFrom(el, triggerRect)` / `returnTo(...)`.
 4. Lists: `staggerIn(items)` on arrival; content swaps: `data-swap="forward|back"` on a `.lens-swap` root, or `swapIn(el, dir)`.
 5. Add the area's files to `tools/polish/feel-migrated.txt` so the guardrail holds them.
+
+---
+
+## 6. Many displays
+
+Lens runs on desks with two, three or more displays, often at different scaling (100 % beside 175 %) and placed left of or above the main one (negative coordinates). The rules below make that feel like one desk. They are P3 and P4 in detail.
+
+### 6.1 Things open where you invoked them
+
+- **The invoking display is the one with the pointer** at the moment you ask: the Dock or bar you clicked, the Lens window whose button you pressed, or, for a key, wherever your pointer is. The tray menu sits on the main display's taskbar, so what it opens appears there.
+- **This holds for every surface that opens:** Settings, Quick settings, Search, the Widget drawer, the Launcher, Overview, Command, Lens setup, Backdrop Lab, Lens Cleaner, Lens Apps, Lens Arcade, the Magic window, Magic search, the dashboard and the size flyout. A new surface follows it from day one.
+- **Already open on another display?** Invoking it again here brings it here.
+- **In code:** `src-tauri/src/app/invoker.rs`. `open_on_invoker` picks (and remembers) the display for a surface that places itself, such as Settings, Quick settings and Search; `carry_to_invoker` brings any other surface over before it shows, keeping its logical size and its relative place on the screen (a centred window stays centred). `glide_show_surface` calls it for every surface it shows. Never place a surface with `lens_monitor`, `primary_monitor()` or the window's `current_monitor()` when it is being opened: those are where the bars live, or where the window was last time, not where the person is.
+
+### 6.2 It joins the Dock it came from, and stays there
+
+- A pop-out opened from a Dock joins **that** Dock's pill (`invoker::dock_on`: another display's Dock reports its own pill, `extra_docks::reports`), at the same size and in the same shape as on the main display.
+- Once open, a surface stays on its display. Later re-placements (Settings fitting a page, the watcher keeping it joined) use the display it was opened on (`invoker::surface_monitor`), never the main one.
+- If that display is unplugged, the surface falls back to the display Lens's bars live on.
+
+### 6.3 Every display's Dock obeys your rules
+
+- With **Every display** (the default), each display has its own Dock (`app/extra_docks.rs`, windows `dock-<x>_<y>`). Each one uses your style, finish, edge, icon size, magnification and auto-hide, and works by itself on its own edge: it hides and reveals there, shows its own hover cards and previews, and keeps itself shown while its own menu or pop-out is in use.
+- A setting applies to every Dock. If a setting is truly for the main display only, its name says so.
+- With one chosen display (Main display, or a picked one) there is one Dock, on that display. Things still open where you invoked them.
+
+### 6.4 A pop-out belongs to the Dock that opened it
+
+- Settings opened from a display's Dock belongs to that Dock (`lens://settings-host` names it; `src/dock/settingsOwner.ts`). Only that Dock lights its gear, fuses its top edge to Settings, stays shown while Settings is open, and closes Settings when it hides. The other Docks carry on as if Settings were shut.
+- Events that every window hears (`lens://settings-open`, `lens://settings-docked`) are filtered by owner on the page. Per-window events go with `emit_to`. A periodic re-send (the watcher's ~2 s "still hidden") is never treated as a change.
+
+### 6.5 Nothing travels by itself
+
+- Docks, Top Bars, the wallpaper and cursor-effect layers and the desktop pieces belong to their display and never move (`invoker::stays_put`).
+- A refresh, a display change, sleep or a setting change never pulls a surface to the main display. Docks and bars are re-placed on their own display when its size or scaling changes.
+
+### 6.6 Mixed scaling
+
+- Sizes are logical px. A surface carried to a display with other scaling keeps its logical size, so it looks the same there.
+- Windows rescales a window that crosses into a display with other scaling: place it twice so it ends exactly where it belongs (B-62).
+- Geometry is computed in physical px from the target display's own position, size, work area and scale, never from the main display's.
+
+### 6.7 How it is tested
+
+- Pure geometry is unit-tested with a three-display layout (one up-left at negative coordinates, the main one, a 150 % one to the right): `app/invoker.rs`, `app/extra_docks.rs`, `app/flyout_geom.rs`, `app/integration.rs` (side flyouts).
+- Ownership rules are tested on the page side (`src/__tests__/dockSettingsOwner.test.ts`).
+- A change to anything above gets a check on a real multi-display PC before it is called done, and the PR says whether it had one.
+
+---
+
+## 7. Words
+
+- Plain, short, honest. Say what happens and what it changes ("Moves 2.3 GB to the Recycle Bin"), not marketing.
+- No exclamation marks, no "Oops", no "simply". Name things by what people call them ("Settings", "the Dock on your other display"), never by internal ids (`dock-1920_0`, `settings-host`).
+- The product is **Lens**; the AI brand is **Lens Magic** (helpful everywhere, any model, local, no telemetry). Naming rules are in [IDENTITY §2](docs/brain/IDENTITY.md#2-naming).
+
+---
+
+## 8. Before you ship
+
+A surface or change is ready when every line holds:
+
+- [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers (§2, §4.1).
+- [ ] **Shape:** pop-outs flush and one shape with their bar or Dock, the same ×, closes on `Escape` and click-outside (§3.1).
+- [ ] **Feel:** every control declares a press weight; opens grow from their trigger; only transform and opacity animate; reduced motion respected (§5).
+- [ ] **Displays:** opened from another display's Dock, a bar, a key and a Lens window, it appears on that display, joined to that display's Dock; settings apply on every display; nothing jumps to the main display afterwards (§6).
+- [ ] **Light and dark,** and at least one light theme and one dark theme from the packs.
+- [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
+- [ ] **Words:** plain, honest, no internal names (§7).
+- [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).

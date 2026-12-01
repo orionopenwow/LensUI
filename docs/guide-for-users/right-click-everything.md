@@ -6,7 +6,7 @@ The Lens menu in your browser and in File Explorer. About 3 minutes.
 
 ## 1. Connect your browser
 
-**Where:** Settings › AI & Command › Browser extension
+**Where:** Settings › Lens Magic › Browser extension
 
 Install the Lens browser extension, then use Install bridge in Settings › AI & Command › Connections. The extension never talks to the internet; it only talks to Lens on this PC.
 
@@ -16,7 +16,7 @@ Select text or right-click a page, link, image or video and open the Lens menu: 
 
 ## 3. Add File Explorer actions
 
-**Where:** Settings › AI & Command › File Explorer right-click
+**Where:** Settings › Lens Magic › File Explorer right-click
 
 Turn on File Explorer right-click for Ask, Summarise, Add to Shelf and Copy path into context. On Windows 11 they sit under "Show more options". Turning it off removes only what Lens added.
 

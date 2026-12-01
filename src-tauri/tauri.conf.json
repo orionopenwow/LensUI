@@ -457,6 +457,33 @@
         "create": false
       },
       {
+        "label": "arcade",
+        "title": "Lens Arcade",
+        "url": "index.html?surface=arcade",
+        "width": 1280,
+        "height": 800,
+        "center": true,
+        "decorations": false,
+        "transparent": false,
+        "resizable": true,
+        "visible": false,
+        "create": false
+      },
+      {
+        "label": "gestures",
+        "title": "Lens Gestures",
+        "url": "index.html?surface=gestures",
+        "width": 320,
+        "height": 240,
+        "backgroundThrottling": "disabled",
+        "decorations": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "create": false
+      },
+      {
         "label": "dashboard",
         "title": "Lens Dashboard",
         "url": "index.html?surface=dashboard",
@@ -524,7 +551,7 @@
     "security": {
       "csp": {
         "default-src": "'self' ipc: http://ipc.localhost",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' asset: http://asset.localhost data: blob:",
         "media-src": "'self' asset: http://asset.localhost blob:",

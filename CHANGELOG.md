@@ -8,6 +8,38 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
+  and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
+  and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
+  icons** switches back to Lens's minimal line icons. Icons load in the background and are cached,
+  so lists never wait on them.
+- **Lens Mobile.** Use your phone as a trackpad, keyboard and remote (Settings > Lens Mobile, off
+  by default). Scan a QR code and the page opens in the phone's browser, with no app to install
+  and no account. It has a trackpad with two- and three-finger gestures, a keyboard that types into
+  any app, music and slide remotes, your apps and windows, Lens actions, and hold-to-talk voice.
+  It works on your home network only, and every message is encrypted with a key from the QR code.
+  Each paired phone gets a fresh key of its own, and a Remote only level blocks the pointer and
+  typing. See docs/MOBILE.md.
+- **Camera gestures (preview).** Wake Lens with an open palm, then swipe to change desktop, swipe
+  up for the Overview, pinch to play or pause, or point to start voice. A fist stops watching for
+  10 minutes. Off by default, and by default the camera is only on while media plays. Hands are
+  recognised on your PC with the bundled MediaPipe model, and video is never saved or sent. Practice
+  shows what Lens sees. See docs/GESTURES.md.
+- **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
+  your hand or the keyboard.
+- **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
+- **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
+  No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
+  Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on
+  **Meet Lens Magic** (the four promises and where Magic lives, each with "How we know").
+- **Any model you choose.** Beside Claude and local models, Lens Magic can use OpenAI, Google Gemini,
+  OpenRouter, Groq or Mistral with your own key (one encrypted key per service, any model name).
+  They count as cloud, so Local only refuses them and Ask each time asks first.
+- **Make it yours: routines and skills.** Routines are a name and a few plain steps ("do not
+  disturb for 60 minutes", "volume 20"), checked as you type and run from the orb, by typing the
+  name in Lens Command, or from Settings; steps that need your OK still ask. Skills are
+  instructions Lens Magic follows while they're on, and import and export as SKILL.md files. Both
+  live in one file on your PC, and Reset deletes it. Lens Magic doesn't learn from you on its own.
 - **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,
   or with folders Lens Magic suggests from item names (any AI you pick, off until you turn it on,
   names only, never contents). Choose Lens groups (nothing moves), folders on the Desktop, or your
@@ -116,6 +148,24 @@ up and migrates `%APPDATA%\LensUI` where it can.
   could turn into a dark grey box when Lens couldn't read the title bar, or slowly get darker after
   hovers and light flyouts passed over it. Lens now takes the colour from the title bar beside the
   buttons, keeps the native buttons showing until it knows the colour, and no longer drifts.
+- **The Lens Magic orb in the Top Bar is crisp and colourful.** At 16 px the orb shrank its big
+  look, a nebula floating in a dark lens with three sparkles, into a muddy dark smudge. Orbs of 24 px
+  and under now take a small pose of their own: colour fills the disc, with no blur, a single glint
+  and a thin rim. The orb sheet visual test now also covers 200 % scaling.
+- **Things open on the display you opened them from.** Clicking Settings on another display's Dock
+  opened it on the main display. Settings, Quick settings, Search, the Widget drawer, the Launcher,
+  Overview, Lens Command, Lens setup, the Arcade and the other Lens windows now open on the display
+  you clicked or pressed from, and pop-outs join that display's own Dock (which keeps itself shown
+  while they are open). DESIGN.md is reworked around ten principles, with a new section on many
+  displays.
+- **Settings stays open with a Dock on every display.** The Dock on another monitor, while hidden,
+  closed Settings a moment after it opened (often just as you moved the pointer over it). Only the
+  Dock Settings was opened from, as it hides, closes Settings now.
+- **The Dock keeps seeing new windows while a Lens flyout is busy.** Refreshing the window list
+  read the titles of Lens's own windows, which waits on Lens's main thread; while Settings or Search
+  was busy (for example while you hovered it), the list stopped updating and windows opened from
+  there never showed up. Lens's own windows are now skipped before any title is read, and restyling
+  other apps' windows moved off the tracking thread, so a slow app can't stall it either.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title

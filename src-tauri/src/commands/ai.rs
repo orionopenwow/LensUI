@@ -1,4 +1,4 @@
-//! Lens Intelligence commands. The contract (names, shapes, events) is in docs/AI.md and
+//! Lens Magic commands. The contract (names, shapes, events) is in docs/AI.md and
 //! src/ai/contract.ts.
 //!
 //! Network and provider work never runs on the async runtime: the blocking HTTP client lives
@@ -106,8 +106,8 @@ fn transport() -> Arc<dyn Transport> {
 async fn off_runtime<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(move || std::thread::spawn(f).join())
         .await
-        .map_err(|_| "Lens Intelligence hit an internal error.".to_string())?
-        .map_err(|_| "Lens Intelligence hit an internal error.".to_string())
+        .map_err(|_| "Lens Magic hit an internal error.".to_string())?
+        .map_err(|_| "Lens Magic hit an internal error.".to_string())
 }
 
 /// Loopback probe (or the user's own endpoint). Call only off the async runtime.
@@ -135,7 +135,7 @@ fn build_provider(cfg: &AiConfig, id: &str) -> Result<Box<dyn Provider>, String>
             let found = detect_for(cfg, t.as_ref());
             let (d, model) = ai::pick_local(cfg, &found).ok_or_else(|| {
                 if found.is_empty() {
-                    "No local model is running. Start Ollama, LM Studio or a llama.cpp server, or set an endpoint in Lens settings › AI."
+                    "No local model is running. Start Ollama, LM Studio or a llama.cpp server, or set an endpoint in Lens settings › Lens Magic."
                         .to_string()
                 } else {
                     format!("{} is running but has no chat models. Download one first.", found[0].label)
@@ -144,7 +144,23 @@ fn build_provider(cfg: &AiConfig, id: &str) -> Result<Box<dyn Provider>, String>
             let key = store.get("local").ok().flatten();
             Ok(Box::new(LocalProvider::new(&d.label, &d.endpoint, &model, &cfg.local_allowed_hosts, key, t)?))
         }
+        "cloud" => {
+            let preset = crate::ai::providers::cloud::preset(&cfg.cloud_preset).unwrap_or(&crate::ai::providers::cloud::PRESETS[0]);
+            Ok(Box::new(crate::ai::providers::cloud::CloudProvider::new(preset, &cfg.cloud_model, store.get(preset.id)?, transport())?))
+        }
         _ => Err("Unknown AI provider.".into()),
+    }
+}
+
+/// The system prompt's extra part: the person's own instructions, then the Lens Magic skills
+/// they turned on.
+fn system_extra(cfg: &AiConfig) -> String {
+    let skills = crate::ai::magic::load().prompt_block();
+    match (cfg.system_prompt.trim().is_empty(), skills.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => cfg.system_prompt.clone(),
+        (true, false) => skills,
+        (false, false) => format!("{}\n\n{}", cfg.system_prompt.trim(), skills),
     }
 }
 
@@ -193,7 +209,7 @@ pub(crate) async fn ai_clear_secret(provider: String) -> Result<(), String> {
 pub(crate) fn ai_ask(app: AppHandle, req: AiRequest) -> Result<String, String> {
     let cfg = ai_config(&app);
     if !cfg.enabled {
-        return Err("Lens Intelligence is off. Turn it on in Lens settings › AI.".into());
+        return Err("Lens Magic is off. Turn it on in Lens settings › Lens Magic.".into());
     }
     let provider_id = req.provider.clone().filter(|p| !p.is_empty()).unwrap_or_else(|| cfg.provider.clone());
     if provider_id == "off" || !ai::PROVIDER_IDS.contains(&provider_id.as_str()) {
@@ -205,7 +221,16 @@ pub(crate) fn ai_ask(app: AppHandle, req: AiRequest) -> Result<String, String> {
             return Err(why);
         }
         if !SecretStore::system().has("claude") {
-            return Err("Add your Claude API key in Lens settings › AI to use Claude.".into());
+            return Err("Add your Claude API key in Lens settings › Lens Magic to use Claude.".into());
+        }
+    }
+    if provider_id == "cloud" {
+        let preset = crate::ai::providers::cloud::preset(&cfg.cloud_preset).unwrap_or(&crate::ai::providers::cloud::PRESETS[0]);
+        if let crate::ai::privacy::Gate::Deny(why) = crate::ai::privacy::gate(cfg.privacy, false, preset.label) {
+            return Err(why);
+        }
+        if !SecretStore::system().has(preset.id) {
+            return Err(format!("Add your {} API key in Lens settings › Lens Magic to use it.", preset.label));
         }
     }
 
@@ -228,7 +253,7 @@ pub(crate) fn ai_ask(app: AppHandle, req: AiRequest) -> Result<String, String> {
                     cancel: &cancel,
                     privacy: cfg.privacy,
                     max_tokens: cfg.max_tokens,
-                    system_extra: cfg.system_prompt.clone(),
+                    system_extra: system_extra(&cfg),
                     approval_timeout: APPROVAL_TIMEOUT,
                 };
                 ai::run_request(&request_id, &req, &deps)
@@ -248,13 +273,13 @@ pub(crate) fn ai_ask(app: AppHandle, req: AiRequest) -> Result<String, String> {
 }
 
 /// Runs a parsed intent (from `ai_intent`) through the tool registry with the usual risk gating —
-/// no model, no network. Works while Lens Intelligence is off, like `ai_intent`, because it is
+/// no model, no network. Works while Lens Magic is off, like `ai_intent`, because it is
 /// purely local; `allow_tools: false` in settings still disables it.
 #[tauri::command]
 pub(crate) fn ai_run_intent(app: AppHandle, intent: Intent) -> Result<String, String> {
     let cfg = ai_config(&app);
     if !cfg.allow_tools {
-        return Err("AI actions are turned off in Lens settings › AI.".into());
+        return Err("AI actions are turned off in Lens settings › Lens Magic.".into());
     }
     let (id, cancel) = ai::runtime().start();
     let request_id = id.clone();
@@ -299,8 +324,111 @@ pub(crate) fn ai_intent(text: String) -> Option<Intent> {
     ai::intent_for(&text)
 }
 
-/// Extra (not in the fixed contract): the transparency log behind Lens settings › AI › Usage.
+/// Extra (not in the fixed contract): the transparency log behind Lens settings › Lens Magic › Usage.
 #[tauri::command]
 pub(crate) fn ai_usage_log(limit: Option<u32>) -> Vec<serde_json::Value> {
     ai::recent_usage(limit.unwrap_or(50) as usize)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lens Magic: other cloud AI presets, routines and skills (docs/LENS_MAGIC.md)
+// ---------------------------------------------------------------------------------------------
+
+#[derive(serde::Serialize)]
+pub(crate) struct CloudPresetInfo {
+    id: &'static str,
+    label: &'static str,
+    default_model: &'static str,
+    key_url: &'static str,
+    has_key: bool,
+}
+
+/// The other cloud AIs Lens Magic can use with the person's own key, and which keys are saved.
+#[tauri::command]
+pub(crate) fn ai_cloud_presets() -> Vec<CloudPresetInfo> {
+    let store = SecretStore::system();
+    crate::ai::providers::cloud::PRESETS
+        .iter()
+        .map(|p| CloudPresetInfo { id: p.id, label: p.label, default_model: p.default_model, key_url: p.key_url, has_key: store.has(p.id) })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) async fn magic_get() -> Result<crate::ai::magic::MagicStore, String> {
+    tauri::async_runtime::spawn_blocking(crate::ai::magic::load).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub(crate) async fn magic_save(app: AppHandle, store: crate::ai::magic::MagicStore) -> Result<crate::ai::magic::MagicStore, String> {
+    let saved = tauri::async_runtime::spawn_blocking(move || crate::ai::magic::save(store)).await.map_err(|e| e.to_string())??;
+    let _ = app.emit("lens://magic-updated", &saved);
+    Ok(saved)
+}
+
+/// Deletes magic.json (every routine and skill).
+#[tauri::command]
+pub(crate) async fn magic_reset(app: AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(crate::ai::magic::forget_all).await.map_err(|e| e.to_string())??;
+    let _ = app.emit("lens://magic-updated", &crate::ai::magic::MagicStore::default());
+    Ok(())
+}
+
+/// Reads a SKILL.md-style skill from text the person pasted or picked. Doesn't save it.
+#[tauri::command]
+pub(crate) fn magic_skill_parse(text: String) -> Result<crate::ai::magic::Skill, String> {
+    if text.len() > 64 * 1024 {
+        return Err("That file is too big to be a skill.".into());
+    }
+    crate::ai::magic::parse_skill_md(&text)
+}
+
+#[tauri::command]
+pub(crate) fn magic_skill_markdown(skill: crate::ai::magic::Skill) -> String {
+    crate::ai::magic::skill_to_md(&skill)
+}
+
+/// What each routine step will do, checked by the offline intent engine. Runs nothing.
+#[tauri::command]
+pub(crate) fn magic_preview_steps(steps: Vec<String>) -> Vec<ai::StepPreview> {
+    let steps: Vec<String> = steps.into_iter().take(crate::ai::magic::MAX_ROUTINE_STEPS).collect();
+    ai::preview_steps(&steps)
+}
+
+/// Runs a saved routine through the tool registry with the usual gating. Like `ai_run_intent`
+/// it needs no model and works while AI answers are off, but not when AI actions are off.
+#[tauri::command]
+pub(crate) fn magic_run_routine(app: AppHandle, id: String) -> Result<String, String> {
+    let cfg = ai_config(&app);
+    if !cfg.allow_tools {
+        return Err("AI actions are turned off in Lens settings › Lens Magic.".into());
+    }
+    let store = crate::ai::magic::load();
+    let routine = store.routines.iter().find(|r| r.id == id).cloned().ok_or_else(|| "That routine doesn't exist any more.".to_string())?;
+    if routine.steps.is_empty() {
+        return Err(format!("{} has no steps yet.", routine.name));
+    }
+    let (rid, cancel) = ai::runtime().start();
+    let request_id = rid.clone();
+    std::thread::spawn(move || {
+        let started = Instant::now();
+        let sink = TauriSink { app: app.clone() };
+        let host = LensToolHost { app: app.clone() };
+        let deps = RunDeps {
+            provider: &ScriptProvider,
+            host: &host,
+            sink: &sink,
+            approvals: &ai::runtime().approvals,
+            cancel: &cancel,
+            privacy: cfg.privacy,
+            max_tokens: cfg.max_tokens,
+            system_extra: String::new(),
+            approval_timeout: APPROVAL_TIMEOUT,
+        };
+        let (done, tools_run) = ai::run_routine(&request_id, &routine.name, &routine.steps, &deps);
+        if cfg.usage_log {
+            ai::append_usage(&ai::usage_line(&done, &[], &tools_run, started.elapsed().as_millis() as u64));
+        }
+        ai::runtime().finish(&request_id);
+    });
+    Ok(rid)
 }

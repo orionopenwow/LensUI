@@ -120,7 +120,7 @@ pub trait McpHost: Send + Sync {
     fn available(&self) -> bool {
         true
     }
-    /// Runs a Lens Intelligence registry tool (`crate::ai::tools`), already validated.
+    /// Runs a Lens Magic registry tool (`crate::ai::tools`), already validated.
     fn run_ai_tool(&self, _tool: &str, _args: &Value) -> Result<String, String> {
         Err(OFFLINE.into())
     }
@@ -347,7 +347,7 @@ pub fn tool_defs() -> Vec<Value> {
             "annotations": ann("Check a request", true, true)
         }),
     ];
-    // Lens Intelligence tools (launch/close apps, colour mode, DND, notes...) with the same
+    // Lens Magic tools (launch/close apps, colour mode, DND, notes...) with the same
     // risk levels the in-app assistant uses.
     defs.extend(crate::ai::tools::mcp_tool_defs());
     // Lens Control: every setting and desktop detail, gated by the client's grants.
@@ -394,7 +394,7 @@ pub enum ToolCall {
     Search { query: String, kind: String, limit: usize },
     RunAction(String),
     ActionStatus(String),
-    /// A Lens Intelligence registry tool (validated arguments).
+    /// A Lens Magic registry tool (validated arguments).
     Ai { tool: String, args: Value },
     /// A Lens Control tool (`lens_*`); `client` is filled in by the session or the queue.
     Control { tool: String, args: Value, client: String },

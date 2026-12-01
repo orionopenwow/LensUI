@@ -54,6 +54,7 @@ import { menuIconSize, pickMenuIconSize } from "../dock/advanced";
 import { DockAppItem } from "../dock/DockAppItem";
 import { DockFindChip } from "../dock/DockFindChip";
 import { DockNotice } from "../dock/DockNotice";
+import { hidingDockClosesSettings, MAIN_DOCK_LABEL, settingsHostedBy } from "../dock/settingsOwner";
 import { DockContextMenu } from "../dock/DockContextMenu";
 import { DockHoverCard, type DockCardMode } from "../dock/DockHoverCard";
 import { AIM_WINDOW_MS, HOVER_CLOSE_MS, activationTarget, aimingAtCard, hoverOpenDelay, type PointerSample } from "../dock/hoverIntent";
@@ -86,7 +87,7 @@ import { hideSurface, logFail, quiet, retryOnce, setDockMenuOpen } from "../fail
 
 export const DockSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  // Lens Intelligence in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
+  // Lens Magic in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
   const aiOn = !!config?.ai?.enabled;
   const askMode = useAskMode(aiOn);
   const [askPrompt, setAskPrompt] = useState<string | null>(null);
@@ -124,8 +125,24 @@ export const DockSurface: React.FC = () => {
   // Settings can be dragged off the Dock: the fused top edge follows where it actually is.
   const [settingsDocked, setSettingsDocked] = useState(true);
   const [activeSettingsTab, setActiveSettingsTab] = useState<string>("system");
+  // With a Dock on every display, Settings opens on the display it was invoked from and belongs
+  // to that display's Dock (lens://settings-host). Only that Dock lights its gear, joins Settings
+  // and may close it; the others carry on as if Settings were shut (src/dock/settingsOwner.ts).
+  const [myLabel] = useState(() => {
+    try {
+      return getCurrentWindow().label;
+    } catch {
+      return MAIN_DOCK_LABEL;
+    }
+  });
+  const [settingsHost, setSettingsHost] = useState(MAIN_DOCK_LABEL);
+  const settingsHere = settingsHostedBy(myLabel, settingsHost, settingsOpen);
   const settingsOpenRef = useRef(false);
-  settingsOpenRef.current = settingsOpen;
+  settingsOpenRef.current = settingsHere;
+  const settingsOpenRawRef = useRef(false);
+  settingsOpenRawRef.current = settingsOpen;
+  const settingsHostRef = useRef(MAIN_DOCK_LABEL);
+  settingsHostRef.current = settingsHost;
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<DockMenuState | null>(null);
   const [hoverCard, setHoverCard] = useState<DockHoverCardState | null>(null);
@@ -325,7 +342,7 @@ export const DockSurface: React.FC = () => {
 
   // The hover card and the right-click menu keep their CSS entry and gain an exit: they glide out
   // before they are removed (docs/SMOOTHNESS.md, G-06).
-  const hoverLinger = useLingering(hoverCard && !ctxMenu && !settingsOpen && !dockSearchOpen ? hoverCard : null, { animateEnter: false, exit: { scale: 0.98, opacity: 0 }, exitOptions: { additive: true }, enterOptions: { additive: true }, enter: { scale: 0.98, opacity: 0 } });
+  const hoverLinger = useLingering(hoverCard && !ctxMenu && !settingsHere && !dockSearchOpen ? hoverCard : null, { animateEnter: false, exit: { scale: 0.98, opacity: 0 }, exitOptions: { additive: true }, enterOptions: { additive: true }, enter: { scale: 0.98, opacity: 0 } });
   const shownCard = hoverLinger.value;
   // Apps with two or more windows get the window carousel (live previews on); one window keeps
   // today's card.
@@ -436,6 +453,35 @@ export const DockSurface: React.FC = () => {
   const scheduleHoverCloseRef = useRef(scheduleHoverClose);
   scheduleHoverCloseRef.current = scheduleHoverClose;
 
+  // Where a hovered icon's card hangs from, in this window's coordinates.
+  const hoverAnchorRef = useRef<HTMLElement | null>(null);
+  const hoverAnchorPoint = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const e = normalizeEdge((config?.dock as DockExtras | undefined)?.position);
+    // With magnification the hovered icon grows past the Dock edge: keep the card clear of it.
+    const magId = normalizeMagnification((config?.dock as DockExtras | undefined)?.magnification);
+    const grow = magId === "off" ? 0 : ((DOCK_MAGNIFICATION.find((m) => m.id === magId)?.scale ?? 1) - 1) * r.width;
+    const magHeadroom = e === "bottom" ? -grow : e === "top" ? grow : 0;
+    return {
+      x: e === "left" ? r.right : e === "right" ? r.left : r.left + r.width / 2,
+      y: (e === "top" ? r.bottom : e === "left" || e === "right" ? r.top + r.height / 2 : r.top) + magHeadroom,
+    };
+  };
+  const hoverAnchorPointRef = useRef(hoverAnchorPoint);
+  hoverAnchorPointRef.current = hoverAnchorPoint;
+  // The Dock's window can change size while a card is open (it makes room for the card): the icon
+  // then sits somewhere else in the window, so the card is hung from it again.
+  useEffect(() => {
+    const onResize = () => {
+      const el = hoverAnchorRef.current;
+      if (!el || !el.isConnected) return;
+      const pt = hoverAnchorPointRef.current(el);
+      setHoverCard((prev) => (prev && (prev.x !== pt.x || prev.y !== pt.y) ? { ...prev, ...pt } : prev));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const openHoverCardForItem = (
     el: HTMLElement,
     key: string,
@@ -446,7 +492,7 @@ export const DockSurface: React.FC = () => {
     /** The hover-intent delay has already passed. */
     intended = false
   ) => {
-    if (ctxMenu || settingsOpen || dockSearchOpenRef.current) return;
+    if (ctxMenu || settingsHere || dockSearchOpenRef.current) return;
     if (!isSpotify && windows.length === 0) return;
     cancelHoverClose();
     cancelHoverIntent();
@@ -472,16 +518,10 @@ export const DockSurface: React.FC = () => {
       hoverIntentRef.current = window.setTimeout(fire, delay);
       return;
     }
-    const r = el.getBoundingClientRect();
-    const e = normalizeEdge((config?.dock as DockExtras | undefined)?.position);
-    // With magnification the hovered icon grows past the Dock edge: keep the card clear of it.
-    const magId = normalizeMagnification((config?.dock as DockExtras | undefined)?.magnification);
-    const grow = magId === "off" ? 0 : ((DOCK_MAGNIFICATION.find((m) => m.id === magId)?.scale ?? 1) - 1) * r.width;
-    const magHeadroom = e === "bottom" ? -grow : e === "top" ? grow : 0;
+    hoverAnchorRef.current = el;
     setHoverCard({
       key,
-      x: e === "left" ? r.right : e === "right" ? r.left : r.left + r.width / 2,
-      y: (e === "top" ? r.bottom : e === "left" || e === "right" ? r.top + r.height / 2 : r.top) + magHeadroom,
+      ...hoverAnchorPoint(el),
       title,
       isSpotify,
       windows,
@@ -543,6 +583,7 @@ export const DockSurface: React.FC = () => {
     const t2 = window.setTimeout(syncSettingsVis, 1000);
     // Per window: with a Dock on every display, each one has its own visibility and menus.
     const me = getCurrentWindow();
+    let shownBefore = true;
     const unlisten = me.listen<boolean>("lens://dock-visible", (e) => {
       setDockVisible(e.payload);
       // Nothing stays open on a hidden Dock.
@@ -550,11 +591,14 @@ export const DockSurface: React.FC = () => {
         setHoverCard(null);
         closeMenu();
         closeInDockLauncher();
-        if (settingsOpenRef.current) {
+        // Settings belongs to the Dock it was opened from: another Dock's hide (or the watcher's
+        // ~2 s re-send of "still hidden") must never close it (src/dock/settingsOwner.ts).
+        if (hidingDockClosesSettings(me.label, settingsHostRef.current, shownBefore, e.payload, settingsOpenRef.current)) {
           void hideSurface("settings", "Dock");
           setSettingsOpen(false);
         }
       }
+      shownBefore = e.payload;
     });
     const unlistenSearch = listen<boolean>("lens://dock-search-open", (e) => {
       if (!e.payload) {
@@ -568,6 +612,9 @@ export const DockSurface: React.FC = () => {
       }
     });
     const unlistenSettingsDocked = listen<boolean>("lens://settings-docked", (e) => setSettingsDocked(e.payload));
+    const unlistenSettingsHost = listen<string>("lens://settings-host", (e) => {
+      if (typeof e.payload === "string" && e.payload) setSettingsHost(e.payload);
+    });
     const unlistenSettingsTab = listen<string>("lens://settings-tab", (e) => {
       if (e.payload) setActiveSettingsTab(e.payload);
     });
@@ -619,7 +666,7 @@ export const DockSurface: React.FC = () => {
       if (document.hidden) return;
       invoke<boolean>("is_surface_visible_cmd", { label: "settings" })
         .then((vis) => {
-          if (typeof vis === "boolean" && vis !== settingsOpenRef.current) setSettingsOpen(vis);
+          if (typeof vis === "boolean" && vis !== settingsOpenRawRef.current) setSettingsOpen(vis);
         })
         .catch(quiet);
     }, 1500);
@@ -633,6 +680,7 @@ export const DockSurface: React.FC = () => {
       unlistenSettings.then((fn) => fn());
       unlistenSettingsTab.then((fn) => fn());
       unlistenSettingsDocked.then((fn) => fn());
+      unlistenSettingsHost.then((fn) => fn());
       unlistenDismiss.then((fn) => fn());
       document.removeEventListener("mouseout", onDocLeave);
       window.removeEventListener("keydown", onKey);
@@ -1049,6 +1097,7 @@ export const DockSurface: React.FC = () => {
           removeFolder={removeFolder}
           openPopoutTab={(tab) => {
             setSettingsOpen(true);
+            setSettingsHost(myLabel);
             setActiveSettingsTab(tab);
             void dockDo("open_dock_popout_tab_cmd", { tab }, "open Settings");
           }}
@@ -1095,7 +1144,7 @@ export const DockSurface: React.FC = () => {
 
       <nav
         ref={pillRef}
-        className={`dock-pill ${locked ? "is-locked" : ""} ${!dockVisible ? "is-hidden" : ""} ${settingsOpen && settingsDocked ? "is-fused-top" : ""} ${dockSearchOpen ? "is-expanded-launcher" : ""} ${ctxMenu ? "is-menu-open" : ""}`}
+        className={`dock-pill ${locked ? "is-locked" : ""} ${!dockVisible ? "is-hidden" : ""} ${settingsHere && settingsDocked ? "is-fused-top" : ""} ${dockSearchOpen ? "is-expanded-launcher" : ""} ${ctxMenu ? "is-menu-open" : ""}`}
         style={
           isBar
             ? dockSearchOpen && lockedRowOffset !== null && !isVertical
@@ -1489,15 +1538,16 @@ export const DockSurface: React.FC = () => {
             aria-label="System and tasks"
             data-weight="medium"
             data-opens="settings"
-            aria-expanded={settingsOpen && activeSettingsTab === "monitor"}
-            className={`dock-item ${settingsOpen && activeSettingsTab === "monitor" ? "is-running" : ""} ${launchingId === "monitor" ? "is-launching" : ""}`}
+            aria-expanded={settingsHere && activeSettingsTab === "monitor"}
+            className={`dock-item ${settingsHere && activeSettingsTab === "monitor" ? "is-running" : ""} ${launchingId === "monitor" ? "is-launching" : ""}`}
             onClick={() => {
               triggerLaunchAnim("monitor");
-              if (settingsOpen && activeSettingsTab === "monitor") {
+              if (settingsHere && activeSettingsTab === "monitor") {
                 setSettingsOpen(false);
                 invoke("toggle_settings_docked").catch(dockFail("open Settings"));
               } else {
                 setSettingsOpen(true);
+                setSettingsHost(myLabel);
                 setActiveSettingsTab("monitor");
                 void dockDo("open_dock_popout_tab_cmd", { tab: "monitor" }, "open System and tasks");
               }
@@ -1505,7 +1555,7 @@ export const DockSurface: React.FC = () => {
           >
             <Activity size={19} strokeWidth={2.15} className="dock-monitor-glyph" />
           </button>
-          {settingsOpen && activeSettingsTab === "monitor" && <span className="dock-indicator focused" />}
+          {settingsHere && activeSettingsTab === "monitor" && <span className="dock-indicator focused" />}
         </div>
 
                 <div className="dock-item-wrap">
@@ -1515,15 +1565,16 @@ export const DockSurface: React.FC = () => {
             aria-label="Settings"
             data-weight="medium"
             data-opens="settings"
-            aria-expanded={settingsOpen && activeSettingsTab !== "monitor"}
-            className={`dock-item ${settingsOpen && activeSettingsTab !== "monitor" ? "is-running" : ""} ${launchingId === "settings" ? "is-launching" : ""}`}
+            aria-expanded={settingsHere && activeSettingsTab !== "monitor"}
+            className={`dock-item ${settingsHere && activeSettingsTab !== "monitor" ? "is-running" : ""} ${launchingId === "settings" ? "is-launching" : ""}`}
             onClick={() => {
               triggerLaunchAnim("settings");
-              if (settingsOpen && activeSettingsTab !== "monitor") {
+              if (settingsHere && activeSettingsTab !== "monitor") {
                 setSettingsOpen(false);
                 invoke("toggle_settings_docked").catch(dockFail("open Settings"));
               } else {
                 setSettingsOpen(true);
+                setSettingsHost(myLabel);
                 // The gear always opens on Quick settings, never on the page used last.
                 setActiveSettingsTab("quick");
                 void dockDo("open_dock_popout_tab_cmd", { tab: "quick" }, "open Quick settings");
@@ -1532,7 +1583,7 @@ export const DockSurface: React.FC = () => {
           >
             <Settings size={19} strokeWidth={2.15} />
           </button>
-          {settingsOpen && activeSettingsTab !== "monitor" && <span className="dock-indicator" />}
+          {settingsHere && activeSettingsTab !== "monitor" && <span className="dock-indicator" />}
         </div>
         {systemInDock && !isBar && dockStyle !== "split" && (
           <>

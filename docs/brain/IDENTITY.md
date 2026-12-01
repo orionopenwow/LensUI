@@ -112,6 +112,7 @@ Plain, short, honest. Say what happens and what it changes ("Moves 2.3 GB to the
 | Quiet by default | Badges only when something needs you | Counters and pulses for their own sake |
 | Reversible everything | "Undo" next to every result; Remove all covers it | One-way changes, or undo hidden in a menu |
 | Robust by construction | One owner of each state; reconcile with the real window; timeouts and fallbacks | Flags that can disagree; "should never happen" branches |
+| Things open where you invoked them | Settings, Search and every pop-out appear on the display you clicked or pressed from, joined to that display's Dock; every display's Dock follows your settings ([DESIGN.md §6](../../DESIGN.md#6-many-displays)) | Opening on the main display because that is where the window lives |
 | Native-feeling on Windows | Taskbar style at Windows proportions; honour light/dark and accent | Fighting the OS (stealing focus, nonstandard keys) |
 | Measured, not guessed | Rigs for parity, theme switching, perf, failsafe | "Looks fine on my machine" |
 

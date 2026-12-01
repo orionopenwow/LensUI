@@ -257,6 +257,15 @@ pub struct FuncConfig {
     /// Advanced). "normal" is the original 1.5 s / 1.8 s; see `app::watcher::popout_delays`.
     #[serde(default = "default_popout_close_delay")]
     pub popout_close_delay: String,
+    /// Icons in Lens's file lists (Desktop drawer, Organise, search, recent files): "windows"
+    /// (the real Windows icons and thumbnails, the default) or "minimal" (Lens's line icons).
+    /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
+    #[serde(default = "default_file_icons")]
+    pub file_icons: String,
+}
+
+fn default_file_icons() -> String {
+    "windows".into()
 }
 
 fn default_popout_close_delay() -> String {
@@ -440,7 +449,7 @@ pub struct LensConfig {
     pub app_summon: crate::win_summon::AppSummonConfig,
     #[serde(default)]
     pub dnd_schedule: crate::win_notifications::DndSchedule,
-    /// Lens Intelligence (off by default). API keys are never stored here.
+    /// Lens Magic (off by default). API keys are never stored here.
     #[serde(default)]
     pub ai: crate::ai::AiConfig,
     /// Lens Command / Mini / Edge Shelf settings. The frontend owns the shape
@@ -459,6 +468,12 @@ pub struct LensConfig {
     /// where it may read is the selection policy (`clip/selection_rules.rs`, selection.json).
     #[serde(default)]
     pub selection_bar: SelectionBarConfig,
+    /// Lens Mobile: the phone companion (docs/MOBILE.md). Off by default.
+    #[serde(default)]
+    pub mobile: crate::mobile::MobileConfig,
+    /// Camera gestures, preview (docs/GESTURES.md). Off by default; local only.
+    #[serde(default)]
+    pub gestures: crate::gestures::GesturesConfig,
 }
 
 impl Default for LensConfig {
@@ -567,6 +582,7 @@ impl Default for LensConfig {
                 per_monitor_bars: false,
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
+                file_icons: default_file_icons(),
             },
             window_controls: WindowControlsConfig {
                 enabled: true,
@@ -637,6 +653,8 @@ impl Default for LensConfig {
             tester: TesterConfig::default(),
             magic_waves: MagicWavesConfig::default(),
             selection_bar: SelectionBarConfig::default(),
+            mobile: Default::default(),
+            gestures: Default::default(),
         }
     }
 }

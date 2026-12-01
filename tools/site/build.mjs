@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { render, setLinkResolver, slugify, esc } from "./lib/markdown.mjs";
 import { page, REPO, setStars } from "./lib/layout.mjs";
 import { writePacks } from "./lib/packs.mjs";
-import { loadDockStyles } from "./lib/dockstyles.mjs";
+import { loadDockStyles, loadDockFinishes } from "./lib/dockstyles.mjs";
 import { home, download } from "./pages.mjs";
 import { buildBrand } from "./lib/logo.mjs";
 import { writeIcons } from "./lib/icons.mjs";
@@ -79,6 +79,7 @@ const ORDER = ["first-five-minutes", "make-it-yours", "windows-like-a-pro", "liv
 const rank = (slug) => (ORDER.includes(slug) ? ORDER.indexOf(slug) : 99);
 userPages.sort((a, b) => rank(a.slug) - rank(b.slug));
 const REF = [
+  ["docs/LENS_MAGIC.md", "Lens Magic"],
   ["docs/DOCK_STYLES.md", "Dock styles"], ["docs/WINDOW_STYLING.md", "Window styling"], ["docs/PRODUCTIVITY.md", "Productivity input"],
   ["docs/PLAYGROUND.md", "Playground"], ["docs/CURSORS.md", "Pointer suite"], ["docs/AI.md", "AI core"], ["docs/AI_SURFACES.md", "AI surfaces"],
   ["docs/COMMAND.md", "Lens Command"], ["docs/SHELF.md", "Shelf"], ["docs/BROWSER_BRIDGE.md", "Browser bridge"], ["docs/TRANSCRIPTION.md", "Transcription"],
@@ -159,7 +160,7 @@ const siteEntries = gi.entries.map((e) => {
   return { id: e.id, kind: e.kind, title: e.title, text: (e.text ?? "").slice(0, 480), path: e.path, examples: e.examples, href, doc, clip: clips.some((c) => c.id === clip) ? clip : null };
 });
 // Feature → stage pane (selecting it through the chips) or a home section.
-const ANCHOR = { dock: "docks", themes: "themes", windows: "scene/tiling", "living-desktop": "scene/backdrops", pointers: "stage", command: "scene/everyday", voice: "scene/voice", browser: "scene/browser-ai", ai: "byo", snip: "scene/snip", guide: "stage", tester: "trust" };
+const ANCHOR = { dock: "docks", themes: "themes", windows: "scene/tiling", "living-desktop": "scene/backdrops", pointers: "stage", command: "scene/everyday", voice: "scene/voice", browser: "scene/browser-ai", ai: "byo", snip: "scene/snip", guide: "stage", tester: "platforms", mobile: "f-mobile" };
 const featureEntries = FEATURES.map((f) => ({ id: `site.feature.${f.id}`, kind: "card", title: f.title, text: `${f.lede} ${f.bullets.join(" ")}`, path: ["Lens", f.title], href: `#${ANCHOR[f.id] ?? "stage"}`, clip: f.clips.find((id) => clips.some((c) => c.id === id)) ?? null }));
 write("data/guide-index.json", JSON.stringify({ version: 1, source: guideFile, entries: [...featureEntries, ...siteEntries, ...searchDocs.map((d) => ({ ...d, text: d.text.slice(0, 300) }))] }));
 
@@ -170,7 +171,23 @@ const visionHref = read("docs/VISION.md") ? `${REPO}/blob/main/docs/VISION.md` :
 // The Apps pane reads the Lens Apps catalogue (feature/lens-apps; vendored until merged).
 const appsCat = read("catalog/apps/catalog.json") ? JSON.parse(read("catalog/apps/catalog.json")) : JSON.parse(read("tools/site/vendor/apps/catalog.json"));
 write("data/apps.json", JSON.stringify({ apps: (appsCat.apps ?? appsCat).map((a) => ({ name: a.name, category: a.category, pitch: a.pitch, openSource: a.openSource, license: a.license })) }));
-write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles() }), scripts: ["js/home.js"] }));
+// The dock widget's finish and rim chips are painted by the app's own CSS, so they can't drift from the Dock.
+mkdirSync(join(site, "media"), { recursive: true });
+writeFileSync(join(site, "media/dock-finishes.css"), ["src/dock/finishes.css", "src/dock/DockFinishPreview.css"].map((f) => readFileSync(join(root, f), "utf8")).join("\n"));
+// The Lens Mobile exhibit is the real phone page with a pretend PC (tools/site/mobile-demo.js) loaded first.
+{
+  const src = join(root, "src-tauri/src/mobile/page");
+  rmSync(join(site, "mobile"), { recursive: true, force: true });
+  for (const f of ["seal.js", "mobile.js", "mobile.css", "icon.svg"]) { mkdirSync(join(site, "mobile"), { recursive: true }); copyFileSync(join(src, f), join(site, "mobile", f)); }
+  copyFileSync(join(here, "mobile-demo.js"), join(site, "mobile/demo.js"));
+  const html = readFileSync(join(src, "index.html"), "utf8")
+    .replace(/<link rel="manifest"[^>]*>\n?/, "")
+    .replace(/(href|src)="\/(?!\/)/g, '$1="')
+    .replace('<script src="seal.js">', '<script src="demo.js"></script>\n<script src="seal.js">');
+  if (!html.includes('src="demo.js"')) throw new Error("mobile demo: could not inject demo.js into the phone page");
+  write("mobile/index.html", html.replace("<head>", '<head>\n<meta name="robots" content="noindex">'));
+}
+write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles(), dockFinishes: await loadDockFinishes() }), scripts: ["js/home.js"] }));
 write("download.html", page({ title: "Download", desc: "How to get Lens on Windows 10 and 11, where macOS and Linux stand, releases, and which Windows versions it works on.", path: "download.html", body: download({ log, stars }) }));
 
 // Testers: today's checklist from the daily notes.
@@ -207,5 +224,6 @@ writeFileSync(join(site, ".nojekyll"), "");
 
 // Old URLs from the first version of the site point somewhere useful.
 const moved = (to) => `<!DOCTYPE html><meta charset="utf-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">This page moved.</a></p>`;
-for (const [from, to] of [["features.html", "./#features"], ["try.html", "./#stage"], ["vision.html", "./#trust"], ["changelog.html", "download.html#releases"]]) write(from, moved(to));
+for (const [from, to] of [["features.html", "./#features"], ["try.html", "./#stage"], ["changelog.html", "download.html#releases"]]) write(from, moved(to));
+write("vision.html", moved(visionHref));
 console.log(`[site] ${userPages.length + REF.length + 4} pages · ${clips.length} clips · ${packs.length} packs · guide index ${siteEntries.length + featureEntries.length + searchDocs.length} entries · tester notes: ${latestSrc}`);

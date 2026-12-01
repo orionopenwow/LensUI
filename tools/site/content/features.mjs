@@ -9,6 +9,21 @@ export const REPO = "https://github.com/orionopenwow/LensUI";
 
 export const FEATURES = [
   {
+    id: "ai",
+    title: "Lens Magic",
+    lede: "A little magic across your desktop. Any model. Your PC. No telemetry, ever.",
+    status: "built",
+    clips: ["ai-dock", "approvals"],
+    bullets: [
+      "Helpful everywhere: the Magic orb on the Top Bar, Lens Command, the Magic menu on right-click, Magic snip in Lens Browser and asking from the dock.",
+      "Any model you choose: Claude, OpenAI, Gemini, OpenRouter, Groq or Mistral with your own key, a local model through Ollama or LM Studio, or the built-in offline engine.",
+      "Off until you turn it on and local by default. Every cloud request shows exactly what it would send, and the usage log never stores your text.",
+      "Make it yours with routines (a few plain steps, one press) and skills you can share as SKILL.md files. Risky steps still wait for your OK.",
+    ],
+    docs: ["docs/LENS_MAGIC.md", "docs/AI.md", "docs/MCP.md"],
+    lesson: "ai-privacy",
+  },
+  {
     id: "dock",
     title: "Dock",
     lede: "Six dock styles with the same physics, and search that opens inside the dock.",
@@ -107,6 +122,21 @@ export const FEATURES = [
     lesson: "voice-control",
   },
   {
+    id: "mobile",
+    title: "Lens Mobile & gestures",
+    lede: "Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.",
+    status: "built",
+    clips: [],
+    bullets: [
+      "Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.",
+      "Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.",
+      "Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.",
+      "Lens Arcade: three party games for phones, hands or the keyboard.",
+    ],
+    docs: ["docs/MOBILE.md", "docs/GESTURES.md"],
+    lesson: "phone-and-gestures",
+  },
+  {
     id: "browser",
     title: "Lens Browser",
     lede: "A light WebView2 browser with spaces, vertical tabs and an agent that stops for your OK.",
@@ -119,20 +149,6 @@ export const FEATURES = [
     ],
     docs: [],
     lesson: "browser-and-approvals",
-  },
-  {
-    id: "ai",
-    title: "AI helper & approvals",
-    lede: "Off until you turn it on. Local first, Claude when you choose, and anything risky waits for your OK.",
-    status: "built",
-    clips: ["ai-dock", "approvals"],
-    bullets: [
-      "An instant offline command engine (no model), your own local model through Ollama or LM Studio, or Claude with your key.",
-      "Every cloud request shows exactly what it would send. The usage log never stores your text.",
-      "Risky steps show a Needs your OK card: what it will click, the details, Deny or hold to approve.",
-    ],
-    docs: ["docs/AI.md", "docs/AI_SURFACES.md", "docs/MCP.md"],
-    lesson: "ai-privacy",
   },
   {
     id: "snip",

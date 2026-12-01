@@ -41,10 +41,13 @@ import { KeyboardTopBarModule } from "../components/KeyboardLayoutModule";
 import { resolveSystemArea } from "../dock/styles";
 import { TesterBadge } from "../tester/TesterHub";
 import { RemotePill } from "../music/RemotePill";
+import { MobilePill } from "../mobile/MobilePill";
 import "./TopBarSurface.css";
 import { haloAllowed, useTopbarClickThrough } from "../topbar/clickThrough";
 import { TopBarDashboardButton } from "../dashboard/TopBarDashboardButton";
 import { oops } from "../ui/oops";
+import { dockEdgeClasses, dockFinishClasses } from "../dock/finishes";
+import "../dock/finishes.css";
 
 export const TopBarSurface: React.FC = () => {
   const { config, winTheme } = useLensState();
@@ -168,7 +171,7 @@ export const TopBarSurface: React.FC = () => {
 
   return (
     <div className={`topbar-wrapper ${!visible ? "is-hidden" : ""} ${isFloating ? "is-floating" : ""}`}>
-      <header ref={barRef} data-guide-id="topbar" className={`topbar ${searchOpen ? "is-search-expanded" : ""}`} style={{ height: barHeight }}>
+      <header ref={barRef} data-guide-id="topbar" className={`topbar ${searchOpen ? "is-search-expanded" : ""} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`} style={{ height: barHeight }}>
       <div className="topbar-left">
         <button
           type="button"
@@ -385,6 +388,7 @@ export const TopBarSurface: React.FC = () => {
           <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))} />
         )}
         {config?.tester?.enabled && <RemotePill />}
+        {(config?.mobile?.enabled || config?.gestures?.enabled) && <MobilePill />}
         {!systemInDock && (
           <>
           <div className="topbar-utility-group">

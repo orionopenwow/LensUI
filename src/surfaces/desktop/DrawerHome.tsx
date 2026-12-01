@@ -182,7 +182,7 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
       }}
     >
       <span className="df-tile-icon">
-        <ItemIcon item={item} />
+        <ItemIcon item={item} shellSize={32} />
       </span>
       <span className="df-tile-name">{item.name}</span>
     </button>
@@ -475,7 +475,7 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
                   setMenu({ item, x: e.clientX, y: e.clientY });
                 }}
               >
-                <ItemIcon item={item} />
+                <ItemIcon item={item} shellSize={22} />
                 <span className="dfo-row-text">
                   <span className="dfo-row-name">{item.name}</span>
                   <span className="dfo-row-meta">{meta(item)}</span>

@@ -8,7 +8,7 @@ Say "Lens, minimise this" and more, with push-to-talk or a wake phrase. About 3 
 
 ## 1. Turn on voice
 
-**Where:** Settings › AI & Command › Voice
+**Where:** Settings › Lens Magic › Voice
 
 Push-to-talk is the default. A wake phrase is optional and always shows a mic indicator while listening. Audio stays on this PC.
 

@@ -155,6 +155,20 @@ const Gallery: React.FC = () => {
   useEffect(() => {
     const drawn = paintDesktop();
     setD(drawn);
+    // ?img=…: the website's Magic snip demo hands over exactly what was under the selection, so the
+    // studio opens on that grab (not on the sample desktop).
+    const grab = p.get("img");
+    if (grab) {
+      const img = new Image();
+      img.onload = () => {
+        const w = Number(p.get("w")) || img.naturalWidth, h = Number(p.get("h")) || img.naturalHeight;
+        cropDataUrl(img.src, { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }).then((png) =>
+          setSnip({ id: "snip-grab", w, h, png, screenRect: { x: 0, y: 0, w, h }, sourceApp: "Lens Browser", sourceTitle: p.get("title") || "Lens Browser" })
+        );
+      };
+      img.src = grab;
+      return;
+    }
     cropDataUrl(drawn.frame, drawn.win1).then((png) =>
       setSnip({ id: "snip-demo", w: drawn.win1.w, h: drawn.win1.h, png, screenRect: drawn.win1, sourceApp: "Msedge", sourceTitle: "Account settings — Microsoft Edge" })
     );
@@ -217,6 +231,8 @@ const Gallery: React.FC = () => {
     case "select-window":
       return <Select session={session} initialMode="window" delay={3} onDelay={() => {}} cursor onCursor={() => {}} onDone={() => {}} onCancel={() => {}} demo={{ pointer: { x: 900, y: 420 } }} />;
     case "studio":
+      // The grab from the website's demo: the page shows through behind it, nothing marked up yet.
+      if (p.get("img")) return <div className="snip-root"><Studio {...base} analysis={{ ocr: { language: "en-US", text: "", lines: [] }, suggestions: [], error: null }} settings={DEFAULT_SNIP_SETTINGS} demo={{ history: empty(), focus: 0 }} /></div>;
       return desktop(<div className="snip-root"><Studio {...base} settings={DEFAULT_SNIP_SETTINGS} demo={{ history: hist, focus: 0 }} /></div>);
     case "studio-livetext": {
       // Live text: two lines selected (the bar follows them), chips for what was found, and the

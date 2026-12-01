@@ -36,6 +36,7 @@ import { ACCENT_CHROMA_MIN, ACCENT_STRENGTHS, chroma, normalizeAccentStrength, p
 import { textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
 import { AccentStrengthPreview } from "./AccentStrengthPreview";
 import { DockFinishPicker } from "../dock/DockFinishPicker";
+import { FILE_ICON_CHOICES, normalizeFileIcons } from "../icons/fileIcons";
 
 interface Props {
   config: LensConfig;
@@ -606,6 +607,12 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
                 ),
               }))}
               onChange={(id) => updateConfig({ ...config, iconStyle: { theme: config.iconStyle?.theme ?? "obsidian-squircle", shape: id } })}
+            />
+            <Chips
+              label="File and folder icons"
+              value={normalizeFileIcons(config.func.fileIcons)}
+              options={FILE_ICON_CHOICES}
+              onChange={(id) => updateConfig({ ...config, func: { ...config.func, fileIcons: normalizeFileIcons(id) } })}
             />
             <Chips
               label="Dock folder colour"

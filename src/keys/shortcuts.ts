@@ -50,7 +50,7 @@ export function shortcutsFor(c: LensConfig, other: OtherShortcuts = {}): Shortcu
     { id: "widgets", name: "Open the widgets", keys: c.func.widgetsHotkey || SIMPLE.widgets, simple: SIMPLE.widgets, editable: true },
     { id: "magic", name: "Magic menu for what's under the pointer", keys: SIMPLE.magic, simple: SIMPLE.magic, editable: false, where: "Settings › Magic" },
     { id: "snip", name: "Snip part of the screen", keys: other.snip?.trim() || SIMPLE.snip, simple: SIMPLE.snip, editable: false, where: "Snip settings", when: "Snip is on" },
-    { id: "pause", name: "Pause Lens's AI", keys: "Ctrl+Alt+Pause", simple: "Ctrl+Alt+Pause", editable: false, where: "Settings › AI › Presence" },
+    { id: "pause", name: "Pause Lens's AI", keys: "Ctrl+Alt+Pause", simple: "Ctrl+Alt+Pause", editable: false, where: "Settings › Lens Magic › Presence" },
     { id: "dock-n", name: "Open Dock app 1–9", keys: "Alt+1 … Alt+9", simple: "Alt+1 … Alt+9", editable: false, when: "Dock number keys are on" },
     { id: "tiling", name: "Snap and tile windows", keys: "Ctrl+Alt+Arrows", simple: "Ctrl+Alt+Arrows", editable: false, when: "Tiling keys are on" },
     ...selectionBarShortcuts(c),
@@ -60,7 +60,7 @@ export function shortcutsFor(c: LensConfig, other: OtherShortcuts = {}): Shortcu
 /** The selection bar's own hotkeys (none by default): Magic Search and each action's direct key. */
 function selectionBarShortcuts(c: LensConfig): Shortcut[] {
   const bar = (c as { selectionBar?: { searchHotkey?: string; hotkeys?: Record<string, string> } }).selectionBar;
-  const where = "Settings › AI & Command › Selection bar";
+  const where = "Settings › Lens Magic › Selection bar";
   const when = "The selection bar is on";
   const out: Shortcut[] = [];
   if (bar?.searchHotkey?.trim()) out.push({ id: "magic-search", name: "Magic Search on the selection", keys: bar.searchHotkey, simple: "", editable: false, where, when });

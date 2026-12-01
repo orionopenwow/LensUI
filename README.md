@@ -19,11 +19,24 @@
 
 ## What Lens is
 
-Lens is the everything desktop for Windows 10 and 11: macOS's docks, Linux's theming, a launcher like Raycast and an AI co-pilot, rebuilt as one open-source app. That means a dock with real magnification, theme packs that restyle every surface (including other apps' window frames), a launcher that understands plain requests, and an AI co-pilot that runs on your PC or with Claude and asks before it acts. It sits on top of Windows Explorer instead of patching it: features stay off until you turn them on, and every change undoes.
+Lens is the everything desktop for Windows 10 and 11: macOS's docks, Linux's theming, a launcher like Raycast and an AI co-pilot, rebuilt as one open-source app. That means a dock with real magnification, theme packs that restyle every surface (including other apps' window frames), a launcher that understands plain requests, and **Lens Magic**: helpful AI woven through the whole desktop, with the model you choose (Claude, OpenAI, Gemini, a local model and more), local by default, and free of telemetry. It sits on top of Windows Explorer instead of patching it: features stay off until you turn them on, and every change undoes.
 
 Built with [Tauri 2](https://tauri.app) (Rust and Win32) and React. Try the dock and themes on the [website](https://orionopenwow.github.io/LensUI/).
 
 ## Feature tour
+
+### Lens Magic
+
+A little magic across your desktop. Any model. Your PC. No telemetry, ever.
+
+<p align="center"><img src="./docs/media/ai-dock.gif" alt="Ask from the dock: local model first, the cloud only when you allow it" width="720"></p>
+
+- Helpful everywhere: the Magic orb on the Top Bar, Lens Command, the Magic menu on right-click, Magic snip in Lens Browser and asking from the dock.
+- Any model you choose: Claude, OpenAI, Gemini, OpenRouter, Groq or Mistral with your own key, a local model through Ollama or LM Studio, or the built-in offline engine.
+- Off until you turn it on and local by default. Every cloud request shows exactly what it would send, and the usage log never stores your text.
+- Make it yours with routines (a few plain steps, one press) and skills you can share as SKILL.md files. Risky steps still wait for your OK.
+
+More: [LENS_MAGIC.md](./docs/LENS_MAGIC.md) · [AI.md](./docs/AI.md) · [MCP.md](./docs/MCP.md)
 
 ### Dock
 
@@ -105,6 +118,17 @@ More: [COMMAND.md](./docs/COMMAND.md) · [SHELF.md](./docs/SHELF.md) · [BROWSER
 - Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.
 - "Hey Lens" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.
 
+### Lens Mobile & gestures
+
+Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.
+
+- Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.
+- Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.
+- Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.
+- Lens Arcade: three party games for phones, hands or the keyboard.
+
+More: [MOBILE.md](./docs/MOBILE.md) · [GESTURES.md](./docs/GESTURES.md)
+
 ### Lens Browser
 
 A light WebView2 browser with spaces, vertical tabs and an agent that stops for your OK.
@@ -114,18 +138,6 @@ A light WebView2 browser with spaces, vertical tabs and an agent that stops for 
 - Spaces with their own profiles, vertical tabs that sleep when idle, reader view and picture-in-picture.
 - YouTube transcripts with timestamps you can click, summarise or add to the Shelf.
 - Submit, book, send and delete always ask first. Passwords, card numbers and CAPTCHAs are never touched, and paying is blocked unless you allow it for one task.
-
-### AI helper & approvals
-
-Off until you turn it on. Local first, Claude when you choose, and anything risky waits for your OK.
-
-<p align="center"><img src="./docs/media/ai-dock.gif" alt="Ask from the dock: local model first, the cloud only when you allow it" width="720"></p>
-
-- An instant offline command engine (no model), your own local model through Ollama or LM Studio, or Claude with your key.
-- Every cloud request shows exactly what it would send. The usage log never stores your text.
-- Risky steps show a Needs your OK card: what it will click, the details, Deny or hold to approve.
-
-More: [AI.md](./docs/AI.md) · [AI_SURFACES.md](./docs/AI_SURFACES.md) · [MCP.md](./docs/MCP.md)
 
 ### Lens Snip
 

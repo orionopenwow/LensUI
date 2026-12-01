@@ -201,7 +201,10 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
 
         // Left-Side Middle Desktop Condenser Folder (snapped 0px flush to the left screen edge, pinned to desktop wallpaper layer!)
         // Wherever the person dragged it (app/desktop_folder.rs); flush left-middle by default.
-        if let Some(df) = app.get_webview_window("desktopfolder") {
+        if let Some(df) = app
+            .get_webview_window("desktopfolder")
+            .filter(|_| !crate::app::desktop_folder::dragging())
+        {
             let open = df
                 .outer_size()
                 .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
@@ -241,7 +244,14 @@ pub(crate) fn position_settings_docked_with_height(
     let Some(win) = app.get_webview_window("settings") else {
         return;
     };
-    if let Ok(Some(mon)) = lens_monitor(app, &cfg.func.target_monitor) {
+    // The display Settings was opened on (the one it was invoked from, app/invoker.rs), and the
+    // Dock on that display: Settings joins that Dock's pill, not the main Dock's.
+    if let Some(mon) = crate::app::invoker::surface_monitor(app, "settings", &cfg.func.target_monitor) {
+        let host = crate::app::invoker::dock_on(app, &mon);
+        let dock_pill_w = match &host {
+            Some(d) if d.label != "dock" && d.pill_css.2 > 0 => d.pill_css.2 as f64,
+            _ => dock_pill_w,
+        };
         let pos = mon.position();
         let size = mon.size();
         let work = mon.work_area();
@@ -288,20 +298,19 @@ pub(crate) fn position_settings_docked_with_height(
         // (With magnification the report includes the icons' grow headroom above the pill.)
         let joined = cfg.dock.style != "taskbar";
         let measured_top = (joined && (cfg.dock.magnification == "off" || cfg.dock.magnification.is_empty()))
-            .then(|| app.get_webview_window("dock"))
+            .then_some(host.as_ref())
             .flatten()
-            .and_then(|dock| {
-                let origin = dock.inner_position().ok()?;
-                let inner = dock.inner_size().ok()?;
-                let (_, py, _, ph) = win_previews::pill_rect_css();
-                settings_join_top(origin.y, inner.height, scale, py, ph)
+            .and_then(|d| {
+                let (_, py, _, ph) = d.pill_css;
+                settings_join_top(d.origin.1, d.inner_h, scale, py, ph)
             });
+        let pill = host.as_ref().map(|d| d.pill_css).unwrap_or_else(win_previews::pill_rect_css);
         let y = match measured_top {
             Some(pill_top) => (pill_top - target_h as i32 + 1).max(geom_mon.top),
             None => y,
         };
         let (x, y) = crate::app::integration::side_dock_flyout(
-            cfg, &mon, bar_h, bottom_edge, target_w, target_h,
+            cfg, &mon, pill, bar_h, bottom_edge, target_w, target_h,
             win_monitors::FlyoutAlign::Center,
         )
         .unwrap_or((x, y));
@@ -510,6 +519,7 @@ pub(crate) fn spawn_watcher(
         let mut palette_idle_since: Option<Instant> = None;
         let mut dock_pointer_seen: Option<Instant> = None;
         let mut last_settings_docked = false;
+        let mut last_settings_host = String::new();
         let mut settings_away_since: Option<Instant> = None;
         let mut last_place_key: Option<(i32, i32, u32, u32, i32, i32, u32, u32, i32)> = None;
         // The press count this watcher last read (app/outside_click.rs).
@@ -1139,29 +1149,33 @@ pub(crate) fn spawn_watcher(
                         // Settings can be dragged off the Dock. The Dock's fused top edge follows where
                         // Settings actually is, not just whether it is open (it showed as a bright bar
                         // on the Dock while Settings was dragged around).
+                        // Settings belongs to the Dock on the display it was opened on (app/invoker.rs):
+                        // that Dock is the one it joins, and the one it keeps from hiding.
+                        let settings_host = if settings_now_vis {
+                            crate::app::invoker::settings_host_for(&watcher_handle, &cfg.func.target_monitor)
+                        } else {
+                            "dock".to_string()
+                        };
+                        if settings_now_vis && settings_host != last_settings_host {
+                            last_settings_host = settings_host.clone();
+                            let _ = watcher_handle.emit("lens://settings-host", &settings_host);
+                        }
+                        let settings_on_main_dock = settings_host == "dock";
                         let settings_docked = settings_now_vis
-                            && match (
-                                watcher_handle.get_webview_window("settings").and_then(|w| {
-                                    let p = w.outer_position().ok()?;
-                                    let sz = w.outer_size().ok()?;
-                                    Some((p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32))
-                                }),
-                                dock_win.outer_position().ok(),
-                            ) {
-                                (Some(srect), Some(dp)) => {
-                                    let (px, py, pw, ph) = win_previews::pill_rect_css();
-                                    if pw > 0 && ph > 0 {
-                                        let l = dp.x + (px as f64 * scale) as i32;
-                                        let t = dp.y + (py as f64 * scale) as i32;
-                                        let pill = (l, t, l + (pw as f64 * scale) as i32, t + (ph as f64 * scale) as i32);
-                                        // The Taskbar style opens Settings like the Start menu, never fused.
+                            && match watcher_handle.get_webview_window("settings").and_then(|w| {
+                                let p = w.outer_position().ok()?;
+                                let sz = w.outer_size().ok()?;
+                                Some((p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32))
+                            }) {
+                                Some(srect) => match crate::app::invoker::pill_on_screen(&watcher_handle, &settings_host) {
+                                    // The Taskbar style opens Settings like the Start menu, never fused.
+                                    Some(pill) => {
                                         !crate::app::flyout_geom::opens_like_windows(&cfg.dock.style)
                                             && settings_is_docked(&cfg.dock.position, srect, pill, (12.0 * scale) as i32)
-                                    } else {
-                                        true
                                     }
-                                }
-                                _ => true,
+                                    None => true,
+                                },
+                                None => true,
                             };
                         if settings_docked != last_settings_docked || (settings_now_vis && tick % 15 == 0) {
                             last_settings_docked = settings_docked;
@@ -1237,7 +1251,8 @@ pub(crate) fn spawn_watcher(
                             dock_focused,
                             cursor_over_pill,
                             cursor_over_dock_window,
-                            settings_visible: settings_now_vis,
+                            // Settings on another display's Dock doesn't keep this one out.
+                            settings_visible: settings_now_vis && settings_on_main_dock,
                             settings_focused: watcher_handle
                                 .get_webview_window("settings")
                             .map(|w| is_foreground(&w))
@@ -1273,6 +1288,15 @@ pub(crate) fn spawn_watcher(
                                 },
                                 _ => false,
                             };
+                            // Settings opened from another display's Dock: that Dock's pill counts as
+                            // "on the Dock" too (app/invoker.rs).
+                            let host_win = (!settings_on_main_dock).then(|| watcher_handle.get_webview_window(&settings_host)).flatten();
+                            let over_host_pill = !settings_on_main_dock
+                                && match (crate::app::invoker::pill_on_screen(&watcher_handle, &settings_host), cursor) {
+                                    (Some((l, t, r, b)), Some((cx, cy))) => cx >= l && cx < r && cy >= t && cy < b,
+                                    _ => false,
+                                };
+                            let cursor_over_pill = cursor_over_pill || over_host_pill;
                             let in_use = settings_focused || pointer_on_settings || cursor_over_pill || cursor_over_dock_window;
                             let at = presses.at.or(cursor);
                             let click_out = clicked
@@ -1281,7 +1305,11 @@ pub(crate) fn spawn_watcher(
                                 && crate::app::outside_click::closes(
                                     true,
                                     at,
-                                    &[settings_win.as_ref().and_then(crate::app::outside_click::rect_of), crate::app::outside_click::rect_of(&dock_win)]
+                                    &[
+                                        settings_win.as_ref().and_then(crate::app::outside_click::rect_of),
+                                        crate::app::outside_click::rect_of(&dock_win),
+                                        host_win.as_ref().and_then(crate::app::outside_click::rect_of),
+                                    ]
                                         .into_iter()
                                         .flatten()
                                         .collect::<Vec<_>>(),
@@ -1436,6 +1464,7 @@ pub(crate) fn spawn_watcher(
                         .get_webview_window("desktopfolder")
                         .filter(|_| crate::app::loadguard::may_show("desktopfolder"))
                     {
+                        crate::app::desktop_folder::drag_watchdog(&watcher_handle);
                         // The tab's real rectangle: it can be anywhere the person dragged it.
                         let (tab_x, tab_top) = df_win.outer_position().map(|p| (p.x, p.y)).unwrap_or((mon_left, mon_top));
                         let (tab_w, tab_h) = df_win
@@ -1445,7 +1474,10 @@ pub(crate) fn spawn_watcher(
                         let tab_bottom = tab_top + tab_h;
                         // If expanded (356px drawer), keep visible until user closes it; when collapsed, hide whenever any app window overlaps this desktop area!
                         let is_drawer_open = tab_w > (140.0 * scale) as i32;
+                        // Never hidden or restacked mid-drag (it would jump or vanish under the pointer).
+                        let dragging = crate::app::desktop_folder::dragging();
                         let overlapped_by_app = !is_drawer_open
+                            && !dragging
                             && pass_overlaps(&mut pass_rects, (tab_x, tab_top, tab_x + tab_w, tab_bottom));
                         let want_df_vis = !overlapped_by_app;
                         let is_df_vis = df_win.is_visible().unwrap_or(false);

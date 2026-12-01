@@ -575,7 +575,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
             <PopoverCard
               kind={popover}
               isLocal={isLocal}
-              providerLabel={provider?.label ?? "Lens Intelligence"}
+              providerLabel={provider?.label ?? "Lens Magic"}
               aiOn={avail.aiOn}
               ocrChars={ocrText.length}
               info={info}

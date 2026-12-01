@@ -1,6 +1,6 @@
 # Lens privacy policy
 
-_Last changed: 29 November 2026 (first version, for Lens 0.6)._
+_Last changed: 30 November 2026 (Lens 0.6: Lens Magic providers, routines and skills; camera gestures and Lens Mobile)._
 
 Lens is a desktop app that runs on your Windows PC. It has no account, no telemetry, no analytics
 and no ads, and the people who make it receive nothing from your copy of Lens. This page says what
@@ -16,21 +16,35 @@ Windows back, and the uninstaller can delete that folder.
 - **Voice:** off by default. Speech is recognised on your PC by whisper.cpp. Audio is kept in
   memory only while it is recognised and is never written to disk or sent anywhere. Lens has no
   cloud speech option.
+- **Camera gestures:** off by default. Your hand is recognised on your PC by a model that ships
+  with Lens. Video frames are never saved or sent anywhere; only the name of a gesture (and, in the
+  Lens Arcade and Practice, where your hand is) leaves Lens's camera window.
+- **Lens Mobile:** off by default. When you turn it on, Lens answers phones on your home network
+  only, with no relay server and no account. Messages between the phone and the PC are encrypted
+  with a key from the pairing QR code. Paired phones are kept in `%APPDATA%\LensUI`, encrypted for
+  your Windows account.
 - **Crash reports and Report a problem:** written on your PC. Lens never uploads them; Report a
   problem shows you exactly what would be shared (with user names, e-mail addresses and keys
   removed) and then lets *you* open a GitHub issue, copy it or save it.
 - **Connections from AI apps** (Claude Desktop, Claude Code and other MCP clients) talk to Lens on
-  your PC. What they may do is set in Settings › AI & Command, and changes ask first unless you
+  your PC. What they may do is set in Settings › Lens Magic, and changes ask first unless you
   chose otherwise.
 
-## AI
+## Lens Magic (AI)
 
-Lens AI is **off by default**. When you turn it on you choose where it runs:
+Lens Magic, the AI built into Lens, is **off by default**. It doesn't learn from you or build a
+profile: each request carries only what you attached to it. When you turn it on you choose where
+it runs:
 
-- **On your PC** (a local model): nothing leaves your PC.
-- **A cloud provider you set up** (for example Claude with your own key): Lens sends the request
-  and the context the Lens pane shows you, and only when your AI privacy mode allows it ("Ask each
-  time" asks first). That provider's own privacy policy then applies to what it receives.
+- **On your PC** (the built-in offline engine, or a local model through Ollama, LM Studio or
+  llama.cpp): nothing leaves your PC.
+- **A cloud AI you set up with your own key** (Claude, OpenAI, Google Gemini, OpenRouter, Groq or
+  Mistral): Lens sends the request and the context the Lens pane shows you, and only when your AI
+  privacy mode allows it ("Ask each time" asks first). That provider's own privacy policy then
+  applies to what it receives. Keys are encrypted on your PC for your Windows user account.
+- **Routines and skills** you make in Settings › Lens Magic › Make it yours are kept in
+  `%APPDATA%\LensUI\magic.json`. A skill you turn on is added to your requests as instructions, so
+  it goes to whichever AI you chose; routines run on your PC. **Reset** deletes the file.
 
 Text from web pages and files is checked for instructions aimed at the AI before it is used, and
 anything that would change your PC asks first.
@@ -58,7 +72,7 @@ adds a host that isn't listed there. In short:
 | Widgets you approve | `api.open-meteo.com`, `api.coingecko.com`, `api.github.com` | Only for widgets you added; each shows its sites first | The location, coins or repository you typed |
 | Calculator currency | `api.frankfurter.app` | Only when you convert a currency | The currency |
 | Speed test | `speed.cloudflare.com`, `fsn1-speed.hetzner.com`, `proof.ovh.net` | Only when you run one, to the server you pick | Nothing beyond the download |
-| Your AI provider | e.g. `api.anthropic.com`, or the address you set | Only with AI on and a privacy mode that allows it | The request and its context |
+| Your AI provider | `api.anthropic.com` (Claude), `api.openai.com` (OpenAI), `generativelanguage.googleapis.com` (Gemini), `openrouter.ai`, `api.groq.com`, `api.mistral.ai`, or the address you set | Only the one you picked, with Lens Magic on, your own key, and a privacy mode that allows it | The request and its context |
 
 Links you click (search engines, web apps in the Messages hub, help pages) open in your browser or
 Lens Browser; those sites' own policies apply.
@@ -69,7 +83,7 @@ music; it stays on your network and stops after 10 minutes without use. **Discor
 
 ## Connected accounts
 
-Spotify, Last.fm, YouTube, Reddit, Bluesky, X and Claude Desktop/Code connect only when you set
+Spotify, Last.fm, YouTube, Reddit, Bluesky, X, Claude Desktop/Code and AI providers connect only when you set
 them up, and can be disconnected from the same Settings card. Lens keeps sign-in tokens and keys on your PC,
 encrypted for your Windows user account (Windows data protection), and uses them only for the
 feature you connected.

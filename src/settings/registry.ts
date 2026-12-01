@@ -13,6 +13,7 @@ export type PageId =
   | "keys"
   | "ai"
   | "music"
+  | "mobile"
   | "store"
   // Windows
   | "display"
@@ -155,14 +156,16 @@ export const PAGES: PageDef[] = [
   {
     id: "ai",
     group: "lens",
-    label: "AI & Command",
-    description: "Engines and privacy, Lens Command, clipboard, connections, transcription and agents.",
+    label: "Lens Magic",
+    description: "Helpful AI across your desktop, with the model you choose. Local by default, no telemetry.",
     icon: "sparkles",
     color: "#F472B6",
-    controls: ["AI on / off", "Engine", "Privacy mode"],
-    keywords: ["ai", "claude", "ollama", "local model", "command", "shelf", "clipboard history", "browser extension", "transcription", "whisper", "mcp", "agents", "privacy"],
+    controls: ["Lens Magic on / off", "Which AI answers", "Privacy mode"],
+    keywords: ["ai", "lens magic", "magic", "claude", "openai", "chatgpt", "gemini", "openrouter", "groq", "mistral", "ollama", "local model", "command", "shelf", "clipboard history", "browser extension", "transcription", "whisper", "mcp", "agents", "privacy", "routines", "skills"],
     sections: [
-      { id: "engine", label: "AI engine", keywords: ["claude", "ollama", "lm studio", "privacy", "api key"] },
+      { id: "meet", label: "Meet Lens Magic", keywords: ["what is lens magic", "promise", "telemetry", "privacy", "where", "orb"] },
+      { id: "make", label: "Make it yours", keywords: ["routines", "skills", "skill.md", "custom commands", "start work", "automations"] },
+      { id: "engine", label: "AI engine", keywords: ["claude", "openai", "gemini", "openrouter", "groq", "mistral", "ollama", "lm studio", "privacy", "api key", "any model"] },
       { id: "command", label: "Lens Command", keywords: ["hotkey", "mini", "slash commands"] },
       { id: "clipboard", label: "Clipboard history", keywords: ["paste", "history"] },
       { id: "connections", label: "Connections", keywords: ["browser", "explorer", "claude desktop"] },
@@ -192,6 +195,21 @@ export const PAGES: PageDef[] = [
     controls: ["Now playing", "Lyrics", "Theme follows music"],
     keywords: ["music", "spotify", "apple music", "lyrics", "now playing", "media", "last.fm", "spicetify", "sleep timer"],
     sections: [],
+  },
+  {
+    id: "mobile",
+    group: "lens",
+    label: "Lens Mobile",
+    description: "Your phone as a trackpad, keyboard and remote, camera gestures, and the Lens Arcade.",
+    icon: "smartphone",
+    color: "#60A5FA",
+    controls: ["Pair a phone", "Camera gestures", "Lens Arcade"],
+    keywords: ["phone", "mobile", "remote", "trackpad", "touchpad", "keyboard", "qr code", "pair", "iphone", "android", "presenter", "slides", "gesture", "gestures", "webcam", "hand", "arcade", "games", "controller"],
+    sections: [
+      { id: "phone", label: "Lens Mobile", keywords: ["pair", "qr code", "phone", "remote"] },
+      { id: "gestures", label: "Camera gestures", keywords: ["gesture", "webcam", "camera", "hand", "wave", "swipe", "pinch"] },
+      { id: "arcade", label: "Lens Arcade", keywords: ["games", "arcade", "play", "controller"] },
+    ],
   },
   // "Lens Apps", not "Apps": "Apps & Startup" (installed Windows apps) sits further down.
   {

@@ -110,6 +110,11 @@
   background: rgb(var(--lens-ink) / 0.06);
 }
 
+/* A real Windows icon needs no tile behind it, like File Explorer. */
+.df-tile-icon:has(> .lens-file-icon.is-shell) {
+  background: transparent;
+}
+
 .df-tile-name {
   max-width: 100%;
   font-size: 10.5px;
@@ -254,6 +259,12 @@
   transform: scale(1.03);
 }
 .df-tab:active {
+  cursor: grabbing;
+}
+/* Mid-drag: rounded all round, no hover nudge (the window itself is moving). */
+.df-tab-host[data-dragging="true"] .df-tab,
+.df-tab-host[data-dragging="true"] .df-tab:hover {
+  transform: none;
   cursor: grabbing;
 }
 

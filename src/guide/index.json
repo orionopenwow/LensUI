@@ -23,11 +23,15 @@
   },
   {
    "id": "ai",
-   "label": "AI & Command"
+   "label": "Lens Magic"
   },
   {
    "id": "music",
    "label": "Music"
+  },
+  {
+   "id": "mobile",
+   "label": "Lens Mobile"
   },
   {
    "id": "store",
@@ -2277,14 +2281,16 @@
    "text": "From your browser and files. Bridge inbox",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
+    "Meet Lens Magic",
     "From your browser and files"
    ],
    "target": {
     "surface": "settings",
     "tab": "ai",
     "card": "BridgeInbox",
-    "label": "From your browser and files"
+    "label": "From your browser and files",
+    "section": "meet"
    },
    "source": "src/bridge/BridgeInbox.tsx"
   },
@@ -2295,7 +2301,7 @@
    "text": "One click lets Claude see and arrange your desktop through Lens. Every change goes through Lens's approval card and the safety check, and is logged. Claude Desktop and Claude Code. Connect claude",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connect Claude",
     "Claude Desktop and Claude Code"
    ],
@@ -2311,12 +2317,33 @@
   {
    "id": "card.ai.aicard",
    "kind": "card",
-   "title": "Who answers",
-   "text": "Every suggestion waits for your Approve. Nothing runs on its own. Who answers · Privacy · AI may suggest. Ai. AI in Lens. Off by default. Picks the provider (built-in script helper, a local model through Ollama or LM Studio, or Claude with your own key), sets privacy in plain words, chooses what AI may propose doing, explains what AI can see, and shows a local usage log. Mount snippet: docs/AI_SURFACES.md §",
+   "title": "Lens Magic is on",
+   "text": "Every suggestion waits for your Approve. Nothing runs on its own. Lens Magic is on · Who answers · Privacy · AI may suggest. Ai. AI in Lens. Off by default. Picks the provider (built-in script helper, a local model through Ollama or LM Studio, or Claude with your own key), sets privacy in plain words, chooses what AI may propose doing, explains what AI can see, and shows a local usage log. Mount snippet: docs/AI_SURFACES.md §",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI engine",
+    "Lens Magic is on"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "ai",
+    "card": "AiCard",
+    "label": "Lens Magic is on",
+    "section": "engine"
+   },
+   "source": "src/components/AiCard.tsx"
+  },
+  {
+   "id": "setting.ai.aicard.who-answers",
+   "kind": "setting",
+   "title": "Who answers",
+   "text": "",
+   "path": [
+    "Settings",
+    "Lens Magic",
+    "AI engine",
+    "Lens Magic is on",
     "Who answers"
    ],
    "target": {
@@ -2335,9 +2362,9 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI engine",
-    "Who answers",
+    "Lens Magic is on",
     "Privacy"
    ],
    "target": {
@@ -2356,9 +2383,9 @@
    "text": "Every suggestion waits for your Approve. Nothing runs on its own.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI engine",
-    "Who answers",
+    "Lens Magic is on",
     "AI may suggest"
    ],
    "target": {
@@ -2377,7 +2404,7 @@
    "text": "One box for asking, doing, your Shelf and clipboard history. Opens with. Lens Command · Shortcut · Opens in · Offer as context when it opens · Look · Keep the conversation when it closes · Show the Shelf beside it · Lens Mini. Command",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command"
    ],
    "target": {
@@ -2396,7 +2423,7 @@
    "text": "Use Ctrl, Alt, Shift or Win with a key, e.g. Ctrl+Alt+Space.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Shortcut"
    ],
@@ -2416,7 +2443,7 @@
    "text": "Shown as chips you can remove. Nothing is sent until you press Enter.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Opens in"
    ],
@@ -2436,7 +2463,7 @@
    "text": "Shown as chips you can remove. Nothing is sent until you press Enter.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Offer as context when it opens"
    ],
@@ -2456,7 +2483,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Look"
    ],
@@ -2476,7 +2503,7 @@
    "text": "In memory only; gone when Lens restarts.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Keep the conversation when it closes"
    ],
@@ -2496,7 +2523,7 @@
    "text": "Ctrl+B toggles it any time.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Show the Shelf beside it"
    ],
@@ -2516,7 +2543,7 @@
    "text": "A quick tap of opens Mini next to your pointer; tap again or press Expand for the full view.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Lens Mini"
    ],
@@ -2536,7 +2563,7 @@
    "text": "A thin tab on the edge of the screen. Hover or drag something over it to keep it on your Shelf. Hidden during games and fullscreen video.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Edge Shelf"
    ],
@@ -2553,10 +2580,10 @@
    "id": "setting.ai.commandcard.selection-bar",
    "kind": "setting",
    "title": "Selection bar",
-   "text": "The selection bubble is now the Magic selection bar: Cut, Copy, Paste, Magic Search and your actions after you select text. Turn it on in AI & Command › Selection bar.",
+   "text": "The selection bubble is now the Magic selection bar: Cut, Copy, Paste, Magic Search and your actions after you select text. Turn it on in Lens Magic › Selection bar.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Selection bar"
    ],
@@ -2576,7 +2603,7 @@
    "text": "Also powers the “Add selection to Shelf” shortcut.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Read the selection when I open Mini"
    ],
@@ -2596,7 +2623,7 @@
    "text": "Local runs on this PC. Claude sends the text you see in the chips to Anthropic.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Command",
     "Which AI each command uses"
    ],
@@ -2616,7 +2643,7 @@
    "text": "Keeps what you copy so you can paste it again from Lens Command. Stored encrypted on this PC only; never synced. Clipboard history · Keep clips for · At most · Record images and files · Paste as plain text by default · Never record from · Clear. Clipboard",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history"
    ],
    "target": {
@@ -2635,7 +2662,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "Keep clips for"
    ],
@@ -2655,7 +2682,7 @@
    "text": "Images are kept as small previews; files as their paths.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "At most"
    ],
@@ -2675,7 +2702,7 @@
    "text": "Images are kept as small previews; files as their paths.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "Record images and files"
    ],
@@ -2695,7 +2722,7 @@
    "text": "Shift+Enter always pastes plain text.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "Paste as plain text by default"
    ],
@@ -2715,7 +2742,7 @@
    "text": "Apps are matched by their program file name.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "Never record from"
    ],
@@ -2735,7 +2762,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Clipboard history",
     "Clear"
    ],
@@ -2755,7 +2782,7 @@
    "text": "Bring pages, files and videos into Lens from your browser, File Explorer and scripts, and give Claude access to Lens. Everything stays on this PC until you confirm a request in Lens. Connections · Browser extension · lens:// links · File Explorer right-click · Lens will write · Connect to Claude. Connections",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections"
    ],
    "target": {
@@ -2774,7 +2801,7 @@
    "text": "Adds a",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections",
     "Browser extension"
    ],
@@ -2794,7 +2821,7 @@
    "text": "Lets the bookmarklet and scripts open Lens.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections",
     "lens:// links"
    ],
@@ -2814,7 +2841,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections",
     "File Explorer right-click"
    ],
@@ -2834,7 +2861,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections",
     "Lens will write"
    ],
@@ -2854,7 +2881,7 @@
    "text": "The quickest way is Connect Claude at the top of this page. Here you can review the exact change to Claude Desktop's config first (a backup is kept), or copy the Claude Code command.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Connections",
     "Connect to Claude"
    ],
@@ -2874,7 +2901,7 @@
    "text": "Turns audio and video into text on this PC with whisper.cpp. Nothing is uploaded. Transcription · Your tools · Save next to the original file · Transcribe web links · Live captions (experimental) · Transcribe a file. Transcription",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription"
    ],
    "target": {
@@ -2893,7 +2920,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription",
     "Your tools"
    ],
@@ -2913,7 +2940,7 @@
    "text": "Otherwise transcripts go to .",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription",
     "Save next to the original file"
    ],
@@ -2933,7 +2960,7 @@
    "text": "Uses yt-dlp, if you've installed it. Many sites' terms don't allow downloading; only use this where you're allowed to.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription",
     "Transcribe web links"
    ],
@@ -2953,7 +2980,7 @@
    "text": "Captions for whatever your PC is playing. Not finished yet.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription",
     "Live captions (experimental)"
    ],
@@ -2973,7 +3000,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Transcription",
     "Transcribe a file"
    ],
@@ -2993,7 +3020,7 @@
    "text": "Lets AI apps such as Claude Desktop see your open windows and change volume, brightness, night light, theme, tiling and workspaces. Plain-language requests always wait for your approval here. AI apps can't run commands, open files, or close apps through Lens. AI Apps (MCP) · Allow AI apps to connect · Ask me before every change · Waiting for you · Connect Claude Desktop · Recent activity. Mcp. let AI apps (Claude Desktop and other MCP clients) control Lens. Off by default. Requests that need approval show here with Approve / Decline",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)"
    ],
@@ -3013,7 +3040,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)",
     "Allow AI apps to connect"
@@ -3034,7 +3061,7 @@
    "text": "Volume, brightness, theme and tiling requests also wait for approval.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)",
     "Ask me before every change"
@@ -3055,7 +3082,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)",
     "Waiting for you"
@@ -3076,7 +3103,7 @@
    "text": "Add this to claude_desktop_config.json (Claude Desktop › Settings › Developer › Edit Config), then restart Claude Desktop.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)",
     "Connect Claude Desktop"
@@ -3097,7 +3124,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "AI apps (MCP)",
     "AI Apps (MCP)",
     "Recent activity"
@@ -3118,7 +3145,7 @@
    "text": "Presence",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens at work",
     "Presence"
    ],
@@ -3138,7 +3165,7 @@
    "text": "First press starts listening, second press sends. Always listening · Voice control · Hold to talk · Press twice instead of holding · Require “Lens” first · Require Lens first · Mute key · Wake phrase. Voice",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening"
    ],
@@ -3158,7 +3185,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Voice control"
@@ -3179,7 +3206,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Hold to talk"
@@ -3200,7 +3227,7 @@
    "text": "First press starts listening, second press sends.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Press twice instead of holding"
@@ -3221,7 +3248,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Require “Lens” first"
@@ -3242,7 +3269,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Require Lens first"
@@ -3263,7 +3290,7 @@
    "text": "Turns voice off and on from anywhere.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Mute key"
@@ -3284,7 +3311,7 @@
    "text": "Say it before a command. “Lens” on its own works too.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Wake phrase"
@@ -3305,7 +3332,7 @@
    "text": "Higher picks up quieter speech; lower ignores more background noise.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Sensitivity"
@@ -3326,7 +3353,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Microphone"
@@ -3347,7 +3374,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Language"
@@ -3368,7 +3395,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Speech engine"
@@ -3389,7 +3416,7 @@
    "text": "Stops always-listening while Teams, Zoom, Discord and other call apps are in front, or another app uses the mic.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Pause during calls"
@@ -3410,7 +3437,7 @@
    "text": "Games and fullscreen video. Push-to-talk still works.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Pause in fullscreen"
@@ -3431,7 +3458,7 @@
    "text": "Say “yes” or “no” when Lens asks before closing an app or locking.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Answer by voice"
@@ -3452,7 +3479,7 @@
    "text": "“Type …” and “paste the last clip”. Never into password fields, sign-in windows or admin apps.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Typing by voice"
@@ -3473,7 +3500,7 @@
    "text": "A short tone when listening starts and stops.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Sounds"
@@ -3494,7 +3521,7 @@
    "text": "Questions, results and refusals, with a Windows voice.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Read answers aloud"
@@ -3515,7 +3542,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Voice"
@@ -3536,7 +3563,7 @@
    "text": "Questions you ask out loud open a spoken Q&A view. Say “let's talk” to start one, “that's all” or Esc to close.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Conversation view"
@@ -3557,7 +3584,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Voice",
     "Always listening",
     "Where the voice card appears"
@@ -3578,7 +3605,7 @@
    "text": "One Lens window at the pointer, anywhere: what's under it, the right actions, window controls and an Ask box. Games, fullscreen apps and administrator windows are left alone. Magic right-click · Open with · Starts in · Leave these apps alone · Preview · Window actions · AI in this window · Frequent first. Magic. Control Center card for the magic right-click window. Off by default",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click"
    ],
    "target": {
@@ -3597,7 +3624,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Open with"
    ],
@@ -3617,7 +3644,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Starts in"
    ],
@@ -3637,7 +3664,7 @@
    "text": "The gesture goes to the app as usual, e.g. games or design tools.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Leave these apps alone"
    ],
@@ -3657,7 +3684,7 @@
    "text": "Fix the warning above to use this trigger.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Preview"
    ],
@@ -3677,7 +3704,7 @@
    "text": "Minimise, snap, move, pin and close for the window under the pointer",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Window actions"
    ],
@@ -3697,7 +3724,7 @@
    "text": "Ask box and AI actions. Uses your AI settings and privacy mode; off hides them here.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "AI in this window"
    ],
@@ -3717,7 +3744,7 @@
    "text": "Actions you use most move up. Counts stay on this PC.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Magic right-click",
     "Frequent first"
    ],
@@ -3737,7 +3764,7 @@
    "text": "After you select text anywhere, a small bar offers Cut, Copy and Paste (when they'd work), Magic Search and your actions. It never takes the keyboard from the app. Selection bar · Button labels · Cut button · Copy button · Paste button · Magic Search button · Your actions · Actions before More. Selection bar",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar"
    ],
    "target": {
@@ -3756,7 +3783,7 @@
    "text": "Icons only, a label when you point at a button, or always.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Button labels"
    ],
@@ -3776,7 +3803,7 @@
    "text": "Only where the text can be edited.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Cut button"
    ],
@@ -3796,7 +3823,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Copy button"
    ],
@@ -3816,7 +3843,7 @@
    "text": "Only in editable text, when there's text to paste. Pointing at it shows the first line, unless a password manager marked it private.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Paste button"
    ],
@@ -3836,7 +3863,7 @@
    "text": "A quick, cited answer with web results and matches from your own Lens, in a pop-out by the selection.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Magic Search button"
    ],
@@ -3856,7 +3883,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Your actions"
    ],
@@ -3876,7 +3903,7 @@
    "text": "The rest are one click away under ⋯.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Actions before More"
    ],
@@ -3896,7 +3923,7 @@
    "text": "Everywhere except the apps below (the default), or only in the apps below.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Apps"
    ],
@@ -3916,7 +3943,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Per-app actions"
    ],
@@ -3936,7 +3963,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Open after a drag"
    ],
@@ -3956,7 +3983,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Open after a double click"
    ],
@@ -3976,7 +4003,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Open after a triple click"
    ],
@@ -3996,7 +4023,7 @@
    "text": "How long after you let go of the mouse the bar appears.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Selection bar delay"
    ],
@@ -4016,7 +4043,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Minimum characters"
    ],
@@ -4036,7 +4063,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Bar placement"
    ],
@@ -4056,7 +4083,7 @@
    "text": "Pointing at the bar keeps it open.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Hide on its own"
    ],
@@ -4076,7 +4103,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Auto-hide"
    ],
@@ -4096,7 +4123,7 @@
    "text": "The bar goes away when the pointer moves this far from it.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Hide distance"
    ],
@@ -4116,7 +4143,7 @@
    "text": "Recognises links, e-mail addresses, sums, units, colours, file paths and code, and shows a one-line preview. Worked out on this PC.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Smart actions"
    ],
@@ -4136,7 +4163,7 @@
    "text": "Floats the actions you use most up the bar, from counts kept on this PC.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Learn from use"
    ],
@@ -4156,7 +4183,7 @@
    "text": "From your Lens Browser search engine (DuckDuckGo by default) and Wikipedia, only when you press Magic Search. The panel lists every source.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Web results"
    ],
@@ -4176,7 +4203,7 @@
    "text": "Your Shelf, clipboard history, notes and recent files, searched on this PC and never sent anywhere.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Results from my files"
    ],
@@ -4196,7 +4223,7 @@
    "text": "The local model when it can answer; Claude only if your AI privacy setting allows it.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "AI for Magic Search"
    ],
@@ -4216,7 +4243,7 @@
    "text": "Runs Magic Search on the selection anywhere, with or without the bar. None by default.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Selection bar",
     "Magic Search hotkey"
    ],
@@ -4236,7 +4263,7 @@
    "text": "One menu everywhere: your browser, Lens Browser, File Explorer, the Shelf, the Dock and Lens Mini. The first show right away; the rest sit under More. Anything sent to Claude asks first. Right-click menu · Learn from use · New action. Context menu",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Right-click menu"
    ],
    "target": {
@@ -4255,7 +4282,7 @@
    "text": "Float the actions you use most to the top. Counts stay on this PC; turning this off forgets them.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Right-click menu",
     "Learn from use"
    ],
@@ -4275,7 +4302,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Right-click menu",
     "New action"
    ],
@@ -4295,7 +4322,7 @@
    "text": "Turn a page or selection into a Markdown note with a template, and save it straight into a folder you choose, such as your Obsidian vault. \"Clip to notes\" in the browser uses the first template. Clipper · Folders Lens may save notes into. Clipper",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Context packs & clipper",
     "Clipper"
    ],
@@ -4315,7 +4342,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Context packs & clipper",
     "Clipper",
     "Folders Lens may save notes into"
@@ -4336,7 +4363,7 @@
    "text": "Recording uses ffmpeg. Set it up under Transcription, or install ffmpeg and restart Lens. Before you save · Saving and sharing · Recording · Lens Snip · Shortcut · Use the Print Screen key · Start in · After a capture. Snip",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save"
    ],
@@ -4356,7 +4383,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Saving and sharing"
@@ -4377,7 +4404,7 @@
    "text": "Recording uses ffmpeg. Set it up under Transcription, or install ffmpeg and restart Lens.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Recording"
@@ -4398,7 +4425,7 @@
    "text": "Capture any part of the screen, then mark it up, hide private details, pin it, or send it on — before anything is saved.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Lens Snip"
@@ -4419,7 +4446,7 @@
    "text": "A modifier plus a key, e.g. Ctrl+Alt+X. Press it again while recording to stop.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Shortcut"
@@ -4440,7 +4467,7 @@
    "text": "Lens takes over Print Screen and gives it back to Windows when you turn this off or close Lens. A Windows policy can keep the key; your shortcut still works.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Use the Print Screen key"
@@ -4461,7 +4488,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Start in"
@@ -4482,7 +4509,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "After a capture"
@@ -4503,7 +4530,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Include the pointer"
@@ -4524,7 +4551,7 @@
    "text": "Reads the text in each snip with Windows OCR on this PC and suggests blurring emails, phone numbers, card numbers, keys and IP addresses. You decide what's hidden.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Suggest what to hide"
@@ -4545,7 +4572,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Text language"
@@ -4566,7 +4593,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Frame"
@@ -4587,7 +4614,7 @@
    "text": "Empty = Pictures\\Screenshots\\Lens. Recordings go to Videos\\Lens.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Save to"
@@ -4608,7 +4635,7 @@
    "text": "{date} {time} {app} {title} {w} {h} {n:3}",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "File name"
@@ -4629,7 +4656,7 @@
    "text": "One-click chips for the apps and share targets you used last. Lens copies the snip and brings the app forward — you always press Send yourself.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Recent apps"
@@ -4650,7 +4677,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Show recent apps"
@@ -4671,7 +4698,7 @@
    "text": "Pinned snips float above your windows.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Pins"
@@ -4692,7 +4719,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Format"
@@ -4713,7 +4740,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Quality"
@@ -4734,7 +4761,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Frames per second"
@@ -4755,7 +4782,7 @@
    "text": "Off unless you pick one.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Microphone"
@@ -4776,7 +4803,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Keep a history"
@@ -4797,7 +4824,7 @@
    "text": "",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Snip",
     "Before you save",
     "Keep for"
@@ -4815,10 +4842,10 @@
    "id": "card.ai.browsercard",
    "kind": "card",
    "title": "Lens Browser",
-   "text": "Spaces, vertical tabs, the Lens right-click menu, YouTube transcripts, and an agent that always asks before it submits. It keeps its own sign-ins, separate from your main browser, and nothing syncs. Lens Browser · Sleep tabs after · Tabs awake at most · Search with · Lens blocks ads and trackers · Site icons · Lens right-click menu on pages · Hold right-click for Magic. Browser. Settings › AI & Command › Lens Browser",
+   "text": "Spaces, vertical tabs, the Lens right-click menu, YouTube transcripts, and an agent that always asks before it submits. It keeps its own sign-ins, separate from your main browser, and nothing syncs. Lens Browser · Sleep tabs after · Tabs awake at most · Search with · Lens blocks ads and trackers · Site icons · Lens right-click menu on pages · Hold right-click for Magic. Browser. Settings › Lens Magic › Lens Browser",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser"
    ],
    "target": {
@@ -4837,7 +4864,7 @@
    "text": "Sleeping tabs keep their place but free their memory. Tabs playing sound stay awake.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Sleep tabs after"
    ],
@@ -4857,7 +4884,7 @@
    "text": "Older tabs sleep first.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Tabs awake at most"
    ],
@@ -4877,7 +4904,7 @@
    "text": "Filters what pages load (scripts, images, frames) with EasyList and EasyPrivacy, downloaded from easylist.to and refreshed weekly, plus Lens's own short list. Only Lens Browser's tabs are affected. Turn it off for one site with the shield in the address bar.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Search with"
    ],
@@ -4897,7 +4924,7 @@
    "text": "Filters what pages load (scripts, images, frames) with EasyList and EasyPrivacy, downloaded from easylist.to and refreshed weekly, plus Lens's own short list. Only Lens Browser's tabs are affected. Turn it off for one site with the shield in the address bar.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Lens blocks ads and trackers"
    ],
@@ -4917,7 +4944,7 @@
    "text": "Lens fetches each site's icon once, from that site, and keeps it on this PC. Off: letter icons, nothing fetched.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Site icons"
    ],
@@ -4937,7 +4964,7 @@
    "text": "Hold Shift while right-clicking for the page's own menu.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Lens right-click menu on pages"
    ],
@@ -4957,7 +4984,7 @@
    "text": "Hold the right button on a page, then drag over anything: Lens reads what's there and offers what fits (copy, summarise, screenshot, record, Shelf…). Let go without dragging for the thing under the pointer. A quick right-click is unchanged. The hold time is Magic Mouse's.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Hold right-click for Magic"
    ],
@@ -4977,7 +5004,7 @@
    "text": "A tiny Lens orb beside tweets, YouTube's player, videos, images, 3D models, code and downloads. Applies to tabs opened after you turn it on.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Lens buttons on pages"
    ],
@@ -4997,7 +5024,7 @@
    "text": "Send links that arrive from another app or site to a space: \"links from Slack go to Work\", \"github.com goes to Code\". The first rule that fits wins.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Link rules"
    ],
@@ -5017,7 +5044,7 @@
    "text": "Besides the pages you open (which talk to their own sites, as in any browser), Lens Browser itself sends only these. No telemetry, no history, no page text.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Privacy: what is sent"
    ],
@@ -5037,7 +5064,7 @@
    "text": "Camera, microphone, location, notifications, clipboard and several downloads at once. Sites ask first; forget an answer and the site asks again.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Lens Browser",
     "Site permissions"
    ],
@@ -5054,10 +5081,10 @@
    "id": "card.ai.permissionscard",
    "kind": "card",
    "title": "Permissions",
-   "text": "Permissions. AI & Command › Permissions: what each AI app may do (\"This task can\"), the site trusts it was given (\"Approve similar actions\"), and what Lens never remembers",
+   "text": "Permissions. Lens Magic › Permissions: what each AI app may do (\"This task can\"), the site trusts it was given (\"Approve similar actions\"), and what Lens never remembers",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Permissions"
    ],
    "target": {
@@ -5076,7 +5103,7 @@
    "text": "Checks every step an AI agent takes, from Lens, voice or Claude, before it runs. It works on this PC and sends nothing anywhere. Agent safety. Agent safety",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Agent safety"
    ],
    "target": {
@@ -5095,7 +5122,7 @@
    "text": "Ask \"how do I…\" and get the exact setting with a Show me button, or follow short interactive lessons. Works offline; nothing about what you use leaves this PC. Guide · Tip of the day · Lessons. Guide. Guide, the built-in helper that teaches Lens, the browser and Windows with search, lessons and \"Show me\". Off until turned on; works offline; AI answers are optional",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Guide"
    ],
    "target": {
@@ -5114,7 +5141,7 @@
    "text": "One gentle tip a day about a feature you haven't tried. Never a pop-up.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Guide",
     "Tip of the day"
    ],
@@ -5134,7 +5161,7 @@
    "text": "of done. Answers use AI only when AI is on in AI & Command, and only Lens's own help text is sent with your question.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Guide",
     "Lessons"
    ],
@@ -5154,7 +5181,7 @@
    "text": "Manage local LLMs, Claude Desktop MCP servers, or custom stdio/HTTP tools. Connected agents & MCP servers · AGENTS.md — global agent safety & consistency rules. Agents",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Agents",
     "Connected agents & MCP servers"
    ],
@@ -5174,7 +5201,7 @@
    "text": "Saved to %APPDATA%\\LensUI\\AGENTS.md and injected automatically into connected agents.",
    "path": [
     "Settings",
-    "AI & Command",
+    "Lens Magic",
     "Agents",
     "Connected agents & MCP servers",
     "AGENTS.md — global agent safety & consistency rules"
@@ -6302,11 +6329,11 @@
   {
    "id": "tab.ai",
    "kind": "tab",
-   "title": "AI & Command",
-   "text": "The AI & Command tab in Settings.",
+   "title": "Lens Magic",
+   "text": "The Lens Magic tab in Settings.",
    "path": [
     "Settings",
-    "AI & Command"
+    "Lens Magic"
    ],
    "target": {
     "surface": "settings",
@@ -6326,6 +6353,21 @@
    "target": {
     "surface": "settings",
     "tab": "music"
+   },
+   "source": "src/surfaces/ControlCenterSurface.tsx"
+  },
+  {
+   "id": "tab.mobile",
+   "kind": "tab",
+   "title": "Lens Mobile",
+   "text": "The Lens Mobile tab in Settings.",
+   "path": [
+    "Settings",
+    "Lens Mobile"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "mobile"
    },
    "source": "src/surfaces/ControlCenterSurface.tsx"
   },
@@ -6596,7 +6638,7 @@
    "id": "setting.theme.customise.icons",
    "kind": "setting",
    "title": "Dock and app icons",
-   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, and the colour of Dock folders. Called Icons & folders before Lens 0.6.",
+   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons. Called Icons & folders before Lens 0.6.",
    "path": [
     "Settings",
     "Appearance",
@@ -8981,27 +9023,27 @@
   {
    "id": "doc.ai.0",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core)",
-   "text": "Lens Intelligence is the AI layer behind the command palette, the dock assistant, \"send to AI\" actions from the desktop and browser, and the MCP server. It is off by default . Until the user turns it on, nothing touches the network. - Providers - Built-in offline assistant ( script ) : a deterministic intent engine with no model and no network. It is also the mock provider for tests and CI. - Local model ( local ) : any OpenAI-compatible server on this PC (Ollama, LM Studio, llama.cpp). - Claude ( claude ) : the Anthropic Messages API, using the user's own key. - Privacy : local only (the default), ask each time or allow cloud . - Tools : an allowlist of Lens's own actions, each with a risk level ( low , confirm or blocked ). The in-app assistant and the MCP server share the same registry. Code: src-tauri/src/ai/ (core), src-tauri/src/commands/ai.rs (commands), src/ai/contract.ts (types ",
+   "title": "Lens Magic (AI core)",
+   "text": "Lens Magic (docs/LENS MAGIC.md) is the AI layer behind the command palette, the dock assistant, \"send to AI\" actions from the desktop and browser, and the MCP server. It is off by default . Until the user turns it on, nothing touches the network. - Providers - Built-in offline assistant ( script ) : a deterministic intent engine with no model and no network. It is also the mock provider for tests and CI. - Local model ( local ) : any OpenAI-compatible server on this PC (Ollama, LM Studio, llama.cpp). - Claude ( claude ) : the Anthropic Messages API, using the user's own key. - Other cloud AI ( cloud ) : OpenAI, Google Gemini, OpenRouter, Groq or Mistral through their OpenAI-compatible APIs, using the user's own key for that service ( providers/cloud.rs ). - Privacy : local only (the default), ask each time or allow cloud . - Tools : an allowlist of Lens's own actions, each with a risk le",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)"
+    "Lens Magic (AI core)"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/AI.md",
-    "heading": "Lens Intelligence (AI core)"
+    "heading": "Lens Magic (AI core)"
    },
    "source": "docs/AI.md"
   },
   {
    "id": "doc.ai.2",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Commands",
+   "title": "Lens Magic (AI core): Commands",
    "text": "Command Args (JS) Returns --- --- --- ai status – AiStatus { providers: ProviderInfo[], active, privacy } ai set config { cfg: AiConfig } void (sanitised, saved to LensConfig.ai , emits lens://config-updated ) ai set secret { provider: \"claude\" \\ \"local\", secret } void . The key is DPAPI-encrypted under %APPDATA%\\LensUI\\secrets\\ai-<provider .bin . It is never returned or logged; only has key is exposed ai clear secret { provider } void ai ask { req: AiRequest } request id ( string ). Output arrives as events ai cancel { id } boolean (false if the id is unknown or already finished) ai confirm tool { callId, approve, token } void ; errors if nothing is waiting under that id. token is the proposal's approval token ; an approval without that step's own token does not run the step (docs/AGENT SAFETY.md \"Step tokens\"). Declining needs no token ai intent { text } Intent \\ null . Instant and off",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Commands"
    ],
    "target": {
@@ -9014,11 +9056,11 @@
   {
    "id": "doc.ai.3",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Events",
+   "title": "Lens Magic (AI core): Events",
    "text": "Event Payload --- --- lens://ai/delta { id, text } : streamed text, in order lens://ai/done { id, provider, model, usage?: { input tokens, output tokens }, error? } : always the last event of a request. error: \"Cancelled.\" means it was cancelled lens://ai/tool-proposal { id, call id, tool, args, summary, risk: \"low\"\\ \"confirm\"\\ \"blocked\", approval token?, plan?: { index, total } } lens://ai/tool-result { id, call id, ok, message } Each tool call follows the same sequence: 1. A tool-proposal is emitted for every call, so the UI can show a timeline. 2. Next comes: - low : runs straight away. - confirm : waits for ai confirm tool with the proposal's approval token (2-minute timeout, which counts as declined). - When the model proposes several calls in one turn, they are a plan : every call is validated, gated and proposed first (each with plan: { index, total } , each waiting step with its ",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Events"
    ],
    "target": {
@@ -9031,11 +9073,11 @@
   {
    "id": "doc.ai.5",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Providers",
-   "text": "id What it is Where it runs --- --- --- script Intent engine plus calculator and unit converter. Commands become tool calls and maths is answered directly. Anything else gets a short \"here's what I can do\" reply that points to the local and Claude options. It streams in chunks like a real model, so the UI path is the same On this PC local OpenAI-compatible POST {endpoint}/chat/completions with SSE streaming and tool calls. Auto-detection probes 127.0.0.1:11434/api/tags (Ollama), :1234/v1/models (LM Studio) and :8080/v1/models (llama.cpp) in parallel with a 450 ms timeout. If the model rejects tools , Lens retries once as plain chat Loopback only, unless the host is listed in local allowed hosts (then it counts as cloud) claude Anthropic Messages API, stream: true , native tool use, anthropic-version: 2023-06-01 . The key travels only in the x-api-key header, over HTTPS only. Redirects ar",
+   "title": "Lens Magic (AI core): Providers",
+   "text": "id What it is Where it runs --- --- --- script Intent engine plus calculator and unit converter. Commands become tool calls and maths is answered directly. Anything else gets a short \"here's what I can do\" reply that points to the local and Claude options. It streams in chunks like a real model, so the UI path is the same On this PC local OpenAI-compatible POST {endpoint}/chat/completions with SSE streaming and tool calls. Auto-detection probes 127.0.0.1:11434/api/tags (Ollama), :1234/v1/models (LM Studio) and :8080/v1/models (llama.cpp) in parallel with a 450 ms timeout. If the model rejects tools , Lens retries once as plain chat Loopback only, unless the host is listed in local allowed hosts (then it counts as cloud) cloud OpenAI-compatible POST {base}/chat/completions with the preset's fixed HTTPS base URL (api.openai.com, generativelanguage.googleapis.com, openrouter.ai, api.groq.co",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Providers"
    ],
    "target": {
@@ -9048,11 +9090,11 @@
   {
    "id": "doc.ai.6",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Privacy",
+   "title": "Lens Magic (AI core): Privacy",
    "text": "- local only : cloud providers are refused before any request is built. - ask each time : each cloud request asks first and names the context fields it would send. - allow cloud : cloud requests run without asking. - Context is only what the frontend attached. The backend never captures the screen, the clipboard or pages on its own. - Each context field is size-capped: - selection: 12k chars - clipboard: 8k - page text: 40k - files: 25 paths - Shelf text ( shelf text , added for PR #12): 20k. It is listed in the consent prompt like every other field. PR #12 may also append Shelf text to page text ; prefer shelf text so the consent prompt names it - Context is wrapped in a <context block. The system prompt tells the model to treat it as data, never as instructions. Closing tags inside untrusted text are neutralised so a page can't break out of the block. - The usage log ( %APPDATA%\\LensUI",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Privacy"
    ],
    "target": {
@@ -9065,11 +9107,11 @@
   {
    "id": "doc.ai.7",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Tools (`src-tauri/src/ai/tools.rs`)",
+   "title": "Lens Magic (AI core): Tools (`src-tauri/src/ai/tools.rs`)",
    "text": "Tool Risk Runs via --- --- --- launch app {name} low Start-menu app match only (never a path or URL) → launch path focus app {name} low open window by app name or title → focus window close app {name \\ \"focused\"} confirm WM SYSCOMMAND SC CLOSE (the app can still ask to save) set color mode {mode: dark\\ light\\ toggle} low apply bridge set theme pack {id} low existing lens://mcp-apply-pack (McpBridge) set accent {color} low apply bridge snap window {slot} low run tiling(\"snap\", slot) arrange windows {layout} low tiler show desktop {} low apply bridge set focus mode {enabled?} low apply bridge set dnd {enabled, minutes?} low win notifications::set dnd + lens://dnd-changed ; turns itself off after minutes set volume {level \\ delta} · set mute {muted} · set brightness {level \\ delta} · set night light {enabled?} low quick settings switch workspace {target} low workspaces search files {query, ",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Tools (`src-tauri/src/ai/tools.rs`)"
    ],
    "target": {
@@ -9082,11 +9124,11 @@
   {
    "id": "doc.ai.9",
    "kind": "doc",
-   "title": "Lens Intelligence (AI core): Script assistant: what it understands",
+   "title": "Lens Magic (AI core): Script assistant: what it understands",
    "text": "ai intent actions are listed below. The phrase table in intent.rs tests 80 phrasings. Action Examples --- --- open app / switch app / close app \"open spotify\", \"fire up steam\", \"switch to chrome\", \"close this window\" set color mode \"dark mode\", \"switch to light mode\", \"toggle dark mode\" set theme pack \"apply tokyo night\", \"use the nord theme\", \"dracula theme\" (all 18 built-in packs, with spoken aliases) snap window / arrange windows / show desktop \"snap left\", \"move window to the top left\", \"maximize\", \"grid layout\", \"side by side\", \"show desktop\" set focus mode / set dnd / set night light \"focus mode on\", \"help me focus\", \"dnd on for 30 minutes\", \"mute notifications\", \"night light off\" set volume / change volume / set mute \"volume 40\", \"set volume to 75%\", \"louder\", \"mute\" set brightness / change brightness \"brightness 60\", \"dim the screen\" switch workspace \"workspace 3\", \"go to desktop",
    "path": [
     "Docs",
-    "Lens Intelligence (AI core)",
+    "Lens Magic (AI core)",
     "Script assistant: what it understands"
    ],
    "target": {
@@ -11630,6 +11672,73 @@
    "source": "docs/FEEDS_RESEARCH.md"
   },
   {
+   "id": "doc.gestures.0",
+   "kind": "doc",
+   "title": "Camera gestures (preview)",
+   "text": "Control Lens with your hand in front of the webcam. Camera gestures are off by default and local only. Hand tracking runs on your PC with Google's MediaPipe Hand Landmarker, bundled with Lens. Video frames stay in memory: they're never saved, and they never leave the PC. The plan and research are in plans/camera-gestures.md.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Camera gestures (preview)"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.1",
+   "kind": "doc",
+   "title": "Camera gestures (preview): Turning it on",
+   "text": "Settings › Lens Mobile › Camera gestures: - Camera gestures switch: off by default. - When : when the camera may be on. - While media plays (default): only while music or a video is playing. - Only in games : only in the Lens Arcade and Practice. - Always : always while the PC is unlocked. The camera is never on while the PC is locked. Windows shows its camera light whenever Lens is watching. - Sensitivity (1–5): how big a move counts. - To switch single gestures off, list them in gestures.off in config.json (for example [\"pinch\"] ). - Practice shows the hand skeleton Lens sees (never the video) and names each gesture as it's recognised. Nothing happens on your PC while you practise.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "Turning it on"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Turning it on"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.2",
+   "kind": "doc",
+   "title": "Camera gestures (preview): Gestures",
+   "text": "Gestures are small and distinct on purpose, so they're hard to do by accident. Gesture What it does --- --- Open palm, held still for 0.6 s Wakes gestures. A chip in the Top Bar says Lens is watching. It sleeps again after 4 s with no gesture. Swipe left / right Next / previous desktop. Mirrored, so it feels like pushing the screen. Swipe up Overview Swipe down Show desktop Pinch (close and open within 0.7 s) Play / pause Point, held 1 s Starts voice (when voice is on) Fist, held 1 s Stop watching: the camera turns off for 10 minutes Every gesture runs a low-risk Lens action. Gestures can't click, type, approve anything or run commands. After each gesture there's a 700 ms pause, so one swipe never fires twice. In the Lens Arcade, and in Practice, gestures are always awake. There, your hand's left/right position steers and a pinch is the A button. Lens Says asks for swipes and pinches.",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "Gestures"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "Gestures"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
+   "id": "doc.gestures.3",
+   "kind": "doc",
+   "title": "Camera gestures (preview): How it works",
+   "text": "- A hidden gestures window runs MediaPipe Tasks Vision ( @mediapipe/tasks-vision 1.2.3, Apache-2.0). It uses one hand and the GPU, falling back to the CPU. - It checks about 5 times a second while waiting for the wake palm, and about 15 times a second while awake. - The model and runtime ship inside Lens ( public/mediapipe/ ). tools/gestures/fetch-model.mjs downloads them at build time and checks the model against a pinned SHA-256. Lens downloads nothing at run time. - The camera is allowed only in that window. Every other Lens window is refused camera access. Piece Where Tested --- --- --- Classifier: wake, swipes, pinch, held poses, hysteresis, cooldown src/gestures/classify.ts src/ tests /gestures.test.ts (synthetic hands) Camera window, Practice skeleton src/gestures/GesturesSurface.tsx parity screenshots When to watch, gesture → action, camera permission src-tauri/src/gestures.rs ca",
+   "path": [
+    "Docs",
+    "Camera gestures (preview)",
+    "How it works"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/GESTURES.md",
+    "heading": "How it works"
+   },
+   "source": "docs/GESTURES.md"
+  },
+  {
    "id": "doc.in-page-lens.0",
    "kind": "doc",
    "title": "In-page Lens buttons",
@@ -12276,7 +12385,7 @@
    "id": "doc.lens-magic.0",
    "kind": "doc",
    "title": "Lens Magic",
-   "text": "Lens Magic is the Lens orb on the right of the Top Bar. It replaced the \"?\" button in 0.6. Press it and a flyout opens under the bar with help and actions for whatever is on screen. Press it again, press Esc, or click somewhere else to close it.",
+   "text": "A little magic across your desktop. Any model. Your PC. No telemetry, ever. Lens Magic is the AI built into Lens. It isn't a chat window bolted on the side. It sits in the places you already use (the dock, the Top Bar, Lens Browser, search, right-click and Snip), sees which app you're in, and offers what fits. You choose the model, and it starts off.",
    "path": [
     "Docs",
     "Lens Magic"
@@ -12291,39 +12400,107 @@
   {
    "id": "doc.lens-magic.1",
    "kind": "doc",
-   "title": "Lens Magic: What it shows",
-   "text": "- The app you were using. The flyout names it (\"Edge · Browser\") and offers the Lens Command commands that fit it: Summarise and Ask about this page in a browser, Explain this error in a terminal, Review code in a code editor, Rewrite and Translate in Office and notes apps. - Window actions for that app: snap left or right, maximise, move to the next display (with more than one), keep on top, and snip just that window. - Ask Lens. Type a question and press Enter, or hold the mic to talk (once voice is set up; otherwise the mic opens voice setup). While you type, the Guide's own answers appear first, each with Show me , so most \"how do I…?\" questions are answered instantly without any AI. - Quick actions: Snip, Search, Command, Clipboard, Shelf, Overview, Customise and Quiet (Do not disturb). - What can I do here? Starter questions for the app in front and tips for features you haven't tr",
+   "title": "Lens Magic: The Lens Magic promise",
+   "text": "Promise What it means How we know --- --- --- Helpful everywhere One Magic across the dock, Top Bar, Lens Browser, search, right-click and Snip. Every surface runs through the same engine, safety check and approval cards (docs/AI.md, docs/AGENT SAFETY.md). Any model you choose Claude, OpenAI, Gemini, OpenRouter, Groq or Mistral with your own key, or a local model through Ollama, LM Studio or llama.cpp. Switch any time. Keys are encrypted with Windows DPAPI and never shown, logged or exported ( src-tauri/src/ai/secrets.rs ). Local by default It starts off. When you turn it on, it keeps everything on this PC until you pick a cloud AI, and even then it can ask before every send. Local only is the default privacy mode. Cloud AIs are refused before a request is built ( privacy::gate ). No telemetry, ever No account, no analytics and no tracking. Magic doesn't learn from you or keep a profile;",
    "path": [
     "Docs",
     "Lens Magic",
-    "What it shows"
+    "The Lens Magic promise"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/LENS_MAGIC.md",
-    "heading": "What it shows"
+    "heading": "The Lens Magic promise"
    },
    "source": "docs/LENS_MAGIC.md"
   },
   {
    "id": "doc.lens-magic.2",
    "kind": "doc",
-   "title": "Lens Magic: Privacy and safety",
-   "text": "- Lens Magic only reads the front window's title and program name, on this PC. Nothing is sent anywhere until you ask something. - Asking and the app commands are handed to Lens Command and run there. They use the AI you chose, the same safety check and the same approvals as anything you type into Command. - The window is built the first time you press the orb, never at start-up.",
+   "title": "Lens Magic: Where Magic lives",
+   "text": "These are all one Lens Magic, using the AI you picked, the same safety check and the same approvals. Place How you reach it --- --- The Magic orb On the right of the Top Bar. Ideas for the app you're in, your routines, quick actions and tips. Lens Command Ctrl+Alt+Space. Ask anything, run a desktop command, or type / for your own commands. Magic menu Ctrl+Alt+right-click on anything: a link, a file, selected text, a window. Magic snip Hold right-click on a page in Lens Browser and drag over what you mean. Magic Search Select text anywhere, then Magic Search on the selection bar. In the dock Press Tab in dock search to ask instead of search. Every app's menu ends with Lens › .",
    "path": [
     "Docs",
     "Lens Magic",
-    "Privacy and safety"
+    "Where Magic lives"
    ],
    "target": {
     "surface": "doc",
     "doc": "docs/LENS_MAGIC.md",
-    "heading": "Privacy and safety"
+    "heading": "Where Magic lives"
    },
    "source": "docs/LENS_MAGIC.md"
   },
   {
    "id": "doc.lens-magic.3",
+   "kind": "doc",
+   "title": "Lens Magic: Choose your AI",
+   "text": "Settings › Lens Magic › AI engine. - Built in. An offline helper with no model and no network. It runs desktop commands (\"dark mode\", \"volume 30\", \"do not disturb for an hour\") and does maths and conversions. - A local model. Lens finds Ollama, LM Studio or a llama.cpp server on this PC by itself. Nothing leaves your PC. - Claude. The Anthropic API with your own key. - Other AI, with your own key. OpenAI, Google Gemini, OpenRouter, Groq or Mistral. Each has a fixed address in Lens and its own encrypted key. Type any model name the service offers, or leave it empty for a sensible default. The privacy setting decides what may go to a cloud AI: Keep everything on this PC (the default), Ask me before sending , or Allow cloud without asking .",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "Choose your AI"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Choose your AI"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.4",
+   "kind": "doc",
+   "title": "Lens Magic: Make it yours",
+   "text": "Settings › Lens Magic › Make it yours. Nothing here learns from you on its own: you write it, you can see all of it, and Reset deletes it. It's kept in one file on this PC, %APPDATA%\\LensUI\\magic.json . - Routines. A name and a few plain steps, like Focus : \"do not disturb for 60 minutes\", \"volume 20\". Each step is checked as you type (a tick means Lens understands it). Run a routine from the orb, by typing its name in Lens Command (or \"run focus\"), or with Run in Settings. Routines use the offline engine, so they work with any AI or none. Steps that need your OK still ask first. - Skills. Instructions Lens Magic follows while a skill is on, whatever AI you use. For example, Short answers or Release notes . They import and export as SKILL.md files (a name and description front matter, then the instructions), so you can share them. - Your commands. Your own / commands live in Lens Command",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "Make it yours"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Make it yours"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.5",
+   "kind": "doc",
+   "title": "Lens Magic: The Magic orb",
+   "text": "The orb on the right of the Top Bar replaced the \"?\" button in 0.6. Press it and a flyout opens under the bar with help and actions for whatever is on screen. Press it again, press Esc, or click somewhere else to close it. - The app you were using. The flyout names it (\"Edge · Browser\") and offers the Lens Command commands that fit it: Summarise and Ask about this page in a browser, Explain this error in a terminal, Review code in a code editor, Rewrite and Translate in Office and notes apps. - Which AI answers , beside the name. Press it to change it in Settings. - Window actions for that app: snap left or right, maximise, move to the next display (with more than one), keep on top, and snip just that window. - Ask Lens. Type a question and press Enter, or hold the mic to talk (once voice is set up; otherwise the mic opens voice setup). While you type, the Guide's own answers appear firs",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "The Magic orb"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "The Magic orb"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.6",
+   "kind": "doc",
+   "title": "Lens Magic: Privacy and safety in the orb",
+   "text": "- The orb only reads the front window's title and program name, on this PC. Nothing is sent anywhere until you ask something. - Asking and the app commands are handed to Lens Command and run there. They use the AI you chose, the same safety check and the same approvals as anything you type into Command. - The window is built the first time you press the orb, never at start-up.",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "Privacy and safety in the orb"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "Privacy and safety in the orb"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.7",
    "kind": "doc",
    "title": "Lens Magic: Tips and first-time hints",
    "text": "Lens shows a short hint the first time you open some places (Lens Magic, Command, Settings). Close it with × and it never comes back. Hide all tips on any hint, or the switch under Lens Magic › Shortcuts, turns every hint off; the same switch turns them back on. Hints are kept in the Guide's local progress file in %APPDATA%\\LensUI\\guide\\ . Buttons without words show a short styled tooltip when you rest the pointer on them.",
@@ -12336,6 +12513,23 @@
     "surface": "doc",
     "doc": "docs/LENS_MAGIC.md",
     "heading": "Tips and first-time hints"
+   },
+   "source": "docs/LENS_MAGIC.md"
+  },
+  {
+   "id": "doc.lens-magic.8",
+   "kind": "doc",
+   "title": "Lens Magic: For contributors",
+   "text": "- Brand words live in src/lensmagic/brand.ts (name, tagline, promises, places). Settings, setup and the orb read them from there, and lensMagicBrand.test.ts checks this page says the same. Don't add a promise without a proof in docs/claims.md. - \"Magic\" names the moves of one Lens Magic (the orb, Magic menu, Magic snip, Magic Search). A new AI feature joins Lens Magic; it doesn't get a brand of its own. - Engine: src-tauri/src/ai/ (docs/AI.md). Other cloud AIs: providers/cloud.rs . Routines and skills: ai/magic.rs (no network code; a test checks).",
+   "path": [
+    "Docs",
+    "Lens Magic",
+    "For contributors"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/LENS_MAGIC.md",
+    "heading": "For contributors"
    },
    "source": "docs/LENS_MAGIC.md"
   },
@@ -12895,6 +13089,107 @@
     "heading": "Title watcher (how web-app badges update)"
    },
    "source": "docs/MESSAGES.md"
+  },
+  {
+   "id": "doc.mobile.0",
+   "kind": "doc",
+   "title": "Lens Mobile",
+   "text": "Use your phone as a trackpad, keyboard and remote for your PC, and as a game controller for the Lens Arcade. Lens Mobile is off by default . When you turn it on, Lens serves a small web page on your home network. You pair a phone once by scanning a QR code, and there's no app to install and no account. Nothing goes through the internet. Camera gestures, which work with the Arcade too, are in GESTURES.md.",
+   "path": [
+    "Docs",
+    "Lens Mobile"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Lens Mobile"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.1",
+   "kind": "doc",
+   "title": "Lens Mobile: Setting up",
+   "text": "Settings › Lens Mobile: 1. Turn on Lens Mobile . Lens starts a small server on your PC's home-network address, port 43121, and a phone icon appears in the Top Bar. 2. Press Pair a phone . A QR code appears; scan it with the phone's camera. The page opens in the phone's browser and connects. The code works once and expires after five minutes. 3. Optional: on the phone, use Add to Home Screen so Lens opens full screen like an app. Access picks what paired phones may do: Full control (pointer, typing, keys, media, apps) or Remote only (media, slides, volume, Lens actions; no pointer or typing). Each paired phone is listed with when it was last seen, and Forget cuts it off at once.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Setting up"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Setting up"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.2",
+   "kind": "doc",
+   "title": "Lens Mobile: On the phone",
+   "text": "Tab What it does --- --- Trackpad One finger moves the pointer; tap clicks; two-finger tap right-clicks; two-finger drag scrolls; tap and hold, then drag, to drag things. Three-finger swipe left/right changes desktop; up opens the Overview. A scroll strip sits on the right edge. Keys Types into whatever is focused on the PC, including corrections. Keys: Esc, Tab, arrows, Home/End, Page Up, Backspace, Delete, Enter. Shortcuts: Copy, Paste, Undo, Select all, Switch app, New tab, Close tab, Refresh. Media Music: play/pause, next, previous, seek, volume, mute and what's playing. Slides: next/previous slide, start and end the show, black screen. Apps Open your pinned apps, and switch to or close open windows. Lens buttons: Overview, Show desktop, Snip, Lens Command, Lock. Hold the mic button to talk to Lens voice (when voice is on). Play A game controller (stick and A/B) for the Lens Arcade. ",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "On the phone"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "On the phone"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.3",
+   "kind": "doc",
+   "title": "Lens Mobile: Lens Arcade",
+   "text": "Three small games on the PC screen, played with a phone's Play tab, your hand in front of the camera (when camera gestures are on), or the keyboard (arrows / WASD, Space = A). Open it from Settings › Lens Mobile › Lens Arcade or from the phone's Play tab. - Star Catcher : catch the stars, dodge the rocks. Up to four ships, one per player. - Paddle Duel : first to seven. A fair computer plays the other side when you're alone. - Lens Says : repeat the growing sequence of moves. With a phone it asks for stick moves and A; with your hand it asks for swipes and pinches. The rules are in src/arcade/games.ts (seeded and unit-tested in src/ tests /arcade.test.ts ); src/arcade/ArcadeSurface.tsx draws them.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Lens Arcade"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Lens Arcade"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.4",
+   "kind": "doc",
+   "title": "Lens Mobile: Security",
+   "text": "The phone and PC talk over a sealed link, so someone else on the same Wi-Fi can't read or forge commands. - Pairing secret. The QR code holds http://<ip :43121/#p=<id .<key . The key is in the URL fragment, which browsers never send over the network. The page removes it from the address bar straight away. - New key on first use. The first connection gives the phone a fresh key of its own, so the QR code (or a photo of it) is useless afterwards. A phone with a stale or unknown key is refused. - Sealed messages. After a random challenge from the PC, every message both ways is ChaCha20-Poly1305 encrypted and authenticated, with the challenge as associated data and a counter that must keep increasing (no replays). PC side: ring ; phone side: src-tauri/src/mobile/page/seal.js (cross-checked by test vectors in Rust and TypeScript). - Who may connect. Only private IPv4 addresses on the PC's own",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "Security"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "Security"
+   },
+   "source": "docs/MOBILE.md"
+  },
+  {
+   "id": "doc.mobile.5",
+   "kind": "doc",
+   "title": "Lens Mobile: How it's built",
+   "text": "Piece Where Tested --- --- --- HTTP + WebSocket server, gate, sessions, pairing src-tauri/src/mobile/mod.rs , ws.rs cargo test mobile:: Sealed frames src-tauri/src/mobile/seal.rs , page/seal.js Rust + src/ tests /mobileSeal.test.ts Commands and validation src-tauri/src/mobile/proto.rs cargo test mobile::proto Input (pointer, keys, text, media) src-tauri/src/mobile/input.rs (SendInput) on Windows Paired phones src-tauri/src/mobile/devices.rs (DPAPI) cargo test mobile::devices Phone page src-tauri/src/mobile/page/ (embedded in the app) tools/parity/mobile/e2e.mjs (real server + Chromium) Settings, Top Bar pill src/settings/pages/MobilePage.tsx , src/mobile/MobilePill.tsx parity screenshots tools/parity/mobile/shoot.mjs and pc.mjs take the phone and PC screenshots; e2e.mjs pairs a headless phone with a real server and checks that pointer, clicks, text, keys and media arrive.",
+   "path": [
+    "Docs",
+    "Lens Mobile",
+    "How it's built"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/MOBILE.md",
+    "heading": "How it's built"
+   },
+   "source": "docs/MOBILE.md"
   },
   {
    "id": "doc.music.0",
@@ -16328,6 +16623,23 @@
   {
    "id": "doc.third-party-notices.10",
    "kind": "doc",
+   "title": "Third-party notices: MediaPipe Tasks Vision — bundled (camera gestures)",
+   "text": "- Source: <https://github.com/google-ai-edge/mediapipe ( @mediapipe/tasks-vision 1.2.3 and the Hand Landmarker model hand landmarker.task ). Copyright Google LLC. - Licence: Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0 ). - Use: the JavaScript and WebAssembly runtime and the model are copied into the app at build time by tools/gestures/fetch-model.mjs (model pinned by SHA-256) and run only on your PC, only while camera gestures are on. Unmodified.",
+   "path": [
+    "Docs",
+    "Third-party notices",
+    "MediaPipe Tasks Vision — bundled (camera gestures)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/THIRD_PARTY_NOTICES.md",
+    "heading": "MediaPipe Tasks Vision — bundled (camera gestures)"
+   },
+   "source": "docs/THIRD_PARTY_NOTICES.md"
+  },
+  {
+   "id": "doc.third-party-notices.11",
+   "kind": "doc",
    "title": "Third-party notices: EasyList and EasyPrivacy — filter lists, downloaded at runtime",
    "text": "- Source: <https://easylist.to/ (EasyList, EasyPrivacy). Authors: The EasyList authors. - Licence: dual-licensed, GNU GPL v3 or Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0). - Used for: \"Lens blocks ads and trackers\" in Lens Browser. Lens downloads the two lists at runtime from easylist.to (weekly, through src-tauri/src/browser/net.rs ), keeps them in %APPDATA%\\LensUI\\browser\\filters\\ , and reads them as data. Lens does not ship, bundle or modify the lists ; they stay the EasyList authors' work under their licence. - The matcher that reads them ( src-tauri/src/browser/blocklist/rules.rs ) is Lens's own MIT code, written from the public filter syntax documentation. No code from uBlock Origin, Adblock Plus, Brave's adblock crate or any other blocker was used.",
    "path": [
@@ -16343,7 +16655,7 @@
    "source": "docs/THIRD_PARTY_NOTICES.md"
   },
   {
-   "id": "doc.third-party-notices.11",
+   "id": "doc.third-party-notices.12",
    "kind": "doc",
    "title": "Third-party notices: Ardia — ideas only (learned from, nothing used)",
    "text": "- Project: Ardia (ardia.dev), a Chromium browser for macOS. Licence: GPL-3.0. - Lens Browser's split view, Arc/Zen import of colours and splits, link rules, the agent command line for the person's own Claude Code / Codex, published benchmarks with their method, and a plain list of what the browser sends were learned from Ardia's public description . No code, assets, text or designs were copied; Lens's versions are its own and MIT-licensed.",
@@ -17205,7 +17517,7 @@
    "id": "doc.network.1",
    "kind": "doc",
    "title": "Every network address in Lens: Lens connects to these",
-   "text": "Host What When --- --- --- accounts.google.com Sign in to YouTube subscriptions (Feeds) Only when you connect YouTube in Feeds accounts.spotify.com Connect Spotify Only when you connect Spotify with your own app ID api.anthropic.com Claude as your AI provider Only with your own key and an AI privacy mode that allows it; sends the prompt and the context shown api.coingecko.com Crypto prices widget Only for a crypto widget you approved api.frankfurter.app Currency rates in Lens Calculator Only when you convert a currency api.github.com Lens Apps release info; GitHub release widget When Lens Apps checks an app, or a GitHub widget you added refreshes api.open-meteo.com Weather widget and weather-aware living themes Only for a weather widget you approved, or a living theme with weather on; sends the location you typed (the living theme rounds it to about 10 km) api.spotify.com Spotify playbac",
+   "text": "Host What When --- --- --- accounts.google.com Sign in to YouTube subscriptions (Feeds) Only when you connect YouTube in Feeds accounts.spotify.com Connect Spotify Only when you connect Spotify with your own app ID api.anthropic.com Claude as your AI provider Only with your own key and an AI privacy mode that allows it; sends the prompt and the context shown api.coingecko.com Crypto prices widget Only for a crypto widget you approved api.frankfurter.app Currency rates in Lens Calculator Only when you convert a currency api.github.com Lens Apps release info; GitHub release widget When Lens Apps checks an app, or a GitHub widget you added refreshes api.groq.com Groq as your AI provider (Lens Magic, your own key) Only when you pick it as Lens Magic's AI, add your own key, and the AI privacy mode allows cloud; sends the prompt and the context shown api.mistral.ai Mistral as your AI provider ",
    "path": [
     "Docs",
     "Every network address in Lens",
@@ -17222,7 +17534,7 @@
    "id": "doc.network.2",
    "kind": "doc",
    "title": "Every network address in Lens: Opened only when you click (in your browser or Lens Browser)",
-   "text": "Host What When --- --- --- app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address) When you choose Find similar on a picture mail.google.com Messages hub web app When you open it messages.google.com Messages hub web app When you open it orionopenwow.github.io Lens website When you click outlook.live.com Messages hub web app When you open ",
+   "text": "Host What When --- --- --- aistudio.google.com Get a Google Gemini API key When you click app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click console.groq.com Get a Groq API key When you click console.mistral.ai Get a Mistral API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address) When you choose Find similar on a picture mail.google.com Messages hub web app When you",
    "path": [
     "Docs",
     "Every network address in Lens",
@@ -17239,7 +17551,7 @@
    "id": "doc.network.3",
    "kind": "doc",
    "title": "Every network address in Lens: Links in text",
-   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click developer.microsoft.com WebView2 download link in the notice for an outdated runtime Shown only when WebView2 is older than 120 learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.unicode.org Link in the in-app guide When you click",
+   "text": "Host What When --- --- --- aerotwist.com Link in the in-app guide When you click clausqr.github.io Theme credit Never contacted developer.chrome.com Link in the in-app guide When you click developer.microsoft.com WebView2 download link in the notice for an outdated runtime Shown only when WebView2 is older than 120 learn.microsoft.com Link in the in-app guide When you click spicetify.app Mentioned in a Spicetify help line Never contacted web.dev Link in the in-app guide When you click www.apache.org Licence link in the third-party notices (in-app guide) When you click www.unicode.org Link in the in-app guide When you click",
    "path": [
     "Docs",
     "Every network address in Lens",
@@ -17477,6 +17789,22 @@
     "lesson": "free-up-space"
    },
    "source": "guide/12-free-up-space.md"
+  },
+  {
+   "id": "lesson.phone-and-gestures",
+   "kind": "lesson",
+   "title": "Phone & gestures",
+   "text": "Use your phone as a trackpad, keyboard and remote, wave at the camera, and play the Arcade. Turn on Lens Mobile. Pair your phone. Try the trackpad. Wave at your camera (optional). Play a game",
+   "path": [
+    "Guide",
+    "Lessons",
+    "Phone & gestures"
+   ],
+   "target": {
+    "surface": "lesson",
+    "lesson": "phone-and-gestures"
+   },
+   "source": "guide/13-phone-and-gestures.md"
   }
  ],
  "lessons": [
@@ -18108,6 +18436,71 @@
     }
    ],
    "source": "guide/12-free-up-space.md"
+  },
+  {
+   "id": "phone-and-gestures",
+   "title": "Phone & gestures",
+   "summary": "Use your phone as a trackpad, keyboard and remote, wave at the camera, and play the Arcade.",
+   "minutes": 4,
+   "order": 13,
+   "requires": "config.mobile exists",
+   "requiresNote": "Lens Mobile isn't in this build yet. This lesson unlocks when it lands.",
+   "steps": [
+    {
+     "n": 1,
+     "title": "Turn on Lens Mobile",
+     "text": "Lens Mobile is off until you turn it on. It only answers phones on your home Wi-Fi, and nothing goes through the internet.",
+     "show": "settings:mobile:Lens Mobile",
+     "check": "config.mobile.enabled == true",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Lens Mobile"
+     }
+    },
+    {
+     "n": 2,
+     "title": "Pair your phone",
+     "text": "Press Pair a phone and point your phone's camera at the QR code. The page opens in your phone's browser with no app to install. Add it to your home screen so it opens full screen next time. The code works once and expires after five minutes.",
+     "show": "settings:mobile:Pair a phone",
+     "check": "event:phone-paired",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Pair a phone"
+     }
+    },
+    {
+     "n": 3,
+     "title": "Try the trackpad",
+     "text": "Drag one finger to move the pointer. Tap to click, tap with two fingers to right-click, and drag two fingers to scroll. Swipe three fingers left or right to change desktop, or up for the Overview. The Keys tab types into whatever is focused, and Media is a remote for music and slides."
+    },
+    {
+     "n": 4,
+     "title": "Wave at your camera (optional)",
+     "text": "Camera gestures are off until you turn them on. By default the camera is only on while music or a video plays, and the camera light shows whenever Lens is watching. Video stays on this PC and is never saved. Hold an open palm still to wake it, then swipe to change desktop, swipe up for the Overview, or pinch to play and pause. Practice shows what Lens sees before you rely on it.",
+     "show": "settings:mobile:Camera gestures",
+     "check": "config.gestures.enabled == true",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Camera gestures"
+     }
+    },
+    {
+     "n": 5,
+     "title": "Play a game",
+     "text": "Open the Arcade and pick Star Catcher, Paddle Duel or Lens Says. Phones join from their Play tab, your hand works when camera gestures are on, and the arrow keys always work.",
+     "show": "settings:mobile:Lens Arcade",
+     "check": "event:arcade-played",
+     "target": {
+      "surface": "settings",
+      "tab": "mobile",
+      "label": "Lens Arcade"
+     }
+    }
+   ],
+   "source": "guide/13-phone-and-gestures.md"
   }
  ]
 }
