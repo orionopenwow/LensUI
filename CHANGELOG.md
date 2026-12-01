@@ -139,6 +139,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Settings stays open with a Dock on every display.** The Dock on another monitor, while hidden,
+  closed Settings a moment after it opened (often just as you moved the pointer over it). Only the
+  main Dock, as it hides, closes Settings now.
 - **The Dock keeps seeing new windows while a Lens flyout is busy.** Refreshing the window list
   read the titles of Lens's own windows, which waits on Lens's main thread; while Settings or Search
   was busy (for example while you hovered it), the list stopped updating and windows opened from
