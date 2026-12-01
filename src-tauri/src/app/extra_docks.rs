@@ -288,6 +288,19 @@ pub(crate) fn tick(
     use crate::app::watcher::{dock_guard_at, foreground_changed_since_open, foreground_hwnd, foreground_is_other_app, is_foreground, pass_overlaps, DockGuardInput, DOCK_FOCUS_GRACE_MS};
     let now = Instant::now();
     states.retain(|label, _| app.get_webview_window(label).is_some());
+    // Settings opened from this display belongs to this Dock (app/invoker.rs): while it is open,
+    // this Dock stays, as the main Dock does for Settings opened from it.
+    let settings_win = app.get_webview_window("settings");
+    let settings_vis = settings_win
+        .as_ref()
+        .map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+        .unwrap_or(false);
+    let settings_host = if settings_vis {
+        crate::app::invoker::settings_host_for(app, &cfg.func.target_monitor)
+    } else {
+        String::new()
+    };
+    let settings_focused = settings_vis && settings_win.as_ref().map(is_foreground).unwrap_or(false);
     for (label, win) in app.webview_windows() {
         if !is_extra(&label) {
             continue;
@@ -324,6 +337,8 @@ pub(crate) fn tick(
                 click_outside: !on_flyout && !over_pill && clicked,
                 foreground_other_app: foreground_is_other_app(),
                 foreground_changed: changed,
+                settings_visible: settings_vis && settings_host == label,
+                settings_focused: settings_vis && settings_host == label && settings_focused,
                 ..Default::default()
             },
             &mut st.menu_idle_since,

@@ -1,14 +1,25 @@
 /**
- * Which Dock may close Settings when it hides.
+ * Which Dock Settings belongs to, and which Dock may close it when it hides.
  *
- * Settings sits on the main Dock (window label "dock"). With a Dock on every display, each extra
- * Dock page (dock-<x>_<y>) also hears that Settings is open, and the watcher re-sends every hidden
- * extra Dock "dock-visible: false" every ~2 s. Those pages used to close Settings on that re-send,
- * so Settings shut a moment after it opened, usually while the pointer was moving over it.
- * Only the main Dock, going from shown to hidden, takes Settings with it.
+ * Settings opens on the display it was invoked from (DESIGN.md, "Many displays") and belongs to
+ * that display's Dock: the main Dock (window label "dock") or another display's own Dock
+ * (dock-<x>_<y>). Lens says which with `lens://settings-host`. Every Dock page also hears that
+ * Settings is open (`lens://settings-open` is global), so each page asks these rules instead of
+ * acting on the bare event:
+ *
+ * - Only the host Dock lights its gear, joins Settings to its pill and treats Settings as its own
+ *   pop-out. The other Docks carry on as if Settings were shut.
+ * - Only the host Dock, going from shown to hidden, takes Settings with it. The watcher re-sends
+ *   every hidden extra Dock "dock-visible: false" every ~2 s; those pages used to close Settings
+ *   on that re-send, so Settings shut a moment after it opened (PR 228).
  */
 export const MAIN_DOCK_LABEL = "dock";
 
-export function hidingDockClosesSettings(label: string, wasVisible: boolean, nowVisible: boolean, settingsOpen: boolean): boolean {
-  return label === MAIN_DOCK_LABEL && wasVisible && !nowVisible && settingsOpen;
+/** Settings is open and belongs to this Dock. */
+export function settingsHostedBy(label: string, host: string, settingsOpen: boolean): boolean {
+  return settingsOpen && label === (host || MAIN_DOCK_LABEL);
+}
+
+export function hidingDockClosesSettings(label: string, host: string, wasVisible: boolean, nowVisible: boolean, settingsOpen: boolean): boolean {
+  return settingsHostedBy(label, host, settingsOpen) && wasVisible && !nowVisible;
 }

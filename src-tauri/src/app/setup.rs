@@ -109,7 +109,16 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
         position_settings_docked(app, &cfg, dock_w);
         return;
     }
-    if let Ok(Some(mon)) = lens_monitor(app, &cfg.func.target_monitor) {
+    // Built on first use: on the display it was invoked from (app/invoker.rs).
+    if let Some(mon) = crate::app::invoker::invoking_monitor(app, &cfg.func.target_monitor) {
+        place_by_rule(&cfg, label, win, &mon);
+    }
+}
+
+/// Places a surface that has a fixed spot on its display (the Widget drawer, Quick settings) on
+/// `mon`. Others are left alone (palette: centred by its config; anchored opens place themselves).
+pub(crate) fn place_by_rule(cfg: &LensConfig, label: &str, win: &tauri::WebviewWindow, mon: &tauri::window::Monitor) {
+    {
         let (pos, size, work) = (mon.position(), mon.size(), mon.work_area());
         let info = win_monitors::MonitorInfo {
             id: String::new(),
@@ -137,8 +146,9 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
             _ => None, // palette: centred by its config; anchored opens position it themselves
         };
         if let Some(r) = rect {
-            let _ = win.set_size(PhysicalSize::new(r.w, r.h));
-            let _ = win.set_position(PhysicalPosition::new(r.x, r.y));
+            // Twice: a move onto a display with other scaling is rescaled on the way (B-62).
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
         }
     }
 }
