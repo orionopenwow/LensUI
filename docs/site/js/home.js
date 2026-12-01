@@ -146,19 +146,38 @@ function crossfade(box, html, dir = 1) {
     });
     // Finish and rim: the real dock.finish / dock.edge config (src/dock/finishes.ts), applied to the live dock.
     let finish = "classic", rim = "none";
+    // Tiles: one radio set per container; arrows move among the tiles you can see (other families stay hidden).
     const pills = (el, onPick) => {
       if (!el) return;
       const all = () => [...el.querySelectorAll("[role=radio]")];
+      const seen = () => all().filter((x) => !x.closest("[hidden]"));
       const set = (b, focus) => { all().forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); onPick(b); };
       el.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b) set(b); });
       el.addEventListener("keydown", (e) => {
         const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-        e.preventDefault(); const a = all(), i = a.indexOf(document.activeElement); set(a[(i + d + a.length) % a.length], true);
+        e.preventDefault(); const a = seen(), i = a.indexOf(document.activeElement); set(a[(i + d + a.length) % a.length], true);
       });
+      return { all };
     };
     const finHint = $("#dw-fin-hint");
     const sendFinish = () => dock.config({ dock: { finish, edge: rim } });
-    pills($("#dw-fins"), (b) => { finish = b.dataset.finish; finHint.textContent = b.dataset.line; sendFinish(); say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1); });
+    // Finish families are tabs over one tidy grid of eight; a dot marks the family the dock is wearing.
+    const tabs = [...document.querySelectorAll("#dw-fin-tabs [role=tab]")];
+    const markFam = () => tabs.forEach((t) => t.classList.toggle("has-pick", !!$(`#dw-fam-${t.dataset.fam} [aria-checked="true"]`)));
+    const showFam = (t, focus) => {
+      tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; const panel = $(`#dw-fam-${x.dataset.fam}`); if (panel) panel.hidden = !on; });
+      // The panel's tab stop is its picked tile, or its first one when the pick lives in another family.
+      const panel = $(`#dw-fam-${t.dataset.fam}`); const tiles = panel ? [...panel.querySelectorAll("[role=radio]")] : [];
+      if (tiles.length && !tiles.some((b) => b.tabIndex === 0)) tiles[0].tabIndex = 0;
+      if (focus) t.focus();
+    };
+    $("#dw-fin-tabs")?.addEventListener("click", (e) => { const t = e.target.closest("[role=tab]"); if (t) showFam(t); });
+    $("#dw-fin-tabs")?.addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const i = tabs.indexOf(document.activeElement); showFam(tabs[(i + d + tabs.length) % tabs.length], true);
+    });
+    markFam();
+    pills($("#dw-fins"), (b) => { finish = b.dataset.finish; finHint.textContent = b.dataset.line; markFam(); sendFinish(); say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1); });
     pills($("#dw-rims"), (b) => { rim = b.dataset.rim; sendFinish(); say(`<b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)}`, 1); });
     // The style hint under "Style" names what a card does while you point at it or focus it.
     const showHint = (b) => { hint.textContent = b ? b.dataset.line : DOCKS[styleCards.cur()]?.[2] ?? ""; };

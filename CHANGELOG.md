@@ -62,12 +62,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and can all be turned off with one switch, styled tooltips, and empty screens that say how they
   fill up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
-  any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
-  Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
-  Clay, Flat, Prism, Hairline, Pods), Glass & light (Frost, Daylight, Glass Shelf), Retro &
-  skeuomorphic (Beige Box, Brushed, Gel, Machined) and Futuristic and tactile materials (Neon,
-  Carbon, Anodized, Ribbed, Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold
-  inlay, Enamel pins, Foundry cast iron). Each has light and dark versions and keeps app icons in
+  any Dock style: 39 original finishes plus Classic, in five even families of eight. Everyday
+  (Matte, Charcoal, Slate, Sharp, Navy, Paper, Flat), Depth & shape (Trench, Soft Bevel, Lifted,
+  Bezel, Bare, Soft Clay, Hairline, Pods), Glass & glow (Tint, Glare, Halo, Prism, Frost, Daylight,
+  Glass Shelf, Neon), Metal & retro (Gunmetal, Beige Box, Brushed, Gel, Machined, Carbon, Anodized,
+  Ribbed) and Crafted (Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold inlay,
+  Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
+  on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
   full colour. Classic, today's look, stays the default.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.

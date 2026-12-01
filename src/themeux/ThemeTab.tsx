@@ -672,7 +672,7 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
         return (
           <>
             <DockFinishPicker config={config} updateConfig={updateConfig} compact />
-            <div className="tux-help">These are the Everyday finishes and every rim. The other families (modern, glass and light, retro, futuristic and tactile materials) are in Dock &amp; Bar.</div>
+            <div className="tux-help">These are the Everyday finishes and every rim. The other families (depth and shape, glass and glow, metal and retro, crafted) are in Dock &amp; Bar.</div>
           </>
         );
       case "schedule":

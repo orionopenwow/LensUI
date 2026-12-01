@@ -37,7 +37,8 @@ describe("Dock finishes", () => {
     const ids = DOCK_FINISHES.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids[0]).toBe("classic");
-    for (const fam of DOCK_FINISH_FAMILIES) expect(DOCK_FINISHES.some((f) => f.family === fam.id)).toBe(true);
+    // Five even families of eight: every family fills the pickers' 4 x 2 grid exactly (Classic included).
+    for (const fam of DOCK_FINISH_FAMILIES) expect({ fam: fam.id, n: DOCK_FINISHES.filter((f) => f.family === fam.id).length }).toEqual({ fam: fam.id, n: 8 });
   });
 
   test("every finish but Classic has a token block in finishes.css", () => {
