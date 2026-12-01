@@ -10,6 +10,9 @@ import { REPO } from "./lib/layout.mjs";
 // The big hero demo desk (js/showcases.js tours) is off for now: the page opens on the Dock widget.
 // Set to true to bring it back; the code stays.
 export const HERO_DESK = false;
+// The Magic Mouse section (hold for Magic, drag to grab) is off the home page for now (Campton, 2026-12-01).
+// Set to true to bring it back; the section, its exhibit (js/exhibits.js) and its styles stay.
+export const MAGIC_MOUSE_SECTION = false;
 // Each exhibit plays three steps, slowly and on repeat: [step id, step label, caption].
 /** A tiny real Dock plate wearing a finish or rim: the app's own finishes.css paints it (media/dock-finishes.css). */
 const finChip = (cls, kind = "fin") => `<span class="dw-chip dfp ${cls}${kind === "rim" ? " dw-chip-rim" : ""}" aria-hidden="true"><span class="dfp-plate"><span class="dfp-tile"><span class="dfp-app dfp-app-1"></span></span><span class="dfp-tile"><span class="dfp-app dfp-app-3"></span></span></span></span>`;
@@ -231,7 +234,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
-<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
+${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Magic Mouse</p><h2 id="f-magic-h">Hold for Magic. Drag to grab.</h2><p>An optional pointer that works like your normal one, plus two moves: hold to open Magic where you point, or hold and drag to grab any area into Snip. It's off by default, and Lens asks before it turns on.</p></div>
     <div class="mx xmain" id="mx" data-exhibit="magic">
@@ -247,15 +250,22 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
     </div>
     <p class="fine center-fine">Today, Ctrl + Alt + right-click opens the same Magic window, and every Lens menu ends with a “Lens ›” row.</p>
   </div>
-</section>
+</section>` : ""}
 
 <section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
   <div class="inner">
-    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Your phone is the remote.</h2><p>Use your phone as a trackpad, keyboard and remote for the whole PC, or as a controller for party games. It's off until you turn it on in Settings › Lens Mobile.</p></div>
-    <figure class="clip still"><img src="media/shot-lens-mobile.webp" alt="Lens Mobile on a phone: trackpad, keys, music remote, apps and the game controller" loading="lazy" width="1100" height="619"></figure>
-    <ul class="why">
-      ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
+    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
+    <div class="mob" data-exhibit="phone">
+      <figure class="mphone">
+        <div class="mphone-body">
+          <div class="mphone-screen" data-src="mobile/index.html"></div>
+        </div>
+        <figcaption class="mphone-cap" aria-live="polite"><b>Trackpad</b> <span>Glide to move, tap to click.</span></figcaption>
+      </figure>
+      <ul class="why mob-why">
+        ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+      </ul>
+    </div>
   </div>
 </section>
 

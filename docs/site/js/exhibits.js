@@ -238,7 +238,50 @@ function browser(ex) {
   loop(ex, st3.length || 3, (k) => mount(holder, `browser.html?site=1&scene=${st3[k]?.[0] ?? "home"}`), st3.map((x) => x[2]), st3.map((x) => x[1]));
 }
 
-const KINDS = { magic, agent, browser };
+/**
+ * Lens Mobile: the real phone page (docs/site/mobile/, built from src-tauri/src/mobile/page) with a
+ * pretend PC, inside one phone. It walks through the five tabs on its own until the visitor touches
+ * the phone, then it's theirs. Holds while pointed at; still with reduced motion.
+ */
+const PHONE_TABS = [
+  ["pad", "Trackpad", "Glide to move, tap to click, two fingers to scroll."],
+  ["keys", "Keys", "Type into whatever is open on your PC."],
+  ["media", "Media", "Play, skip and turn it up from across the room."],
+  ["apps", "Apps", "Open an app or jump to any window."],
+  ["play", "Play", "Lens Arcade: your phone is the controller."],
+];
+function phone(ex) {
+  const screen = ex.querySelector(".mphone-screen"), cap = ex.querySelector(".mphone-cap");
+  const f = document.createElement("iframe");
+  f.title = "Lens Mobile, live: the real phone page with a pretend PC. Tap the tabs to try it.";
+  f.src = screen.dataset.src;
+  screen.append(f);
+  let i = 0, timer = 0, seen = false, held = false, taken = false;
+  const api = () => { try { return f.contentWindow.__lensMobile; } catch { return null; } };
+  const doc = () => { try { return f.contentDocument; } catch { return null; } };
+  const say = (k) => { const t = PHONE_TABS[k]; cap.innerHTML = `<b>${t[1]}</b> <span>${t[2]}</span>`; };
+  const show = (k) => {
+    i = (k + PHONE_TABS.length) % PHONE_TABS.length;
+    api()?.setTab(PHONE_TABS[i][0]);
+    say(i);
+    const d = doc(), box = d?.getElementById("type");
+    if (box && PHONE_TABS[i][0] === "keys") box.value = "See you at 7";
+  };
+  const run = () => { clearTimeout(timer); if (seen && !held && !taken && !reducedMotion()) timer = setTimeout(() => { show(i + 1); run(); }, 3400); };
+  f.addEventListener("load", () => {
+    const d = doc();
+    if (!d) return;
+    // Once the visitor touches the phone it stops cycling, and the caption follows their tab.
+    d.addEventListener("pointerdown", () => { taken = true; clearTimeout(timer); }, { capture: true });
+    d.getElementById("tabs")?.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); const k = PHONE_TABS.findIndex((t) => t[0] === b?.dataset.tab); if (k >= 0) { i = k; say(k); } });
+    setTimeout(() => { ex.classList.add("is-ready"); show(0); run(); }, 120);
+  });
+  ex.addEventListener("pointerenter", () => { held = true; run(); });
+  ex.addEventListener("pointerleave", () => { held = false; run(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: 0.35 }).observe(ex);
+}
+
+const KINDS = { magic, agent, browser, phone };
 export function init() {
   document.querySelectorAll("[data-exhibit]").forEach((ex) => near(ex, () => KINDS[ex.dataset.exhibit]?.(ex)));
   // The site's own light/dark switch re-themes the exhibits.
