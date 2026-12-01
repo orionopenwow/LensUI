@@ -144,6 +144,22 @@ function crossfade(box, html, dir = 1) {
       applyPack(); dock.wash(acc || basePack?.accent || "#fafafa");
       say(acc ? `<b>${esc(accLabel)}</b> accent. The dock's running marks and focus follow it.` : `The <b>theme's own</b> accent again.`, dir);
     });
+    // Finish and rim: the real dock.finish / dock.edge config (src/dock/finishes.ts), applied to the live dock.
+    let finish = "classic", rim = "none";
+    const pills = (el, onPick) => {
+      if (!el) return;
+      const all = () => [...el.querySelectorAll("[role=radio]")];
+      const set = (b, focus) => { all().forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); onPick(b); };
+      el.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b) set(b); });
+      el.addEventListener("keydown", (e) => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+        e.preventDefault(); const a = all(), i = a.indexOf(document.activeElement); set(a[(i + d + a.length) % a.length], true);
+      });
+    };
+    const finHint = $("#dw-fin-hint");
+    const sendFinish = () => dock.config({ dock: { finish, edge: rim } });
+    pills($("#dw-fins"), (b) => { finish = b.dataset.finish; finHint.textContent = b.dataset.line; sendFinish(); say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1); });
+    pills($("#dw-rims"), (b) => { rim = b.dataset.rim; sendFinish(); say(`<b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)}`, 1); });
     // The style hint under "Style" names what a card does while you point at it or focus it.
     const showHint = (b) => { hint.textContent = b ? b.dataset.line : DOCKS[styleCards.cur()]?.[2] ?? ""; };
     $("#dw-styles").addEventListener("pointerover", (e) => { const b = e.target.closest("[role=radio]"); if (b) showHint(b); });

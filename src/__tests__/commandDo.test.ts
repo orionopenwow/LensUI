@@ -11,10 +11,10 @@ function deps(over: Partial<DoDeps> & { aiOff?: boolean } = {}) {
   const d: DoDeps = {
     intent: async (t) => (calls.push(`intent:${t}`), /dark mode/i.test(t) ? dark : null),
     runIntent: async (i) => (calls.push(`run:${i.action}`), "ai-1"),
-    // Mirrors ai_ask with "Lens Intelligence" off.
+    // Mirrors ai_ask with "Lens Magic" off.
     ask: async (t) => {
       calls.push(`ask:${t}`);
-      if (over.aiOff) throw "Lens Intelligence is off. Turn it on in Lens settings › AI.";
+      if (over.aiOff) throw "Lens Magic is off. Turn it on in Lens settings › Lens Magic.";
       return "ai-2";
     },
     ...over,
@@ -46,13 +46,13 @@ describe("Command Do mode", () => {
     const { d } = deps({ aiOff: true });
     const out = await runDo("tidy my desktop", d);
     expect(out.kind).toBe("error");
-    if (out.kind === "error") expect(out.message).toContain("Lens Intelligence is off");
+    if (out.kind === "error") expect(out.message).toContain("Lens Magic is off");
   });
 
   test("a failing ai_run_intent (actions turned off) is reported with the intent", async () => {
-    const { d } = deps({ runIntent: async () => { throw new Error("AI actions are turned off in Lens settings › AI."); } });
+    const { d } = deps({ runIntent: async () => { throw new Error("AI actions are turned off in Lens settings › Lens Magic."); } });
     const out = await runDo("dark mode", d);
-    expect(out).toEqual({ kind: "error", message: "AI actions are turned off in Lens settings › AI.", intent: dark });
+    expect(out).toEqual({ kind: "error", message: "AI actions are turned off in Lens settings › Lens Magic.", intent: dark });
   });
 
   test("a failing ai_intent falls through to the AI; empty text does nothing", async () => {

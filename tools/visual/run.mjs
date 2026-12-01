@@ -57,7 +57,7 @@ const STATES = [
   { id: "settings", surface: "settings", sizes: [[760, 560], [1024, 700]] },
   { id: "settings-theme", surface: "settings", tab: /Appearance/, sizes: [[760, 560], [1024, 700]] },
   { id: "settings-dock", surface: "settings", tab: /Dock/, sizes: [[760, 560], [1024, 700]] },
-  { id: "settings-ai", surface: "settings", tab: /AI/, sizes: [[760, 560], [1024, 700]] },
+  { id: "settings-ai", surface: "settings", tab: /Lens Magic/, sizes: [[760, 560], [1024, 700]] },
   // The person's accent on Lens's own controls (src/themes/accentTokens.ts): Appearance with the
   // Accent strength control and its samples, Quick settings, and the Dock's running marks.
   { id: "settings-accent", surface: "settings", tab: /Appearance/, params: "accent=818CF8", sizes: [[760, 640], [1024, 700]] },

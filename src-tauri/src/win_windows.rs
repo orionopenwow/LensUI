@@ -389,6 +389,16 @@ pub fn list_running_windows() -> Vec<RunningWindow> {
             return BOOL(1);
         }
 
+        // Lens's own windows first, before reading any title: for a window of this process
+        // GetWindowText sends WM_GETTEXT to the thread that owns it (Lens's main thread) and
+        // waits. While the main thread was busy (hovering a Settings or Search flyout), every
+        // window-list refresh stalled here and the Dock stopped seeing new windows.
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == ctx.self_pid {
+            return BOOL(1);
+        }
+
         let title_len = GetWindowTextLengthW(hwnd);
         if title_len == 0 {
             return BOOL(1);
@@ -397,12 +407,6 @@ pub fn list_running_windows() -> Vec<RunningWindow> {
         let copied = GetWindowTextW(hwnd, &mut title_buf);
         let title = String::from_utf16_lossy(&title_buf[..copied as usize]);
         if title.trim().is_empty() || title == "Program Manager" || title == "Windows Input Experience" {
-            return BOOL(1);
-        }
-
-        let mut pid: u32 = 0;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        if pid == ctx.self_pid {
             return BOOL(1);
         }
 

@@ -86,7 +86,7 @@ import { hideSurface, logFail, quiet, retryOnce, setDockMenuOpen } from "../fail
 
 export const DockSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  // Lens Intelligence in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
+  // Lens Magic in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
   const aiOn = !!config?.ai?.enabled;
   const askMode = useAskMode(aiOn);
   const [askPrompt, setAskPrompt] = useState<string | null>(null);
@@ -436,6 +436,35 @@ export const DockSurface: React.FC = () => {
   const scheduleHoverCloseRef = useRef(scheduleHoverClose);
   scheduleHoverCloseRef.current = scheduleHoverClose;
 
+  // Where a hovered icon's card hangs from, in this window's coordinates.
+  const hoverAnchorRef = useRef<HTMLElement | null>(null);
+  const hoverAnchorPoint = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const e = normalizeEdge((config?.dock as DockExtras | undefined)?.position);
+    // With magnification the hovered icon grows past the Dock edge: keep the card clear of it.
+    const magId = normalizeMagnification((config?.dock as DockExtras | undefined)?.magnification);
+    const grow = magId === "off" ? 0 : ((DOCK_MAGNIFICATION.find((m) => m.id === magId)?.scale ?? 1) - 1) * r.width;
+    const magHeadroom = e === "bottom" ? -grow : e === "top" ? grow : 0;
+    return {
+      x: e === "left" ? r.right : e === "right" ? r.left : r.left + r.width / 2,
+      y: (e === "top" ? r.bottom : e === "left" || e === "right" ? r.top + r.height / 2 : r.top) + magHeadroom,
+    };
+  };
+  const hoverAnchorPointRef = useRef(hoverAnchorPoint);
+  hoverAnchorPointRef.current = hoverAnchorPoint;
+  // The Dock's window can change size while a card is open (it makes room for the card): the icon
+  // then sits somewhere else in the window, so the card is hung from it again.
+  useEffect(() => {
+    const onResize = () => {
+      const el = hoverAnchorRef.current;
+      if (!el || !el.isConnected) return;
+      const pt = hoverAnchorPointRef.current(el);
+      setHoverCard((prev) => (prev && (prev.x !== pt.x || prev.y !== pt.y) ? { ...prev, ...pt } : prev));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const openHoverCardForItem = (
     el: HTMLElement,
     key: string,
@@ -472,16 +501,10 @@ export const DockSurface: React.FC = () => {
       hoverIntentRef.current = window.setTimeout(fire, delay);
       return;
     }
-    const r = el.getBoundingClientRect();
-    const e = normalizeEdge((config?.dock as DockExtras | undefined)?.position);
-    // With magnification the hovered icon grows past the Dock edge: keep the card clear of it.
-    const magId = normalizeMagnification((config?.dock as DockExtras | undefined)?.magnification);
-    const grow = magId === "off" ? 0 : ((DOCK_MAGNIFICATION.find((m) => m.id === magId)?.scale ?? 1) - 1) * r.width;
-    const magHeadroom = e === "bottom" ? -grow : e === "top" ? grow : 0;
+    hoverAnchorRef.current = el;
     setHoverCard({
       key,
-      x: e === "left" ? r.right : e === "right" ? r.left : r.left + r.width / 2,
-      y: (e === "top" ? r.bottom : e === "left" || e === "right" ? r.top + r.height / 2 : r.top) + magHeadroom,
+      ...hoverAnchorPoint(el),
       title,
       isSpotify,
       windows,

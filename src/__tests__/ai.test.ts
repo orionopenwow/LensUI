@@ -1,4 +1,4 @@
-// Lens Intelligence contract: the streaming reducer and helpers in src/ai/contract.ts.
+// Lens Magic contract: the streaming reducer and helpers in src/ai/contract.ts.
 import { describe, expect, test } from "bun:test";
 import {
   AI_EVENTS,

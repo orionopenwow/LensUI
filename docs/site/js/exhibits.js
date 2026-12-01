@@ -109,7 +109,9 @@ function magic(ex) {
   // The real Snip studio sits in its own frame over the page, shown when the grab lands (both stay
   // loaded, so the loop never reloads a frame).
   const snipH = Object.assign(document.createElement("div"), { className: "xf mx-target mx-snip" });
-  Object.assign(snipH.dataset, { xf: "snip.html?scene=studio", marker: ".snip-root" });
+  // It opens on exactly what was under the selection: media/snip-grab.webp is that part of the same page,
+  // shot by tools/site/shoot-snip-grab.mjs from these A/B numbers (keep the two in step).
+  Object.assign(snipH.dataset, { xf: `snip.html?scene=studio&img=${encodeURIComponent(new URL("media/snip-grab.webp", document.baseURI).href)}&w=${B[0] - A[0]}&h=${B[1] - A[1]}&title=${encodeURIComponent("Harbor & Vine · Tables — Lens Browser")}`, marker: ".snip-root" });
   snipH.setAttribute("role", "img"); snipH.setAttribute("aria-label", "Lens Snip, the real app, with the grabbed area and its actions");
   snipH.hidden = true;
   target.after(snipH);
@@ -151,7 +153,7 @@ function agent(ex) {
   ex.querySelectorAll(".ag-card .xstage").forEach((x) => stage(x));
   const host = ex.querySelector("#agent-desk"), card = ex.querySelector(".ag-card"), cardH = card.querySelector(".xf");
   const plan = [...ex.querySelectorAll(".ag-plan li")];
-  const desk = createDesk(host, { label: "Agentic desktop demo", layout: [], ratio: 0.5625, mobileRatio: 1, hint: false, minDesktop: 600, designW: 1200 });
+  const desk = createDesk(host, { label: "Agentic desktop demo", layout: [], ratio: 0.5625, mobileRatio: 1, hint: false, minDesktop: 600, designW: 1040 });
   getPacks().then((ps) => desk.setPack(ps.find((p) => p.id === (isLight() ? "alabaster-daylight" : "obsidian"))));
   // The cursor and the voice card float over the whole desk, in desk px.
   // A layer's messages wait until its real surface has mounted (it says so with {lens:"win", a:"ready"}).
@@ -173,48 +175,58 @@ function agent(ex) {
   const inWin = (app, sel) => { const w = desk.byApp(app), el = desk.doc(app)?.querySelector(sel); if (!w || !el) return null; const r = el.getBoundingClientRect(); return { x: w.x + r.left, y: w.y + r.top, w: r.width, h: r.height }; };
   const ready = (app, g) => new Promise((res) => { const t0 = Date.now(); const chk = () => { if (g !== gen) return res(false); const w = desk.byApp(app); if (w?.ready || Date.now() - t0 > 6000) return res(true); setTimeout(chk, 120); }; chk(); });
   const clickDock = (name) => { try { [...desk.frame.contentDocument.querySelectorAll(".dock-item[aria-label]")].find((b) => b.getAttribute("aria-label").startsWith(name))?.click(); } catch { /* not ready */ } };
+  // One step at a time, one trail line each, slow enough to follow: the cursor travels, the line lights up,
+  // the action happens, then the step holds so it can be read.
+  const browserAt = (sceneId) => {
+    if (!desk.byApp("browser")) desk.open("browser", [0.12, 0.02]);
+    const w = desk.byApp("browser"); if (w) desk.setRect(w, { x: desk.W * 0.06, y: desk.TOP + 8, w: desk.W * 0.88, h: desk.H - desk.TOP - 96 }, { animate: false });
+    if (sceneId) desk.scene("browser", `browser.html?site=1&scene=${sceneId}`);
+    return w;
+  };
   async function step(k) {
     const g = ++gen;
     wake();
     card.hidden = true;
+    post(voice, { lens: "clear" });
+    const done = [...Array(k).keys()];
+    mark(done, [k]);
     if (k === 0) {
       for (const w of [...desk.wins.values()]) desk.close(w.id);
       post(cursor, { lens: "clear" });
-      mark([], [0]);
       post(voice, { lens: "say", text: "Lens, book Friday dinner for four near me" });
-      if (!(await wait(3800, g))) return;
-      post(voice, { lens: "clear" });
-      const d = desk.dockIconAt("browser") ?? { x: desk.W / 2, y: desk.H - 40 };
-      mark([0], [1]);
-      go({ x: d.x - 22, y: d.y - 22, w: 44, h: 44 }, "click", "Open Lens Browser", null, 2);
-      if (!(await wait(1300, g))) return;
-      clickDock("Lens Browser");
-      if (!desk.byApp("browser")) desk.open("browser", [0.18, 0.02]);
     } else if (k === 1) {
-      if (!desk.byApp("browser")) desk.open("browser", [0.18, 0.02]);
-      const w = desk.byApp("browser"); if (w) desk.setRect(w, { x: desk.W * 0.12, y: desk.TOP + 10, w: desk.W * 0.76, h: desk.H - desk.TOP - 130 }, { animate: false });
-      desk.scene("browser", "browser.html?scene=home");
+      for (const w of [...desk.wins.values()]) desk.close(w.id);
+      const d = desk.dockIconAt("browser") ?? { x: desk.W / 2, y: desk.H - 40 };
+      go({ x: d.x - 22, y: d.y - 22, w: 44, h: 44 }, "click", "Open Lens Browser", null, 2);
+      if (!(await wait(1800, g))) return;
+      clickDock("Lens Browser");
+      if (!(await wait(250, g))) return;
+      browserAt("home");
+    } else if (k === 2) {
+      browserAt("home");
       if (!(await ready("browser", g))) return;
-      mark([0, 1], [2]);
+      if (!(await wait(400, g))) return;
       const box = inWin("browser", ".lb-newtab-search") ?? { x: desk.W * 0.4, y: desk.H * 0.3, w: 300, h: 40 };
       go(box, "type", "Type the search", "dinner for 4 near me, Friday 8 pm", 3);
-      if (!(await wait(2400, g))) return;
-      desk.scene("browser", "browser.html?scene=dinner-plan");
-      mark([0, 1, 2], [3]);
+    } else if (k === 3) {
+      browserAt("dinner-plan");
+      if (!(await ready("browser", g))) return;
+      if (!(await wait(900, g))) return;
+      const row = inWin("browser", "tbody tr") ?? (() => { const w = desk.byApp("browser"); return w ? { x: w.x + w.w * 0.12, y: w.y + w.h * 0.45, w: w.w * 0.4, h: 40 } : { x: desk.W * 0.3, y: desk.H * 0.45, w: 300, h: 40 }; })();
+      go(row, "click", "Pick Harbor & Vine", null, 4);
     } else {
-      if (!desk.byApp("browser")) desk.open("browser", [0.12, 0.02]);
-      desk.scene("browser", "browser.html?scene=dinner");
-      mark([0, 1, 2, 3], [4]);
-      const w = desk.byApp("browser");
-      go(w ? { x: w.x + w.w * 0.62, y: w.y + w.h * 0.62, w: 120, h: 36 } : { x: desk.W * 0.6, y: desk.H * 0.6, w: 120, h: 36 }, "click", "Book: asks first", null, 5);
-      if (!(await wait(1500, g))) return;
+      const w = browserAt("dinner");
+      if (!(await ready("browser", g))) return;
+      const btn = inWin("browser", "button[style*='d4383c'], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
+      go(btn, "click", "Book: asks first", null, 5);
+      if (!(await wait(1800, g))) return;
       mount(cardH);
       card.hidden = false;
       if (!reducedMotion()) card.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
     }
   }
   const st3 = data(ex);
-  loop(ex, st3.length || 3, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), 7600);
+  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), 8000);
   window.lensSite = { ...(window.lensSite ?? {}), agentDesk: desk };
 }
 
@@ -223,7 +235,7 @@ function browser(ex) {
   stage(ex.querySelector(".xstage"));
   const holder = ex.querySelector(".xf");
   const st3 = data(ex);
-  loop(ex, st3.length || 3, (k) => mount(holder, `browser.html?scene=${st3[k]?.[0] ?? "home"}`), st3.map((x) => x[2]), st3.map((x) => x[1]));
+  loop(ex, st3.length || 3, (k) => mount(holder, `browser.html?site=1&scene=${st3[k]?.[0] ?? "home"}`), st3.map((x) => x[2]), st3.map((x) => x[1]));
 }
 
 const KINDS = { magic, agent, browser };

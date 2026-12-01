@@ -83,7 +83,7 @@ impl Provider for ClaudeProvider {
     }
 
     fn complete(&self, req: &ChatRequest, on_text: &mut dyn FnMut(&str), cancel: &AtomicBool) -> Result<Output, String> {
-        let key = self.key.as_ref().ok_or("Add your Claude API key in Lens settings › AI to use Claude.")?;
+        let key = self.key.as_ref().ok_or("Add your Claude API key in Lens settings › Lens Magic to use Claude.")?;
         if !self.url.starts_with("https://") {
             return Err("Claude requests must use HTTPS.".into());
         }
@@ -239,7 +239,7 @@ mod tests {
     fn stream_errors_and_http_errors() {
         let t = Arc::new(MockTransport::default());
         t.streams.lock().unwrap().push(Ok("event: error\ndata: {\"type\":\"error\",\"error\":{\"message\":\"Overloaded\"}}\n\n".into()));
-        t.streams.lock().unwrap().push(Err("The service rejected the API key. Check it in Lens settings › AI.".into()));
+        t.streams.lock().unwrap().push(Err("The service rejected the API key. Check it in Lens settings › Lens Magic.".into()));
         let p = ClaudeProvider::new(DEFAULT_MODEL, Some(Secret::new(KEY.into())), t);
         let e = p.complete(&req(false), &mut |_| {}, &AtomicBool::new(false)).unwrap_err();
         assert!(e.contains("Overloaded"));

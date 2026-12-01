@@ -23,6 +23,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Lens Arcade.** Three party games, Star Catcher, Paddle Duel and Lens Says. Play them with phones,
   your hand or the keyboard.
 - **A new lesson, Phone & gestures,** walks through pairing, the trackpad, gestures and the Arcade.
+- **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
+  No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
+  Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on
+  **Meet Lens Magic** (the four promises and where Magic lives, each with "How we know").
+- **Any model you choose.** Beside Claude and local models, Lens Magic can use OpenAI, Google Gemini,
+  OpenRouter, Groq or Mistral with your own key (one encrypted key per service, any model name).
+  They count as cloud, so Local only refuses them and Ask each time asks first.
+- **Make it yours: routines and skills.** Routines are a name and a few plain steps ("do not
+  disturb for 60 minutes", "volume 20"), checked as you type and run from the orb, by typing the
+  name in Lens Command, or from Settings; steps that need your OK still ask. Skills are
+  instructions Lens Magic follows while they're on, and import and export as SKILL.md files. Both
+  live in one file on your PC, and Reset deletes it. Lens Magic doesn't learn from you on its own.
 - **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,
   or with folders Lens Magic suggests from item names (any AI you pick, off until you turn it on,
   names only, never contents). Choose Lens groups (nothing moves), folders on the Desktop, or your
@@ -127,6 +139,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **The Dock keeps seeing new windows while a Lens flyout is busy.** Refreshing the window list
+  read the titles of Lens's own windows, which waits on Lens's main thread; while Settings or Search
+  was busy (for example while you hovered it), the list stopped updating and windows opened from
+  there never showed up. Lens's own windows are now skipped before any title is read, and restyling
+  other apps' windows moved off the tracking thread, so a slow app can't stall it either.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title

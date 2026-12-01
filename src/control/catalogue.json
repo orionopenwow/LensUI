@@ -66,7 +66,7 @@
     }
   ],
   "categories": {
-    "AI access": 13,
+    "AI access": 15,
     "Alt+drag": 6,
     "Behaviour": 18,
     "Camera gestures": 4,
@@ -95,7 +95,7 @@
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 232,
+  "count": 234,
   "entries": [
     {
       "capability": "change_settings",
@@ -136,6 +136,38 @@
       "example": "{\"args\":{\"changes\":{\"ai.claude_model\":\"claude-sonnet-5-5\"}},\"tool\":\"lens_set\"}",
       "label": "Claude_model",
       "path": "ai.claude_model",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "AI access",
+      "default": "",
+      "description": "Sets the cloud_model option under AI access.",
+      "example": "{\"args\":{\"changes\":{\"ai.cloud_model\":\"\"}},\"tool\":\"lens_set\"}",
+      "label": "Cloud_model",
+      "path": "ai.cloud_model",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "AI access",
+      "default": "openai",
+      "description": "Sets the cloud_preset option under AI access.",
+      "example": "{\"args\":{\"changes\":{\"ai.cloud_preset\":\"openai\"}},\"tool\":\"lens_set\"}",
+      "label": "Cloud_preset",
+      "path": "ai.cloud_preset",
       "reversible": true,
       "risk": "blocked",
       "schema": {

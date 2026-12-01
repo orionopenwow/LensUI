@@ -1,4 +1,4 @@
-// Settings › AI & Command › Selection bar (docs/plans/SELECTION_BAR.md §4). Simple: on/off,
+// Settings › Lens Magic › Selection bar (docs/plans/SELECTION_BAR.md §4). Simple: on/off,
 // labels, clipboard buttons, your actions. Where it works: the selection policy (everywhere except
 // a list, or only some apps). Advanced: trigger, delay, minimum, placement, hiding, hotkeys, smart
 // actions, Magic Search sources and AI, learn from use. Every change goes through the one settings

@@ -31,6 +31,8 @@ The **Claim** column holds a fragment of the sentence, exactly as written; the l
 | `Nothing beyond the request` | PRIVACY | Code: blocklists and pinned downloads are plain GET requests (`browser/blocklist`, `media/setup.rs`). |
 | `Nothing beyond the download` | PRIVACY | Code: the speed test downloads a file from the server you pick (`coreapps` speed test). |
 | `Lens itself sends nothing` | PRIVACY | Code: Discord activity goes over the local Discord IPC pipe (`src-tauri/src/music/discord.rs`). |
+| `no telemetry, ever` | README, site, in-app (Lens Magic) | **test** `networkInventory.test.ts`: no analytics or account host is in the code. Lens Magic has no memory of past requests (`src-tauri/src/ai/magic.rs` holds only the routines and skills you write, and has no network code: `magic_store_has_no_network_code`). |
+| `never shown, logged or exported` | in-app (Lens Magic) | **test** `src-tauri/src/ai/secrets.rs` (`never_printed`, `validation_never_echoes`): a key has no serialiser, prints redacted and is never returned. |
 | `never touch user files outside` | README (contributing) | A rule for contributors, not a product claim. |
 
 ## Fixed by this register (0.6)

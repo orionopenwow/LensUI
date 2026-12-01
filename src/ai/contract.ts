@@ -1,4 +1,4 @@
-// Lens Intelligence — the fixed IPC contract (mirrors src-tauri/src/ai/mod.rs; see docs/AI.md).
+// Lens Magic — the fixed IPC contract (mirrors src-tauri/src/ai/mod.rs; see docs/AI.md).
 //
 // Field names are snake_case on the wire, exactly as the Rust types serialise them. Command
 // *arguments* follow Tauri's usual camelCase conversion, so `ai_confirm_tool(call_id, approve)`
@@ -6,7 +6,7 @@
 //
 // This file has no runtime imports so it can be unit-tested and imported anywhere.
 
-export type ProviderKind = "off" | "script" | "local" | "claude";
+export type ProviderKind = "off" | "script" | "local" | "claude" | "cloud";
 export type PrivacyMode = "local_only" | "ask_each_time" | "allow_cloud";
 export type Risk = "low" | "confirm" | "blocked";
 
@@ -24,7 +24,7 @@ export interface ProviderInfo {
 
 export interface AiStatus {
   providers: ProviderInfo[];
-  /** "off" while Lens Intelligence is disabled, else the configured provider id. */
+  /** "off" while Lens Magic is disabled, else the configured provider id. */
   active: string;
   privacy: PrivacyMode;
 }
@@ -32,7 +32,7 @@ export interface AiStatus {
 /** Stored as LensConfig.ai. Never contains API keys. */
 export interface AiConfig {
   enabled: boolean;
-  provider: "script" | "local" | "claude";
+  provider: "script" | "local" | "claude" | "cloud";
   privacy: PrivacyMode;
   allow_tools: boolean;
   claude_model: string;
@@ -45,6 +45,19 @@ export interface AiConfig {
   local_allowed_hosts: string[];
   system_prompt: string;
   usage_log: boolean;
+  /** The other cloud AI the "cloud" provider uses: openai | gemini | openrouter | groq | mistral. */
+  cloud_preset: string;
+  /** "" = the preset's default model. */
+  cloud_model: string;
+}
+
+/** One of the other cloud AIs Lens Magic can use with your own key (`ai_cloud_presets`). */
+export interface CloudPreset {
+  id: string;
+  label: string;
+  default_model: string;
+  key_url: string;
+  has_key: boolean;
 }
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
@@ -59,6 +72,8 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   local_allowed_hosts: [],
   system_prompt: "",
   usage_log: true,
+  cloud_preset: "openai",
+  cloud_model: "",
 };
 
 /** Only attach what the user chose to share; every field is optional. */
