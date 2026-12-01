@@ -20,7 +20,7 @@ export const getPacks = () => (packsP ??= fetch(new URL("data/packs.json", SITE)
  * Pinned order matches tools/site/live/site-core.ts. Every entry is a surface that exists in Lens.
  */
 export const APPS = {
-  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?scene=home", w: 860, h: 600, marker: ".lb-root" },
+  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?site=1&scene=home", w: 860, h: 600, marker: ".lb-root" },
   notes: { name: "Notes", icon: "lens-notes", src: "coreapps.html?app=notes", w: 600, h: 560, marker: ".ca-app-notes" },
   music: { name: "Lens Music", icon: "lens-music", src: "music.html?scene=np-expanded", w: 820, h: 520, marker: ".lm-np" },
   monitor: { name: "Monitor", icon: "lens-monitor", src: "coreapps.html?app=monitor", w: 720, h: 500, marker: ".ca-app-monitor" },
@@ -60,7 +60,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   host.classList.add("lx-host");
   host.innerHTML = `<div class="lx" tabindex="0" role="application" aria-roledescription="desktop" aria-label="${esc(label)}" aria-describedby="lx-help-${n}">
     <div class="lx-canvas">
-      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div><div class="lx-glow"></div></div>
+      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div></div>
       <div class="lx-wins"></div>
       <div class="lx-snap" hidden></div>
       <iframe class="lx-topbar" title="Lens top bar (live): search, Quick Settings, the clock" loading="lazy"></iframe>
@@ -651,8 +651,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (e.key === "Escape") { for (const k2 of Object.keys(overs)) closeOver(k2); closeFly2(); }
   });
 
-  // ---- backdrop: the real ambient theme scene, with a cursor glow and a little parallax -----------
-  const wall = cv.querySelector(".lx-wall"), glow = cv.querySelector(".lx-glow");
+  // ---- backdrop: the real ambient theme scene, with a little parallax (no cursor glow: the app has none,
+  // and its soft gradient banded into rings on dark themes) -------------------------------------------------
+  const wall = cv.querySelector(".lx-wall");
   let pg = null, play = null;
   let par = null;
   let parRaf = 0;
@@ -663,7 +664,6 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (!parRaf) parRaf = requestAnimationFrame(() => {
       parRaf = 0;
       if (!par) return;
-      glow.style.transform = `translate3d(${par.x - 300}px, ${par.y - 300}px, 0)`;
       wall.style.transform = `translate3d(${(par.x / W - 0.5) * -14}px, ${(par.y / H - 0.5) * -10}px, 0)`;
     });
   });
@@ -752,6 +752,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
       setTimeout(placeFly, 60);
     },
     get edge() { return edge; },
+    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }). */
+    config(patch) { send({ lens: "config", patch }); },
     dockStyle(style, shape, align) {
       dstyle = String(style || "floating").toLowerCase(); if (align) dalign = align;
       setTimeout(placeFly, 60); setTimeout(placeFly, 420);

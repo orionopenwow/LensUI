@@ -216,7 +216,7 @@ export const NotificationCenterPane: React.FC = () => {
     [state, windowsOk, windowsInfo]
   );
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  // "Summarise" (only while Lens Intelligence is on; docs/AI_SURFACES.md §5).
+  // "Summarise" (only while Lens Magic is on; docs/AI_SURFACES.md §5).
   const { config: lensConfig } = useLensState();
   const aiOn = !!lensConfig?.ai?.enabled;
   const [digest, setDigest] = useState<{ prompt: string; context: AiContext } | null>(null);

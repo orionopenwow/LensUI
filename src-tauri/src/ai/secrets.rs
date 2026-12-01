@@ -9,8 +9,9 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-/// Providers that may hold a key. "local" is an optional bearer token for a custom endpoint.
-pub const KEYED_PROVIDERS: [&str; 2] = ["claude", "local"];
+/// Providers that may hold a key. "local" is an optional bearer token for a custom endpoint; the
+/// rest are the other cloud AIs (`providers::cloud::PRESETS`), one key each.
+pub const KEYED_PROVIDERS: [&str; 7] = ["claude", "local", "openai", "gemini", "openrouter", "groq", "mistral"];
 
 /// An API key in memory.
 pub struct Secret(String);

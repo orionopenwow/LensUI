@@ -2,7 +2,7 @@
 // (src/__tests__/commandDo.test.ts).
 //
 // Order matters: the offline intent engine (ai_intent → ai_run_intent) runs first and needs no
-// model and no "Lens Intelligence" switch, so "dark mode" works with AI off. Only text the
+// model and no "Lens Magic" switch, so "dark mode" works with AI off. Only text the
 // engine doesn't understand goes to the AI (ai_ask with tools), which does need AI on.
 import type { Intent } from "../ai/contract";
 
@@ -33,7 +33,7 @@ export async function runDo(text: string, deps: DoDeps, known?: Intent | null): 
   try {
     return { kind: "ai", reqId: await deps.ask(t) };
   } catch (e) {
-    return { kind: "error", message: errorText(e, "Lens didn't recognise that, and AI is off. Turn it on in Settings › AI.") };
+    return { kind: "error", message: errorText(e, "Lens didn't recognise that, and AI is off. Turn it on in Settings › Lens Magic.") };
   }
 }
 

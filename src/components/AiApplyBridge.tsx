@@ -52,7 +52,7 @@ function openCleanerFor(target: string): boolean {
 
 /**
  * Invisible helper mounted once (in the Dock, which is always running), next to McpBridge.
- * Lens Intelligence's UI-layer actions arrive as `lens://ai/apply` (docs/AI.md "Apply bridge"):
+ * Lens Magic's UI-layer actions arrive as `lens://ai/apply` (docs/AI.md "Apply bridge"):
  * colour mode, accent, focus mode, settings pages, timers, show desktop and "note saved".
  * Each one only reached this point after the user approved it where approval is required.
  */

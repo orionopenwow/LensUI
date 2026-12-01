@@ -1,4 +1,4 @@
-// Lens Command's view of Lens Intelligence: the real ai-core client (src/ai/client.ts,
+// Lens Command's view of Lens Magic: the real ai-core client (src/ai/client.ts,
 // src/ai/contract.ts) plus an all-requests event hook for the Command thread.
 // (This replaced the local aiShim.ts once feature/ai-core landed.)
 import { rememberStepToken } from "../ai/stepTokens";

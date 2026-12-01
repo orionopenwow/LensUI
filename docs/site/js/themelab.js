@@ -5,7 +5,10 @@ import { reducedMotion } from "./site.js";
 import { createDesk, getPacks } from "./desk.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const PICKS = ["obsidian", "alabaster-daylight", "living-sky", "gruvbox-warm", "everforest-dark", "rose-pine", "lens-expressive"];
+// The app's own recommended six (Settings › Appearance: 3 dark, 3 light), then popular colourways.
+const DARK = ["obsidian", "windows-mesh", "catppuccin-mocha"];
+const LIGHT = ["alabaster-daylight", "paper-minimal", "lilac-dawn"];
+const POPULAR = ["tokyo-night", "dracula-glass", "nord-frost", "gruvbox-warm", "rose-pine", "everforest-dark"];
 // Accents to pick, by name. null = the theme's own accent.
 export const ACCENTS = [["#FAFAFA", "Snow"], ["#818CF8", "Iris"], ["#38BDF8", "Sky"], ["#34D399", "Mint"], ["#FBBF24", "Amber"], ["#FB923C", "Tangerine"], ["#FB7185", "Coral"], ["#C084FC", "Violet"]];
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -22,8 +25,9 @@ export async function init(section) {
   // The music window starts active, so its focus border and the dock's focused mark show the accent.
   { const w = desk.byApp("music"); if (w) desk.focus(w.id); }
   const picker = section.querySelector(".lab-picks");
-  const picks = PICKS.map((id) => packs.find((p) => p.id === id)).filter(Boolean);
-  picker.innerHTML = picks.map((p) => `<button type="button" class="tp" data-pack="${p.id}" aria-pressed="false">${swatch(p)}<span>${esc(p.label)}</span></button>`).join("");
+  const btns = (ids) => ids.map((id) => packs.find((p) => p.id === id)).filter(Boolean).map((p) => `<button type="button" class="tp" data-pack="${p.id}" aria-pressed="false">${swatch(p)}<span>${esc(p.label)}</span></button>`).join("");
+  const group = (cls, label, ids) => `<div class="lab-g ${cls}" role="group" aria-label="${label}"><p class="lab-gl">${label}</p>${btns(ids)}</div>`;
+  picker.innerHTML = group("g-dark", "Dark", DARK) + group("g-light", "Light", LIGHT) + group("g-pop", "Popular colourways", POPULAR);
   const out = section.querySelector(".lab-now");
   const mark = () => {
     const c = desk.committed?.p?.id;
@@ -36,7 +40,7 @@ export async function init(section) {
   let accEl = null, accNow = null;
   const nameOf = (a) => ACCENTS.find(([h]) => h === String(a).toUpperCase())?.[1] ?? String(a).toUpperCase();
   const own = () => (desk.committed?.p ?? byId("obsidian")).accent ?? "#fafafa";
-  desk.setPack(byId("tokyo-night"));
+  desk.setPack(byId("obsidian"));
   mark();
   // Hover previews, click keeps, leaving the picker puts the kept theme back.
   let hoverT = 0;

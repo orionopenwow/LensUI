@@ -62,6 +62,8 @@ if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom"
 if (params.get("accentStrength")) (config.theme as any).accentStrength = params.get("accentStrength");
 if (params.get("shape")) config.theme.shapeStyle = params.get("shape");
 if (params.get("dockStyle")) config.dock.style = params.get("dockStyle");
+// ?magic=claude|cloud|local: Lens Magic on with that AI (the orb's engine label, Settings).
+if (params.get("magic")) (config as any).ai = { ...((config as any).ai ?? {}), enabled: true, provider: params.get("magic"), cloud_preset: "openai", local_model: "llama3.2:3b" };
 // ?dockFinish=brushed&dockEdge=chamfer: Dock finishes (src/dock/finishes.ts, tools/parity/finishes).
 if (params.get("dockFinish")) config.dock.finish = params.get("dockFinish");
 if (params.get("dockEdge")) config.dock.edge = params.get("dockEdge");
@@ -121,12 +123,52 @@ const handlers: Record<string, (a: any) => any> = {
     providers: [
       { id: "script", kind: "script", label: "Offline helper", available: true, model: "", is_local: true, needs_key: false, has_key: false },
       { id: "local", kind: "local", label: "Ollama", available: true, model: "llama3.2:3b", is_local: true, needs_key: false, has_key: false },
-      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: false },
+      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: params.get("magic") === "claude" },
+      { id: "cloud", kind: "cloud", label: "OpenAI", available: params.get("magic") === "cloud", model: "gpt-4o-mini", is_local: false, needs_key: true, has_key: params.get("magic") === "cloud" },
     ],
-    active: "off",
+    active: params.get("magic") ?? "off",
     privacy: "local_only",
   }),
   ai_usage_log: () => [],
+  // Lens Magic (docs/LENS_MAGIC.md). ?magicstore=1 has a few routines and skills saved.
+  ai_cloud_presets: () => [
+    { id: "openai", label: "OpenAI", default_model: "gpt-4o-mini", key_url: "https://platform.openai.com/api-keys", has_key: params.get("magic") === "cloud" },
+    { id: "gemini", label: "Google Gemini", default_model: "gemini-2.5-flash", key_url: "https://aistudio.google.com/apikey", has_key: false },
+    { id: "openrouter", label: "OpenRouter", default_model: "openrouter/auto", key_url: "https://openrouter.ai/keys", has_key: false },
+    { id: "groq", label: "Groq", default_model: "llama-3.3-70b-versatile", key_url: "https://console.groq.com/keys", has_key: false },
+    { id: "mistral", label: "Mistral", default_model: "mistral-small-latest", key_url: "https://console.mistral.ai/api-keys", has_key: false },
+  ],
+  magic_get: () =>
+    params.get("magicstore")
+      ? {
+          version: 1,
+          routines: [
+            { id: "r-1", name: "Focus", steps: ["do not disturb for 60 minutes", "volume 20", "open spotify"] },
+            { id: "r-2", name: "Wind down", steps: ["night light on", "brightness 40", "make it cosy"] },
+            { id: "r-3", name: "Present", steps: ["do not disturb for 2 hours", "show desktop"] },
+          ],
+          skills: [
+            { id: "s-1", name: "Short answers", description: "Any question", instructions: "Answer in three sentences or fewer unless I ask for more. Lead with the answer.", enabled: true, source: "you" },
+            { id: "s-2", name: "Release notes", description: "Writing release notes or changelogs", instructions: "Group changes under New, Improved and Fixed.", enabled: false, source: "imported" },
+          ],
+        }
+      : { version: 1, routines: [], skills: [] },
+  magic_save: (a: any) => a.store,
+  magic_reset: () => null,
+  magic_preview_steps: (a: any) =>
+    (a.steps ?? []).map((t: string) => {
+      const known: [RegExp, string, string][] = [
+        [/do not disturb for (\d+) (minutes|hours?)/i, "set_dnd", "Turn on Do not disturb for $1 $2"],
+        [/^volume (\d+)/i, "set_volume", "Set the volume to $1%"],
+        [/^brightness (\d+)/i, "set_brightness", "Set brightness to $1%"],
+        [/night light on/i, "set_night_light", "Turn on night light"],
+        [/^open (\w+)/i, "launch_app", "Open $1"],
+        [/show desktop/i, "show_desktop", "Show the desktop"],
+      ];
+      const hit = known.find(([re]) => re.test(t));
+      return hit ? { text: t, summary: t.replace(hit[0], hit[2]), tool: hit[1], ok: true } : { text: t, summary: "", tool: null, ok: false };
+    }),
+  magic_run_routine: () => "ai-mock-routine",
   // The offline intent engine (ai/intent.rs) for a couple of common phrasings.
   ai_intent: (a: any) =>
     /dark mode/i.test(a.text ?? "")
@@ -243,9 +285,6 @@ const handlers: Record<string, (a: any) => any> = {
   get_search_usage_cmd: () => ({ entries: {} }),
   search_files_cmd: () => [],
   list_user_scripts_cmd: () => [],
-  get_mcp_status_cmd: () => ({ running: false, port: 0, connections: 0, command: "C:\\Program Files\\Lens UI\\lens-ui.exe", args: ["--mcp-stdio"], claudeDesktopSnippet: "{}", endpointFile: "" }),
-  list_mcp_actions_cmd: () => [],
-  get_mcp_audit_cmd: () => [],
   save_config_cmd: (a) => { config = a.newConfig; emitLocal("lens://config-updated", config); return null; },
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,

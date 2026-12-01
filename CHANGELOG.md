@@ -8,6 +8,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Lens Magic is Lens's AI, everywhere.** *A little magic across your desktop. Any model. Your PC.
+  No telemetry, ever.* One name for the AI across the orb, Lens Command, the Magic menu, Magic snip,
+  Magic Search and the dock, and Settings › AI & Command is now **Settings › Lens Magic**, opening on
+  **Meet Lens Magic** (the four promises and where Magic lives, each with "How we know").
+- **Any model you choose.** Beside Claude and local models, Lens Magic can use OpenAI, Google Gemini,
+  OpenRouter, Groq or Mistral with your own key (one encrypted key per service, any model name).
+  They count as cloud, so Local only refuses them and Ask each time asks first.
+- **Make it yours: routines and skills.** Routines are a name and a few plain steps ("do not
+  disturb for 60 minutes", "volume 20"), checked as you type and run from the orb, by typing the
+  name in Lens Command, or from Settings; steps that need your OK still ask. Skills are
+  instructions Lens Magic follows while they're on, and import and export as SKILL.md files. Both
+  live in one file on your PC, and Reset deletes it. Lens Magic doesn't learn from you on its own.
 - **Organise your desktop.** The Desktop drawer has an Organise view: sort by file type, by date,
   or with folders Lens Magic suggests from item names (any AI you pick, off until you turn it on,
   names only, never contents). Choose Lens groups (nothing moves), folders on the Desktop, or your
@@ -112,6 +124,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
+  bars could sit on light lines or a darker band when Lens read the title bar's colour while the
+  window was still animating (after a maximise or snap). Lens now checks that read against the title
+  bar beside the buttons and only paints colours that match it.
+- **No dark flash on the theme you pick.** Clicking a theme card no longer briefly darkens the
+  card as it springs back.
 - **Updating a dev build no longer stops at 5%.** Moving the folder to main made `tauri dev` kill
   Lens and recompile while every window reloaded. The new version is now checked out and built
   beside the dev build while it keeps running, then Update ready switches to it in a second.

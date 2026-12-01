@@ -37,7 +37,7 @@ const SCENES = [
   }],
   ["aicard-intro", "ai=off", [688, 840], 500, async (p) => {
     await p.evaluate(() => localStorage.removeItem("lens.ai.introSeen"));
-    await p.click('[aria-label="Use AI in Lens"]'); await p.waitForTimeout(400);
+    await p.click('[aria-label="Use Lens Magic"]'); await p.waitForTimeout(400);
   }],
 ];
 const PRESETS = (process.env.PARITY_PRESETS || "obsidian,alabaster-daylight").split(",");

@@ -9,6 +9,7 @@
 //! async runtime); `ai::service` and the commands take care of that.
 
 pub mod claude;
+pub mod cloud;
 pub mod local;
 pub mod script;
 
@@ -111,7 +112,7 @@ pub fn http_error_message(status: u16, body: &str) -> String {
         })
         .map(|m| m.chars().take(200).collect::<String>());
     let base = match status {
-        401 | 403 => "The service rejected the API key. Check it in Lens settings › AI.".to_string(),
+        401 | 403 => "The service rejected the API key. Check it in Lens settings › Lens Magic.".to_string(),
         404 => "The model or address wasn't found.".to_string(),
         429 => "The service is rate-limiting requests. Wait a moment and try again.".to_string(),
         500..=599 => "The AI service had a problem. Try again shortly.".to_string(),

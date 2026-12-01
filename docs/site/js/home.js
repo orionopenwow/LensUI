@@ -117,9 +117,8 @@ function crossfade(box, html, dir = 1) {
   if (host) {
     // A desk a little closer than the lab's, so the dock reads: 1360 design px wide, not 1600.
     const dock = createDesk(host, { label: "Lens top bar and dock, live", layout: [], ratio: 0.36, mobileRatio: 0.7, designW: 1360, accentLayer: true, hint: false, running: ["browser", "music", "notes"] });
-    // A matte Lens backdrop over the theme's ambient scene: soft light in the accent and the Lens cloud's
-    // hues, plus a faint horizon, so the dock has something to sit on (gradients only, no blur).
-    dock.canvas.querySelector(".lx-bg")?.insertAdjacentHTML("beforeend", '<div class="dw-wall" aria-hidden="true"><i class="dw-wall-a"></i><i class="dw-wall-b"></i><i class="dw-wall-h"></i></div>');
+    // The desk shows the theme's own ambient backdrop, exactly as the app draws it: no extra horizon line,
+    // dot grid or glow painted on top (those scaled into banding and stray lines).
     const w = $("#dockw"), info = $("#dock-info"), hint = $("#dw-style-hint"), accName = $("#dw-acc-name");
     let style = 0, edge = 0, acc = null, accLabel = "Theme's own", basePack = null, shownPack = null;
     const now = () => `<span class="dw-now">${esc(DOCKS[style][1])} · ${esc(EDGES[edge][1])}${acc ? ` · ${esc(accLabel)}` : ""}</span>`;
@@ -145,6 +144,22 @@ function crossfade(box, html, dir = 1) {
       applyPack(); dock.wash(acc || basePack?.accent || "#fafafa");
       say(acc ? `<b>${esc(accLabel)}</b> accent. The dock's running marks and focus follow it.` : `The <b>theme's own</b> accent again.`, dir);
     });
+    // Finish and rim: the real dock.finish / dock.edge config (src/dock/finishes.ts), applied to the live dock.
+    let finish = "classic", rim = "none";
+    const pills = (el, onPick) => {
+      if (!el) return;
+      const all = () => [...el.querySelectorAll("[role=radio]")];
+      const set = (b, focus) => { all().forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); onPick(b); };
+      el.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b) set(b); });
+      el.addEventListener("keydown", (e) => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+        e.preventDefault(); const a = all(), i = a.indexOf(document.activeElement); set(a[(i + d + a.length) % a.length], true);
+      });
+    };
+    const finHint = $("#dw-fin-hint");
+    const sendFinish = () => dock.config({ dock: { finish, edge: rim } });
+    pills($("#dw-fins"), (b) => { finish = b.dataset.finish; finHint.textContent = b.dataset.line; sendFinish(); say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1); });
+    pills($("#dw-rims"), (b) => { rim = b.dataset.rim; sendFinish(); say(`<b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)}`, 1); });
     // The style hint under "Style" names what a card does while you point at it or focus it.
     const showHint = (b) => { hint.textContent = b ? b.dataset.line : DOCKS[styleCards.cur()]?.[2] ?? ""; };
     $("#dw-styles").addEventListener("pointerover", (e) => { const b = e.target.closest("[role=radio]"); if (b) showHint(b); });
@@ -187,3 +202,33 @@ document.querySelectorAll("[data-play-scene]").forEach((b) => b.addEventListener
 // "Get" opens the real Lens Apps on a desk; a core app's picture opens that app there.
 document.querySelectorAll("[data-get]").forEach((b) => b.addEventListener("click", () => openApp("store")));
 document.querySelectorAll("[data-open-app]").forEach((b) => b.addEventListener("click", () => openApp(b.dataset.openApp)));
+// ---- pop-outs: a small app or an extra opens a card with its picture on top and three descriptors ----
+{
+  const dlg = document.getElementById("pop");
+  if (dlg) {
+    const pic = dlg.querySelector(".pop-pic"), go = dlg.querySelector(".pop-go"), open = dlg.querySelector(".pop-open");
+    let from = null;
+    const show = (b) => {
+      from = b;
+      const d = b.dataset;
+      pic.innerHTML = d.popClip && !reducedMotion()
+        ? `<video muted playsinline loop autoplay poster="${d.popImg}" aria-hidden="true"><source src="${d.popClip}" type="video/mp4"></video>`
+        : `<img src="${d.popImg}" alt="">`;
+      dlg.querySelector("#pop-t").textContent = d.popT;
+      dlg.querySelector(".pop-line").textContent = d.popLine;
+      let pts = [];
+      try { pts = JSON.parse(d.popPoints || "[]"); } catch { /* none */ }
+      dlg.querySelector(".pop-pts").replaceChildren(...pts.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+      go.hidden = !d.popHref; if (d.popHref) { go.href = d.popHref; go.textContent = "Visit the website"; }
+      open.hidden = !d.popOpen; open.dataset.app = d.popOpen ?? "";
+      dlg.showModal();
+    };
+    const close = () => { if (dlg.open) dlg.close(); };
+    dlg.addEventListener("close", () => { pic.querySelector("video")?.pause(); pic.replaceChildren(); from?.focus({ preventScroll: true }); });
+    dlg.querySelector(".pop-x").addEventListener("click", close);
+    // A click on the dimmed backdrop (outside the card) closes it.
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+    open.addEventListener("click", () => { const app = open.dataset.app; close(); if (app) openApp(app); });
+    document.querySelectorAll("[data-pop]").forEach((b) => b.addEventListener("click", () => show(b)));
+  }
+}

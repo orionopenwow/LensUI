@@ -13,7 +13,7 @@ pub const MODEL: &str = "lens-script-1";
 const HELP: &str = "I'm Lens's offline assistant, so I handle desktop commands rather than open questions. \
 Try \"open Spotify\", \"dark mode\", \"apply tokyo night\", \"snap left\", \"volume 40\", \"do not disturb for 30 minutes\", \
 \"timer 10 minutes\", \"find budget.xlsx\", \"15% of 80\" or \"5 km in miles\". \
-For anything else, turn on a local model (Ollama or LM Studio) or Claude in Lens settings › AI.";
+For anything else, turn on a local model (Ollama or LM Studio) or Claude in Lens settings › Lens Magic.";
 
 fn stream_words(text: &str, on_text: &mut dyn FnMut(&str), cancel: &AtomicBool) {
     // Chunked like a real model so the UI's streaming path gets exercised.

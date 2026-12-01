@@ -267,8 +267,8 @@ export function BrowserSetup({ settings, seed, live, onFinish }: { settings: Bro
                 <span><b>AI panel</b><span className="lb-setup-sub">Ask about a page, summarise, or let Lens do a task. It stops for your OK before it submits, books, sends or pays, and never handles passwords.</span></span>
                 <button type="button" role="switch" aria-checked={draft.aiEnabled} aria-label="AI panel" data-weight="medium" className={`lb-setup-toggle${draft.aiEnabled ? " is-on" : ""}`} onClick={() => set({ aiEnabled: !draft.aiEnabled })} />
               </label>
-              <p className="lb-setup-sub">{draft.aiEnabled ? `It uses ${seed?.provider ?? "the model you picked in Settings › AI & Command"} (local models work too).` : "Off: no AI buttons, menus or panels in Lens Browser."}</p>
-              <p className="lb-setup-sub">Optional: your own Claude Code or Codex can use Lens through MCP (Settings › AI & Command › MCP). Every action still goes through Lens's approval card.</p>
+              <p className="lb-setup-sub">{draft.aiEnabled ? `It uses ${seed?.provider ?? "the model you picked in Settings › Lens Magic"} (local models work too).` : "Off: no AI buttons, menus or panels in Lens Browser."}</p>
+              <p className="lb-setup-sub">Optional: your own Claude Code or Codex can use Lens through MCP (Settings › Lens Magic › MCP). Every action still goes through Lens's approval card.</p>
             </>
           ) : null}
 
