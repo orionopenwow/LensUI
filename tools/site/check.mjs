@@ -589,9 +589,11 @@ async function waitDesk(page, sel = "#lab-desk") {
     await page.waitForFunction(() => document.querySelector("#byo [data-exhibit]")._xloop && window.lensSite.agentDesk, null, { timeout: 10000 }).catch(() => {});
     const ag = async (k, ok, t = 15000) => { await D((i) => document.querySelector("#byo [data-exhibit]")._xloop.show(i), k); return page.waitForFunction(ok, null, { timeout: t }).then(() => true, () => false); };
     expect(await ag(0, () => /book Friday dinner/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 1: the real voice card shows the spoken command");
-    expect(await page.waitForFunction(() => window.lensSite.agentDesk.byApp("browser")?.ready, null, { timeout: 15000 }).then(() => true, () => false), "Agentic step 1: the Lens cursor opens Lens Browser from the dock");
-    expect(await ag(1, () => /dinner for 4/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 2: the Lens cursor types into the page, captioned");
-    expect(await ag(2, () => { const c = document.querySelector("#byo .ag-card"); return !c.hidden && c.querySelector("iframe")?.contentDocument?.querySelector("[class^='ap-']"); }), "Agentic step 3: the risky step shows the real approval card");
+    expect(await ag(1, () => window.lensSite.agentDesk.byApp("browser")?.ready), "Agentic step 2: the Lens cursor opens Lens Browser from the dock");
+    expect(await ag(2, () => /dinner for 4/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 3: the Lens cursor types into the page, captioned");
+    expect(await ag(3, () => /Pick Harbor/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 4: it reads and picks a place, captioned");
+    expect(await ag(4, () => { const c = document.querySelector("#byo .ag-card"); return !c.hidden && c.querySelector("iframe")?.contentDocument?.querySelector("[class^='ap-']"); }), "Agentic step 5: the risky step shows the real approval card");
+    expect(await D(() => document.querySelectorAll("#byo .ag-plan li.is-now").length === 1), "the action trail lights one step at a time");
     expect(await D(() => document.querySelectorAll("#byo .ag-plan li.is-done").length >= 3), "the action trail marks the steps done");
   }
   // The Theme lab: hover previews, leaving restores, click keeps; no stray focus rings or half-faded windows.

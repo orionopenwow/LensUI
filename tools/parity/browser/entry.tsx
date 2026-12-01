@@ -67,6 +67,24 @@ const view: BrowserView = {
     nextId: 20,
   },
 };
+// The website (?site=1): a clean sidebar. Lens's own apps as tabs in one "Lens" folder, the page the AI
+// is working on, and nothing else (no sample tabs, pinned sites, folders or media row).
+if (p.get("site") === "1") {
+  const icon = (n: string) => new URL(`../../media/icons/lens-${n}.svg`, location.href).href;
+  const LENS = [["apps", "Lens Apps"], ["music", "Lens Music"], ["notes", "Notes"], ["messages", "Lens Messages"], ["feeds", "Lens Feeds"]] as const;
+  view.state.folders = [{ id: "lens", spaceId: "s1", name: "Lens", collapsed: false }];
+  view.state.tabs = [
+    t("t3", activeUrl, youtube ? "Fish & chips at home — YouTube" : "Harbor & Vine · Tables", { order: 0 }),
+    ...LENS.map(([id, name], i) => t(`l-${id}`, `lens://${id}/`, name, { order: 1 + i, folderId: "lens" })),
+  ];
+  view.state.bookmarks = [];
+  // A roomier sidebar, without the sample chats list, so the tabs and Lens's apps read at a glance.
+  view.state.settings = { ...view.state.settings, appearance: { ...DEFAULT_APPEARANCE, sidebar: { ...DEFAULT_SIDEBAR, width: 284, showChats: false } } } as any;
+  view.live = ["t3", "l-music"];
+  // Lens's own app icons, handed over as data URLs the way the core hands over site icons.
+  void Promise.all(LENS.map(([id]) => fetch(icon(id)).then((r) => r.text()).then((svg) => [id, `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`] as const).catch(() => null)))
+    .then((pairs) => (globalThis as any).__lensEmit?.("lens://browser/icons", Object.fromEntries(pairs.filter(Boolean) as [string, string][])));
+}
 (globalThis as any).__lensBrowserView = view;
 
 const chats = [
@@ -468,4 +486,6 @@ function Presentation() {
 }
 void Key;
 
+// The website's new tab page is just the one box: no sample "Most visited" or recently closed sites.
+if (p.get("site") === "1") for (const k of ["home", "newtab"]) if (scenes[k]) scenes[k] = { ...scenes[k], history: [], view: { ...scenes[k].view, state: { ...scenes[k].view.state, closed: [] } } };
 ReactDOM.createRoot(document.getElementById("root")!).render(scene === "presentation" ? <Presentation /> : <BrowserSurface initial={scenes[scene] ?? scenes.frame} />);
