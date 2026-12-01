@@ -65,6 +65,8 @@ export interface DockExtras {
   magnification?: string;
   magnificationRange?: number;
   launchAnimation?: string;
+  iconSpacing?: string;
+  indicator?: string;
   minimizeFeedback?: boolean;
   iconSizes?: Record<string, number>;
   showLabels?: boolean;

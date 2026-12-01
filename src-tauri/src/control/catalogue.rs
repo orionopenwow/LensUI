@@ -171,6 +171,8 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("dock.systemArea", "Clock and system icons", "Whether the clock and system icons live in the Dock or the top bar.", r#"{"enum":["auto","dock","topbar"]}"#),
     ("dock.magnification", "Magnification", "How icons grow under the pointer: off, subtle or classic.", r#"{"enum":["off","subtle","classic"]}"#),
     ("dock.magnificationRange", "Magnification reach", "How many neighbouring icons grow with the hovered one.", r#"{"minimum":1,"maximum":4}"#),
+    ("dock.iconSpacing", "Dock icon spacing", "Space between Dock icons: compact, normal or roomy.", r#"{"enum":["compact","normal","roomy"]}"#),
+    ("dock.indicator", "Running app marks", "How open apps are marked under their Dock icons: a line, a dot, or no mark.", r#"{"enum":["line","dot","none"]}"#),
     ("dock.launchAnimation", "Launch animation", "How an icon reacts when you open an app.", r#"{"enum":["none","lift","bounce","jelly"]}"#),
     ("dock.pinsUserOrdered", "Keep my Dock order", "On once you reorder Dock pins in Lens. Off: pins from the Windows taskbar follow its order.", "{}"),
     ("dock.autoHide", "Dock auto-hide", "Never hide, hide when a window overlaps, or always hide.", r#"{"enum":["never","smart","always"]}"#),

@@ -44,6 +44,7 @@ import {
   resolveDockAlignment,
   resolveSystemArea,
   dockShowsLauncher,
+  dockSpacingClasses,
 } from "../dock/styles";
 import { placeDockMenu, placeHoverCard } from "../dock/placement";
 import { useDockReflow } from "../dock/reflow";
@@ -1053,7 +1054,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)} ${dockSpacingClasses(config.dock)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize

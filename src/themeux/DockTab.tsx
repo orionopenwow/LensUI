@@ -13,6 +13,8 @@ import {
 import { ValueSlider } from "./ThemeTab";
 import { Section } from "../settings/ui/primitives";
 import {
+  INDICATOR_CHOICES,
+  SPACING_CHOICES,
   LAUNCH_CHOICES,
   MAGNIFICATION_CHOICES,
   STYLE_ICON_MAX,
@@ -29,6 +31,8 @@ import {
   setMagnificationRange,
   setMiddleClickNewInstance,
   setMinimizeFeedback,
+  setIconSpacing,
+  setIndicator,
   setScrollCyclesWindows,
   setShowLabels,
   setStyleIconSize,
@@ -173,6 +177,20 @@ export const DockTab: React.FC<Props> = ({ config, accent, updateConfig, section
         <ValueSlider label="Icon size" value={dock.iconSize} min={32} max={54} step={2} unit="px" onChange={(v) => setDock({ iconSize: v })} />
         <ValueSlider label="Hover zoom" value={Math.round(dock.hoverScale * 100)} min={100} max={140} step={2} unit="%" onChange={(v) => setDock({ hoverScale: v / 100 })} />
         <ValueSlider label="Gap from edge" value={dock.groundedMarginBottom} min={0} max={14} unit="px" onChange={(v) => setDock({ groundedMarginBottom: v })} />
+        <Seg
+          label="Icon spacing"
+          desc="How much room sits between the icons."
+          value={dockAdvancedView(config).iconSpacing}
+          options={SPACING_CHOICES}
+          onChange={(id) => updateConfig(setIconSpacing(config, id))}
+        />
+        <Seg
+          label="Running app marks"
+          desc="How open apps are marked under their icons."
+          value={dockAdvancedView(config).indicator}
+          options={INDICATOR_CHOICES}
+          onChange={(id) => updateConfig(setIndicator(config, id))}
+        />
       </div>
 
       {/* 4. Behaviour */}

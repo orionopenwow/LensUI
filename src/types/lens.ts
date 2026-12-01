@@ -79,6 +79,10 @@ export interface DockConfig {
   iconSizes?: Record<string, number>;
   /** App names beside (bars) or under (centred Docks) app icons. */
   showLabels?: boolean;
+  /** Space between Dock icons. Missing = "normal". */
+  iconSpacing?: "compact" | "normal" | "roomy" | string;
+  /** How running apps are marked. Missing = "line". */
+  indicator?: "line" | "dot" | "none" | string;
   /** Drop files on a Dock app to open them with it. */
   fileDropOpen?: boolean;
   /** Mouse wheel over an app icon cycles its windows. */

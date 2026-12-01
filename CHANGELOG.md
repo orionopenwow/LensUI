@@ -74,6 +74,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
   on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
   full colour. Classic, today's look, stays the default.
+- **Dock finishes everywhere.** The finish picker sits near the top of Appearance, under Current
+  theme, and in Simple mode (Appearance and Dock & Bar), as well as in Dock & Bar.
+- **Dock icon spacing and running-app marks.** Dock & Bar › Size adds Icon spacing (compact, normal,
+  roomy) and Running app marks (a line, a dot, or none; an app asking for attention still shows its
+  mark). Lens Magic and Command can change both.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
 - **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,

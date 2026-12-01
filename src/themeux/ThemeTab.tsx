@@ -668,13 +668,6 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             <ValueSlider label="Text and panel scale" value={config.theme.uiScale ?? 100} min={90} max={125} unit="%" onChange={(v) => setTheme({ uiScale: v })} />
                     </>
         );
-      case "dockFinish":
-        return (
-          <>
-            <DockFinishPicker config={config} updateConfig={updateConfig} compact />
-            <div className="tux-help">These are the Everyday finishes and every rim. The other families (depth and shape, glass and glow, metal and retro, crafted) are in Dock &amp; Bar.</div>
-          </>
-        );
       case "schedule":
         return (
           <>
@@ -708,6 +701,17 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
     <>
       {/* ===== a. Current theme: always the first thing on the page ===== */}
       {!hideHero && <CurrentThemeHero config={config} winTheme={winTheme} updateConfig={updateConfig} onApplyPack={onApplyPack} />}
+      {/* ===== Dock finish: what the Dock is made of, right under the theme (Campton, 2026-12-01) ===== */}
+      <section className="tux-block" aria-label="Dock finish" data-guide-id="appearance.dockFinish">
+        <div className="tux-block-head">
+          <div className="tux-h2">Dock finish</div>
+          <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onOpenTab("dock")}>
+            More Dock options
+          </button>
+        </div>
+        <div className="tux-help">What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it. Works with any Dock style.</div>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
+      </section>
       {noFrameColours && (
         <div className="cc-card" role="note">
           <div className="cc-label">

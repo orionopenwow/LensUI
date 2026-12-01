@@ -80,5 +80,5 @@ export function usePillReport(
       el.removeEventListener("transitionend", onSettled);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, dock?.iconSize, dock?.style, dock?.systemArea, dock?.position, dock?.magnification, dock?.showLabels]);
+  }, [...deps, dock?.iconSize, dock?.style, dock?.systemArea, dock?.position, dock?.magnification, dock?.showLabels, dock?.iconSpacing]);
 }

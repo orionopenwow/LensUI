@@ -1408,6 +1408,10 @@ export interface DockConfig {
   iconSizes: Record<string, number>;
   /** App names next to (Taskbar/Studio) or under (other styles) the app icons. */
   showLabels: boolean;
+  /** Space between Dock icons: "compact" | "normal" (default) | "roomy". */
+  iconSpacing: string;
+  /** How running apps are marked under their icons: "line" (default) | "dot" | "none". */
+  indicator: string;
   /** Dropping files on a Dock app opens them with that app. */
   fileDropOpen: boolean;
   /** Mouse wheel over an app icon cycles through that app's windows. */
