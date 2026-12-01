@@ -285,12 +285,87 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
         <p class="lab-now" aria-live="polite"></p>
       </aside>
     </div>
-    <div class="how-themes" id="how-themes">
-      <h3>How themes work</h3>
-      <ul>
-        <li><b>One file</b><span>A <code>.lenstheme</code> carries the colours, glass, corners, dock style and backdrop.</span></li>
-        <li><b>Export and share</b><span>“Download .lenstheme” saves the look on this desk. Import it in Settings › Appearance.</span></li>
-      </ul>
+    <link rel="stylesheet" href="css/themeshow.css">
+    <div class="tg" id="theme-gallery" aria-labelledby="tg-h">
+      <div class="tg-head">
+        <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk, or remix it into your own.</p></div>
+        <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
+      </div>
+      <div class="tg-main">
+        <div class="tg-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Theme ideas. Use the arrow keys to move.">
+          <div class="tg-slides" aria-live="off"></div>
+          <button type="button" class="tg-nav prev" data-step="-1" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="tg-nav next" data-step="1" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <div class="tg-prog" aria-hidden="true"><i></i></div>
+        </div>
+        <aside class="tg-side" aria-live="polite">
+          <p class="tg-count"><span class="tg-n">01</span> / <span class="tg-of">${TG_COUNT}</span> <span class="tg-fam"></span></p>
+          <h4 class="tg-name">Neon Tiles</h4>
+          <p class="tg-style"></p>
+          <p class="tg-blurb"></p>
+          <div class="tg-pal" role="img" aria-label="The look\u2019s palette"></div>
+          <dl class="tg-specs"></dl>
+          <div class="tg-acts"><button type="button" class="btn small primary" data-try>Try on the demo desk</button><button type="button" class="btn small ghost" data-remix>Remix it</button><button type="button" class="tg-pause" data-pause aria-pressed="false" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pz" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button></div>
+          <p class="tg-near"></p>
+        </aside>
+      </div>
+      <div class="tg-strip" role="tablist" aria-label="All looks"></div>
+      <p class="fine tg-fine">Concept art drawn for this page in the spirit of each style: original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries colours, glass, corners, window buttons and a living backdrop; Try it puts the closest built-in theme on the demo desk.</p>
+    </div>
+
+    <div class="tw" id="how-themes" aria-labelledby="tw-h">
+      <div class="tw-head"><p class="kicker">Theme packs</p><h3 id="tw-h">Make a look. Pass it on.</h3><p>A whole look fits in one small <code>.lenstheme</code> file. Here's the round trip, for real.</p></div>
+      <div class="tw-steps" role="tablist" aria-label="Make, export, share, import">
+        ${TW_STEPS.map(([id, t, d], i) => `<button type="button" role="tab" id="tw-t-${id}" aria-controls="tw-p-${id}" aria-selected="${i ? "false" : "true"}" tabindex="${i ? -1 : 0}" data-tw="${id}"><span class="tw-num">0${i + 1}</span><b>${esc(t)}</b><span>${d}</span></button>`).join("")}
+        <i class="tw-rail" aria-hidden="true"><i></i></i>
+      </div>
+      <div class="tw-panels">
+        <div class="tw-panel" role="tabpanel" id="tw-p-make" aria-labelledby="tw-t-make">
+          <div class="tw-make">
+            <div class="tw-ctl">
+              <label class="tw-l" for="tw-name">Name</label><input id="tw-name" class="tw-in" maxlength="32" value="My look" autocomplete="off" spellcheck="false">
+              <p class="tw-l" id="tw-base-l">Surface</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-base-l" data-k="base"></div>
+              <p class="tw-l" id="tw-acc-l">Accent</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-acc-l" data-k="accent"></div>
+              <label class="tw-l" for="tw-r">Corners <output for="tw-r" data-o="radius">10px</output></label><input id="tw-r" type="range" min="0" max="20" value="10" data-k="radius">
+              <label class="tw-l" for="tw-g">Glass <output for="tw-g" data-o="glass">88%</output></label><input id="tw-g" type="range" min="40" max="100" value="88" data-k="glass">
+            </div>
+            <div class="tw-prev" aria-label="Preview of your look" role="img"><div class="tw-pv"><i class="pv-top"></i><div class="pv-win"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-l w1"></i><i class="pv-l w2"></i><i class="pv-l w3"></i><i class="pv-btn"></i></div><div class="pv-win pv-w2"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-art"></i></div><div class="pv-dock"><i></i><i></i><i class="on"></i><i></i><i></i></div></div><p class="tw-prev-n"></p></div>
+          </div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-export" aria-labelledby="tw-t-export" hidden>
+          <div class="tw-exp">
+            <div class="tw-file"><div class="tw-file-h"><span class="tw-fn">my-look.lenstheme</span><span class="tw-fs"></span></div><pre class="tw-code" tabindex="0" aria-label="The file, line by line"></pre></div>
+            <ul class="tw-anat" aria-label="What each part does">
+              ${TW_ANATOMY.map(([g, t, d]) => `<li data-g="${g}" tabindex="0"><i></i><b>${esc(t)}</b><span>${d}</span></li>`).join("")}
+            </ul>
+          </div>
+          <div class="tw-row"><button type="button" class="btn small primary" data-dl>Download it</button><button type="button" class="btn small ghost" data-copy>Copy the text</button><span class="tw-msg" aria-live="polite"></span></div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-share" aria-labelledby="tw-t-share" hidden>
+          <div class="tw-share">
+            <div class="tw-orbit" aria-hidden="true">
+              <svg class="tw-paths" viewBox="0 0 600 340" preserveAspectRatio="none"><path d="M300 170 C 220 120, 160 80, 90 70"/><path d="M300 170 C 380 110, 450 80, 515 70"/><path d="M300 170 C 300 230, 300 260, 300 300"/></svg>
+              <div class="tw-ticket"><i class="tk-sw"></i><b class="tk-n">My look</b><span class="tk-f">.lenstheme · <span class="tk-s">1 KB</span></span></div>
+              ${TW_SHARE.map(([c, t]) => `<span class="tw-dest ${c}">${t}</span>`).join("")}
+            </div>
+            <ul class="tw-facts">
+              <li><b>Small and plain.</b><span>About a kilobyte of readable text, so it fits in a chat message, a gist or your dotfiles.</span></li>
+              <li><b>Safe to open.</b><span>Lens checks every value on import and clamps it to safe ranges. A theme can't run code or carry custom CSS.</span></li>
+              <li><b>Works anywhere.</b><span>Your custom surface travels inside the file, and it can carry a living backdrop from Backdrop Lab too.</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="tw-panel" role="tabpanel" id="tw-p-import" aria-labelledby="tw-t-import" hidden>
+          <div class="tw-imp">
+            <label class="tw-drop" for="tw-file"><input id="tw-file" type="file" accept=".lenstheme,application/json" class="sr"><span class="tw-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></span><b>Drop a .lenstheme here</b><span>or click to choose one. It goes on the demo desk above, checked exactly as Lens checks it.</span></label>
+            <div class="tw-imp-side">
+              <button type="button" class="btn primary" data-wear>Wear the one you made</button>
+              <p class="tw-imp-msg" aria-live="polite"></p>
+              <p class="fine">In Lens: Settings › Appearance › Import. The look applies at once.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -371,6 +446,26 @@ function miniTile(id, t, d, img, live) {
 }
 /** A short clip that plays only when asked (click, or hover with a mouse). */
 const clip = (id, label) => `<figure class="clip" data-clip><video preload="none" muted playsinline loop poster="media/poster-${id}.webp" aria-label="${esc(label)}"><source src="media/${id}.mp4" type="video/mp4"></video><button type="button" class="clip-play" aria-label="Play: ${esc(label)}"><span aria-hidden="true">▶</span></button></figure>`;
+// Themes: the gallery's style filters (js/themescenes.js FAMILIES), and the theme-pack story.
+const TG_FAMILIES = [["all", "All"], ["linux", "Linux"], ["windows", "Windows"], ["mac", "Mac"], ["retro", "Retro"], ["art", "Art"]];
+const TG_COUNT = 16;
+const TW_STEPS = [
+  ["make", "Make", "Pick a surface, an accent, corners and glass."],
+  ["export", "Export", "Lens writes one small file. See what's inside."],
+  ["share", "Share", "Plain text, about a kilobyte. Send it anywhere."],
+  ["import", "Import", "Drop it in and the look is yours."],
+];
+const TW_ANATOMY = [
+  ["name", "Name", "What it's called in the theme picker."],
+  ["accent", "Accent", "The colour for focus, toggles and highlights."],
+  ["glass", "Glass", "How see-through surfaces are, and how much blur."],
+  ["corners", "Corners", "One radius for windows, menus and the dock."],
+  ["type", "Type and size", "The font, and how big everything is."],
+  ["chrome", "Window buttons", "The style, order and frame of title-bar buttons."],
+  ["pack", "Surface", "Your own base colour, carried inside so it works on any PC."],
+];
+const TW_SHARE = [["d1", "a chat"], ["d2", "a post"], ["d3", "your dotfiles"]];
+
 const IC = {
   magic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`,
   browser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>`,

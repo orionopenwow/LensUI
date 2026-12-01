@@ -183,6 +183,7 @@ const lazy = (sel, f) => { const el = $(sel); if (!el) return; new IntersectionO
 let labDone;
 const labReady = new Promise((r) => { labDone = r; });
 lazy("#themes", (el) => import("./themelab.js").then((m) => m.init(el)).then(() => labDone(window.lensSite.lab)));
+lazy("#theme-gallery", () => import("./themeshow.js").then((m) => m.init(document.getElementById("themes"), labReady)));
 import("./exhibits.js").then((m) => m.init());
 if (document.querySelector(".md")) import("./minidemos.js");
 /** Opens a real app: on the hero desk when it's on, otherwise on the Theme lab's desk. */
