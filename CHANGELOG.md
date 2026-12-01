@@ -8,6 +8,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
+  and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
+  and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
+  icons** switches back to Lens's minimal line icons. Icons load in the background and are cached,
+  so lists never wait on them.
 - **Lens Mobile.** Use your phone as a trackpad, keyboard and remote (Settings > Lens Mobile, off
   by default). Scan a QR code and the page opens in the phone's browser, with no app to install
   and no account. It has a trackpad with two- and three-finger gestures, a keyboard that types into

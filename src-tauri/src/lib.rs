@@ -69,6 +69,7 @@ mod syssettings;
 mod app;
 mod apps;
 mod thumbdesk;
+mod shell_icons;
 mod cleaner;
 mod bridge;
 mod browser;
@@ -594,6 +595,7 @@ pub fn run() {
             commands::dock::get_running_windows,
             attention::get_dock_attention,
             commands::dock::get_icon_for_path,
+            commands::dock::get_shell_icon,
             commands::dock::focus_window_cmd,
             commands::dock::window_action_cmd,
             commands::theme::set_windows_titlebar_accent_cmd,

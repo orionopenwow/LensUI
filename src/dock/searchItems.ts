@@ -14,6 +14,8 @@ export interface DockHomeRow {
   badge: string;
   iconUrl: string | null | undefined;
   isDir: boolean;
+  /** File or folder path, for its real Windows icon (src/icons/fileIcons.tsx). */
+  path?: string;
   run: () => void;
 }
 
@@ -25,6 +27,8 @@ export interface DockResultRow {
   badge: string;
   kind: "apps" | "files" | "folders" | "recent" | "action";
   iconUrl: string | null | undefined;
+  /** File, folder or app path, for its real Windows icon. */
+  path?: string;
   run: () => void;
 }
 
@@ -59,6 +63,7 @@ export function homeRows(s: DockSearchSources): DockHomeRow[] {
       badge: rf.ageLabel,
       iconUrl: null as string | null | undefined,
       isDir: Boolean(rf.isDir),
+      path: rf.path,
       run: () => s.open(rf.path),
     })),
   ].slice(0, 12);
@@ -83,6 +88,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: "Folder",
       kind: "folders" as const,
       iconUrl: null as string | null | undefined,
+      path: f.path,
       run: () => s.open(f.path),
     })),
     ...s.home.recentFiles.map((rf) => ({
@@ -92,6 +98,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: rf.ageLabel,
       kind: rf.isDir ? ("folders" as const) : ("files" as const),
       iconUrl: null as string | null | undefined,
+      path: rf.path,
       run: () => s.open(rf.path),
     })),
     ...s.installedApps.map((a) => ({
@@ -101,6 +108,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: "App",
       kind: "apps" as const,
       iconUrl: null as string | null | undefined,
+      path: a.path,
       run: () => s.open(a.path),
     })),
   ];

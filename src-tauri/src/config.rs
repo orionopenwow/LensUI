@@ -257,6 +257,15 @@ pub struct FuncConfig {
     /// Advanced). "normal" is the original 1.5 s / 1.8 s; see `app::watcher::popout_delays`.
     #[serde(default = "default_popout_close_delay")]
     pub popout_close_delay: String,
+    /// Icons in Lens's file lists (Desktop drawer, Organise, search, recent files): "windows"
+    /// (the real Windows icons and thumbnails, the default) or "minimal" (Lens's line icons).
+    /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
+    #[serde(default = "default_file_icons")]
+    pub file_icons: String,
+}
+
+fn default_file_icons() -> String {
+    "windows".into()
 }
 
 fn default_popout_close_delay() -> String {
@@ -573,6 +582,7 @@ impl Default for LensConfig {
                 per_monitor_bars: false,
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
+                file_icons: default_file_icons(),
             },
             window_controls: WindowControlsConfig {
                 enabled: true,

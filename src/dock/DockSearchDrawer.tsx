@@ -3,6 +3,7 @@
 // selection and opening things; this file draws them.
 import React, { useRef } from "react";
 import { Activity, AppWindow, FileText, Folder, Sparkles } from "lucide-react";
+import { FileIcon } from "../icons/fileIcons";
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { PowerButtons } from "../ui/PowerButtons";
 import { useSlidingIndicator } from "../ui/motion/indicator";
@@ -127,10 +128,13 @@ export function DockSearchDrawer({
                         <span className="pal-recent-icon dsd-icon">
                           {item.iconUrl ? (
                             <img src={item.iconUrl} alt="" className="dsd-icon-img" />
-                          ) : item.isDir ? (
-                            <Folder size={19} color="#FBBF24" />
                           ) : (
-                            <FileText size={19} color="#60A5FA" />
+                            <FileIcon
+                              path={item.path}
+                              size={22}
+                              thumb
+                              fallback={item.isDir ? <Folder size={19} color="#FBBF24" /> : <FileText size={19} color="#60A5FA" />}
+                            />
                           )}
                         </span>
                         <div className="dsd-text">
@@ -241,12 +245,21 @@ export function DockSearchDrawer({
                         <span className="pal-recent-icon dsd-icon">
                           {item.iconUrl ? (
                             <img src={item.iconUrl} alt="" className="dsd-icon-img" />
-                          ) : item.kind === "folders" ? (
-                            <Folder size={19} color="#FBBF24" />
-                          ) : item.kind === "files" ? (
-                            <FileText size={19} color="#60A5FA" />
                           ) : (
-                            <AppWindow size={19} color="#A78BFA" />
+                            <FileIcon
+                              path={item.path}
+                              size={22}
+                              thumb={item.kind !== "apps"}
+                              fallback={
+                                item.kind === "folders" ? (
+                                  <Folder size={19} color="#FBBF24" />
+                                ) : item.kind === "files" ? (
+                                  <FileText size={19} color="#60A5FA" />
+                                ) : (
+                                  <AppWindow size={19} color="#A78BFA" />
+                                )
+                              }
+                            />
                           )}
                         </span>
                         <div className="dsd-text">
