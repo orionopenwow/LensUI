@@ -50,7 +50,7 @@ void frames;
  * takes over, e.g. by right-clicking). With reduced motion it shows step one, still.
  */
 export const STEP_MS = 5200;
-function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
+function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS, { hover = true } = {}) {
   const cap = ex.querySelector(".xcap-t") ?? ex.querySelector(".xcap"), dots = [...ex.querySelectorAll(".xdots i")], pause = ex.querySelector("[data-xpause]");
   const capK = ex.querySelector(".xcap-k"), capL = ex.querySelector(".xcap-l"), strip = ex.querySelector(".xcap");
   let i = 0, timer = 0, seen = false, held = false, paused = false, taken = false, busy = false;
@@ -70,10 +70,13 @@ function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
   // While a desk window is being dragged (html.is-calm) the loop waits, so the drag gets the frames.
   const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !busy && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, typeof ms === "function" ? ms(i) : ms); };
   const hold = (on) => { held = on; run(); };
-  ex.addEventListener("pointerenter", () => hold(true));
-  ex.addEventListener("pointerleave", () => hold(false));
-  ex.addEventListener("focusin", () => hold(true));
-  ex.addEventListener("focusout", (e) => { if (!ex.contains(e.relatedTarget)) hold(false); });
+  // A pointer resting on a story exhibit (hover: false) must not freeze it: only Pause stops it.
+  if (hover) {
+    ex.addEventListener("pointerenter", () => hold(true));
+    ex.addEventListener("pointerleave", () => hold(false));
+    ex.addEventListener("focusin", () => hold(true));
+    ex.addEventListener("focusout", (e) => { if (!ex.contains(e.relatedTarget)) hold(false); });
+  }
   pause?.addEventListener("click", () => {
     paused = !paused; taken = false;
     pause.setAttribute("aria-pressed", String(paused));
@@ -167,7 +170,10 @@ function agent(ex) {
     f._src = appUrl(src, preset()); desk.canvas.append(f); return f;
   };
   // The layers load with the first step (when the exhibit is on screen), not when it comes near.
-  const wake = () => { for (const f of [cursor, voice]) if (!f.src) f.src = f._src; };
+  // Warm the cache for the surfaces later steps open (Lens Browser, the OK card), so they appear at once.
+  let warmed = false;
+  const warm = () => { if (warmed) return; warmed = true; for (const n of ["browser", "approval"]) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: new URL(`live/app/${n}.js`, document.baseURI).href })); };
+  const wake = () => { warm(); for (const f of [cursor, voice]) if (!f.src) f.src = f._src; };
   const cursor = layer("presence.html", "The Lens cursor (live)"), voice = layer("voice.html", "Lens voice (live)");
   const post = (f, m) => { if (!f._ready) { if (m.lens === "clear") f._q.length = 0; else f._q.push(m); return; } try { f.contentWindow?.postMessage(m, location.origin); } catch { /* gone */ } };
   const mark = (done, now) => plan.forEach((li, k) => { li.classList.toggle("is-done", done.includes(k)); li.classList.toggle("is-now", now.includes(k)); });
@@ -225,7 +231,7 @@ function agent(ex) {
     } else {
       const w = browserAt("dinner");
       if (!(await ready("browser", g))) return;
-      const btn = inWin("browser", "[data-book], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
+      const btn = (inWin("browser", "[data-book]") ?? inWin("browser", ".lb-page button")) ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
       go(btn, "click", "Book: asks first", null, 5);
       if (!(await wait(650, g))) return;
       mount(cardH);
@@ -235,8 +241,8 @@ function agent(ex) {
   }
   const st3 = data(ex);
   // Brisk: each step is over in a couple of seconds; the OK card gets the longest look.
-  const AGENT_MS = [2300, 1900, 2700, 2300, 4600];
-  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), (k) => AGENT_MS[k] ?? 2600);
+  const AGENT_MS = [2000, 1600, 1600, 2200, 4200];
+  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), (k) => AGENT_MS[k] ?? 2600, { hover: false });
   window.lensSite = { ...(window.lensSite ?? {}), agentDesk: desk };
 }
 
