@@ -61,7 +61,8 @@ const STATES = [
   { id: "flyfinish-launcher-paper", surface: "launcher", config: "c.dock.finish = 'paper';", sizes: [[780, 640]] },
   { id: "flyfinish-launcher-saddle-lip", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", sizes: [[780, 640]] },
   { id: "flyfinish-palette-frost", surface: "palette", config: "c.dock.finish = 'frost';", query: "spo", sizes: [[660, 460]] },
-  { id: "flyfinish-desktop-porcelain", surface: "desktopfolder", params: "dfitems=1", config: "c.dock.finish = 'porcelain';", click: ".df-tab", sizes: [[420, 640]] },
+  // Lens line icons: the harness hands out app-shortcut icons in request order, which is not stable.
+  { id: "flyfinish-desktop-porcelain", surface: "desktopfolder", params: "dfitems=1&fileicons=minimal", config: "c.dock.finish = 'porcelain';", click: ".df-tab", sizes: [[420, 640]] },
   { id: "flyfinish-widgets-grove", surface: "widgets", config: "c.dock.finish = 'grove';", sizes: [[360, 680]] },
   { id: "flyfinish-magicsearch-neon", surface: "magicsearch", config: "c.dock.finish = 'neon';", sizes: [[420, 520]] },
   { id: "topbar", surface: "topbar", sizes: [[1920, 34], [1366, 34]] },
