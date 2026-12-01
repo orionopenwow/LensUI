@@ -24,10 +24,23 @@ pub(crate) fn get_desktop_icons_hidden_cmd() -> bool {
     is_desktop_icons_hidden()
 }
 
-/// The Desktop tab was dragged: remember where it was dropped (snapping to a near screen edge).
+/// Dragging the Desktop tab: `phase` is "start", "move" (once per frame while held), "end" or
+/// "cancel". The backend moves the window from the OS cursor; "end" snaps, saves and answers with
+/// the edge the tab now sits on (app/desktop_folder.rs).
 #[tauri::command]
-pub(crate) fn desktop_folder_moved_cmd(app: AppHandle) -> Option<crate::app::desktop_folder::DesktopFolderLayout> {
-    crate::app::desktop_folder::remember_drop(&app)
+pub(crate) fn desktop_folder_drag_cmd(
+    app: AppHandle,
+    phase: String,
+    grab_x: Option<f64>,
+    grab_y: Option<f64>,
+) -> Option<crate::app::desktop_folder::DesktopFolderLayout> {
+    crate::app::desktop_folder::drag(&app, &phase, grab_x.zip(grab_y))
+}
+
+/// The way back: desktop icons shown, the Desktop tab back at the left edge and shown.
+#[tauri::command]
+pub(crate) fn desktop_folder_bring_back_cmd(app: AppHandle) {
+    crate::app::desktop_folder::bring_back(&app)
 }
 
 /// Which screen edge the Desktop tab is flush with, so the page can round the right corners.
