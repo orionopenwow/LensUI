@@ -279,7 +279,8 @@ struct HungCtx {
 }
 
 unsafe extern "system" fn hung_cb(hwnd: HWND, lparam: isize) -> BOOL {
-    std::panic::catch_unwind(|| {
+    // A panic must not cross into Windows (docs/FAILSAFE.md §3); the walk carries on.
+    crate::failsafe::guard::ffi_guard("guardian.hung_cb", 1, || {
         let ctx = &mut *(lparam as *mut HungCtx);
         let mut pid = 0u32;
         let tid = guardian_GetWindowThreadProcessId(hwnd, &mut pid);
@@ -289,9 +290,8 @@ unsafe extern "system" fn hung_cb(hwnd: HWND, lparam: isize) -> BOOL {
                 ctx.hung += 1;
             }
         }
+        1
     })
-    .ok();
-    1
 }
 
 /// True when Lens has windows on screen and Windows reports its UI thread as not responding
@@ -365,7 +365,7 @@ struct DefViewCtx {
 }
 
 unsafe extern "system" fn defview_cb(hwnd: HWND, lparam: isize) -> BOOL {
-    std::panic::catch_unwind(|| {
+    crate::failsafe::guard::ffi_guard("guardian.defview_cb", 1, || {
         let ctx = &mut *(lparam as *mut DefViewCtx);
         let dv = guardian_FindWindowExW(hwnd, 0, ctx.class, std::ptr::null());
         if dv != 0 {
@@ -374,7 +374,6 @@ unsafe extern "system" fn defview_cb(hwnd: HWND, lparam: isize) -> BOOL {
         }
         1
     })
-    .unwrap_or(1)
 }
 
 /// Shows the desktop icons (Explorer's SHELLDLL_DefView and its list), as Lens does on Quit.
@@ -519,19 +518,18 @@ struct OwnDialogCtx {
 }
 
 unsafe extern "system" fn own_dialog_cb(hwnd: HWND, lparam: isize) -> BOOL {
-    std::panic::catch_unwind(|| {
+    crate::failsafe::guard::ffi_guard("guardian.own_dialog_cb", 1, || {
         let ctx = &mut *(lparam as *mut OwnDialogCtx);
         if window_pid(hwnd) != ctx.pid {
-            return;
+            return 1;
         }
         let mut buf = [0u16; 16];
         let n = guardian_GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
         if n > 0 && String::from_utf16_lossy(&buf[..n as usize]) == "#32770" {
             ctx.found.push(hwnd);
         }
+        1
     })
-    .ok();
-    1
 }
 
 /// Closes the question if it is still open (Lens recovered or ended): answers it with "No".
