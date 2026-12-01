@@ -21,6 +21,11 @@ const MAGIC_STEPS = [
   ["drag", "Hold, then drag", "Hold the left button a moment, then drag: you grab an area of the screen, once, only when you do."],
   ["grab", "Into Snip", "Let go: the area opens in Snip, ready to copy, copy its text, save, put on the Shelf or ask Claude."],
 ];
+// The Magic Dock's section mark: a little dock in glass, its apps in the logo's nebula colours, magnified
+// under the pointer like the real one. Fixed colours, so it reads the same in every accent.
+const DOCK_MARK = `<svg viewBox="0 22 48 22" aria-hidden="true"><defs><linearGradient id="kd-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset="1" stop-color="#ff9a4d"/></linearGradient><linearGradient id="kd-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#ffd25e"/></linearGradient><linearGradient id="kd-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe3a6"/><stop offset="1" stop-color="#4cc9f0"/></linearGradient><linearGradient id="kd-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4cc9f0"/><stop offset="1" stop-color="#7d86ff"/></linearGradient><linearGradient id="kd-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d86ff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="0.50" y="30" width="47.00" height="11" rx="5.5" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .32)" stroke-width="1"/><rect x="3.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-a)"/><rect x="10.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-b)"/><rect x="18.50" y="27" width="11" height="11" rx="3.1" fill="url(#kd-c)"/><rect x="31.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-d)"/><rect x="39.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-e)"/><circle cx="24" cy="39.6" r="0.8" fill="#fff"/></svg>`;
+// Lens Mobile's section mark: a phone in glass, its screen the nebula, a touch ripple on it.
+const MOBILE_MARK = `<svg viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="km-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset=".35" stop-color="#ffd25e"/><stop offset=".65" stop-color="#4cc9f0"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="3" y="1" width="18" height="30" rx="4.2" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .38)" stroke-width="1"/><rect x="5" y="4" width="14" height="22" rx="2.4" fill="url(#km-s)" opacity=".92"/><circle cx="13.5" cy="16" r="3.4" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/><circle cx="13.5" cy="16" r="1.4" fill="#fff"/><rect x="10" y="28" width="4" height="1.2" rx=".6" fill="rgb(255 255 255 / .6)"/></svg>`;
 // The agentic desktop: [step id, step label, caption].
 const AGENT_STEPS = [
   ["voice", "You say it", "Hold the voice key and say what you want: “Lens, book Friday dinner for four near me.”"],
@@ -214,7 +219,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 <link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.dock}</span>Magic Dock + Top Dock</p><h2 id="f-dock-h">One dock, ${word(dockStyles.length)} ways.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
     <div class="dockw" id="dockw">
       <div class="dockw-frame"><div id="dock-desk" class="desk-host"></div></div>
       <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b> on the bottom edge. ${esc(dockStyles[0]?.description ?? "")}</span></p>
@@ -294,7 +299,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
 
 <section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
   <div class="inner">
-    <div class="head center"><p class="kicker">Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-mobile">${MOBILE_MARK}</span>Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
     <div class="mob" data-exhibit="phone">
       <figure class="mphone">
         <div class="mphone-body">

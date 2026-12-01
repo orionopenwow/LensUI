@@ -144,6 +144,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **The Lens Magic orb in the Top Bar is crisp and colourful.** At 16 px the orb shrank its big
+  look, a nebula floating in a dark lens with three sparkles, into a muddy dark smudge. Orbs of 24 px
+  and under now take a small pose of their own: colour fills the disc, with no blur, a single glint
+  and a thin rim. The orb sheet visual test now also covers 200 % scaling.
 - **Things open on the display you opened them from.** Clicking Settings on another display's Dock
   opened it on the main display. Settings, Quick settings, Search, the Widget drawer, the Launcher,
   Overview, Lens Command, Lens setup, the Arcade and the other Lens windows now open on the display

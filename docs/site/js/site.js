@@ -222,3 +222,58 @@ document.addEventListener("click", (e) => { const a = e.target.closest("[data-as
 addEventListener("keydown", (e) => {
   if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName ?? "") && !e.metaKey && !e.ctrlKey) { e.preventDefault(); openGuide(); }
 });
+
+// ---- The rainbow word flows with the pointer ------------------------------------------------------
+// One position per word, eased toward a target every frame, so nothing ever snaps. At rest the
+// target drifts slowly back and forth (the old CSS flow); while the pointer is over the hero the
+// colours slide along with it, left to right, and when it leaves they glide back into the drift.
+// Reduced motion keeps the CSS (first frame, still); off-screen words don't run.
+function rainbowFlow() {
+  const words = [...document.querySelectorAll(".lens-rainbow")];
+  if (!words.length || matchMedia("(forced-colors: active), (prefers-contrast: more)").matches) return;
+  const live = new Set();
+  const state = new Map();
+  let raf = 0, last = 0;
+  const DRIFT_S = 16; // one sweep, like the old 16 s alternate animation
+  const drift = (t) => 50 - 50 * Math.cos((Math.PI * t) / DRIFT_S); // 0 → 100 → 0, eased at the ends
+  const tick = (now) => {
+    const t = now / 1000, dt = last ? Math.min(0.1, t - last) : 0.016; last = t;
+    for (const el of live) {
+      const s = state.get(el);
+      const target = s.ptr == null ? drift(t) : s.ptr;
+      s.hold += ((s.ptr == null ? 0 : 1) - s.hold) * (1 - Math.exp(-dt / 0.6));
+      const tau = 0.18 + (1 - s.hold) * 0.7; // quick to follow, slow to settle back
+      s.p += (target - s.p) * (1 - Math.exp(-dt / tau));
+      el.style.backgroundPosition = `0 0, ${s.p.toFixed(2)}% 50%`;
+    }
+    raf = live.size ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => { if (!raf && live.size) { last = 0; raf = requestAnimationFrame(tick); } };
+  const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? live.add(e.target) : live.delete(e.target); wake(); });
+  const start = () => {
+    if (reducedMotion()) return;
+    for (const el of words) {
+      if (state.has(el)) continue;
+      const s = { p: drift(performance.now() / 1000), ptr: null, hold: 0 };
+      state.set(el, s);
+      el.classList.add("rb-live");
+      const zone = el.closest(".hero, section, header") ?? el.parentElement;
+      zone.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const r = el.getBoundingClientRect(), span = Math.max(r.width, 1);
+        const x = Math.min(1, Math.max(0, (e.clientX - (r.left - span * 0.75)) / (span * 2.5)));
+        s.ptr = 100 - x * 100; // colours travel with the pointer: right moves them right
+      });
+      zone.addEventListener("pointerleave", () => { s.ptr = null; });
+      io.observe(el);
+    }
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf); raf = 0; live.clear(); io.disconnect();
+    for (const el of words) { el.classList.remove("rb-live"); el.style.backgroundPosition = ""; }
+    state.clear();
+  };
+  start();
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => (reducedMotion() ? stop() : start()));
+}
+rainbowFlow();
