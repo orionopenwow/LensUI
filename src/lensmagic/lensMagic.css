@@ -1,6 +1,6 @@
 /* Lens Magic flyout (src/lensmagic/LensMagicSurface.tsx). Obsidian glass, flush rows, bold icons,
    a faint spectrum along the top edge that echoes the orb. Only transform and opacity animate. */
-.lmg-window { width: 100vw; height: 100vh; padding: 0; animation: lmg-in var(--lens-dur-base, 180ms) var(--lens-ease-out, ease-out) both; }
+.lmg-window { width: 100vw; height: 100vh; padding: 0; animation: lmg-in var(--lens-dur-open) var(--lens-ease-open) both; }
 @keyframes lmg-in {
   from { opacity: 0; transform: translateY(-6px) scale(var(--lens-enter-scale, 0.97)); }
   to { opacity: 1; transform: none; }
@@ -57,7 +57,7 @@
 .lmg-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; margin: 0 -4px; padding: 2px 4px 4px; scrollbar-width: thin; }
 .lmg-section { display: flex; flex-direction: column; gap: 6px; }
 /* Sections arrive in order, 30 ms apart (DESIGN.md §5.3). */
-.lmg-section { animation: lmg-rise var(--lens-dur-base, 180ms) var(--lens-ease-out, ease-out) backwards; }
+.lmg-section { animation: lmg-rise var(--lens-dur-pop) var(--lens-ease-open) backwards; }
 .lmg-section:nth-child(2) { animation-delay: calc(1 * var(--lens-stagger, 30ms)); }
 .lmg-section:nth-child(3) { animation-delay: calc(2 * var(--lens-stagger, 30ms)); }
 .lmg-section:nth-child(4) { animation-delay: calc(3 * var(--lens-stagger, 30ms)); }

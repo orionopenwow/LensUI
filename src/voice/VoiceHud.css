@@ -40,7 +40,7 @@
   border: 1px solid var(--lens-border);
   border-radius: max(8px, calc(var(--lens-radius, 8px) + 4px));
   box-shadow: var(--lens-shadow-panel, 0 12px 32px rgb(0 0 0 / 0.35));
-  animation: lv-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: lv-in var(--lens-dur-open) var(--lens-ease-open);
 }
 
 .lv-card {

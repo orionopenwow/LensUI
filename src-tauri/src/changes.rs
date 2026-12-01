@@ -156,6 +156,14 @@ pub const CHANGES: &[Change] = &[
         undo: undo_taskbar,
     },
     Change {
+        id: "desktop-icon-room",
+        label: "Desktop icons moved clear of the Dock and Top Bar",
+        scope: Scope::Session,
+        writes: &[],
+        sources: &["icon_room/win.rs"],
+        undo: undo_icon_room,
+    },
+    Change {
         id: "window-styling",
         label: "Window styling",
         scope: Scope::Session,
@@ -481,6 +489,12 @@ fn undo_taskbar(config: &mut LensConfig) -> Result<String, String> {
     crate::win_taskbar::set_desktop_icons_hidden(false);
     config.func.hide_native_taskbar = false;
     Ok("Windows taskbar and desktop icons shown.".to_string())
+}
+
+fn undo_icon_room(config: &mut LensConfig) -> Result<String, String> {
+    // Off first, so the owner thread puts every icon back on its next look.
+    config.func.icons_clear_of_bars = false;
+    Ok("Desktop icons go back where you had them.".to_string())
 }
 
 fn undo_window_styling(config: &mut LensConfig) -> Result<String, String> {

@@ -14,7 +14,7 @@ export interface SearchCloseGlide {
   readonly running: boolean;
 }
 
-export function createSearchCloseGlide(exit: (el: Element | null | undefined) => GlideHandle = (el) => glideOut(el, { y: 14, opacity: 0 }, { duration: "base" })): SearchCloseGlide {
+export function createSearchCloseGlide(exit: (el: Element | null | undefined) => GlideHandle = (el) => glideOut(el, { y: 14, opacity: 0 }, { duration: "close" })): SearchCloseGlide {
   let current: GlideHandle | null = null;
   return {
     start(drawer) {

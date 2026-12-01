@@ -1,4 +1,6 @@
 import React from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { quiet } from "../ui/oops";
 import type { LensConfig } from "../types/lens";
 import { useStylePick } from "../dock/useStylePick";
 import {
@@ -82,6 +84,45 @@ const Toggle: React.FC<{ label: string; desc: string; on: boolean; onChange: (v:
     <button data-weight="light" type="button" role="switch" aria-checked={on} aria-label={label} className={`cc-toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} />
   </div>
 );
+
+interface IconRoomStatus {
+  on: boolean;
+  moved: number;
+  stuck: number;
+  autoArrange: boolean;
+  problem: string;
+}
+
+/** Pure: the line under "Keep desktop icons clear", from what Lens did last. */
+export function iconsClearDesc(on: boolean, s: IconRoomStatus | null): string {
+  const base = "Icons the Dock or Top Bar covers move to the nearest free spot. They go back when you turn this off or close Lens.";
+  if (!on || !s || !s.on) return base;
+  if (s.problem) return s.problem;
+  if (s.autoArrange) return "Windows is arranging your desktop icons itself (Auto arrange icons), so Lens leaves them where they are.";
+  const n = (k: number) => (k === 1 ? "1 icon" : `${k} icons`);
+  const parts: string[] = [];
+  if (s.moved > 0) parts.push(`${n(s.moved)} moved out from under the bars.`);
+  if (s.stuck > 0) parts.push(`${n(s.stuck)} still covered: your desktop has no free spot. Organise your desktop from the Desktop tab to make room.`);
+  return parts.length ? `${parts.join(" ")} They go back when you turn this off or close Lens.` : base;
+}
+
+const IconsClearRow: React.FC<{ on: boolean; onChange: (v: boolean) => void }> = ({ on, onChange }) => {
+  const [status, setStatus] = React.useState<IconRoomStatus | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    const read = () =>
+      void invoke<IconRoomStatus>("icon_room_status")
+        .then((s) => alive && setStatus(s))
+        .catch(quiet); // background status; the row still works without it
+    read();
+    const t = window.setInterval(read, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
+  return <Toggle label="Keep desktop icons clear" desc={iconsClearDesc(on, status)} on={on} onChange={onChange} />;
+};
 
 /** Dock & Top Bar tab, Dock half: style → position → size → auto-hide → system area. */
 export const DockTab: React.FC<Props> = ({ config, accent, updateConfig, section }) => {
@@ -212,6 +253,7 @@ export const DockTab: React.FC<Props> = ({ config, accent, updateConfig, section
           on={config.func.hideNativeTaskbar}
           onChange={(v) => updateConfig({ ...config, func: { ...config.func, hideNativeTaskbar: v } })}
         />
+        <IconsClearRow on={config.func.iconsClearOfBars !== false} onChange={(v) => updateConfig({ ...config, func: { ...config.func, iconsClearOfBars: v } })} />
         <Toggle label="Live window previews" desc="Hovering a running app shows live pictures of its windows." on={!!dock.livePreviews} onChange={(v) => setDock({ livePreviews: v })} />
         <Toggle label="Lock the Dock" desc="Stops apps being dragged, unpinned or removed by accident." on={!!dock.locked} onChange={(v) => setDock({ locked: v })} />
         <Toggle

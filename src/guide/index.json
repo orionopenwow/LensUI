@@ -1247,6 +1247,24 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
+   "id": "setting.dock.docktab.keep-desktop-icons-clear",
+   "kind": "setting",
+   "title": "Keep desktop icons clear",
+   "text": "",
+   "path": [
+    "Settings",
+    "Dock & Bar",
+    "Keep desktop icons clear"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "dock",
+    "card": "DockTab",
+    "label": "Keep desktop icons clear"
+   },
+   "source": "src/themeux/DockTab.tsx"
+  },
+  {
    "id": "setting.dock.docktab.hide-the-windows-taskbar",
    "kind": "setting",
    "title": "Hide the Windows taskbar",

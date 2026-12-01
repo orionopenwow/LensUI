@@ -97,13 +97,13 @@ export function SelectionBar({ initial }: { initial?: SelectionBarInitial } = {}
     // The window is the pill plus its shadow margin; nothing transparent around it takes clicks.
     const r = box.current.getBoundingClientRect();
     if (preview) {
-      glide(pill.current, { y: riseFrom(!!initial?.above), opacity: 0 }, { y: 0, opacity: 1 }, { duration: "fast", ease: "out" });
+      glide(pill.current, { y: riseFrom(!!initial?.above), opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
       return;
     }
     const el = pill.current;
     invoke<BarPlaced>("selection_bar_fit", { seq: show.seq, width: Math.ceil(r.width), height: Math.ceil(r.height) })
       .then((p) => {
-        if (p?.shown && !key.endsWith(":1")) glide(el, { y: riseFrom(p.above), opacity: 0 }, { y: 0, opacity: 1 }, { duration: "fast", ease: "out" });
+        if (p?.shown && !key.endsWith(":1")) glide(el, { y: riseFrom(p.above), opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
       })
       .catch(() => {});
   }, [show, moreOpen, preview, initial?.above]);
