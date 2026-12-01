@@ -21,7 +21,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, ReleaseCapture, SetCapture, TrackMouseEvent, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, GetAsyncKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, GetAncestor,
     GetMessageW, GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
@@ -195,6 +195,9 @@ thread_local! {
     static PROBES: RefCell<HashMap<isize, (i32, i32, u32, Option<(i32, i32)>)>> = RefCell::new(HashMap::new());
     /// Which slot (0..3) the pointer is over, per overlay, for the snap-layouts hover.
     static HOVER_SLOT: RefCell<HashMap<isize, usize>> = RefCell::new(HashMap::new());
+    /// The snap-layouts hover in progress, per overlay: where and when the pointer came to rest on
+    /// the green dot, the window's rectangle then, and whether a click happened since.
+    static SNAP_ARM: RefCell<HashMap<isize, SnapArm>> = RefCell::new(HashMap::new());
     /// Whether the left end of a window's title bar is free, keyed like PROBES (size and DPI).
     static LEFT_FREE: RefCell<HashMap<isize, (i32, i32, u32, bool)>> = RefCell::new(HashMap::new());
     /// The patches that hide native buttons (they take no clicks and show no buttons).
@@ -205,6 +208,54 @@ thread_local! {
     /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden,
     /// and the colours painted right after that read (`caption_paint::follow`'s base).
     static CALIB: RefCell<HashMap<isize, (Vec<paint::Voters>, Vec<u32>)>> = RefCell::new(HashMap::new());
+}
+
+#[derive(Clone, Copy)]
+struct SnapArm {
+    x: i32,
+    y: i32,
+    at_ms: u64,
+    rect: (i32, i32, i32, i32),
+    pressed: bool,
+}
+
+unsafe fn rect_of(h: HWND) -> (i32, i32, i32, i32) {
+    let mut r = RECT::default();
+    let _ = GetWindowRect(h, &mut r);
+    (r.left, r.top, r.right, r.bottom)
+}
+
+/// Ends any snap-layouts hover on `overlay` (hidden, left, pressed elsewhere).
+unsafe fn disarm_snap(overlay: HWND) {
+    let _ = KillTimer(overlay, SNAP_TIMER_ID);
+    SNAP_ARM.with(|a| a.borrow_mut().remove(&(overlay.0 as isize)));
+}
+
+/// Marks a click on the dots: the hover in progress may not open snap layouts.
+unsafe fn snap_pressed(overlay: HWND) {
+    let _ = KillTimer(overlay, SNAP_TIMER_ID);
+    SNAP_ARM.with(|a| {
+        if let Some(arm) = a.borrow_mut().get_mut(&(overlay.0 as isize)) {
+            arm.pressed = true;
+        }
+    });
+}
+
+/// A window that is minimised or covers its monitor without a title bar right now.
+unsafe fn minimised_or_fullscreen(h: HWND) -> bool {
+    if IsIconic(h).as_bool() {
+        return true;
+    }
+    let r = rect_of(h);
+    let hmon = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+    let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+    if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
+        return false;
+    }
+    let m = mi.rcMonitor;
+    // GetWindowRect includes the invisible resize borders, so a maximised window reads a few
+    // pixels past the monitor: is_fullscreen's caption test is what tells them apart.
+    caption_rules::is_fullscreen(r, (m.left, m.top, m.right, m.bottom), IsZoomed(h).as_bool(), (GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION.0) == WS_CAPTION.0)
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -743,6 +794,7 @@ unsafe fn destroy_cover(cover: HWND) {
 }
 
 unsafe fn hide_slot(slot: &CaptionSlot) {
+    disarm_snap(slot.overlay);
     let _ = ShowWindow(slot.overlay, SW_HIDE);
     if !slot.cover.0.is_null() {
         let _ = ShowWindow(slot.cover, SW_HIDE);
@@ -884,6 +936,7 @@ unsafe fn sync_all_windows(mode: Resample) {
             for key in stale {
                 if let Some(slot) = slots.remove(&key) {
                     map.remove(&(slot.overlay.0 as isize));
+                    SNAP_ARM.with(|a| a.borrow_mut().remove(&(slot.overlay.0 as isize)));
                     let _ = DestroyWindow(slot.overlay);
                     destroy_cover(slot.cover);
                 }
@@ -1300,16 +1353,24 @@ unsafe fn caption_wnd_proc_guarded(
                 if let Some(slot) = SLOTS.with(|s| s.borrow().get(&key).copied()) {
                     let mx = (lparam.0 & 0xFFFF) as i16 as i32;
                     let si = paint::slot_at_padded(slot.w, slot.pad, mx, slot.side);
-                    let prev = HOVER_SLOT.with(|h| h.borrow_mut().insert(hwnd.0 as isize, si));
-                    if prev != Some(si) {
-                        let _ = KillTimer(hwnd, SNAP_TIMER_ID);
-                        // With Hold to size on, the flyout replaces the hover (Windows' snap
-                        // layouts are one row inside it).
-                        if slot_buttons(ORDER.load(Ordering::Relaxed))[si] == 0 && !HOLD_ENABLED.load(Ordering::Relaxed) {
-                            let _ = SetTimer(hwnd, SNAP_TIMER_ID, SNAP_HOVER_MS, None);
-                        }
-                    }
+                    HOVER_SLOT.with(|h| h.borrow_mut().insert(hwnd.0 as isize, si));
                     let my = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                    // Snap layouts open after a rest on the green dot: the timer restarts whenever
+                    // the pointer moves more than a few pixels, so passing over the dot never opens
+                    // them. With Hold to size on, the flyout replaces the hover (Windows' snap
+                    // layouts are one row inside it).
+                    if on_green(&slot, mx) && !HOLD_ENABLED.load(Ordering::Relaxed) {
+                        let ov = hwnd.0 as isize;
+                        let prev = SNAP_ARM.with(|a| a.borrow().get(&ov).copied());
+                        if prev.is_none_or(|a| (a.x - mx).abs() > 4 || (a.y - my).abs() > 4) {
+                            let _ = KillTimer(hwnd, SNAP_TIMER_ID);
+                            let _ = SetTimer(hwnd, SNAP_TIMER_ID, SNAP_HOVER_MS, None);
+                            let arm = SnapArm { x: mx, y: my, at_ms: now_ms(), rect: rect_of(HWND(key as *mut _)), pressed: prev.is_some_and(|a| a.pressed) };
+                            SNAP_ARM.with(|a| a.borrow_mut().insert(ov, arm));
+                        }
+                    } else {
+                        disarm_snap(hwnd);
+                    }
                     let moved = PRESSES.with(|p| p.borrow().get(&(hwnd.0 as isize)).is_some_and(|pr| !pr.consumed && pr.moved_away(mx, my)));
                     if moved {
                         let _ = KillTimer(hwnd, HOLD_TIMER_ID);
@@ -1341,12 +1402,32 @@ unsafe fn caption_wnd_proc_guarded(
         WM_TIMER if wparam.0 == SNAP_TIMER_ID => {
             let _ = KillTimer(hwnd, SNAP_TIMER_ID);
             let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
-            let on_green = HOVER_SLOT
-                .with(|h| h.borrow().get(&(hwnd.0 as isize)).copied())
-                .is_some_and(|si| slot_buttons(ORDER.load(Ordering::Relaxed))[si] == 0);
-            if let (Some(key), true) = (target_key, on_green) {
+            let arm = SNAP_ARM.with(|a| a.borrow().get(&(hwnd.0 as isize)).copied());
+            if let (Some(key), Some(arm)) = (target_key, arm) {
+                let target = HWND(key as *mut _);
+                // Ask the screen, not the last mouse message: the window may have been maximised or
+                // made fullscreen under a pointer that never moved.
+                let mut pt = POINT::default();
+                let mut r = RECT::default();
+                let slot = SLOTS.with(|s| s.borrow().get(&key).copied());
+                let pointer_on_green = GetCursorPos(&mut pt).is_ok()
+                    && GetWindowRect(hwnd, &mut r).is_ok()
+                    && pt.y >= r.top
+                    && pt.y < r.bottom
+                    && WindowFromPoint(pt) == hwnd
+                    && slot.is_some_and(|sl| on_green(&sl, pt.x - r.left));
+                let buttons_down = (GetAsyncKeyState(0x01) as u16 & 0x8000) != 0 || (GetAsyncKeyState(0x02) as u16 & 0x8000) != 0;
+                let hover = caption_rules::SnapHover {
+                    overlay_visible: IsWindowVisible(hwnd).as_bool(),
+                    pointer_on_green,
+                    rested_ms: now_ms().saturating_sub(arm.at_ms).min(u32::MAX as u64) as u32,
+                    pressed: arm.pressed || buttons_down,
+                    foreground: GetForegroundWindow() == target,
+                    minimised_or_fullscreen: minimised_or_fullscreen(target),
+                    window_changed: rect_of(target) != arm.rect,
+                };
                 // Win+Z opens snap layouts for the window in front; only offer it for that window.
-                if GetForegroundWindow().0 as isize == key {
+                if caption_rules::snap_hover_may_open(hover, SNAP_HOVER_MS - 50) {
                     keybd_event(VK_LWIN_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
                     keybd_event(VK_Z_CODE, 0, KEYBD_EVENT_FLAGS(0), 0);
                     keybd_event(VK_Z_CODE, 0, KEYEVENTF_KEYUP, 0);
@@ -1356,6 +1437,7 @@ unsafe fn caption_wnd_proc_guarded(
             LRESULT(0)
         }
         WM_LBUTTONDOWN => {
+            snap_pressed(hwnd);
             if HOLD_ENABLED.load(Ordering::Relaxed) {
                 let x = (lparam.0 & 0xFFFF) as i16 as i32;
                 let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
@@ -1384,6 +1466,7 @@ unsafe fn caption_wnd_proc_guarded(
             LRESULT(0)
         }
         WM_RBUTTONUP => {
+            snap_pressed(hwnd);
             if HOLD_ENABLED.load(Ordering::Relaxed) {
                 let x = (lparam.0 & 0xFFFF) as i16 as i32;
                 let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
@@ -1411,7 +1494,7 @@ unsafe fn caption_wnd_proc_guarded(
                 let _ = TrackMouseEvent(&mut tme);
                 return LRESULT(0);
             }
-            let _ = KillTimer(hwnd, SNAP_TIMER_ID);
+            disarm_snap(hwnd);
             HOVER_SLOT.with(|h| h.borrow_mut().remove(&(hwnd.0 as isize)));
             let target_key = OVERLAY_TO_TARGET.with(|m| m.borrow().get(&(hwnd.0 as isize)).copied());
             if let Some(key) = target_key {

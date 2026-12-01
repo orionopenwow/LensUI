@@ -283,6 +283,11 @@ What is guaranteed now:
   WM_DPICHANGED is swallowed so Windows does not resize the overlay behind the engine's back. The
   `rest` step of `caption-pixels` counts z-order changes, overlay events, pointer changes and
   flashing frames during a 2.5 s rest on a dot.
+- **Snap layouts hover:** the green dot sends Win+Z only after the pointer rests on it
+  (`SNAP_HOVER_MS`, restarted when it moves more than 4 px), and when the timer fires it re-checks
+  the screen through `caption_rules::snap_hover_may_open`: pointer still on the dot, no click since,
+  window unchanged, in front, not minimised or fullscreen. The `snaplayouts` step counts injected
+  Win+Z presses for each case.
 - **Fullscreen:** a maximised window that dropped `WS_CAPTION` and covers its monitor (a browser
   video, F11) counts as fullscreen and gets no dots (`caption_rules::is_fullscreen`). The
   `fullscreen` and `minimize` steps fail if any overlay is left showing.

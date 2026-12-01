@@ -158,6 +158,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   or the dots flash while the pointer rests on them: the overlay stopped re-stacking itself over
   the window every few hundred milliseconds, and ignores false mouse-leaves and repeated cursor
   changes. Windows CI now counts these while a real pointer rests on the dots.
+- **Snap layouts popping up by themselves.** Windows' snap layouts no longer open after clicking
+  the green dot or when a window goes fullscreen under the pointer; they open only when the pointer
+  rests on the green dot.
 - **Window dots over fullscreen video.** Dots no longer show on a browser playing a video
   fullscreen or a window in F11 fullscreen.
 - **Window buttons recover from anything that passes over a title bar.** If something crossed the

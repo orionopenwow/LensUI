@@ -47,6 +47,35 @@ pub fn is_fullscreen(window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32)
     covers && (!maximised || !has_caption)
 }
 
+/// What the engine knows when the snap-layouts hover timer fires (the green dot opens Windows'
+/// snap layouts, Win+Z, after a rest on it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SnapHover {
+    /// The overlay is still showing.
+    pub overlay_visible: bool,
+    /// The pointer is on the green dot right now, and the overlay is what is under it.
+    pub pointer_on_green: bool,
+    /// How long the pointer has rested there without moving (ms).
+    pub rested_ms: u32,
+    /// A mouse button is down, or a click on the dots happened since the hover began.
+    pub pressed: bool,
+    /// The window is the one in front (Win+Z works on the foreground window).
+    pub foreground: bool,
+    /// The window is minimised or fullscreen now.
+    pub minimised_or_fullscreen: bool,
+    /// The window moved or changed size since the hover began (a maximise, a fullscreen video, a
+    /// snap): the pointer did not come to the dot, the dot went under the pointer.
+    pub window_changed: bool,
+}
+
+/// Whether the snap-layouts hover may open Windows' snap layouts. Only a deliberate rest on the
+/// green dot of a window that is in front and was not just maximised, made fullscreen, clicked or
+/// minimised (the "snap layouts pop up when fullscreening" report: a click on the green dot
+/// maximised the window and the hover timer, still armed, opened them 650 ms later).
+pub fn snap_hover_may_open(h: SnapHover, rest_needed_ms: u32) -> bool {
+    h.overlay_visible && h.pointer_on_green && h.rested_ms >= rest_needed_ms && !h.pressed && h.foreground && !h.minimised_or_fullscreen && !h.window_changed
+}
+
 /// The one decision the engine asks per window. Strongest reason first: protected → the
 /// person's exclusion list → a "leave alone" rule → fullscreen. `exe_path` is the window's
 /// process (full path or file name, any case); `excluded` comes from [`clean_exclusions`].
@@ -160,6 +189,21 @@ mod tests {
         assert!(!is_fullscreen((0, 0, 1920, 1040), mon, true, false));
         assert!(!is_fullscreen((0, 0, 960, 1080), mon, false, true));
         assert!(!is_fullscreen((200, 100, 1200, 800), mon, false, true));
+    }
+
+    #[test]
+    fn snap_layouts_open_only_after_a_deliberate_rest() {
+        let ok = SnapHover { overlay_visible: true, pointer_on_green: true, rested_ms: 700, pressed: false, foreground: true, minimised_or_fullscreen: false, window_changed: false };
+        assert!(snap_hover_may_open(ok, 650));
+        // Each of these alone stops it.
+        assert!(!snap_hover_may_open(SnapHover { rested_ms: 300, ..ok }, 650), "passing over the dot");
+        assert!(!snap_hover_may_open(SnapHover { pressed: true, ..ok }, 650), "clicked the green dot to maximise");
+        assert!(!snap_hover_may_open(SnapHover { window_changed: true, ..ok }, 650), "maximised or went fullscreen under the pointer");
+        assert!(!snap_hover_may_open(SnapHover { minimised_or_fullscreen: true, ..ok }, 650), "fullscreen video");
+        assert!(!snap_hover_may_open(SnapHover { overlay_visible: false, ..ok }, 650), "dots hidden");
+        assert!(!snap_hover_may_open(SnapHover { pointer_on_green: false, ..ok }, 650), "pointer moved off");
+        assert!(!snap_hover_may_open(SnapHover { foreground: false, ..ok }, 650), "window behind another");
+        assert!(!snap_hover_may_open(SnapHover::default(), 0));
     }
 
 }

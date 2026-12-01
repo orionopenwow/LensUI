@@ -27,6 +27,9 @@
 #   fullscreen  maximised with the caption and frame dropped over the whole monitor, the way a
 #               browser shows a video or F11 (expects no dots); unfullscreen puts it back
 #   minimize    minimised (expects no dots left where it was), then restored
+#   snaplayouts counts the Win+Z presses Lens sends from the green dot while the pointer passes
+#               over the dots, clicks the green dot, and rests on it as the window goes
+#               fullscreen (all expect 0), then during a deliberate rest (expects 1)
 param([int]$ProcId, [string]$Scenarios = "none", [string]$OutDir = ".", [switch]$Lab)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -98,6 +101,33 @@ namespace LensCap {
       GetCursorInfo(ref ci);
       return ci.hCursor.ToString() + ":" + ci.flags;
     }
+  }
+  // Counts the Win+Z presses Lens sends to open Windows' snap layouts (injected key-downs of Z,
+  // seen by a low-level keyboard hook), so the harness knows when the snap layouts would open
+  // even on a Windows that has none (the CI runner).
+  public static class Keys {
+    delegate IntPtr LLProc(int code, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, LLProc fn, IntPtr mod, uint tid);
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
+    static LLProc keep; static IntPtr hook;
+    public static int WinZ;
+    public static void Start() {
+      WinZ = 0;
+      if (hook != IntPtr.Zero) return;
+      keep = (c, w, l) => {
+        if (c >= 0 && (w.ToInt32() == 0x100 || w.ToInt32() == 0x104)) {
+          int vk = Marshal.ReadInt32(l); int flags = Marshal.ReadInt32(l, 8);
+          if (vk == 0x5A && (flags & 0x10) != 0) WinZ++;
+        }
+        return CallNextHookEx(hook, c, w, l);
+      };
+      hook = SetWindowsHookEx(13, keep, GetModuleHandle(null), 0);
+    }
+    public static void Stop() { if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
+    public static void Click() { mouse_event(0x2, 0, 0, 0, IntPtr.Zero); mouse_event(0x4, 0, 0, 0, IntPtr.Zero); }
   }
   // A click-through, never-activated, topmost layered window: WindowFromPoint looks through it,
   // the screen shows it. Stands in for animations and other apps' overlays over a title bar.
@@ -181,6 +211,22 @@ function VisibleOverlays {
     [LensCap.U]::GetWindowRect($o, [ref]$r) | Out-Null
     $all += ,$r
   }
+}
+# The green (maximise) dot's centre on the screen, found by its colour, or $null.
+function GreenDot($o) {
+  $w = $o.r - $o.l; $hh = $o.b - $o.t
+  $bmp = New-Object System.Drawing.Bitmap $w, $hh
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($o.l, $o.t, 0, 0, $bmp.Size, [System.Drawing.CopyPixelOperation]::SourceCopy)
+  $g.Dispose()
+  $sx = 0; $sy = 0; $n = 0
+  for ($y = 0; $y -lt $hh; $y++) { for ($x = 0; $x -lt $w; $x++) {
+    $c = $bmp.GetPixel($x, $y)
+    if ($c.G -gt $c.R + 50 -and $c.G -gt $c.B + 20) { $sx += $x; $sy += $y; $n++ }
+  } }
+  $bmp.Dispose()
+  if ($n -lt 6) { return $null }
+  return @{ x = $o.l + [int]($sx / $n); y = $o.t + [int]($sy / $n) }
 }
 function Pump([int]$ms) {
   $end = [DateTime]::Now.AddMilliseconds($ms)
@@ -291,6 +337,68 @@ function Run-Scenario([string]$Scenario) {
       [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
       [LensCap.U]::ShowWindow($h, 9) | Out-Null
     }
+    # Windows' snap layouts (Win+Z from the green dot) open only after a deliberate rest on the dot:
+    # never on a click (the window maximises under a still pointer), never when the window goes
+    # fullscreen under the pointer, never while the pointer passes over. One rest must open them,
+    # so the check can see what it counts.
+    "snaplayouts" {
+      $res = @{}
+      [LensCap.U]::ShowWindow($h, 9) | Out-Null
+      [LensCap.U]::SetForegroundWindow($h) | Out-Null
+      Pump 1800
+      $o = Overlay
+      $gd = if ($o) { GreenDot $o } else { $null }
+      if (-not $gd) { return @{ scenario = $Scenario; snap = $null } }
+      [LensCap.Keys]::Start()
+      try {
+        # Passing over the dots at a hand's speed.
+        [LensCap.Keys]::WinZ = 0
+        for ($x = $o.l - 60; $x -lt $o.r + 60; $x += 6) { [LensCap.U]::SetCursorPos($x, $gd.y) | Out-Null; Pump 18 }
+        [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
+        Pump 1200
+        $res.pass = [LensCap.Keys]::WinZ
+        # A click on the green dot maximises; the pointer stays where it was.
+        [LensCap.Keys]::WinZ = 0
+        [LensCap.U]::SetCursorPos($gd.x, $gd.y) | Out-Null; Pump 150
+        [LensCap.Keys]::Click()
+        Pump 1600
+        $res.click = [LensCap.Keys]::WinZ
+        [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
+        [LensCap.U]::ShowWindow($h, 9) | Out-Null
+        [LensCap.U]::SetForegroundWindow($h) | Out-Null
+        Pump 1800
+        # Resting on the dot when the window goes fullscreen (a video's fullscreen button).
+        $o = Overlay; $gd = if ($o) { GreenDot $o } else { $gd }
+        [LensCap.Keys]::WinZ = 0
+        [LensCap.U]::SetCursorPos($gd.x, $gd.y) | Out-Null; Pump 300
+        $st = [LensCap.U]::GetWindowLong($h, -16)
+        [LensCap.U]::ShowWindow($h, 3) | Out-Null
+        [LensCap.U]::SetWindowLong($h, -16, ($st -band (-bnot 0x00C40000))) | Out-Null
+        $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
+        [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
+        Pump 1600
+        $res.fullscreen = [LensCap.Keys]::WinZ
+        [LensCap.U]::SetWindowLong($h, -16, $st) | Out-Null
+        [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
+        [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
+        [LensCap.U]::ShowWindow($h, 9) | Out-Null
+        [LensCap.U]::SetForegroundWindow($h) | Out-Null
+        Pump 1800
+        # A deliberate rest: this one opens them.
+        $o = Overlay; $gd = if ($o) { GreenDot $o } else { $null }
+        [LensCap.Keys]::WinZ = 0
+        if ($gd) {
+          for ($k = 24; $k -ge 0; $k -= 4) { [LensCap.U]::SetCursorPos($gd.x - $k, $gd.y) | Out-Null; Pump 14 }
+          Pump 1300
+        }
+        $res.rest = [LensCap.Keys]::WinZ
+        [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
+        if ($res.rest -gt 0) { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
+        Pump 800
+      } finally { [LensCap.Keys]::Stop() }
+      [LensCap.U]::SetForegroundWindow($h) | Out-Null
+      $script:snap = $res
+    }
     "minimize" {
       [LensCap.U]::ShowWindow($h, 9) | Out-Null
       Pump 1500
@@ -325,6 +433,9 @@ function Run-Scenario([string]$Scenario) {
     [LensCap.U]::ShowWindow($h, 9) | Out-Null
     Pump 1500
     return $res
+  }
+  if ($Scenario -eq "snaplayouts") {
+    return @{ scenario = $Scenario; snap = $script:snap }
   }
   if ($Scenario -eq "rest") {
     return @{ scenario = $Scenario; rest = $script:rest }

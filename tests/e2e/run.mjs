@@ -599,14 +599,14 @@ const SCENARIOS = [
   },
   {
     id: "caption-pixels",
-    title: "Lens's window dots blend into real title bars, pixel by pixel, through focus, maximise, snap, hover and things passing over the title bar; nothing churns while the pointer rests on them; they hide for fullscreen and minimised windows",
+    title: "Lens's window dots blend into real title bars, pixel by pixel, through focus, maximise, snap, hover and things passing over the title bar; nothing churns while the pointer rests on them; snap layouts open only on a deliberate rest; they hide for fullscreen and minimised windows",
     async run(s) {
       // DESIGN.md "Visual parity": the live check. Every overlay pixel that is not a dot must be
       // the title bar's colour on its row, read from the screen beside the overlay. Screenshots of
       // every step land in tests/e2e/out/caption/ (the e2e-windows artifact).
       const out = join(process.cwd(), "tests/e2e/out/caption");
       mkdirSync(out, { recursive: true });
-      const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep", "rest", "fullscreen", "unfullscreen", "minimize", "none"];
+      const steps = ["none", "deactivate", "activate", "maximize", "restore", "snap", "restore", "sweep", "hover", "sweep", "rest", "snaplayouts", "fullscreen", "unfullscreen", "minimize", "none"];
       // DESIGN.md §9 "Nothing churns at rest": per 2.5 s rest on a dot. A feedback loop between the
       // overlay and Windows (re-stacking, false mouse-leaves, cursor resets) shows up as hundreds.
       const REST = { reorders: 3, overlayEvents: 4, cursorChanges: 1, flashes: 1 };
@@ -636,6 +636,18 @@ const SCENARIOS = [
                 const over = Object.keys(REST).filter((k) => (st[k] ?? 0) > REST[k]);
                 const line = `${app} rest on the ${st.at > 0.5 ? "close" : "minimise"} dot: ${st.reorders} z-order changes, ${st.overlayEvents} overlay events, ${st.cursorChanges} pointer changes, ${st.flashes} flashes in ${st.frames} frames`;
                 if (over.length) problems.push(`${line} (over the limit: ${over.join(", ")})`);
+                else console.log(`  caption-pixels ${line}`);
+              }
+              continue;
+            }
+            if (r.scenario === "snaplayouts") {
+              // DESIGN.md §9: snap layouts open only after a deliberate rest on the green dot.
+              const sn = r.snap;
+              if (!sn) problems.push(`${app} snaplayouts: no green dot found on the window`);
+              else {
+                const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest`;
+                const bad = [sn.pass && "passing over", sn.click && "a click", sn.fullscreen && "going fullscreen", sn.rest !== 1 && "a rest (expected exactly 1)"].filter(Boolean);
+                if (bad.length) problems.push(`${line} (wrong on ${bad.join(", ")})`);
                 else console.log(`  caption-pixels ${line}`);
               }
               continue;
