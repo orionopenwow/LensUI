@@ -8,7 +8,8 @@ import { reducedMotion } from "./site.js";
 
 const SITE = new URL("../", import.meta.url);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const CHIPS = ["Show me the docks", "Make it dark", "Tile two windows", "Show me the magic right-click", "How do I connect Claude?", "What's open source here?", "How do I install?", "Take the tour"];
+// The first four are the empty state's list (the things Lens can do on the page); all of them make the row.
+const CHIPS = ["Show me the docks", "Show me the magic right-click", "Tile two windows", "Make it dark", "Take the tour", "How do I connect Claude?", "What's open source here?", "How do I install?"];
 const HOME = new URL("index.html", SITE).href;
 const onHome = () => !!(window.lensSite?.desk || window.lensSite?.dock);
 // The page's sections for each part (the hero desk's tours are off for now: each section plays its own).
@@ -37,18 +38,31 @@ function build() {
   win.setAttribute("aria-modal", "true");
   win.setAttribute("aria-labelledby", "gw-title");
   win.hidden = true;
-  win.innerHTML = `<header class="gw-bar"><span class="gw-orb" aria-hidden="true"><span class="lens-cloud" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><strong id="gw-title">Lens</strong><span class="gw-sub">offline · on this page</span>
+  win.innerHTML = `<header class="gw-bar"><span class="gw-orb" aria-hidden="true"><span class="lens-cloud" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+      <span class="gw-name"><strong id="gw-title">Lens</strong><span class="gw-sub">Guide · runs right on this page</span></span>
       <button type="button" data-max aria-label="Expand the Guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5"/></svg></button>
       <button type="button" data-close aria-label="Collapse the Guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></header>
-    <div class="gw-thread" aria-live="polite"></div>
-    <div class="gw-chips">${CHIPS.map((c) => `<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-    <form class="gw-in"><label class="sr" for="gw-q">Ask Lens</label><input id="gw-q" type="text" placeholder="Ask Lens how to do anything…" autocomplete="off"><button type="submit" aria-label="Ask">↵</button></form>
+    <div class="gw-body">
+      <div class="gw-hello"><span class="gw-hello-orb" aria-hidden="true"></span><h2 class="gw-hello-h">Ask Lens anything</h2><p class="gw-hello-p">I'll find it in the guide, or show you right here on the page. No account, nothing sent anywhere.</p></div>
+      <div class="gw-thread" aria-live="polite"></div>
+    </div>
+    <div class="gw-chips" role="group" aria-label="Suggestions">${CHIPS.map((c) => `<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <form class="gw-in"><label class="sr" for="gw-q">Ask Lens</label><input id="gw-q" type="text" placeholder="Ask how to do anything…" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
     <i class="gw-rz" aria-hidden="true"></i>`;
+  // The empty state wears the launcher's own orb, bezel and all.
+  const orb = launcher?.querySelector(".orb-logo")?.cloneNode(true);
+  if (orb) win.querySelector(".gw-hello-orb").append(orb);
   document.body.append(win);
   thread = win.querySelector(".gw-thread");
   input = win.querySelector("input");
   win.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); const v = input.value.trim(); if (v) { input.value = ""; ask(v); } });
-  win.querySelector(".gw-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) ask(b.dataset.chip); });
+  const chips = win.querySelector(".gw-chips");
+  chips.addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) ask(b.dataset.chip); });
+  // As a single row (once a chat has started) the chips scroll sideways: the wheel does that too,
+  // and the fades at either end only show where there's more to see.
+  chips.addEventListener("wheel", (e) => { if (!win.classList.contains("is-fresh") && Math.abs(e.deltaY) > Math.abs(e.deltaX) && chips.scrollWidth > chips.clientWidth) { e.preventDefault(); chips.scrollLeft += e.deltaY; } }, { passive: false });
+  chips.addEventListener("scroll", () => fades(), { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(() => fades()).observe(chips);
   win.querySelector("[data-close]").addEventListener("click", () => close());
   win.querySelector("[data-max]").addEventListener("click", () => win.classList.toggle("is-max"));
   win.addEventListener("keydown", (e) => {
@@ -73,6 +87,22 @@ function build() {
   // Any click on the page while the agent works stops it.
   addEventListener("pointerdown", (e) => { if (busy && e.isTrusted && !win.contains(e.target)) stopAgent("You took over. Nothing else will run."); }, true);
   restore();
+  fresh();
+}
+/** Before the first question, the window is an empty state: the orb, a line, and the suggestions
+ *  laid out under it. After it, the suggestions become one quiet row above the input. */
+function fresh() {
+  const isFresh = !thread.querySelector(".gm.you");
+  win.classList.toggle("is-fresh", isFresh);
+  const chips = win.querySelector(".gw-chips"), form = win.querySelector(".gw-in");
+  if (isFresh) win.querySelector(".gw-hello").append(chips);
+  else if (chips.nextElementSibling !== form) form.before(chips);
+  fades();
+}
+function fades() {
+  const c = win.querySelector(".gw-chips");
+  c.classList.toggle("more-l", c.scrollLeft > 2);
+  c.classList.toggle("more-r", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
 }
 
 // ---- open / close: the window opens out of the orb ---------------------------------------------
@@ -99,7 +129,7 @@ export async function open(q) {
     win.dataset.opened = "grow"; // read by tools/site/check.mjs: it opens out of the orb, never flips
   } else if (win.animate) { win.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); win.dataset.opened = "fade"; }
   input.focus({ preventScroll: true });
-  if (!thread.children.length) say("lens", `Hi, I'm Lens. Ask me how to do anything, or tap a suggestion: I'll show you right here on the page.`);
+  fresh();
   load().catch(() => {});
   if (q) ask(q);
 }
@@ -173,6 +203,7 @@ const goHome = (hash) => { location.href = `${HOME}${hash}`; };
 async function ask(q) {
   if (busy) stopAgent();
   say("you", esc(q));
+  fresh();
   const t = typingDots();
   const ql = q.toLowerCase();
   await new Promise((r) => setTimeout(r, reducedMotion() ? 50 : 420));
@@ -215,7 +246,7 @@ async function ask(q) {
     if (!onHome()) return goHome(`#scene/${sceneHit.id}`); // home maps #scene/… to the nearest tour
     if (!L.desk) {
       await say("lens", `${esc(sceneHit.line)} It's playing in its section, three steps on repeat.`, { stream: true });
-      await flyTo(document.getElementById(SECTION[sceneHit.id] ?? "f-dock"));
+      await flyTo(document.getElementById(SECTION[sceneHit.id]) ?? document.getElementById("f-dock"));
     } else {
       await say("lens", `${esc(sceneHit.line)} I've opened that tour on the desk: press Next to go step by step.`, { stream: true });
       await flyTo(document.getElementById("stage"));

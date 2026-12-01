@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
+  shows it in a row pinned under the page header on every page, with Get the update or Restart to
+  update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
+  Works for installed copies and for Lens run from the source folder.
 - **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
   and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
   and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
@@ -145,6 +149,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
+  keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
+  it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
+  sits on it or the pointer is over it, on every display; Settings closes on its own pop-out delay
+  as before. Settings dragged off the Dock no longer closes when the Dock hides.
+- **The Lens Magic orb in the Top Bar is crisp and colourful.** At 16 px the orb shrank its big
+  look, a nebula floating in a dark lens with three sparkles, into a muddy dark smudge. Orbs of 24 px
+  and under now take a small pose of their own: colour fills the disc, with no blur, a single glint
+  and a thin rim. The orb sheet visual test now also covers 200 % scaling.
 - **Things open on the display you opened them from.** Clicking Settings on another display's Dock
   opened it on the main display. Settings, Quick settings, Search, the Widget drawer, the Launcher,
   Overview, Lens Command, Lens setup, the Arcade and the other Lens windows now open on the display

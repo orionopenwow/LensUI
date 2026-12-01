@@ -174,6 +174,20 @@ write("data/apps.json", JSON.stringify({ apps: (appsCat.apps ?? appsCat).map((a)
 // The dock widget's finish and rim chips are painted by the app's own CSS, so they can't drift from the Dock.
 mkdirSync(join(site, "media"), { recursive: true });
 writeFileSync(join(site, "media/dock-finishes.css"), ["src/dock/finishes.css", "src/dock/DockFinishPreview.css"].map((f) => readFileSync(join(root, f), "utf8")).join("\n"));
+// The Lens Mobile exhibit is the real phone page with a pretend PC (tools/site/mobile-demo.js) loaded first.
+{
+  const src = join(root, "src-tauri/src/mobile/page");
+  rmSync(join(site, "mobile"), { recursive: true, force: true });
+  for (const f of ["seal.js", "mobile.js", "mobile.css", "icon.svg"]) { mkdirSync(join(site, "mobile"), { recursive: true }); copyFileSync(join(src, f), join(site, "mobile", f)); }
+  const icons = Object.fromEntries(["firefox", "explorer", "spotify", "vscodium", "discord", "steam", "lens-browser", "lens-notes"].map((id) => [id, "data:image/svg+xml;base64," + readFileSync(join(site, "media/icons", `${id}.svg`)).toString("base64")]));
+  writeFileSync(join(site, "mobile/demo.js"), `window.__lensDemoIcons = ${JSON.stringify(icons)};\n` + readFileSync(join(here, "mobile-demo.js"), "utf8"));
+  const html = readFileSync(join(src, "index.html"), "utf8")
+    .replace(/<link rel="manifest"[^>]*>\n?/, "")
+    .replace(/(href|src)="\/(?!\/)/g, '$1="')
+    .replace('<script src="seal.js">', '<script src="demo.js"></script>\n<script src="seal.js">');
+  if (!html.includes('src="demo.js"')) throw new Error("mobile demo: could not inject demo.js into the phone page");
+  write("mobile/index.html", html.replace("<head>", '<head>\n<meta name="robots" content="noindex">'));
+}
 write("index.html", page({ title: "", desc: "Lens, the everything desktop. The open-source desktop where look, apps and AI finally work as one, for Windows 10 and 11. Try it live.", path: "index.html", body: home({ visionHref, apps: appMedia, catalog: appsCat.apps ?? appsCat, packs, stars, dockStyles: await loadDockStyles(), dockFinishes: await loadDockFinishes() }), scripts: ["js/home.js"] }));
 write("download.html", page({ title: "Download", desc: "How to get Lens on Windows 10 and 11, where macOS and Linux stand, releases, and which Windows versions it works on.", path: "download.html", body: download({ log, stars }) }));
 

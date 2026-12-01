@@ -51,4 +51,8 @@ describe("which Dock may close Settings", () => {
     expect(src).toContain('listen<string>("lens://settings-host"');
     expect(src).toContain("settingsHostedBy(myLabel, settingsHost, settingsOpen)");
   });
+  test("Settings dragged off the Dock stays when the Dock hides", () => {
+    expect(hidingDockClosesSettings("dock", "dock", true, false, true, false)).toBe(false);
+    expect(hidingDockClosesSettings("dock", "dock", true, false, true, true)).toBe(true);
+  });
 });
