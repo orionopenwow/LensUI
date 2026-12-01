@@ -40,11 +40,11 @@ describe("Customise rows", () => {
   test("Dock finish summary names the finish and a rim only when one is chosen", () => {
     const c = sampleConfig();
     c.dock = { ...c.dock, finish: undefined, edge: undefined };
-    expect(summary("dockFinish", c)).toBe("Classic");
+    expect(summary("dockFinish", c)).toBe("Matte");
     c.dock = { ...c.dock, finish: "grove", edge: "chamfer" };
-    expect(summary("dockFinish", c)).toBe("Grove · chamfer rim");
+    expect(summary("dockFinish", c)).toBe("Oak · chamfer rim");
     c.dock = { ...c.dock, edge: "none" };
-    expect(summary("dockFinish", c)).toBe("Grove");
+    expect(summary("dockFinish", c)).toBe("Oak");
   });
 
   test("wallpaper summary names Backdrop Lab presets and pictures", () => {

@@ -65,22 +65,25 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Help along the way.** Short first-time hints in Lens Magic, Command and Settings that show once
   and can all be turned off with one switch, styled tooltips, and empty screens that say how they
   fill up.
-- **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
-  any Dock style: 39 original finishes plus Classic, in five even families of eight. Everyday
-  (Matte, Charcoal, Slate, Sharp, Navy, Paper, Flat), Depth & shape (Trench, Soft Bevel, Lifted,
-  Bezel, Bare, Soft Clay, Hairline, Pods), Glass & glow (Tint, Glare, Halo, Prism, Frost, Daylight,
-  Glass Shelf, Neon), Metal & retro (Gunmetal, Beige Box, Brushed, Gel, Machined, Carbon, Anodized,
-  Ribbed) and Crafted (Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold inlay,
-  Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
-  on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
-  full colour. Classic, today's look, stays the default.
+- **Dock finishes, with flat Matte as the new default.** A new Finish setting (Settings > Dock)
+  changes what the Dock is made of, with any Dock style: 24 original finishes in four even families
+  of six, each clearly different at a glance. Everyday (Matte, Classic, Paper, Charcoal, Slate,
+  Navy), Glass & light (Frost, Smoked Glass, Bare, Hairline, Sky, Prism), Bold (Neon, Pods, Bezel,
+  Soft Clay, Tint, Gel) and Materials (Brushed, Carbon, Oak, Saddle leather, Porcelain with gold
+  inlay, Enamel pins). New installs start on Matte, a flat plate in the theme's colours (Make your
+  desktop still offers every finish on first run); anyone already on Classic, the original glossy
+  look, keeps it. The picker shows one family at a time over a colourful stand-in wallpaper, so
+  glass and plate-less finishes show what they do. App icons always stay in full colour.
 - **Dock finishes everywhere.** The finish picker sits near the top of Appearance, under Current
   theme, and in Simple mode (Appearance and Dock & Bar), as well as in Dock & Bar.
-- **Dock icon spacing and running-app marks.** Dock & Bar › Size adds Icon spacing (compact, normal,
-  roomy) and Running app marks (a line, a dot, or none; an app asking for attention still shows its
+- **Dock & Bar, tidied for new users.** Four quick looks (Lens, Glass, Taskbar, Minimal) with live
+  previews come first, then Look (style, finish and rim) is open, and Layout and Behaviour fold
+  away behind a one-line summary, with Advanced last. Every setting is still there.
+- **Dock icon spacing and running-app marks.** Dock & Bar › Layout adds Icon spacing (compact, normal,
+  roomy) and Behaviour adds Running app marks (a line, a dot, or none; an app asking for attention still shows its
   mark). Lens Magic and Command can change both.
-- **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
-  layer over any finish, Classic included.
+- **Dock rims.** Five rim treatments (Chamfer, Pillow, Trench, Groove, Razor) that layer over any
+  finish.
 - **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
   notices, the find chip, the AI drop menu, the voice Dock's cards, the joined search panel and
   Quick Settings opened from the Dock now wear the Dock's finish, edge and text colours, always on a

@@ -1145,6 +1145,75 @@
   gap: 12px;
 }
 
+/* Compact style cards (Dock & Bar › Look): picture and name only; the picked style's line sits above. */
+.tux-dock-grid-compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.tux-dock-grid-compact .tux-dock-card {
+  padding: 6px 6px 8px;
+  gap: 2px;
+}
+.tux-dock-grid-compact .tux-pack-name {
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  .tux-dock-grid-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Quick looks: four whole Docks, one click each. */
+.tux-dock-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .tux-dock-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tux-dock-preset {
+  display: grid;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgb(var(--lens-ink) / 0.03);
+  color: var(--lens-fg);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out), border-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tux-dock-preset:hover {
+  background: rgb(var(--lens-ink) / 0.07);
+}
+.tux-dock-preset.active {
+  border-color: color-mix(in srgb, var(--lens-accent-ui) 55%, rgb(var(--lens-ink) / 0.16));
+  background: rgb(var(--lens-ink) / 0.08);
+}
+.tux-dock-preset:focus-visible {
+  outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring);
+  outline-offset: 2px;
+}
+.tux-dock-preset .dfp {
+  margin-bottom: 4px;
+}
+.tux-dock-preset .dfp.is-selected {
+  border-color: rgb(var(--lens-ink) / 0.1);
+  box-shadow: none;
+}
+.tux-dock-preset-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tux-dock-preset-line {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--lens-fg-secondary);
+}
+
 .tux-dock-card {
   display: flex;
   flex-direction: column;

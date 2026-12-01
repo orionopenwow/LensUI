@@ -112,12 +112,14 @@ pub struct DockConfig {
     /// Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified".
     #[serde(default = "default_dock_style")]
     pub style: String,
-    /// Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
-    /// look) or one of the ids in src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+    /// Dock finish (material of the plate and icon tiles, independent of `style`): "matte" (the
+    /// default, a flat plate), "classic" (the original glossy look) or one of the ids in
+    /// src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
     #[serde(default = "default_dock_finish")]
     pub finish: String,
     /// Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
-    /// "stepped" | "lip" | "groove" | "razor".
+    /// "groove" | "razor". Retired ids ("stepped", "lip") and finishes are mapped on read by
+    /// src/dock/finishes.ts.
     #[serde(default = "default_dock_edge")]
     pub edge: String,
     /// Icon alignment for the Taskbar style: "center" | "left".
@@ -174,7 +176,7 @@ fn default_dock_magnification_range() -> u32 {
 }
 
 fn default_dock_finish() -> String {
-    "classic".into()
+    "matte".into()
 }
 
 fn default_dock_edge() -> String {

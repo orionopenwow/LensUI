@@ -5,6 +5,9 @@ import {
   DOCK_EDGES,
   DOCK_FINISHES,
   DOCK_FINISH_FAMILIES,
+  DEFAULT_DOCK_FINISH,
+  RETIRED_DOCK_EDGES,
+  RETIRED_DOCK_FINISHES,
   dockEdgeClasses,
   dockFinishClasses,
   findDockFinish,
@@ -36,9 +39,13 @@ describe("Dock finishes", () => {
   test("ids are unique, Classic comes first, every family is used", () => {
     const ids = DOCK_FINISHES.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids[0]).toBe("classic");
-    // Five even families of eight: every family fills the pickers' 4 x 2 grid exactly (Classic included).
-    for (const fam of DOCK_FINISH_FAMILIES) expect({ fam: fam.id, n: DOCK_FINISHES.filter((f) => f.family === fam.id).length }).toEqual({ fam: fam.id, n: 8 });
+    // Matte, the default (Campton, 2026-12-01), comes first; Classic, the original look, stays.
+    expect(ids[0]).toBe("matte");
+    expect(DEFAULT_DOCK_FINISH).toBe("matte");
+    expect(ids).toContain("classic");
+    // Four even families of six: every family fills the pickers' 3 x 2 grid exactly (Classic included).
+    expect(DOCK_FINISH_FAMILIES.length).toBe(4);
+    for (const fam of DOCK_FINISH_FAMILIES) expect({ fam: fam.id, n: DOCK_FINISHES.filter((f) => f.family === fam.id).length }).toEqual({ fam: fam.id, n: 6 });
   });
 
   test("every finish but Classic has a token block in finishes.css", () => {
@@ -72,22 +79,57 @@ describe("Dock finishes", () => {
 
   test("classes: Classic adds nothing, others carry their ink", () => {
     expect(dockFinishClasses("classic")).toBe("df-classic");
-    expect(dockFinishClasses(undefined)).toBe("df-classic");
+    expect(dockFinishClasses(undefined)).toBe("df-on df-matte");
     expect(dockFinishClasses("porcelain")).toBe("df-on df-porcelain df-ink-dark");
-    expect(dockFinishClasses("matte")).toBe("df-on df-matte");
-    expect(dockFinishClasses("nope")).toBe("df-classic");
+    expect(dockFinishClasses("tint")).toBe("df-on df-tint");
+    expect(dockFinishClasses("nope")).toBe("df-on df-matte");
+  });
+
+  test("look-alikes were folded: a retired finish or edge moves to the closest one left", () => {
+    for (const [old, now] of Object.entries(RETIRED_DOCK_FINISHES)) {
+      expect(DOCK_FINISHES.some((f) => f.id === old)).toBe(false);
+      expect(DOCK_FINISHES.some((f) => f.id === now)).toBe(true);
+      expect(normalizeDockFinish(old)).toBe(now);
+    }
+    expect(normalizeDockFinish("matte")).toBe("matte");
+    expect(normalizeDockFinish("flat")).toBe("matte");
+    expect(normalizeDockFinish("beige")).toBe("paper");
+    expect(normalizeDockFinish("halo")).toBe("tint");
+    expect(normalizeDockFinish("glare")).toBe("frost");
+    expect(withDockFinish({ dock: { finish: "classic" } }, "gunmetal").dock.finish).toBe("charcoal");
+    for (const [old, now] of Object.entries(RETIRED_DOCK_EDGES)) {
+      expect(DOCK_EDGES.some((e) => e.id === old)).toBe(false);
+      expect(normalizeDockEdge(old)).toBe(now);
+    }
+    expect(normalizeDockFinish("constructor")).toBe("matte");
+    expect(normalizeDockEdge("__proto__")).toBe("none");
+    // Searching an old name still finds where it went ("flat" -> Matte, "mesh" -> Carbon).
+    expect(findDockFinish("flat")?.id).toBe("matte");
+    expect(findDockFinish("mesh")?.id).toBe("carbon");
+  });
+
+  test("every finish keeps its own look: no two token blocks are the same", () => {
+    const seen = new Map<string, string>();
+    for (const f of DOCK_FINISHES.filter((x) => x.id !== "classic")) {
+      const look = ["plate-bg", "plate-border", "tile-bg", "tile-border"].map((t) => block(f.id)!.match(new RegExp(`--df-${t}:([^;]*);`))?.[1].replace(/\s+/g, " ").trim() ?? "").join(" | ");
+      const bg = look;
+      expect({ id: f.id, dup: seen.get(bg) ?? null }).toEqual({ id: f.id, dup: null });
+      seen.set(bg, f.id);
+    }
   });
 
   test("normalise, find and set", () => {
     expect(normalizeDockFinish("brushed")).toBe("brushed");
-    expect(normalizeDockFinish("<script>")).toBe("classic");
+    expect(normalizeDockFinish("<script>")).toBe("matte");
+    expect(normalizeDockFinish(undefined)).toBe("matte");
+    expect(normalizeDockFinish("classic")).toBe("classic");
     expect(findDockFinish("leather")?.id).toBe("saddle");
     expect(findDockFinish("Wood")?.id).toBe("grove");
     expect(findDockFinish("cyberpunk")?.id).toBe("neon");
     expect(findDockFinish("")).toBeNull();
     const c = { dock: { style: "taskbar", finish: "classic", iconSize: 36 } };
     expect(withDockFinish(c, "neon").dock).toEqual({ style: "taskbar", finish: "neon", iconSize: 36 });
-    expect(withDockFinish(c, "bogus").dock.finish).toBe("classic");
+    expect(withDockFinish(c, "bogus").dock.finish).toBe("matte");
   });
 
   test("edges: every edge has a rule and classes", () => {
@@ -97,7 +139,9 @@ describe("Dock finishes", () => {
     }
     expect(dockEdgeClasses("none")).toBe("");
     expect(normalizeDockEdge("x")).toBe("none");
-    expect(withDockEdge({ dock: {} as { edge?: string } }, "lip").dock.edge).toBe("lip");
+    expect(withDockEdge({ dock: {} as { edge?: string } }, "groove").dock.edge).toBe("groove");
+    // Six edges: one even row in the pickers.
+    expect(DOCK_EDGES.length).toBe(6);
   });
 
   test("the finish reaches every Dock flyout, on a solid base, and Dock-anchored Quick Settings", () => {
