@@ -154,6 +154,17 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Starting Lens is one quiet step.** Windows stays as it was while Lens starts, with only a small
+  centred loading bar on screen; every Lens window loads hidden. When the Dock, Top Bar and desktop
+  tab are all ready they appear together and the taskbar goes in the same moment, with no pop-in.
+  Settings no longer opens by itself on every start, and first-run setup waits for the switch. Each
+  update to the main channel now also waits for the full Windows feature run on that commit.
+- **Restart to update no longer shakes the desktop.** The new Lens loads hidden while the old one
+  stays as it was, then takes its place in one step. Other apps' windows stop jumping: Lens only
+  touches the taskbar when it isn't already as asked (each change made Windows re-lay-out every
+  maximised window, also on every settings save), and windows keep their styling across the
+  switch instead of being restyled twice. A Windows test runs the switch (`restart_lens_cmd`) and
+  fails on any moved window, pop-in or gap.
 - **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
   rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
   not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a

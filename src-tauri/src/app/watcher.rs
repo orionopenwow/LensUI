@@ -569,8 +569,11 @@ pub(crate) fn spawn_watcher(
                 // so opening Control Center or focusing apps never lets Windows sneak the taskbar back
                 // Only re-hide when Windows actually brought its taskbar back: re-asserting an
                 // already-hidden taskbar ~2x/s made Explorer relayout the desktop (flicker).
+                // Only while the Dock is up: before Lens takes over the desktop at start-up, and
+                // after the load guard gave the taskbar back, the taskbar stays.
                 if cfg.func.hide_native_taskbar
                     && tick % 8 == 0
+                    && crate::app::loadguard::may_show("dock")
                     && win_taskbar::native_taskbar_visible()
                 {
                     set_native_taskbar_hidden(true);

@@ -1,5 +1,6 @@
 // Start-up smoke (DESIGN.md "Quality assurance"): starts the real Lens exe a few times and fails
-// unless every start brings the Dock and Top Bar up cleanly and within the time budget.
+// unless every start takes over the desktop cleanly (loading bar, then the Dock, Top Bar and
+// desktop tab together, every page ready) within the time budget.
 //
 //   node tests/e2e/startup.mjs                     debug E2E build (src-tauri/target/debug)
 //   LENS_EXE=src-tauri/target/release/lens-ui.exe node tests/e2e/startup.mjs   the build that ships
@@ -36,8 +37,10 @@ const BAD = [
   /The load guard gave up/,
   /Could not watch the (dock|topbar) page/,
   /panicked at/,
+  /The start-up bar could not open/,
 ];
-const READY = /Dock and Top Bar ready after/;
+// The moment Lens takes over the desktop (app::loadguard reveal): every page ready, shown together.
+const READY = /Lens takes over the desktop after [\d.]+s \((\d+) of (\d+) pages ready\)/;
 
 function logSize() {
   try { return statSync(LOG).size; } catch { return 0; }
@@ -67,12 +70,14 @@ async function start(label, budget) {
   proc.stdout.on("data", (b) => out.push(String(b)));
   proc.stderr.on("data", (b) => out.push(String(b)));
   let readyMs = null;
+  let partial = null;
   const text = () => out.join("") + logSince(offset);
   // Wait past the budget too, so a slow start is reported with its real time.
   const limit = Math.max(budget * 2, budget + 30000);
   while (Date.now() - t0 < limit) {
     if (proc.exitCode !== null) break;
-    if (READY.test(text())) { readyMs = Date.now() - t0; break; }
+    const m = READY.exec(text());
+    if (m) { readyMs = Date.now() - t0; partial = m[1] !== m[2] ? `${m[1]} of ${m[2]} pages ready` : null; break; }
     await sleep(100);
   }
   // Let the load guard finish its first look, so a page that dies right after start is caught.
@@ -81,11 +86,12 @@ async function start(label, budget) {
   const bad = all.split(/\r?\n/).filter((l) => BAD.some((re) => re.test(l)));
   const exited = proc.exitCode;
   killLens();
-  const ok = readyMs !== null && readyMs <= budget && bad.length === 0 && exited === null;
+  const ok = readyMs !== null && readyMs <= budget && !partial && bad.length === 0 && exited === null;
   const why = [];
   if (exited !== null) why.push(`Lens exited early (code ${exited})`);
-  if (readyMs === null) why.push(`the Dock and Top Bar never reported ready within ${limit} ms`);
+  if (readyMs === null) why.push(`Lens never took over the desktop within ${limit} ms`);
   else if (readyMs > budget) why.push(`ready after ${readyMs} ms, over the ${budget} ms budget`);
+  if (partial) why.push(`Lens took over the desktop with only ${partial}`);
   for (const l of bad) why.push(`log: ${l.trim()}`);
   console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${readyMs === null ? "never ready" : `${readyMs} ms`}${why.length ? `\n    ${why.join("\n    ")}` : ""}`);
   if (!ok) console.log(`---- log tail (${label}) ----\n${all.split(/\r?\n/).slice(-60).join("\n")}\n----`);

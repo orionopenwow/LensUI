@@ -1,0 +1,115 @@
+// Start-up and update switch on a real Windows desktop (DESIGN.md §9.4). Fails on anything the
+// person would see as messy:
+//   * a cold start: before Lens takes over, only the loading bar ("Lens") may be visible; after,
+//     only the Dock, Top Bar and desktop tab; other apps' windows must not move or hang;
+//   * an update switch (restart_lens_cmd, the same path as Restart to update): the desktop is
+//     never without a Dock, the new Lens replaces the old one within the time limit, no other Lens
+//     window opens or closes on the way (no loading bar either: the old Lens stays up), and other
+//     apps' windows neither move nor hang.
+//
+//   node tests/e2e/switch.mjs     (E2E debug build; needs Playwright and Notepad)
+import { spawn, execFileSync } from "node:child_process";
+import { readFileSync, mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { startLens, page, invoke, sleep, lensCount } from "./lens.mjs";
+
+const root = resolve(import.meta.dirname, "../..");
+const OUT = join(root, "tests/e2e/out");
+const PROBE = join(root, "tests/e2e/winprobe.ps1");
+mkdirSync(OUT, { recursive: true });
+
+const ps = (...args) => execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PROBE, ...args.map(String)], { encoding: "utf8" });
+function sampler(seconds, file, pids) {
+  return spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PROBE, "sample", String(seconds), file, pids.join(",")], { stdio: "ignore" });
+}
+const done = (p) => new Promise((r) => (p.exitCode !== null ? r() : p.on("exit", r)));
+function samples(file) {
+  return readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean).map((l) => {
+    const s = JSON.parse(l);
+    const arr = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+    return { t: s.t, lensPids: arr(s.lensPids), lens: arr(s.lens), wins: arr(s.wins) };
+  });
+}
+const titleOf = (entry) => entry.slice(entry.indexOf("|") + 1);
+const pidOf = (entry) => Number(entry.slice(0, entry.indexOf("|")));
+const SURFACES = new Set(["Lens Dock", "Lens Top Bar", "Lens Desktop Folder"]);
+
+const failures = [];
+const fail = (m) => { failures.push(m); console.log(`FAIL ${m}`); };
+const pass = (m) => console.log(`PASS ${m}`);
+
+function checkWindowsStayed(list, label) {
+  const first = new Map();
+  let moved = 0, hung = 0;
+  for (const s of list) {
+    for (const w of s.wins) {
+      if (!first.has(w.pid)) first.set(w.pid, w.rect);
+      else if (first.get(w.pid) !== w.rect) { if (moved++ < 3) fail(`${label}: Notepad ${w.pid} moved from ${first.get(w.pid)} to ${w.rect}`); }
+      if (w.hung && hung++ < 3) fail(`${label}: Notepad ${w.pid} stopped responding`);
+    }
+  }
+  if (!moved && !hung) pass(`${label}: other apps' windows stayed put and responsive (${list.length} samples)`);
+}
+
+// Two ordinary app windows: one placed, one maximised. Neither may move.
+const pads = [spawn("notepad.exe", [], { detached: true, stdio: "ignore" }), spawn("notepad.exe", [], { detached: true, stdio: "ignore" })];
+await sleep(2500);
+ps("place", pads[0].pid, 220, 180, 640, 420);
+ps("maximize", pads[1].pid);
+await sleep(800);
+const padPids = pads.map((p) => p.pid);
+
+let s;
+try {
+  // 1. Cold start.
+  const startFile = join(OUT, "switch-start.jsonl");
+  const probe1 = sampler(40, startFile, padPids);
+  await sleep(1500);
+  s = await startLens();
+  const t0 = Date.now();
+  while (!s.logs.join("").includes("Lens takes over the desktop") && Date.now() - t0 < 60000) await sleep(200);
+  const revealAt = Date.now();
+  if (Date.now() - t0 >= 60000) fail("cold start: Lens never took over the desktop");
+  await sleep(6000);
+  probe1.kill();
+  await done(probe1);
+  const st = samples(startFile);
+  const before = st.filter((x) => x.t < revealAt - 300);
+  const after = st.filter((x) => x.t > revealAt + 1500);
+  const early = new Set(before.flatMap((x) => x.lens.map(titleOf)).filter((t) => t !== "Lens"));
+  if (early.size) fail(`cold start: shown before Lens took over: ${[...early].join(", ")}`);
+  else pass("cold start: only the loading bar before the switch");
+  const extra = new Set(after.flatMap((x) => x.lens.map(titleOf)).filter((t) => !SURFACES.has(t)));
+  if (extra.size) fail(`cold start: other Lens windows on screen after the switch: ${[...extra].join(", ")}`);
+  else pass("cold start: only the Dock, Top Bar and desktop tab after the switch");
+  checkWindowsStayed(st, "cold start");
+
+  // 2. Update switch, same path as Restart to update.
+  const dock = await page(s, "dock");
+  const oldPids = new Set(after.flatMap((x) => x.lensPids));
+  const switchFile = join(OUT, "switch-update.jsonl");
+  const probe2 = sampler(70, switchFile, padPids);
+  await sleep(1500);
+  const asked = Date.now();
+  await invoke(dock, "restart_lens_cmd").catch((e) => fail(`update switch: restart_lens_cmd refused (${e.message})`));
+  await s.browser.close().catch(() => {});
+  await done(probe2);
+  const sw = samples(switchFile);
+  const during = sw.filter((x) => x.t >= asked);
+  const empty = during.filter((x) => !x.lens.some((e) => titleOf(e) === "Lens Dock"));
+  if (empty.length) fail(`update switch: no Dock on screen for ${empty.length} samples (~${empty.length * 100} ms)`);
+  else pass("update switch: a Dock was on screen the whole time");
+  const replaced = during.find((x) => x.lens.some((e) => titleOf(e) === "Lens Dock" && !oldPids.has(pidOf(e))) && !x.lensPids.some((p) => oldPids.has(p)));
+  if (!replaced) fail("update switch: the new Lens did not replace the old one within 70 s");
+  else pass(`update switch: new Lens took over in ${((replaced.t - asked) / 1000).toFixed(1)} s`);
+  const popped = new Set(during.flatMap((x) => x.lens.map(titleOf)).filter((t) => !SURFACES.has(t)));
+  if (popped.size) fail(`update switch: windows opened on the way: ${[...popped].join(", ")}`);
+  else pass("update switch: nothing else opened or closed on screen");
+  checkWindowsStayed(sw, "update switch");
+} finally {
+  try { execFileSync("taskkill", ["/F", "/IM", "lens-ui.exe"], { stdio: "ignore" }); } catch {}
+  for (const p of pads) { try { process.kill(p.pid); } catch {} }
+  for (let i = 0; i < 20 && lensCount() > 0; i++) await sleep(250);
+}
+console.log(failures.length ? `\n${failures.length} problem(s) in the start-up and update switch.` : "\nStart-up and update switch were clean.");
+process.exit(failures.length ? 1 : 0);

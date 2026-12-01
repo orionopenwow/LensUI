@@ -894,6 +894,7 @@ pub fn run() {
             commands::release::get_update_state_cmd,
             commands::release::download_update_cmd,
             commands::release::restart_to_update_cmd,
+            commands::release::restart_lens_cmd,
             commands::release::bug_report_preview,
             commands::release::bug_report_open_issue,
             commands::release::bug_report_save,

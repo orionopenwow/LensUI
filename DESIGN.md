@@ -303,7 +303,7 @@ A surface or change is ready when every line holds:
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
-- [ ] **Starts clean:** the Windows start-up smoke passes and start-up stays inside its budget (§9).
+- [ ] **Starts clean:** the Windows start-up smoke passes, start-up stays inside its budget, and nothing new shows before the switch (§9, §9.4).
 
 ---
 
@@ -338,8 +338,11 @@ reaching anyone again.
 ### 9.2 Before an update reaches anyone (enforced by CI)
 
 - **Main channel** (`main-channel.yml`): the exact release exe that ships is started by the
-  start-up smoke before anything is published. If it fails, nothing is uploaded and the
-  `main-build` tag stays on the last good commit.
+  start-up smoke, and publishing then waits for the same commit's **full Windows feature run**
+  (End-to-end on Windows: start-up smoke, start-up and update switch, every scenario on the real app, Windows put back after
+  quit, Remove all leaves nothing, failsafe chaos, auto-hide with the real cursor, command intents)
+  on a clean Windows runner, a fresh virtual machine each run. Unless both pass, nothing is
+  uploaded and the `main-build` tag stays on the last good commit.
 - **Source folders** (`source_update.rs`): Restart to update follows main only as far as the
   `main-build` tag, so a source folder never builds a commit CI has not seen start. A folder that is
   already past it (a hand pull) stays where it is until CI catches up.
@@ -353,11 +356,41 @@ reaching anyone again.
 | Dock and Top Bar ready, exe start to ready, normal start | 20 s on CI (the load guard's own ready timeout) |
 | Same, every core busy | 60 s, and never a give-up |
 | Main thread stalls at start-up | none over 2 s in `lens.log` |
+| Pages ready at the reveal | all of them (Dock, Top Bar, desktop tab) |
 
 The budgets start generous and only ever get tighter: when main is comfortably under one for a
 week, lower it in its own PR.
 
-### 9.4 When the desktop still breaks
+### 9.4 Starting Lens: one bar, then one switch
+
+Starting Lens should feel as quiet as Windows Explorer starting. Nobody sees Lens's work:
+
+- **Windows stays as it was** while Lens starts: the taskbar, the desktop, the open apps. The only
+  thing Lens puts on screen is one small centred loading bar in Lens's look
+  (`public/boot.html`, `app/boot.rs`), static so it paints at once. It never takes focus.
+- **Every page loads hidden.** The Dock, Top Bar and desktop tab load behind the bar; the other
+  windows (Settings, Apps, Launcher, Overview and the rest) are built hidden only once those three
+  are ready, so they never slow them down. Docks on other displays wait too.
+- **One switch.** When all three are ready, the bar fills and fades, and in the same moment the
+  Dock, Top Bar and desktop tab appear together and the Windows taskbar goes (if it is set to
+  hide). No pop-in, no window appearing on its own, no flash of an empty page.
+- **Nothing opens by itself afterwards.** Settings no longer opens on every start; first-run
+  setup opens only after the switch.
+- **If a page is late** (a busy PC), the bar keeps moving, a stuck main thread doesn't count, and
+  after the budget Lens switches with what is ready while the load guard brings the rest; the
+  taskbar stays until the Dock is there. An update switch shows no bar: the old Lens stays on
+  screen until the new one is ready.
+- **Restart to update is the same switch.** The new Lens loads hidden while the old one stays on
+  screen untouched (its window styling too); when the new one is ready it appears in the same
+  place and the old one steps aside. Other apps' windows keep their place: Lens changes the
+  taskbar only when it isn't already as asked, because every change makes Windows re-lay-out
+  maximised windows.
+- **Proof:** the start-up smoke fails a start that reveals with any page missing or late, and
+  `tests/e2e/switch.mjs` (Windows E2E) samples the screen every 100 ms through a cold start and an
+  update switch: anything shown before the switch other than the bar, any other app's window that
+  moves or hangs, any moment without a Dock, or any window opening on the way is a failure.
+
+### 9.5 When the desktop still breaks
 
 The load guard never leaves someone without a desktop: it brings the Windows taskbar back, says so
 once, and keeps retrying in the background, so the Dock returns by itself once the PC is less
