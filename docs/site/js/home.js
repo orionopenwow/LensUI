@@ -184,6 +184,7 @@ let labDone;
 const labReady = new Promise((r) => { labDone = r; });
 lazy("#themes", (el) => import("./themelab.js").then((m) => m.init(el)).then(() => labDone(window.lensSite.lab)));
 import("./exhibits.js").then((m) => m.init());
+if (document.querySelector(".md")) import("./minidemos.js");
 /** Opens a real app: on the hero desk when it's on, otherwise on the Theme lab's desk. */
 async function openApp(app) {
   if (hero) { const m = await hero; return m.openApp(app); }
@@ -211,7 +212,15 @@ document.querySelectorAll("[data-open-app]").forEach((b) => b.addEventListener("
     const show = (b) => {
       from = b;
       const d = b.dataset;
-      pic.innerHTML = d.popClip && !reducedMotion()
+      // A small app's card holds its live mini demo: the pop-out shows the same demo, larger.
+      const demo = b.querySelector(".md");
+      if (demo) {
+        const big = demo.cloneNode(true), bar = document.createElement("span");
+        bar.className = "md-bar"; bar.append(document.createElement("i"), d.popT);
+        big.prepend(bar);
+        pic.replaceChildren(big);
+      }
+      else pic.innerHTML = d.popClip && !reducedMotion()
         ? `<video muted playsinline loop autoplay poster="${d.popImg}" aria-hidden="true"><source src="${d.popClip}" type="video/mp4"></video>`
         : `<img src="${d.popImg}" alt="">`;
       dlg.querySelector("#pop-t").textContent = d.popT;
