@@ -11462,6 +11462,23 @@
    "source": "docs/FAILSAFE.md"
   },
   {
+   "id": "doc.failsafe.13",
+   "kind": "doc",
+   "title": "Failsafe engineering: 11. The guardian: Windows comes back however Lens ends",
+   "text": "src-tauri/src/guardian/ . Lens's own exit paths (Quit, the panic hook, closing the console) put everything back, but a Lens that is killed (Task Manager, taskkill /F ), crashes in native code, overflows its stack or freezes runs none of them. The guardian covers those. Journal. A running Lens keeps lens-<pid .json in %LOCALAPPDATA%\\LensUI\\guardian : whether it hid the taskbar or desktop icons, which other apps' windows it made see-through or recoloured, pinned on top or minimised for a workspace switch, and whether its live wallpaper or tray host ran. It is rewritten within a second of a change, and at once when the taskbar or icons are hidden or shown. Writes are whole-file-and-rename, so it is never read half written. The guardian process. At start-up Lens copies its exe to lens-guardian-<size -<time .exe in the same folder (once per build) and starts it with --lens-guardian <pid . Tha",
+   "path": [
+    "Docs",
+    "Failsafe engineering",
+    "11. The guardian: Windows comes back however Lens ends"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/FAILSAFE.md",
+    "heading": "11. The guardian: Windows comes back however Lens ends"
+   },
+   "source": "docs/FAILSAFE.md"
+  },
+  {
    "id": "doc.feeds.0",
    "kind": "doc",
    "title": "Lens Feeds",
