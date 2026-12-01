@@ -35,6 +35,34 @@ const ic = {
   up: `<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`,
   undo: `<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/></svg>`,
 };
+// Source glyphs (generic shapes, not the services' logos).
+const src = {
+  at: `<svg class="fe-g" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7"/></svg>`,
+  yt: `<svg class="fe-g fe-yg" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9v6l5-3z"/></svg>`,
+  rss: `<svg class="fe-g" viewBox="0 0 24 24"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.4"/></svg>`,
+};
+const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2);
+const post = (name, handle, ago, av, text, { media = "", stats = [], fresh = false } = {}) => `<div class="fe-post fe-tw${fresh ? " fe-new" : ""}"><span class="fe-av" style="--av:linear-gradient(135deg,${av})">${initials(name)}</span><span class="fe-body"><span class="fe-who"><b>${name}</b><span>${handle} · ${ago}</span></span><span class="fe-txt">${text}</span>${media ? `<span class="fe-media ${media}"><i></i></span>` : ""}<span class="fe-stats"><span>💬 ${stats[0]}</span><span>⟲ ${stats[1]}</span><span>♥ ${stats[2]}</span></span></span></div>`;
+const video = (title, ch, meta, dur, art, word) => `<div class="fe-vid"><span class="fe-thumb ${art}"><b>${word}</b><em>${dur}</em></span><b class="fe-vt">${title}</b><span class="fe-meta">${ch} · ${meta}</span></div>`;
+const news = (source, ago, title, art) => `<div class="fe-news"><span class="fe-nart ${art}"></span><span><span class="fe-meta">${source} · ${ago}</span><b>${title}</b></span></div>`;
+const BADGES = {
+  wa: ["#25d366", `<path d="M12 4a8 8 0 0 0-6.9 12l-1.1 4 4.1-1.1A8 8 0 1 0 12 4z"/><path d="M9.5 9.5c.3 2 2 3.8 4 4.4l1-1"/>`],
+  dc: ["#5865f2", `<path d="M7 8.5c3-1.4 7-1.4 10 0l1.5 7c-1.6 1.2-3.2 1.8-4.5 2l-.8-1.4M7 8.5l-1.5 7c1.6 1.2 3.2 1.8 4.5 2l.8-1.4M8 15.5c2.6 1 5.4 1 8 0"/><circle cx="9.7" cy="12.3" r=".8"/><circle cx="14.3" cy="12.3" r=".8"/>`],
+  sl: ["#611f69", `<path d="M9.5 4.5l-2 15M16.5 4.5l-2 15M5 9h14.5M4.5 15H19"/>`],
+  sms: ["#34c759", `<path d="M5 6h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 17h-8l-4 3v-3H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 6z"/>`],
+  tg: ["#2aabee", `<path d="M20 5L3.5 11.5l5 2 2 5.5 3-3.5 4.5 3.5z"/><path d="M8.5 13.5l9-6.5"/>`],
+};
+const badge = (k) => `<i class="me-src" style="--s:${BADGES[k][0]}"><svg viewBox="0 0 24 24">${BADGES[k][1]}</svg></i>`;
+// ThumbDesk: a binding pill (button name and what it does); n = its turn in the press sequence (-1: none).
+const bind = (btn, act, n, cls = "") => `<div class="td-bind ${cls}"${n >= 0 ? ` style="--n:${n}" data-hit` : ""}><span class="td-bn">${btn}</span><span class="td-key">${act}</span></div>`;
+// A generic controller (not any vendor's): white shell, two sticks, a d-pad and four face buttons.
+const PAD_SVG = `<svg viewBox="0 0 200 132"><path class="td-shell" d="M52 18h96c20 0 32 12 38 36l9 40c4 20-14 34-30 20l-20-20H55l-20 20c-16 14-34 0-30-20l9-40c6-24 18-36 38-36z"/>
+<path class="td-light" d="M80 30h40"/>
+<rect class="td-bump td-b-l" x="40" y="10" width="34" height="9" rx="4.5" style="--n:3"/><rect class="td-bump" x="126" y="10" width="34" height="9" rx="4.5"/>
+<g class="td-dpad" style="--n:2"><path d="M44 42h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path class="td-up" d="M44 42h8v8h-8z"/></g>
+<circle class="td-fb" cx="152" cy="40" r="6"/><circle class="td-fb td-fb-o" cx="164" cy="52" r="6" style="--n:1"/><circle class="td-fb td-fb-x" cx="152" cy="64" r="6" style="--n:0"/><circle class="td-fb" cx="140" cy="52" r="6"/>
+<circle class="td-stick" cx="76" cy="82" r="13"/><circle class="td-stick td-stick-l" cx="76" cy="82" r="7"/><circle class="td-stick" cx="124" cy="82" r="13"/><circle class="td-stick" cx="124" cy="82" r="7"/>
+</svg>`;
 const row = (cls, html) => `<div class="${cls}">${html}</div>`;
 // (Divs are written for readability; miniDemo() turns them into spans, since a card is a <button>.)
 
@@ -43,7 +71,7 @@ const DEMOS = {
   music: [`#f472b6`, `
     <div class="mu-top">
       <div class="mu-art"><i></i></div>
-      <div class="mu-meta"><b>Harbour Lights</b><span>Lumen Bay · Tidelines</span>
+      <div class="mu-meta"><b>Harbour Lights</b><span>Lumen Bay · Tidelines</span><span class="mu-from">Playing in Spotify</span>
         <span class="mu-eq"><i></i><i></i><i></i><i></i><i></i></span></div>
     </div>
     <div class="mu-bar"><span class="mu-t">1:12</span><div class="md-track"><i class="mu-fill"></i></div><span class="mu-t">3:40</span></div>
@@ -70,29 +98,57 @@ const DEMOS = {
     </div>
     <div class="no-sticky"><span class="no-pin"></span>Call Sam<br>at 3 pm</div>`],
 
-  // Calm columns, newest first: a new post slides into the top of a column.
+  // Calm columns, newest first: the people you follow, your YouTube subscriptions and news, side by side.
   feeds: [`#fb923c`, `
-    ${[
-      ["The Daily Teapot", "#fb923c", [["Garden tool library gets the green light", "18m"], ["Canal path reopens this weekend", "1h"]], ["Night market returns to the square", "now"]],
-      ["Woodshop · YouTube", "#ef4444", [["A dovetail jig in ten minutes", "2h"], ["Finishing oak without blotches", "1d"]], null],
-      ["@pip.example", "#a78bfa", [["Shipped the tiny kettle-timer app today", "4m"], ["Search box for every settings page?", "2h"]], null],
-    ].map(([src, c, posts, fresh], k) => `<div class="fe-col${k === 2 ? " md-wide" : ""}" style="--c:${c}"><div class="fe-src"><i></i><b>${src}</b></div><div class="fe-list${fresh ? " fe-live" : ""}">${fresh ? `<div class="fe-post fe-new"><b>${fresh[0]}</b><span><em>New</em>${fresh[1]}</span></div>` : ""}${posts.map(([t, a]) => `<div class="fe-post"><b>${t}</b><span>${a}</span></div>`).join("")}</div></div>`).join("")}`],
+    <div class="fe-col fe-social" style="--c:#38bdf8"><div class="fe-src">${src.at}<b>Following</b></div><div class="fe-list">
+      ${post("Nova Labs", "@novalabs", "now", "#38bdf8,#6366f1", "We just open-sourced our tiny weather-station firmware. Runs for a year on two AA batteries.", { media: "fe-sky", stats: ["18", "64", "412"], fresh: true })}
+      ${post("Pip Thistlewood", "@pip", "4m", "#f472b6,#fb923c", "Shipped my kettle-timer app today. Local-first, no accounts, works offline.", { stats: ["12", "31", "204"] })}
+      ${post("Wren Halloway", "@wren", "2h", "#34d399,#0ea5e9", "Hot take: every settings page should have a search box.", { stats: ["40", "9", "133"] })}
+    </div></div>
+    <div class="fe-col fe-yt" style="--c:#ef4444"><div class="fe-src">${src.yt}<b>YouTube</b></div><div class="fe-list">
+      ${video("A dovetail jig in ten minutes", "Woodshop Weekly", "48K views · 2h", "10:42", "fe-wood", "DOVETAIL<br>JIG")}
+      ${video("I shot on a 1-bit camera for a week", "Pixel &amp; Grain", "210K views · 1d", "14:05", "fe-bit", "1-BIT<br>WEEK")}
+    </div></div>
+    <div class="fe-col fe-rss md-wide" style="--c:#fb923c"><div class="fe-src">${src.rss}<b>News</b></div><div class="fe-list">
+      ${news("The Daily Teapot", "18m", "Garden tool library gets the green light", "fe-n1")}
+      ${news("Orbit Weekly", "1h", "Second test flight for the quiet electric seaplane", "fe-n2")}
+      ${news("Field Notes", "3h", "Why the canal path closes every November", "fe-n3")}
+    </div></div>`],
 
-  // Every inbox in one list: a new message lifts its chat to the top.
+  // Every app's messages in one inbox: WhatsApp, Discord, Slack, SMS, Telegram. A new message lifts its
+  // chat to the top; the pop-out also shows that chat open, with a reply going back through WhatsApp.
   messages: [`#38bdf8`, `
-    <div class="me-list">
-      ${[
-        ["Mum", "M", "#f472b6", "#22c55e", "Dinner on Sunday? 🍝", "now", 1, 3],
-        ["Design team", "D", "#818cf8", "#6366f1", "Ava: new mocks are up", "9:41", 0, 1],
-        ["Jordan", "J", "#fb923c", "#38bdf8", "See you at 6!", "9:12", 0, 2],
-        ["Book club", "B", "#34d399", "#22c55e", "Chapter 7 tonight", "Mon", 0, 3],
-      ].map(([n, l, av, src, msg, t, unread, pos]) => row(`me-row${unread ? " me-hot" : ""}" style="--p:${pos}`, `<span class="me-av" style="--av:${av}">${l}<i style="--s:${src}"></i></span><span class="me-tx"><b>${n}</b><span>${msg}</span></span><span class="me-r"><span>${t}</span>${unread ? `<em>1</em>` : ""}</span>`)).join("")}
+    <div class="me-wrap">
+      <div class="me-list">
+        ${[
+          ["Mum", "M", "#f472b6,#fb7185", "wa", "Dinner on Sunday? 🍝", "now", 2, 3],
+          ["#design-team", "#", "#a78bfa,#6366f1", "sl", "Ava: new mocks are up 🎨", "9:41", 0, 1],
+          ["Pixel Raiders", "PR", "#818cf8,#4f46e5", "dc", "Kai: raid at 9, who's in?", "9:20", 0, 2],
+          ["Jordan", "J", "#fb923c,#f59e0b", "sms", "Running 5 min late!", "9:12", 0, 3],
+        ].map(([n, l, av, s, msg, t, unread, pos]) => row(`me-row${unread ? " me-hot" : ""}" style="--p:${pos}`, `<span class="me-av" style="--av:linear-gradient(135deg,${av})">${l}${badge(s)}</span><span class="me-tx"><b>${n}</b><span>${msg}</span></span><span class="me-r"><span>${t}</span>${unread ? `<em>${unread}</em>` : ""}</span>`)).join("")}
+      </div>
+      <div class="me-chat md-wide">
+        <div class="me-ch"><b>Mum</b>${badge("wa")}<span>WhatsApp</span></div>
+        <div class="me-bub in">Are you still coming Sunday?</div>
+        <div class="me-bub out">Yes! Bringing dessert 🍰</div>
+        <div class="me-bub in me-late">Dinner on Sunday? 🍝 Grandad's coming too</div>
+        <div class="me-reply"><span>Reply on WhatsApp…</span><i class="me-dots"><i></i><i></i><i></i></i></div>
+      </div>
     </div>`],
 
-  // The PC from a controller: the focus ring walks the launcher, A opens.
+  // ThumbDesk's real Controller map: every button's binding around the controller; presses light up.
   thumbdesk: [`#a78bfa`, `
-    <div class="th-grid">${["#f472b6", "#38bdf8", "#fbbf24", "#34d399", "#818cf8", "#fb923c", "#22d3ee", "#c084fc"].map((c, i) => `<span class="th-app" style="--c:${c}"><i></i>${["Music", "Browser", "Notes", "Files", "Store", "Photos", "Mail", "Games"][i]}</span>`).join("")}<span class="th-ring"></span></div>
-    <div class="th-pad"><span class="th-btn th-a">A</span><span class="th-l">Open</span><span class="th-btn th-b">B</span><span class="th-l">Back</span></div>`],
+    <div class="td-head md-wide"><b class="td-brand">thumbdesk<em>.</em></b><span class="td-title">Controller map</span><span class="td-on">Active</span><span class="md-sw"><i></i></span></div>
+    <div class="td-map">
+      <div class="td-side td-l">
+        ${bind("L1", "Esc", 3)}${bind("D-Up", "Scroll ↑", 2, "td-dp")}${bind("D-Left", "Desk ←", -1, "td-dp md-wide")}${bind("L3", "Speed", -1, "md-wide")}
+      </div>
+      <div class="td-pad">${PAD_SVG}</div>
+      <div class="td-side td-r">
+        ${bind("R1", "Tab", -1, "md-wide")}${bind("Cross", "L-Click", 0, "td-x")}${bind("Circle", "R-Click", 1, "td-o")}${bind("Options", "Run: wt.exe", -1, "md-wide")}
+      </div>
+    </div>
+    <div class="td-sticks"><span><i></i><b>Left stick</b> · Primary cursor</span><span class="md-wide"><i></i><b>Right stick</b> · Precision cursor</span></div>`],
 
   // What's slowing the PC: live meters, and the app to blame with an End button.
   monitor: [`#818cf8`, `
@@ -102,6 +158,7 @@ const DEMOS = {
       <div class="md-tile"><span class="md-k">Memory</span><b>13.4 GB</b>${spark(4)}</div>
       <div class="md-tile md-wide"><span class="md-k">Network</span><b data-seq="21.6 MB/s|19.8 MB/s|23.1 MB/s|20.4 MB/s" data-ms="1100">21.6 MB/s</b>${spark(7)}</div>
     </div>
+    <div class="mo-top-apps md-wide">${[["Lens Browser", "34%"], ["Steam", "12%"], ["Teams", "8%"], ["Explorer", "3%"]].map(([n, v]) => `<span><b>${n}</b>${v}</span>`).join("")}</div>
     <div class="mo-who"><span class="mo-dot"></span><span class="md-name"><b>Lens Browser</b> · 34% CPU</span><span class="md-btn mo-end">End</span></div>`],
 
   // A focus countdown with its ring, a pomodoro round and the controls.
@@ -119,7 +176,7 @@ const DEMOS = {
   calculator: [`#22d3ee`, `
     <div class="ca-disp"><span class="ca-q"><span>12% of 340 + 18</span></span><b class="ca-a">= 58.8</b></div>
     <div class="ca-hist">
-      ${[["5 km in miles", "3.11 mi"], ["72 °F in °C", "22.2 °C"], ["2 h 45 m in minutes", "165 min"]].map(([q, a], i) => row(`ca-row${i === 2 ? " md-wide" : ""}`, `<span>${q}</span><b>${a}</b>`)).join("")}
+      ${[["5 km in miles", "3.11 mi"], ["72 °F in °C", "22.2 °C"], ["15% tip on 64.20", "9.63"], ["2 h 45 m in minutes", "165 min"]].map(([q, a], i) => row(`ca-row${i >= 2 ? " md-wide" : ""}`, `<span>${q}</span><b>${a}</b>`)).join("")}
     </div>`],
 
   // The loupe picks pixels off the screen; the colour lands with copy formats.
@@ -155,13 +212,13 @@ const DEMOS = {
     <div class="cb-list">
       <div class="cb-row cb-new md-li"><span class="cb-ic">${ic.link}</span><span class="md-name">lens.example/notes/launch</span><span class="md-val">now</span></div>
       <div class="cb-row md-li"><span class="cb-ic">${ic.text}</span><span class="md-name">Meeting moved to 3:30</span><span class="md-val">2m</span></div>
-      <div class="cb-row md-li"><span class="cb-ic cb-img">${ic.image}</span><span class="md-name">Screenshot 14:02</span><span class="md-val">9m</span></div>
+      <div class="cb-row md-li"><span class="cb-ic cb-img">${ic.image}</span><span class="md-name">Screenshot 14:02</span><span class="md-val">9m</span></div><div class="cb-row md-li md-wide"><span class="cb-ic cb-hex"></span><span class="md-name">#7C5CFF</span><span class="md-val">12m</span></div><div class="cb-row md-li md-wide"><span class="cb-ic">${ic.text}</span><span class="md-name">Order #48213 ships Thursday</span><span class="md-val">1h</span></div>
     </div>`],
 
   // What runs at sign-in and what each one costs; one switch saves seconds.
   startup: [`#fb7185`, `
     <div class="md-head st-head"><span class="md-big"><span class="st-x"><span>18 s</span><span>12 s</span></span></span><span class="md-sub">to start up</span><span class="st-save">Saves 6 s</span></div>
-    ${[["Teams", "High", "hi", 1], ["Spotify", "Medium", "mid", 0], ["OneDrive", "Low", "lo", 0]].map(([n, imp, k, flip]) => row(`st-row md-li${flip ? " st-flip" : ""}`, `<span class="md-name">${n}</span><span class="st-imp st-${k}">${imp}</span><span class="md-sw"><i></i></span>`)).join("")}`],
+    ${[["Teams", "High", "hi", 1], ["Spotify", "Medium", "mid", 0], ["OneDrive", "Low", "lo", 0], ["Discord", "Medium", "mid", 0], ["Steam", "Low", "lo", 0]].map(([n, imp, k, flip], i) => row(`st-row md-li${flip ? " st-flip" : ""}${i > 2 ? " md-wide" : ""}`, `<span class="md-name">${n}</span><span class="st-imp st-${k}">${imp}</span><span class="md-sw"><i></i></span>`)).join("")}`],
 };
 
 export const MINI_DEMOS = Object.keys(DEMOS);

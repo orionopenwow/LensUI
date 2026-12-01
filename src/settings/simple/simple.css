@@ -183,7 +183,7 @@
   transition: box-shadow var(--lens-dur-fast) var(--lens-ease-out), background var(--lens-dur-fast) var(--lens-ease-out);
 }
 .ss-dock:hover, .ss-order:hover, .ss-engine:hover:not(:disabled) { background: rgb(var(--lens-ink) / 0.07); }
-.ss-dock.on, .ss-order.on, .ss-engine.on { box-shadow: inset 0 0 0 1.5px var(--lens-accent-ui); }
+.ss-dock.on, .ss-order.on, .ss-engine.on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lens-accent-ui) 55%, rgb(var(--lens-ink) / 0.16)); }
 .ss-dock:focus-visible, .ss-order:focus-visible, .ss-engine:focus-visible, .ss-edge:focus-visible { outline: 2px solid var(--lens-accent-ui); outline-offset: 2px; }
 .ss-dock > :first-child { width: 100%; }
 .ss-dock-name { font-weight: 600; }
@@ -201,7 +201,7 @@
 
 .ss-edges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .ss-edge { position: relative; height: 44px; border: 0; border-radius: 8px; background: rgb(var(--lens-ink) / 0.05); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.08); cursor: pointer; }
-.ss-edge.on { box-shadow: inset 0 0 0 1.5px var(--lens-accent-ui); }
+.ss-edge.on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lens-accent-ui) 55%, rgb(var(--lens-ink) / 0.16)); }
 .ss-edge-bar { position: absolute; border-radius: 3px; background: rgb(var(--lens-ink) / 0.45); }
 .ss-edge.on .ss-edge-bar { background: var(--lens-accent-ui); }
 .edge-bottom .ss-edge-bar { left: 30%; right: 30%; bottom: 5px; height: 5px; }

@@ -44,6 +44,7 @@ import {
   resolveDockAlignment,
   resolveSystemArea,
   dockShowsLauncher,
+  dockSpacingClasses,
 } from "../dock/styles";
 import { placeDockMenu, placeHoverCard } from "../dock/placement";
 import { useDockReflow } from "../dock/reflow";
@@ -124,6 +125,8 @@ export const DockSurface: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Settings can be dragged off the Dock: the fused top edge follows where it actually is.
   const [settingsDocked, setSettingsDocked] = useState(true);
+  const settingsDockedRef = useRef(true);
+  settingsDockedRef.current = settingsDocked;
   const [activeSettingsTab, setActiveSettingsTab] = useState<string>("system");
   // With a Dock on every display, Settings opens on the display it was invoked from and belongs
   // to that display's Dock (lens://settings-host). Only that Dock lights its gear, joins Settings
@@ -593,7 +596,7 @@ export const DockSurface: React.FC = () => {
         closeInDockLauncher();
         // Settings belongs to the Dock it was opened from: another Dock's hide (or the watcher's
         // ~2 s re-send of "still hidden") must never close it (src/dock/settingsOwner.ts).
-        if (hidingDockClosesSettings(me.label, settingsHostRef.current, shownBefore, e.payload, settingsOpenRef.current)) {
+        if (hidingDockClosesSettings(me.label, settingsHostRef.current, shownBefore, e.payload, settingsOpenRef.current, settingsDockedRef.current)) {
           void hideSurface("settings", "Dock");
           setSettingsOpen(false);
         }
@@ -1051,7 +1054,7 @@ export const DockSurface: React.FC = () => {
   return (
     <div
       data-guide-id="dock"
-      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`}
+      className={`dock-stage dock-edge-${edge} dock-style-${dockStyle} dock-align-${alignment} ${isBar ? "is-bar" : ""} ${systemInDock ? "has-dock-system" : ""} ${magnification !== "off" ? `mag-on mag-${magnification}` : ""} ${launchAnimation !== "lift" ? `launch-${launchAnimation}` : ""} ${showLabels ? "show-labels" : ""} icon-theme-${iconTheme} icon-shape-${iconShape} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)} ${dockSpacingClasses(config.dock)}`}
       style={{
         ["--dock-effective-icon-size" as string]: `${
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize

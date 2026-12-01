@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
+  shows it in a row pinned under the page header on every page, with Get the update or Restart to
+  update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
+  Works for installed copies and for Lens run from the source folder.
 - **Real Windows icons in Lens file lists.** The Desktop drawer, Organise, Dock search, the Launcher
   and the Palette now show the icons File Explorer shows: proper folders, app and file-type icons,
   and previews of pictures and videos. Settings › Appearance › Dock and app icons › **File and folder
@@ -62,13 +66,19 @@ up and migrates `%APPDATA%\LensUI` where it can.
   and can all be turned off with one switch, styled tooltips, and empty screens that say how they
   fill up.
 - **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
-  any Dock style: 39 original finishes in five families. Everyday (Matte, Charcoal, Slate, Trench,
-  Soft Bevel, Tint, Lifted, Glare, Gunmetal, Bezel, Sharp, Bare, Navy, Paper, Halo), Modern (Soft
-  Clay, Flat, Prism, Hairline, Pods), Glass & light (Frost, Daylight, Glass Shelf), Retro &
-  skeuomorphic (Beige Box, Brushed, Gel, Machined) and Futuristic and tactile materials (Neon,
-  Carbon, Anodized, Ribbed, Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold
-  inlay, Enamel pins, Foundry cast iron). Each has light and dark versions and keeps app icons in
+  any Dock style: 39 original finishes plus Classic, in five even families of eight. Everyday
+  (Matte, Charcoal, Slate, Sharp, Navy, Paper, Flat), Depth & shape (Trench, Soft Bevel, Lifted,
+  Bezel, Bare, Soft Clay, Hairline, Pods), Glass & glow (Tint, Glare, Halo, Prism, Frost, Daylight,
+  Glass Shelf, Neon), Metal & retro (Gunmetal, Beige Box, Brushed, Gel, Machined, Carbon, Anodized,
+  Ribbed) and Crafted (Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold inlay,
+  Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
+  on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
   full colour. Classic, today's look, stays the default.
+- **Dock finishes everywhere.** The finish picker sits near the top of Appearance, under Current
+  theme, and in Simple mode (Appearance and Dock & Bar), as well as in Dock & Bar.
+- **Dock icon spacing and running-app marks.** Dock & Bar › Size adds Icon spacing (compact, normal,
+  roomy) and Running app marks (a line, a dot, or none; an app asking for attention still shows its
+  mark). Lens Magic and Command can change both.
 - **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
   layer over any finish, Classic included.
 - **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
@@ -152,6 +162,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   could turn into a dark grey box when Lens couldn't read the title bar, or slowly get darker after
   hovers and light flyouts passed over it. Lens now takes the colour from the title bar beside the
   buttons, keeps the native buttons showing until it knows the colour, and no longer drifts.
+- **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
+  keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
+  it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
+  sits on it or the pointer is over it, on every display; Settings closes on its own pop-out delay
+  as before. Settings dragged off the Dock no longer closes when the Dock hides.
 - **The Lens Magic orb in the Top Bar is crisp and colourful.** At 16 px the orb shrank its big
   look, a nebula floating in a dark lens with three sparkles, into a muddy dark smudge. Orbs of 24 px
   and under now take a small pose of their own: colour fills the disc, with no blur, a single glint

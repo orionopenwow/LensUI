@@ -40,9 +40,9 @@ function Voice() {
       setS((x) => ({ ...x, heard: words.slice(0, i).join(" "), partial: i < words.length }));
       if (i >= words.length) {
         clearInterval(word);
-        setTimeout(() => { clearInterval(wave); setS((x) => ({ ...x, phase: "thinking", listening: false, partial: false })); }, 700);
+        setTimeout(() => { clearInterval(wave); setS((x) => ({ ...x, phase: "thinking", listening: false, partial: false })); }, 400);
       }
-    }, 260);
+    }, 170);
     return () => { clearInterval(wave); clearInterval(word); };
   }, [text]);
   if (!text) return null;

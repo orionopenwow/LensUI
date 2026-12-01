@@ -53,7 +53,7 @@ export const STEP_MS = 5200;
 function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
   const cap = ex.querySelector(".xcap-t") ?? ex.querySelector(".xcap"), dots = [...ex.querySelectorAll(".xdots i")], pause = ex.querySelector("[data-xpause]");
   const capK = ex.querySelector(".xcap-k"), capL = ex.querySelector(".xcap-l"), strip = ex.querySelector(".xcap");
-  let i = 0, timer = 0, seen = false, held = false, paused = false, taken = false;
+  let i = 0, timer = 0, seen = false, held = false, paused = false, taken = false, busy = false;
   const show = (k) => {
     i = (k + n) % n;
     dots.forEach((d, j) => d.classList.toggle("on", j === i));
@@ -62,10 +62,13 @@ function loop(ex, n, onStep, caps = [], labels = [], ms = STEP_MS) {
       if (reducedMotion()) put();
       else { strip.classList.add("is-fade"); setTimeout(() => { put(); strip.classList.remove("is-fade"); }, 260); }
     }
-    onStep(i);
+    // A step that returns a promise holds the clock until its action has played (slow machines).
+    busy = false;
+    const r = onStep(i);
+    if (r?.then) { busy = true; const me = i; r.finally(() => { if (i === me) { busy = false; run(); } }); }
   };
   // While a desk window is being dragged (html.is-calm) the loop waits, so the drag gets the frames.
-  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, ms); };
+  const run = () => { clearTimeout(timer); if (seen && !held && !paused && !taken && !busy && !reducedMotion()) timer = setTimeout(() => { if (!document.documentElement.classList.contains("is-calm")) show(i + 1); run(); }, typeof ms === "function" ? ms(i) : ms); };
   const hold = (on) => { held = on; run(); };
   ex.addEventListener("pointerenter", () => hold(true));
   ex.addEventListener("pointerleave", () => hold(false));
@@ -180,7 +183,7 @@ function agent(ex) {
   const browserAt = (sceneId) => {
     if (!desk.byApp("browser")) desk.open("browser", [0.12, 0.02]);
     const w = desk.byApp("browser"); if (w) desk.setRect(w, { x: desk.W * 0.06, y: desk.TOP + 8, w: desk.W * 0.88, h: desk.H - desk.TOP - 96 }, { animate: false });
-    if (sceneId) desk.scene("browser", `browser.html?site=1&scene=${sceneId}`);
+    if (sceneId) desk.scene("browser", `browser.html?site=1&scene=${sceneId}`, { keep: true });
     return w;
   };
   async function step(k) {
@@ -198,44 +201,215 @@ function agent(ex) {
       for (const w of [...desk.wins.values()]) desk.close(w.id);
       const d = desk.dockIconAt("browser") ?? { x: desk.W / 2, y: desk.H - 40 };
       go({ x: d.x - 22, y: d.y - 22, w: 44, h: 44 }, "click", "Open Lens Browser", null, 2);
-      if (!(await wait(1800, g))) return;
+      if (!(await wait(520, g))) return;
       clickDock("Lens Browser");
-      if (!(await wait(250, g))) return;
+      if (!(await wait(120, g))) return;
       browserAt("home");
     } else if (k === 2) {
       browserAt("home");
       if (!(await ready("browser", g))) return;
-      if (!(await wait(400, g))) return;
+      if (!(await wait(150, g))) return;
       const box = inWin("browser", ".lb-newtab-search") ?? { x: desk.W * 0.4, y: desk.H * 0.3, w: 300, h: 40 };
-      go(box, "type", "Type the search", "dinner for 4 near me, Friday 8 pm", 3);
+      const q = "dinner for 4 near me, Friday 8 pm";
+      go(box, "type", "Type the search", q, 3);
+      // The words really land in the browser's box, a letter at a time.
+      if (!(await wait(420, g))) return;
+      const input = desk.doc("browser")?.querySelector(".lb-newtab-search input");
+      if (input) { input.focus({ preventScroll: true }); for (let c = 1; c <= q.length; c++) { input.value = q.slice(0, c); if (!(await wait(26, g))) return; } }
     } else if (k === 3) {
       browserAt("dinner-plan");
       if (!(await ready("browser", g))) return;
-      if (!(await wait(900, g))) return;
-      const row = inWin("browser", "tbody tr") ?? (() => { const w = desk.byApp("browser"); return w ? { x: w.x + w.w * 0.12, y: w.y + w.h * 0.45, w: w.w * 0.4, h: 40 } : { x: desk.W * 0.3, y: desk.H * 0.45, w: 300, h: 40 }; })();
+      if (!(await wait(250, g))) return;
+      const row = inWin("browser", "[data-place]") ?? (() => { const w = desk.byApp("browser"); return w ? { x: w.x + w.w * 0.12, y: w.y + w.h * 0.45, w: w.w * 0.4, h: 40 } : { x: desk.W * 0.3, y: desk.H * 0.45, w: 300, h: 40 }; })();
       go(row, "click", "Pick Harbor & Vine", null, 4);
     } else {
       const w = browserAt("dinner");
       if (!(await ready("browser", g))) return;
-      const btn = inWin("browser", "button[style*='d4383c'], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
+      const btn = inWin("browser", "[data-book], .lb-page button") ?? (w ? { x: w.x + w.w * 0.2, y: w.y + w.h * 0.78, w: 160, h: 36 } : { x: desk.W * 0.3, y: desk.H * 0.7, w: 160, h: 36 });
       go(btn, "click", "Book: asks first", null, 5);
-      if (!(await wait(1800, g))) return;
+      if (!(await wait(650, g))) return;
       mount(cardH);
       card.hidden = false;
-      if (!reducedMotion()) card.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+      if (!reducedMotion()) card.animate([{ opacity: 0, transform: "translateY(12px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
     }
   }
   const st3 = data(ex);
-  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), 8000);
+  // Brisk: each step is over in a couple of seconds; the OK card gets the longest look.
+  const AGENT_MS = [2300, 1900, 2700, 2300, 4600];
+  loop(ex, st3.length || 5, (k) => step(k), st3.map((x) => x[2]), st3.map((x) => x[1]), (k) => AGENT_MS[k] ?? 2600);
   window.lensSite = { ...(window.lensSite ?? {}), agentDesk: desk };
 }
 
-// ---- Lens Browser: the real BrowserSurface, three of its states --------------------------------------
+// ---- Lens Browser: one real browser, two tours ---------------------------------------------------------
+// The real BrowserSurface (the "results" scene) with a guide on top: the Lens orb hops from part to part,
+// a soft spotlight follows it and dims the rest a little, and a popover explains each part. Nothing
+// advances on its own: Next, Back and Skip (or →, ← and Esc). With reduced motion it moves without
+// animating. Stops come from BROWSER_TOURS in tools/site/pages.mjs.
 function browser(ex) {
-  stage(ex.querySelector(".xstage"));
-  const holder = ex.querySelector(".xf");
-  const st3 = data(ex);
-  loop(ex, st3.length || 3, (k) => mount(holder, `browser.html?site=1&scene=${st3[k]?.[0] ?? "home"}`), st3.map((x) => x[2]), st3.map((x) => x[1]));
+  const xs = ex.querySelector(".xstage");
+  stage(xs);
+  const holder = ex.querySelector(".xf"), layer = ex.querySelector(".bt-layer"), spot = ex.querySelector(".bt-spot"), orb = ex.querySelector(".bt-orb");
+  const start = ex.querySelector(".bt-start"), again = ex.querySelector(".bt-again"), pop = ex.querySelector(".bt-pop"), live = ex.querySelector(".bt-live");
+  const $ = (c) => pop.querySelector(c);
+  const next = $(".bt-next"), skip = $(".bt-skip"), dots = $(".bt-dots");
+  const back = Object.assign(document.createElement("button"), { type: "button", className: "bt-back", textContent: "Back" });
+  next.before(back);
+  xs.append(layer); // unscaled, clipped to the stage's rounded corners
+  const tours = (() => { try { return JSON.parse(ex.querySelector(".xdata").textContent); } catch { return {}; } })();
+  let tour = null, id = "", i = 0, orbAt = null, mode = "start";
+  mount(holder);
+  const doc = () => { try { return holder.querySelector("iframe")?.contentDocument; } catch { return null; } };
+  const k = () => xs._k || xs.clientWidth / 1180;
+  const narrow = () => xs.clientWidth < 700;
+  const box = () => ({ x: xs.offsetLeft, y: xs.offsetTop, w: xs.clientWidth, h: xs.clientHeight });
+
+  /** Scrolls a target into view inside its own scroll box (never the page), centred. */
+  const reveal = (el) => {
+    for (let p = el.parentElement; p && p !== el.ownerDocument.body; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY;
+      if (!/(auto|scroll)/.test(oy) || p.scrollHeight <= p.clientHeight + 2) continue;
+      const pr = p.getBoundingClientRect(), er = el.getBoundingClientRect();
+      if (er.top >= pr.top && er.bottom <= pr.bottom) return false;
+      p.scrollTo({ top: p.scrollTop + (er.top - pr.top) - Math.max(0, (pr.height - er.height) / 2), behavior: reducedMotion() ? "auto" : "smooth" });
+      return true;
+    }
+    return false;
+  };
+  /** The stop's target(s) as one rect in stage px (unscaled design px × k), or null if not there yet. */
+  const els = (stop) => { const d = doc(); if (!d) return []; let list = [...d.querySelectorAll(stop[0])]; if (stop[3]?.nth != null) list = list.slice(stop[3].nth, stop[3].nth + 1); return list; };
+  const rectOf = (stop) => {
+    const rs = els(stop).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+    if (!rs.length) return null;
+    const pad = 6, s = k();
+    const x1 = Math.max(2, Math.min(...rs.map((r) => r.left)) - pad), y1 = Math.max(2, Math.min(...rs.map((r) => r.top)) - pad);
+    const x2 = Math.min(1178, Math.max(...rs.map((r) => r.right)) + pad), y2 = Math.min(658, Math.max(...rs.map((r) => r.bottom)) + pad);
+    return { x: x1 * s, y: y1 * s, w: (x2 - x1) * s, h: (y2 - y1) * s };
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  /** Moves the orb to a point in .bx px: a small hop along an arc, or straight there with reduced motion. */
+  const R = 17;
+  const orbTo = (x, y, hop = true) => {
+    const to = `translate(${x - R}px, ${y - R}px)`;
+    if (orbAt && hop && !reducedMotion()) {
+      const [fx, fy] = orbAt, d = Math.hypot(x - fx, y - fy);
+      if (d > 2) {
+        const lift = Math.min(70, 16 + d * 0.22);
+        orb.animate([
+          { transform: `translate(${fx - R}px, ${fy - R}px)` },
+          { transform: `translate(${(fx + x) / 2 - R}px, ${Math.min(fy, y) - lift - R}px) scale(1.12)`, offset: 0.5 },
+          { transform: to },
+        ], { duration: clamp(380 + d * 0.5, 480, 760), easing: "cubic-bezier(.45,0,.2,1)" });
+      }
+    }
+    orb.style.transform = to;
+    orbAt = [x, y];
+  };
+
+  /** Lays out spotlight, orb and popover for the current stop. instant = no hop (resize, scroll). */
+  let placeGen = 0;
+  const place = async (instant = false) => {
+    const g = ++placeGen, b = box();
+    ex.classList.toggle("is-narrow", narrow());
+    if (mode === "start") {
+      layer.classList.add("is-on");
+      Object.assign(spot.style, { left: `${b.w / 2}px`, top: `${b.h / 2}px`, width: "0px", height: "0px" });
+      if (narrow()) orbTo(b.x + b.w / 2, b.y + b.h / 2, !instant);
+      else { const sr = start.getBoundingClientRect(), er = ex.getBoundingClientRect(); orbTo(sr.left - er.left + sr.width / 2, sr.top - er.top, !instant); }
+      return;
+    }
+    if (mode === "idle") {
+      layer.classList.remove("is-on");
+      orbTo(again.offsetLeft - R - 6, again.offsetTop + again.offsetHeight / 2, !instant);
+      return;
+    }
+    const stop = tour.stops[i];
+    const el = els(stop)[0];
+    if (el && !instant && reveal(el)) await new Promise((r) => setTimeout(r, reducedMotion() ? 30 : 420));
+    if (g !== placeGen) return;
+    const r = rectOf(stop);
+    if (!r) { setTimeout(() => g === placeGen && place(instant), 200); return; }
+    layer.classList.add("is-on");
+    ex.classList.toggle("is-instant", instant);
+    Object.assign(spot.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    // The popover goes beside the spot where it fits (right, left, below, above), else inside it.
+    let side = "in", px = 0, py = 0;
+    if (!narrow()) {
+      const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 18, m = 10;
+      const fitsX = (x) => x >= m && x + pw <= b.w - m, fitsY = (y) => y >= m && y + ph <= b.h - m;
+      const cy = clamp(r.y + r.h / 2 - ph / 2, m, b.h - ph - m), cx = clamp(r.x + r.w / 2 - pw / 2, m, b.w - pw - m);
+      if (fitsX(r.x + r.w + gap)) [side, px, py] = ["right", r.x + r.w + gap, cy];
+      else if (fitsX(r.x - gap - pw)) [side, px, py] = ["left", r.x - gap - pw, cy];
+      else if (fitsY(r.y + r.h + gap)) [side, px, py] = ["below", cx, r.y + r.h + gap];
+      else if (fitsY(r.y - gap - ph)) [side, px, py] = ["above", cx, r.y - gap - ph];
+      else [side, px, py] = ["in", clamp(r.x + 20, m, b.w - pw - m), clamp(r.y + r.h - ph - 20, m, b.h - ph - m)];
+      pop.style.left = `${b.x + px}px`; pop.style.top = `${b.y + py}px`;
+    }
+    pop.dataset.side = side;
+    // The orb sits on the spot's edge, on the popover's side.
+    const ey = r.y + Math.min(22, r.h / 2), ex2 = r.x + Math.min(22, r.w / 2);
+    const [ox, oy] = narrow() ? [r.x + r.w, r.y] : { right: [r.x + r.w, ey], left: [r.x, ey], below: [ex2, r.y + r.h], above: [ex2, r.y], in: [r.x + 4, r.y + 4] }[side];
+    orbTo(b.x + clamp(ox, R + 2, b.w - R - 2), b.y + clamp(oy, R + 2, b.h - R - 2), !instant);
+    if (instant) requestAnimationFrame(() => ex.classList.remove("is-instant"));
+  };
+
+  const fill = () => {
+    const stop = tour.stops[i], n = tour.stops.length;
+    const put = () => {
+      $(".bt-pop-tour").textContent = tour.label;
+      $(".bt-pop-n").textContent = `${i + 1} of ${n}`;
+      $(".bt-pop-h").textContent = stop[1];
+      $(".bt-pop-p").textContent = stop[2];
+      next.textContent = i === n - 1 ? "Done" : "Next";
+      back.hidden = i === 0;
+      dots.innerHTML = tour.stops.map((_, j) => `<i class="${j === i ? "on" : j < i ? "was" : ""}"></i>`).join("");
+      live.textContent = `${tour.label}, ${i + 1} of ${n}: ${stop[1]}. ${stop[2]}`;
+    };
+    if (pop.hidden || reducedMotion()) put();
+    else {
+      const body = [$(".bt-pop-h"), $(".bt-pop-p")];
+      body.forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }));
+      setTimeout(() => { put(); body.forEach((e) => e.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" })); }, 130);
+    }
+  };
+  const go = (k2) => { i = clamp(k2, 0, tour.stops.length - 1); fill(); place(); };
+  const begin = (which) => {
+    tour = tours[which]; id = which; if (!tour) return;
+    try { const t = doc()?.querySelector(".lb-thread"); if (t) t.scrollTop = 0; } catch { /* not ready */ }
+    mode = "tour"; start.hidden = true; again.hidden = true;
+    ex.dataset.tour = which;
+    i = 0; fill();
+    pop.hidden = false;
+    if (!reducedMotion()) pop.animate([{ opacity: 0, transform: "translateY(6px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22,1,.36,1)" });
+    place();
+    next.focus({ preventScroll: true });
+  };
+  const end = (focus = true) => {
+    mode = "idle"; tour = null; delete ex.dataset.tour;
+    pop.hidden = true; start.hidden = true; again.hidden = false;
+    live.textContent = "Tour closed. The browser is yours to try.";
+    place();
+    if (focus) again.focus({ preventScroll: true });
+  };
+  const choose = () => { mode = "start"; pop.hidden = true; again.hidden = true; start.hidden = false; delete ex.dataset.tour; place(); start.querySelector(".bt-btn")?.focus({ preventScroll: true }); };
+
+  start.addEventListener("click", (e) => { const t = e.target.closest("[data-tour]"); if (t) begin(t.dataset.tour); });
+  next.addEventListener("click", () => (i >= tour.stops.length - 1 ? end() : go(i + 1)));
+  back.addEventListener("click", () => go(i - 1));
+  skip.addEventListener("click", () => end());
+  again.addEventListener("click", choose);
+  ex.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && mode !== "idle") { e.preventDefault(); end(); }
+    else if (mode === "tour" && e.key === "ArrowRight" && !e.target.closest("iframe")) { e.preventDefault(); next.click(); }
+    else if (mode === "tour" && e.key === "ArrowLeft" && i > 0) { e.preventDefault(); go(i - 1); }
+  });
+  // Re-place on resize, and when the visitor scrolls inside the browser or it reloads (theme switch).
+  let raf = 0;
+  const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => place(true)); };
+  new ResizeObserver(soon).observe(xs);
+  holder.addEventListener("xf-ready", () => { try { doc()?.addEventListener("scroll", () => mode === "tour" && soon(), { capture: true, passive: true }); } catch { /* cross-origin */ } setTimeout(() => place(true), 60); });
+  place(true);
+  ex._tour = { begin, end, next: () => next.click(), get mode() { return mode; }, get stop() { return tour ? [id, i] : null; } };
 }
 
 /**

@@ -6,10 +6,10 @@ const JARGON = /\b[A-Z]-[A-Z]-[A-Z]\b|\.lenstheme|squircle|hairline|obsidian|tra
 const ROWS = GROUPS.flatMap((g) => g.rows);
 
 describe("Customise rows", () => {
-  test("three groups, nine rows, each with a title and a description", () => {
+  test("three groups, eight rows, each with a title and a description", () => {
     expect(GROUPS.map((g) => g.title)).toEqual(["Lens itself", "Your desktop", "Your theme"]);
-    expect(ROWS).toHaveLength(9);
-    expect(new Set(ROWS.map((r) => r.id)).size).toBe(9);
+    expect(ROWS).toHaveLength(8);
+    expect(new Set(ROWS.map((r) => r.id)).size).toBe(8);
     for (const r of ROWS) {
       expect(r.title.length).toBeGreaterThan(3);
       expect(r.description.endsWith(".")).toBe(true);
@@ -65,7 +65,7 @@ describe("Customise rows in search", () => {
     ["window frames buttons", "setting.theme.customise.frames"],
     ["shape of lens", "setting.theme.customise.shapes"],
     ["dock and app icons", "setting.theme.customise.icons"],
-    ["dock finish", "setting.theme.customise.dockFinish"],
+    ["dock finish", "setting.theme.themetab.dock-finish"],
     ["saved shared themes", "setting.theme.customise.saved"],
     ["light and dark through the day", "setting.theme.customise.schedule"],
   ];

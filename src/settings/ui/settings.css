@@ -159,6 +159,7 @@
   margin: -10px -16px 0;
   padding: 10px 12px 10px 16px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   background: var(--lens-pack-elevated, var(--lens-bg-surface));

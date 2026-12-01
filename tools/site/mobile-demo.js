@@ -23,13 +23,15 @@
   var tile = function (glyph, bg) {
     return "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="' + bg + '"/><text x="24" y="31" font-size="20" text-anchor="middle" fill="#fff" font-family="Arial">' + glyph + "</text></svg>");
   };
+  // Real app icons: the site's own icon set (tools/site/lib/icons.mjs), inlined by build.mjs.
+  var ICONS = window.__lensDemoIcons || {};
   var apps = [
-    ["Edge", "e", "#0b7bd6", true], ["Files", "F", "#d39b22", true], ["Spotify", "S", "#1db954", true], ["VS Code", "VS", "#2a7bd1", false],
-    ["Discord", "D", "#5865f2", false], ["Steam", "St", "#1b2838", false], ["Lens Browser", "L", "#18181b", true], ["Notes", "N", "#18181b", false],
-  ].map(function (a, i) { return { id: "a" + i, name: a[0], icon: tile(a[1], a[2]), running: a[3] }; });
+    ["Firefox", "firefox", "F", "#ff7139", true], ["Files", "explorer", "F", "#d39b22", true], ["Spotify", "spotify", "S", "#1db954", true], ["VSCodium", "vscodium", "VS", "#2a7bd1", false],
+    ["Discord", "discord", "D", "#5865f2", false], ["Steam", "steam", "St", "#1b2838", false], ["Lens Browser", "lens-browser", "L", "#18181b", true], ["Notes", "lens-notes", "N", "#18181b", false],
+  ].map(function (a, i) { return { id: "a" + i, name: a[0], icon: ICONS[a[1]] || tile(a[2], a[3]), running: a[4] }; });
   var windows = [
     { id: "w1", app: "Spotify", title: "Harbour Lights - Neon Coast", icon: apps[2].icon, front: false },
-    { id: "w2", app: "Lens Browser", title: "Lens - a calm desktop for Windows", icon: apps[6].icon, front: true },
+    { id: "w2", app: "Lens Browser", title: "Lens, the everything desktop", icon: apps[6].icon, front: true },
     { id: "w3", app: "Files", title: "Downloads", icon: apps[1].icon, front: false },
   ];
   var art = function (a, b, c) {
