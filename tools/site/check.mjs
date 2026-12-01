@@ -705,7 +705,26 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect(apps.length === 12 && apps.filter((a) => a.img).length >= 8 && !badApps.length, "Lens Apps cards: a lazy, sized screenshot (or Lens's tile), “by” the maker linked to the source, the licence, a screenshot credit and Get", badApps.join(", "));
     expect(await D(() => /screenshots and trademarks belong to each project/i.test(document.querySelector("#apps .apps-fine")?.textContent ?? "")), "the Lens Apps note credits each project's names, screenshots and trademarks");
     expect(!(await page.$("#f-magic video, #byo video, #f-browser video")), "the exhibits are live surfaces, not clips");
-    expect(!!(await page.$("#how-themes")) && (await D(() => /\.lenstheme/.test(document.getElementById("how-themes").textContent))), "“How themes work” sits under the theme lab");
+    expect(!!(await page.$("#how-themes")) && (await D(() => /\.lenstheme/.test(document.getElementById("how-themes").textContent))), "the theme-pack story sits under the theme lab");
+    // Themes gallery: sixteen drawn looks, filters, Try on the demo desk; the story's file is Lens's own.
+    await page.evaluate(() => document.getElementById("theme-gallery").scrollIntoView({ block: "center" }));
+    const galOk = await page.waitForFunction(() => window.lensSite?.gallery && window.lensSite?.lab && document.querySelectorAll("#theme-gallery .tg-slide .tsc").length, null, { timeout: 20000 }).then(() => true, () => false);
+    expect(galOk && (await page.locator("#theme-gallery .tg-strip button").count()) === 16, "the themes gallery shows sixteen looks with a filmstrip");
+    if (galOk) {
+      await page.click('#theme-gallery [data-fam="retro"]');
+      const retro = await D(() => [...document.querySelectorAll("#theme-gallery .tg-strip button")].filter((b) => !b.hidden).length);
+      expect(retro === 4 && (await D(() => document.querySelector(".tg-of").textContent)) === "04", "the gallery's style filters narrow the looks", String(retro));
+      await page.click('#theme-gallery [data-fam="all"]');
+      await page.click("#theme-gallery [data-try]");
+      expect(await page.waitForFunction(() => window.lensSite.lab.committed?.p?.id === window.lensSite.gallery.current.pack, null, { timeout: 5000 }).then(() => true, () => false), "Try on the demo desk puts the closest real pack on the lab desk");
+      await page.evaluate(() => document.getElementById("how-themes").scrollIntoView({ block: "center" }));
+      await page.click('#how-themes [data-tw="export"]');
+      const file = await page.waitForFunction(() => { const t = document.querySelector("#how-themes .tw-code")?.textContent ?? ""; try { const j = JSON.parse(t); return j.lenstheme === 1 && j.pack ? j : null; } catch { return null; } }, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => null);
+      expect(!!file && /^#[0-9A-F]{6}$/.test(file.theme?.customAccent ?? ""), "the Export step shows a real .lenstheme with its custom pack");
+      await page.click('#how-themes [data-tw="import"]');
+      await page.click("#how-themes [data-wear]");
+      expect(await page.waitForFunction(() => /^custom-/.test(window.lensSite.lab.committed?.p?.id ?? ""), null, { timeout: 6000 }).then(() => true, () => false), "Import puts the file you made on the demo desk through Lens's own importer");
+    }
     for (const id of [...(MAGIC_MOUSE_SECTION ? ["f-magic"] : []), "byo", "f-browser"]) {
       await page.evaluate((i) => document.getElementById(i).scrollIntoView({ block: "center" }), id);
       const ok = await page.waitForFunction((i) => { const hs = [...document.querySelectorAll(`#${i} .xf`)]; return hs.length && hs.every((h) => { if (h.closest("[hidden]")) return true; const d = h.querySelector("iframe")?.contentDocument; return h.classList.contains("is-ready") && d && (!h.dataset.marker || d.querySelector(h.dataset.marker)); }); }, id, { timeout: 20000 }).then(() => true, () => false);
