@@ -33,6 +33,8 @@ function samples(file) {
   });
 }
 const titleOf = (entry) => entry.slice(entry.indexOf("|") + 1);
+// Untitled helper windows (WebView2's, the tray's) have no size on screen; only named ones count.
+const named = (entries) => entries.map(titleOf).filter((t) => t.trim() !== "");
 const pidOf = (entry) => Number(entry.slice(0, entry.indexOf("|")));
 const SURFACES = new Set(["Lens Dock", "Lens Top Bar", "Lens Desktop Folder"]);
 
@@ -53,6 +55,23 @@ function checkWindowsStayed(list, label) {
   if (!moved && !hung) pass(`${label}: other apps' windows stayed put and responsive (${list.length} samples)`);
 }
 
+// A returning user: setup already done (a fresh runner profile would open first-run setup, which is
+// full-screen on purpose and checked by failsafe.mjs).
+{
+  const { existsSync, writeFileSync } = await import("node:fs");
+  const cfgPath = join(process.env.APPDATA || "", "LensUI", "config.json");
+  const version = JSON.parse(readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8")).version;
+  if (existsSync(cfgPath)) {
+    const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
+    cfg.onboardingCompleted = true;
+    cfg.setupSeenVersion = version;
+    writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  }
+}
+// A known start: the Windows taskbar shown, as on a normal PC (earlier steps can leave it hidden).
+// Lens, set not to hide it, must then leave it, and the work area, alone.
+execFileSync("cmd.exe", ["/d", "/c", join(root, "Restore-Windows-Taskbar.bat")], { stdio: "ignore" });
+await sleep(1000);
 // Two ordinary app windows: one placed, one maximised. Neither may move.
 const pads = [spawn("notepad.exe", [], { detached: true, stdio: "ignore" }), spawn("notepad.exe", [], { detached: true, stdio: "ignore" })];
 await sleep(2500);
@@ -78,10 +97,11 @@ try {
   const st = samples(startFile);
   const before = st.filter((x) => x.t < revealAt - 300);
   const after = st.filter((x) => x.t > revealAt + 1500);
-  const early = new Set(before.flatMap((x) => x.lens.map(titleOf)).filter((t) => t !== "Lens"));
+  const early = new Set(before.flatMap((x) => named(x.lens)).filter((t) => t !== "Lens"));
   if (early.size) fail(`cold start: shown before Lens took over: ${[...early].join(", ")}`);
   else pass("cold start: only the loading bar before the switch");
-  const extra = new Set(after.flatMap((x) => x.lens.map(titleOf)).filter((t) => !SURFACES.has(t)));
+  // First-run setup is expected on a fresh profile, after the switch.
+  const extra = new Set(after.flatMap((x) => named(x.lens)).filter((t) => !SURFACES.has(t) && t !== "Lens setup"));
   if (extra.size) fail(`cold start: other Lens windows on screen after the switch: ${[...extra].join(", ")}`);
   else pass("cold start: only the Dock, Top Bar and desktop tab after the switch");
   checkWindowsStayed(st, "cold start");
@@ -120,7 +140,7 @@ try {
   const replaced = during.find((x) => x.lens.some((e) => titleOf(e) === "Lens Dock" && !oldPids.has(pidOf(e))) && !x.lensPids.some((p) => oldPids.has(p)));
   if (!replaced) fail("update switch: the new Lens did not replace the old one within 70 s");
   else pass(`update switch: new Lens took over in ${((replaced.t - asked) / 1000).toFixed(1)} s`);
-  const popped = new Set(during.flatMap((x) => x.lens.map(titleOf)).filter((t) => !SURFACES.has(t)));
+  const popped = new Set(during.flatMap((x) => named(x.lens)).filter((t) => !SURFACES.has(t)));
   if (popped.size) fail(`update switch: windows opened on the way: ${[...popped].join(", ")}`);
   else pass("update switch: nothing else opened or closed on screen");
   checkWindowsStayed(sw, "update switch");

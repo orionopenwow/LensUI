@@ -67,7 +67,8 @@ pub(crate) fn finish(app: &AppHandle) {
     std::thread::spawn(move || {
         // The fill and fade take 280 ms in boot.html.
         std::thread::sleep(Duration::from_millis(320));
-        let _ = win.close();
+        // destroy, not close: Lens keeps most windows alive by turning a close into a hide.
+        let _ = win.destroy();
     });
 }
 

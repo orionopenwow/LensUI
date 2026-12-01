@@ -332,7 +332,9 @@ pub(crate) fn run_setup(
         .copied()
         .filter(|&label| {
             if label == "setup" {
-                return crate::commands::setup_flow::setup_due(&initial_config);
+                // Never in the middle of an update switch: the person was using Lens a second ago.
+                let swapping = std::env::var_os(crate::source_update::SWAP_READY_ENV).is_some();
+                return !swapping && crate::commands::setup_flow::setup_due(&initial_config);
             }
             // Lens Command and Lens Cleaner are always built on first use.
             label != "command"
