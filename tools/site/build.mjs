@@ -179,7 +179,8 @@ writeFileSync(join(site, "media/dock-finishes.css"), ["src/dock/finishes.css", "
   const src = join(root, "src-tauri/src/mobile/page");
   rmSync(join(site, "mobile"), { recursive: true, force: true });
   for (const f of ["seal.js", "mobile.js", "mobile.css", "icon.svg"]) { mkdirSync(join(site, "mobile"), { recursive: true }); copyFileSync(join(src, f), join(site, "mobile", f)); }
-  copyFileSync(join(here, "mobile-demo.js"), join(site, "mobile/demo.js"));
+  const icons = Object.fromEntries(["firefox", "explorer", "spotify", "vscodium", "discord", "steam", "lens-browser", "lens-notes"].map((id) => [id, "data:image/svg+xml;base64," + readFileSync(join(site, "media/icons", `${id}.svg`)).toString("base64")]));
+  writeFileSync(join(site, "mobile/demo.js"), `window.__lensDemoIcons = ${JSON.stringify(icons)};\n` + readFileSync(join(here, "mobile-demo.js"), "utf8"));
   const html = readFileSync(join(src, "index.html"), "utf8")
     .replace(/<link rel="manifest"[^>]*>\n?/, "")
     .replace(/(href|src)="\/(?!\/)/g, '$1="')
