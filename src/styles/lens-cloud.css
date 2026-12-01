@@ -8,7 +8,10 @@
      so it's anti-aliased even when the GPU composites the moving blobs (a plain border-radius clip
      on a composited layer comes out stair-stepped at 16px and 125%/150% scaling). */
   -webkit-mask-image: radial-gradient(circle closest-side, #000 calc(100% - 0.75px), transparent 100%);
-  mask-image: radial-gradient(circle closest-side, #000 calc(100% - 0.75px), transparent 100%); }
+  mask-image: radial-gradient(circle closest-side, #000 calc(100% - 0.75px), transparent 100%);
+  /* Its own size drives the small-orb pose below, so every 14-24 px orb (Top Bar, browser rows)
+     adapts without each caller having to opt in. */
+  container-type: size; }
 /* Bezel ring and sparkles are soft-edged gradients, never hairline box-shadows or sub-pixel dots,
    so they stay smooth instead of snapping to uneven device pixels. */
 .lens-cloud::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; --lc-star: max(1.8px, 4.4%);
@@ -33,5 +36,16 @@
 .is-billowing > .lens-cloud, :hover > .lens-cloud { --lc-speed: 0.55; }
 .is-billowing > .lens-cloud i, :hover > .lens-cloud i { opacity: 0.9; }
 .is-billowing > .lens-cloud, :hover > .lens-cloud { animation-duration: 9s; }
+/* Small orbs (Top Bar, menus, browser rows; 24 px and under). The big pose is a nebula floating in a
+   dark lens; shrunk to 16 px the dark rim, shading and fine sparkles took most of the disc and left a
+   muddy smudge. Small orbs instead fill the disc with colour: bigger blobs closer to the middle, no
+   blur, no inner shading, one bright glint in place of three sparkles, and a thin rim. */
+@container (max-width: 24px) {
+  .lens-cloud i { width: 66%; height: 66%; left: calc(17% + var(--lc-x) * 1.5); top: calc(17% + var(--lc-y) * 1.5); opacity: 0.8; filter: none; }
+  .lens-cloud::after { --lc-bezel: 1px;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.45) 40%, rgb(255 255 255 / 0)) 30% 28% / 26% 26% no-repeat,
+      radial-gradient(circle closest-side, transparent calc(100% - 1.5px), rgb(240 241 246 / 0.7) calc(100% - 0.5px), rgb(240 241 246 / 0.45) 100%),
+      radial-gradient(circle, rgb(5 5 7 / 0) 70%, rgb(5 5 7 / 0.45) 100%); }
+}
 @media (prefers-reduced-motion: reduce) { .lens-cloud, .lens-cloud i { animation: none !important; } }
 .is-still .lens-cloud, .is-still .lens-cloud i { animation: none !important; }
