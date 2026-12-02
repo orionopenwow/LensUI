@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { FINISH_SURFACES, flyoutFinishClasses } from "../shell/flyoutFinish";
-import { DOCK_FINISHES } from "../dock/finishes";
+import { DEFAULT_DOCK_FINISH, DOCK_FINISHES, dockFinishClasses } from "../dock/finishes";
 
 const src = join(import.meta.dir, "..");
 const css = readFileSync(join(src, "styles/flyoutFinish.css"), "utf8");
@@ -26,17 +26,20 @@ function walkCss(dir: string): string[] {
 }
 
 describe("Flyouts in the Dock's style", () => {
-  test("Classic with no rim adds only the marker class, so flyouts look as before", () => {
+  test("Classic with no rim adds only the marker class, so flyouts keep the theme's look", () => {
     expect(flyoutFinishClasses("classic", "none")).toBe("lens-fx df-classic");
-    expect(flyoutFinishClasses(undefined, undefined)).toBe("lens-fx df-classic");
-    expect(flyoutFinishClasses("nonsense", "nonsense")).toBe("lens-fx df-classic");
+  });
+
+  test("no finish saved means the default finish, on the flyouts as on the Dock", () => {
+    expect(flyoutFinishClasses(undefined, undefined)).toBe(`lens-fx ${dockFinishClasses(DEFAULT_DOCK_FINISH)}`);
+    expect(flyoutFinishClasses("nonsense", "nonsense")).toBe(`lens-fx ${dockFinishClasses(DEFAULT_DOCK_FINISH)}`);
   });
 
   test("a finish and a rim give the same classes as the Dock itself", () => {
     expect(flyoutFinishClasses("paper", "chamfer")).toBe("lens-fx df-on df-paper df-ink-dark de-on de-chamfer");
     expect(flyoutFinishClasses("saddle", "none")).toBe("lens-fx df-on df-saddle df-ink-light");
     expect(flyoutFinishClasses("frost", "razor")).toBe("lens-fx df-on df-frost de-on de-razor");
-    expect(flyoutFinishClasses("classic", "lip")).toBe("lens-fx df-classic de-on de-lip");
+    expect(flyoutFinishClasses("classic", "groove")).toBe("lens-fx df-classic de-on de-groove");
   });
 
   test("every finish surface is a real window that applies the theme (else it never gets the finish)", () => {

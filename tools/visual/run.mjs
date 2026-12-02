@@ -54,12 +54,12 @@ const STATES = [
   { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
   { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
   // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.8, src/styles/flyoutFinish.css):
-  // a light material (Paper), a dark one with stitching and a rim (Saddle + Lip), and glass (Frost),
+  // a light material (Paper), a dark one with stitching and a rim (Saddle + Groove), and glass (Frost),
   // on the main flyouts. The full matrix with a contrast audit is tools/parity/finishes/surfaces.mjs.
   { id: "flyfinish-qs-paper", surface: "quicksettings", config: "c.dock.finish = 'paper';", sizes: [[404, 580]] },
-  { id: "flyfinish-qs-saddle-lip", surface: "quicksettings", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", sizes: [[404, 580]] },
+  { id: "flyfinish-qs-saddle-groove", surface: "quicksettings", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[404, 580]] },
   { id: "flyfinish-launcher-paper", surface: "launcher", config: "c.dock.finish = 'paper';", sizes: [[780, 640]] },
-  { id: "flyfinish-launcher-saddle-lip", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", sizes: [[780, 640]] },
+  { id: "flyfinish-launcher-saddle-groove", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[780, 640]] },
   { id: "flyfinish-palette-frost", surface: "palette", config: "c.dock.finish = 'frost';", query: "spo", sizes: [[660, 460]] },
   // Lens line icons: the harness hands out app-shortcut icons in request order, which is not stable.
   { id: "flyfinish-desktop-porcelain", surface: "desktopfolder", params: "dfitems=1&fileicons=minimal", config: "c.dock.finish = 'porcelain';", click: ".df-tab", sizes: [[420, 640]] },

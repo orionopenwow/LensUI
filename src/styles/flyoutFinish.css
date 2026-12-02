@@ -28,17 +28,18 @@
 body.lens-fx {
   --fx-scrim: transparent;
 }
-body.lens-fx:is(.df-grove, .df-anodized, .df-shelf, .df-linen, .df-saddle, .df-carbon) {
+body.lens-fx:is(.df-shelf, .df-saddle, .df-carbon, .df-plum) {
   --fx-scrim: rgb(0 0 0 / 0.16);
-}
-body.lens-fx.df-anodized {
-  --fx-scrim: rgb(0 0 0 / 0.22);
 }
 /* Glass and accent washes over a dark theme sit lighter than its surface. */
-:root:not([data-scheme="light"]) body.lens-fx:is(.df-tint, .df-glare, .df-frost) {
-  --fx-scrim: rgb(0 0 0 / 0.16);
+:root:not([data-scheme="light"]) body.lens-fx:is(.df-tint, .df-frost) {
+  --fx-scrim: rgb(0 0 0 / 0.32);
 }
-body.lens-fx:is(.df-concrete, .df-enamel, .df-beige, .df-brushed) {
+/* Slate is a mid stone grey under light text. */
+body.lens-fx.df-slate {
+  --fx-scrim: rgb(0 0 0 / 0.3);
+}
+body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
   --fx-scrim: rgb(255 255 255 / 0.2);
 }
 :root body.lens-fx.df-on:not(.df-bare) :is(
@@ -99,8 +100,8 @@ body.lens-fx:is(.df-concrete, .df-enamel, .df-beige, .df-brushed) {
   .mini, .lmg, .msearch, .mstart-window > .mstart,
   .nt-toast, .szf, .sbar, .magic, .df-menu, .lens-ctx-menu, .lm-menu, .dwg-menu, .lmg-ctx, .ai-provider-menu
 ) {
-  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 40%);
-  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 48%);
+  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 55%);
+  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 55%);
   --lens-link: color-mix(in srgb, var(--df-t-link), var(--df-t-fg) 25%);
 }
 

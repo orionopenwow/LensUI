@@ -30,6 +30,8 @@ for (const preset of ["obsidian", "alabaster-daylight"]) {
   for (const w of WINDOWS) {
     const page = await openSurface(browser, server.base, { surface: w.surface, preset, width: w.size[0], height: w.size[1], reducedMotion: true, colorScheme: preset.includes("daylight") ? "light" : "dark" });
     const tag = `${preset} ${w.surface}`;
+    // New installs start on Matte; Classic is the theme's own look, the baseline here.
+    await set(page, "classic", "none");
     const classic = await paint(page, w.panel);
     if (!classic) { fails.push(`${tag}: no ${w.panel}`); await page.context().close(); continue; }
     await set(page, "paper", "none");
@@ -38,15 +40,15 @@ for (const preset of ["obsidian", "alabaster-daylight"]) {
     if (paper.bg === classic.bg) fails.push(`${tag}: Paper did not repaint the panel`);
     if (!/rgb\((1[0-9]|2[0-9]|3[0-9]), /.test(paper.fg)) fails.push(`${tag}: Paper text is not dark (${paper.fg})`);
     if (!paper.accent) fails.push(`${tag}: no accent fitted to Paper`);
-    await set(page, "saddle", "lip");
+    await set(page, "saddle", "groove");
     const saddle = await paint(page, w.panel);
     if (saddle.bg === paper.bg) fails.push(`${tag}: Saddle did not repaint the panel`);
-    if (!saddle.body.includes("de-lip")) fails.push(`${tag}: rim not on body`);
+    if (!saddle.body.includes("de-groove")) fails.push(`${tag}: rim not on body`);
     if (!/rgb\(2[45][0-9], /.test(saddle.fg)) fails.push(`${tag}: Saddle text is not light (${saddle.fg})`);
     await set(page, "frost", "none");
     const frost = await paint(page, w.panel);
     if (frost.accent) fails.push(`${tag}: a theme-coloured finish kept a fitted accent`);
-    if (frost.body.includes("de-lip") || frost.body.includes("df-saddle")) fails.push(`${tag}: old classes left behind (${frost.body})`);
+    if (frost.body.includes("de-groove") || frost.body.includes("df-saddle")) fails.push(`${tag}: old classes left behind (${frost.body})`);
     await set(page, "bare", "none");
     const bare = await paint(page, w.panel);
     if (bare.bg !== classic.bg || bare.fg !== classic.fg) fails.push(`${tag}: Bare changed the panel`);
