@@ -104,14 +104,14 @@ export function freshTop<T>(c: T): T {
  */
 export function pickBase<T>(next: T, shownCopies: readonly T[]): T | null {
   if (!isObject(next)) return null;
-  const copies = shownCopies.filter(isObject);
+  const copies = (shownCopies as readonly unknown[]).filter(isObject);
   const shared = Object.entries(next).filter(
     ([k, v]) => typeof v === "object" && v !== null && copies.some((c) => c[k] === v),
   );
   if (!shared.length) return null;
   for (let i = copies.length - 1; i >= 0; i--) {
     const c = copies[i];
-    if (shared.every(([k, v]) => c[k] === v)) return c as T;
+    if (shared.every(([k, v]) => c[k] === v)) return c as unknown as T;
   }
   return null;
 }
