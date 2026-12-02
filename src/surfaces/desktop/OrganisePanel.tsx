@@ -391,10 +391,12 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
                 <Sparkles size={20} strokeWidth={2.2} aria-hidden />
               </span>
               <h3>Let Lens Magic suggest folders</h3>
-              {gate === "no-provider" || gate === "needs-key" ? (
+              {gate === "no-provider" || gate === "needs-key" || gate === "handoff" ? (
                 <>
                   <p>
-                    {gate === "needs-key"
+                    {gate === "handoff"
+                      ? "Your Lens Magic answers in the Claude app, and suggesting folders needs an answer back here. Pick a local model or add an API key, or sort by type instead."
+                      : gate === "needs-key"
                       ? `${provider?.label ?? "Your AI"} needs a key before it can help.`
                       : "Lens Magic is off. Pick any AI in Settings. A local model keeps everything on this PC."}
                   </p>
