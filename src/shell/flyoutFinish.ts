@@ -19,8 +19,6 @@
  * Live: applyThemeToDocument calls this on every config change, in every window.
  */
 import { dockEdgeClasses, dockFinishClasses, dockFinishInfo } from "../dock/finishes";
-import "../dock/finishes.css";
-import "../styles/flyoutFinish.css";
 import { scopedAccentVariables, wornAccent } from "../themes/accentTokens";
 
 /** The desktop's own windows: the Dock, the Top Bar and the flyouts and menus they open. */

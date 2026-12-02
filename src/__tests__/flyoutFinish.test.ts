@@ -8,12 +8,22 @@ const src = join(import.meta.dir, "..");
 const css = readFileSync(join(src, "styles/flyoutFinish.css"), "utf8");
 const main = readFileSync(join(src, "main.tsx"), "utf8");
 
-/** Every selector list inside `:is(...)` in flyoutFinish.css, as sorted class lists. */
+/**
+ * Every flyout list in flyoutFinish.css, as sorted selector lists: the selectors of one rule that
+ * share a `:root body.lens-fx…` prefix. (Spelled out one per line, never as a trailing `:is()`,
+ * which Chromium can't bucket by class: with <body> matching, every element would test it.)
+ */
 function isLists(): string[][] {
   const out: string[][] = [];
-  for (const m of css.matchAll(/:is\(\s*([^)]*?)\s*\)\s*(?:,|\{)/g)) {
-    const items = m[1].split(",").map((s) => s.trim()).filter(Boolean);
-    if (items.length > 3 && !items.every((i) => /^\.df-[a-z]+$/.test(i))) out.push([...items].sort());
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of bare.matchAll(/(?:^|[{}])([^{}]+)\{/g)) {
+    const groups = new Map<string, string[]>();
+    for (const sel of m[1].split(",").map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean)) {
+      const p = sel.match(/^(:root body\.lens-fx\S*) (.+)$/);
+      if (!p || p[2].startsWith(".topbar.df-on [role=")) continue; // the Top Bar's own menus ride along
+      groups.set(p[1], [...(groups.get(p[1]) ?? []), p[2]]);
+    }
+    for (const items of groups.values()) if (items.length > 3) out.push([...items].sort());
   }
   return out;
 }
@@ -80,6 +90,10 @@ describe("Flyouts in the Dock's style", () => {
       const block = finishCss.match(new RegExp(`\\n\\.df-${f.id} \\{([\\s\\S]*?)\\n\\}`));
       expect(block?.[1] ?? "", f.id).toMatch(/--df-sample:\s*#[0-9a-f]{6}/i);
     }
+  });
+
+  test("no rule ends in :is() (Chromium would test it on every element of the window)", () => {
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/ :is\([^)]*\)\s*[,{]/);
   });
 
   test("no blur behind a finished flyout (solid base, readable over any wallpaper)", () => {

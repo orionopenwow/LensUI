@@ -4,6 +4,11 @@ import ReactDOM from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import "./styles/tokens.css";
 import "./styles/global.css";
+// Flyouts in the Dock's style (src/shell/flyoutFinish.ts): the finish tokens and the flyout rules, once
+// per window. Imported here, not from flyoutFinish.ts, so the stylesheet is not repeated in every
+// lazily loaded surface's CSS.
+import "./dock/finishes.css";
+import "./styles/flyoutFinish.css";
 import { CrashProbe, QuietBoundary, SurfaceBoundary } from "./failsafe/SurfaceBoundary";
 import { installGlobalHandlers } from "./failsafe/report";
 import { FailsafeNotices } from "./failsafe/FailsafeNotices";
