@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowRight, Bookmark as BookmarkIcon, BookOpen, Captions, ChevronDown, ChevronUp, Download, ExternalLink, Fingerprint, Globe, History as HistoryIcon, Lock,
   Minus, NotebookPen, PanelLeft, PanelRight, PictureInPicture2, Plus, RotateCw, Search, SlidersHorizontal, Sparkles, Star, X,
 } from "lucide-react";
+import { LensCloud } from "../presence/LensCloud";
 import { glideIn, useLingering, usePresence, type Pose } from "../ui/motion";
 import { useLensState } from "../hooks/useLensState";
 import { useScopedAccent } from "../themes/useScopedAccent";
@@ -280,6 +281,8 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   // The sidebar's look, and Lens acting on tabs: every plan is shown in the sidebar first and only
   // applied from its Apply button (Summarise changes nothing, it opens the Ask panel).
   const sidePrefs = sidebarPrefs(appearance.sidebar, DEFAULT_SIDEBAR, SIDEBAR_WIDTH);
+  // Lens home: Lens chat lives in the sidebar, so "Ask" opens the sidebar instead of the side panel.
+  const homeChat = !!sidePrefs.home && sidePrefs.mode === "full" && appearance.tabsLayout !== "horizontal";
   const proposeRef = useRef<(k: TabActionKind) => void>(() => {});
   proposeRef.current = (k) => {
     if (!s) return;
@@ -340,6 +343,10 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   useEffect(() => {
     if (!aiOn && (panel === "ask" || panel === "transcript")) setPanel(null);
   }, [aiOn, panel]);
+  // Lens home: anything that opens Ask opens the sidebar, where Lens chat lives.
+  useEffect(() => {
+    if (homeChat && panel === "ask") { setPanel(null); setSideOpen(true); }
+  }, [homeChat, panel]);
 
   useEffect(() => {
     if (!live) return;
@@ -821,7 +828,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   const findStep = (back: boolean) => find && void findInPage(find, back).then(setFindInfo).catch(oops("search the page"));
   const crumbs = breadcrumb(url);
   const zoom = tab?.zoom ?? 1;
-  const pagePanels = PAGE_PANELS.filter(([id]) => (id === "ask" ? aiOn : id === "transcript" ? aiOn && ai.transcripts : true));
+  const pagePanels = PAGE_PANELS.filter(([id]) => (id === "ask" ? aiOn && !homeChat : id === "transcript" ? aiOn && ai.transcripts : true));
   const inSettings = panel === "customise" || panel === "import" || panel === "ai";
   const panelTabs = inSettings ? SETTINGS_PANELS : pagePanels;
   const horizontal = appearance.tabsLayout === "horizontal";
@@ -943,6 +950,17 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
     />
   ) : null;
 
+  const agentPanel = (
+    <AgentPanel
+      seed={initial?.agent}
+      quick={quick}
+      onAwaiting={setAwaiting}
+      now={initial?.now}
+      acting={tab ? { tabId: tab.id, url: tab.url, title: tab.title, kept: Math.max(0, view.live.length - 1) } : null}
+      onOpenUrl={(u) => void go(u, true)}
+    />
+  );
+
   return (
     <div
       ref={rootRef}
@@ -990,6 +1008,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           onDragTab={setDragTab}
           onLock={() => space && void spaceLock(space.id, !space.locked).then(() => browserState().then(setView)).catch((e) => flash(String(e)))}
           onSettings={() => setPanel(inSettings ? null : "customise")}
+          chat={homeChat && aiOn ? agentPanel : undefined}
         />
       ) : null}
 
@@ -997,8 +1016,8 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         {horizontal && geo.rows[0] === "strip" ? strip : null}
         <header className={`lb-top lb-top-${geo.mode}`} data-tauri-drag-region>
           {sideOpen && !horizontal ? null : (
-            <button data-weight="medium" className="lb-icon-btn" aria-label="Show sidebar" onClick={() => { setSideOpen(true); if (horizontal) saveSettings({ appearance: { ...appearance, tabsLayout: "vertical" } }); }}>
-              <PanelLeft size={16} />
+            <button data-weight="medium" className={`lb-icon-btn${homeChat ? " lb-orb-btn" : ""}`} aria-label={homeChat ? "Show Lens sidebar" : "Show sidebar"} onClick={() => { setSideOpen(true); if (horizontal) saveSettings({ appearance: { ...appearance, tabsLayout: "vertical" } }); }}>
+              {homeChat ? <span className="lb-orb"><LensCloud /></span> : <PanelLeft size={16} />}
             </button>
           )}
           <button data-weight="medium" className="lb-icon-btn" aria-label="Back" disabled={!nav.canBack} onClick={() => combo("alt+left")}><ArrowLeft size={16} /></button>
@@ -1046,7 +1065,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               <Sparkles size={12} /> Approve {awaiting} action{awaiting > 1 ? "s" : ""} <Key k="Ctrl J" />
             </button>
           ) : null}
-          <button data-weight="medium" className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn ? "ask" : "bookmarks")}>
+          <button data-weight="medium" className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn && !homeChat ? "ask" : "bookmarks")}>
             <PanelRight size={15} />
           </button>
           {nav.loading ? <span className="lb-loadbar" role="status" aria-label="Loading page" /> : null}
@@ -1223,16 +1242,9 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               </button>
             ))}
           </div>
-          {aiOn ? (
+          {aiOn && !homeChat ? (
             <div className="lb-panel-body" hidden={shown !== "ask"}>
-              <AgentPanel
-                seed={initial?.agent}
-                quick={quick}
-                onAwaiting={setAwaiting}
-                now={initial?.now}
-                acting={tab ? { tabId: tab.id, url: tab.url, title: tab.title, kept: Math.max(0, view.live.length - 1) } : null}
-                onOpenUrl={(u) => void go(u, true)}
-              />
+              {agentPanel}
             </div>
           ) : null}
           {shown === "transcript" && aiOn ? (

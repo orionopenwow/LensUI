@@ -73,17 +73,11 @@ const radio = (i, inner, cls, extra = "") => `<button type="button" role="radio"
 const DOCK_CHIPS = (n) => [`${cap(word(n))} styles`, "Any edge", "Live window previews", "Calm attention", "Magic from the dock", "Settings joined to the dock"];
 // Scenes of the real BrowserSurface (tools/parity/browser/entry.tsx).
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-// The Lens Browser section: the real browser, and five picks under it. Each pick switches the live
-// browser to a scene of the real BrowserSurface (tools/parity/browser/entry.tsx) and says one thing in
-// plain words. Keep every line true on main (docs/LENS_BROWSER.md, src/lensmagic/brand.ts,
-// src-tauri/src/browser/import/mod.rs for the browsers it imports from).
-const BROWSER_PICKS = [
-  ["ask", "results", S('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>'), "Ask", "Magic, built in.", "Ask about the page or hand it a job. Lens shows what it found, its pick, and why."],
-  ["drive", "dinner", S('<path d="M5 3l14 7-6 2-2 6z"/><path d="M13 13l5 5"/>'), "Let Lens drive", "Lens can take the wheel.", "It clicks, types and fills forms for you, in plain sight. Booking, paying and sending wait for your OK."],
-  ["ai", "ai", S('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'), "Any AI", "Bring the AI you already use.", "Claude, OpenAI, Gemini, or a model running on your own PC. One switch turns it all off."],
-  ["move", "import", S('<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>'), "Move in", "Moves in from any browser.", "Bookmarks, history and tabs from Chrome, Edge, Firefox, Arc, Brave and more. Never your passwords."],
-  ["light", "newtab", S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Light & private", "Light, and yours alone.", "Written from scratch on Edge's engine, so every site works. Sleeping tabs cost no memory. No telemetry, ever."],
-];
+// The Lens Browser section: the real browser with Lens home on (browser.html?site=1&home=1), and one
+// button that plays Lens Magic in it (the steps live in tools/parity/browser/entry.tsx, the pointer and
+// captions in docs/site/js/exhibits.js). Keep the facts true on main (docs/LENS_BROWSER.md,
+// src/lensmagic/brand.ts, src-tauri/src/browser/import/mod.rs).
+const BROWSER_FACTS = ["Built from scratch, and light", "Moves in from Chrome, Edge, Firefox, Arc and more", "Any AI you like, or none", "No telemetry, ever"];
 // What Lens Browser does differently, true on main today (docs/BROWSER_AAA.md, docs/LENS_BROWSER.md,
 // docs/BROWSER_RESEARCH.md for what other AI browsers do).
 const WHY_MOBILE = [
@@ -249,11 +243,14 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 
 <section id="f-browser" class="sec xsec feature bw-sec" aria-labelledby="f-browser-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Light, built from scratch, and no telemetry, ever. Pick a feature, or click around the real thing.</p></div>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Your apps up top, Lens chat beside every page. Click around, or let Lens show you.</p></div>
     <div class="bw bx" data-exhibit="browser">
-      <div class="bw-frame"><div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&scene=${BROWSER_PICKS[0][1]}" data-marker=".lb-root" role="group" aria-label="Lens Browser, the real app, live. Click around to try it."></div></div></div>
-      <p class="dw-info bw-info" aria-live="polite"><span class="dw-info-t"><b>${esc(BROWSER_PICKS[0][4])}</b> ${esc(BROWSER_PICKS[0][5])}</span></p>
-      <div class="bw-ctl"><div class="dw-cards bw-picks" role="radiogroup" aria-label="Lens Browser features"><span class="dw-ind" aria-hidden="true"></span>${BROWSER_PICKS.map(([id, scene, ic, name, title, line], i) => radio(i, `<span class="bw-ic">${ic}</span><span class="dw-name">${esc(name)}</span>`, "dw-card bw-pick", ` data-pick="${id}" data-scene="${scene}" data-title="${esc(title)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div></div>
+      <div class="bw-frame"><div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&home=1&scene=home" data-marker=".lb-root" role="group" aria-label="Lens Browser, the real app, live. Click around to try it."></div></div><div class="bw-ptr" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="bw-bar">
+        <button type="button" class="bw-play" data-weight="medium"><span class="bw-play-orb" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="bw-play-l">Show me the magic</span></button>
+        <p class="bw-cap" aria-live="polite">Lens finds things, compares them and writes it up, right in the browser.</p>
+      </div></div>
+      <p class="bw-facts">${BROWSER_FACTS.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
     </div>
   </div>
 </section>
