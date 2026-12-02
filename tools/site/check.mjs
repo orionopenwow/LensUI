@@ -192,7 +192,7 @@ const deskBox = (page, sel = "#lab-desk") => page.locator(sel).boundingBox();
 /** The full (not thumbnail) dock frame inside a desk host. */
 async function dockIn(page, sel) {
   for (const f of page.frames()) {
-    if (!f.url().includes("live/dock/index.html") || f.url().includes("mini")) continue;
+    if (!f.url().includes("live/dock/index.html")) continue; // the Dock widget's desk uses the six-app ?mini=1 dock too
     const el = await f.frameElement().catch(() => null);
     if (el && (await el.evaluate((x, s) => !!x.closest(s), sel))) return f;
   }
@@ -524,13 +524,17 @@ async function waitDesk(page, sel = "#lab-desk") {
     }
     await D(() => window.lensSite.lab.reset());
   }
-  // The Dock widget: the real top bar and dock, live. Each style, edge and accent changes the real
-  // dock in place: its stage class, its frame's place on the edge, and its marks in the accent.
+  // The Dock widget: the real dock, live, with no top bar, and a step flow under it (Type, Finish, Size,
+  // Feel, then a summary). Each pick changes the real dock in place: its stage class, its frame's place on
+  // the edge, its finish, its icon size, and its marks in the accent.
   {
     await page.evaluate(() => document.getElementById("f-dock").scrollIntoView({ block: "start" }));
-    await page.waitForFunction(() => window.lensSite.dock?.doc("top")?.querySelector(".topbar-wrapper"), null, { timeout: 20000 }).catch(() => {});
     const wd = await (async () => { for (let t = 0; t < 40; t++) { const f = await dockIn(page, "#dock-desk"); if (f && (await f.$(".dock-pill").catch(() => null))) return f; await page.waitForTimeout(250); } return null; })();
-    expect(!!wd && (await D(() => !!window.lensSite.dock.doc("top")?.querySelector(".topbar-wrapper"))), "the Dock widget holds the real top bar and the real dock");
+    expect(!!wd && (await D(() => !document.querySelector("#dock-desk .lx-topbar"))), "the Dock widget holds the real dock and no top bar");
+    // The flow: four step tabs, one step showing at a time, and the section far shorter than the old widget.
+    expect(await D(() => document.querySelectorAll(".dk-steps [role=tab]").length === 4 && [...document.querySelectorAll(".dk-p")].filter((p) => !p.hidden).length === 1 && !document.getElementById("dk-p-0").hidden), "the Dock flow has four steps and opens on Type, one step at a time");
+    const secH = await D(() => document.getElementById("f-dock").getBoundingClientRect().height);
+    expect(secH < 1200, "the Dock section stays compact", `${Math.round(secH)} px`);
     // Every style in the app's DOCK_STYLES (src/dock/styles.ts) has a card with a drawing (the site adds no look-alike
     // variants, see DOCK_VARIANTS); every card's drawing stays inside its box.
     const want = (await import("./lib/dockstyles.mjs").then((m) => m.loadDockStyles()).catch(() => [])).map((d) => d.id);
@@ -563,16 +567,37 @@ async function waitDesk(page, sel = "#lab-desk") {
       await page.click('#dw-styles [role=radio]:has-text("Taskbar")');
       expect(await page.waitForFunction(() => window.lensSite.dock.frame.contentDocument?.querySelector(".dock-stage.dock-style-taskbar"), null, { timeout: 5000 }).then(() => true, () => false), "picking Taskbar turns the real dock into the taskbar", await stage());
       await page.click('#dw-styles [role=radio]:has-text("Floating")');
+      // Next walks the steps; Finish puts a real finish on the dock.
+      await page.click(".dk-next");
+      expect(await D(() => !document.getElementById("dk-p-1").hidden && document.getElementById("dk-t-1").getAttribute("aria-selected") === "true" && document.getElementById("dk-t-0").classList.contains("is-done")), "Next opens the Finish step and marks Type done");
+      await page.click('#dw-fin-tabs [data-fam]:nth-child(3)');
+      const fin = await D(() => document.querySelector("#dw-fins .dw-tiles:not([hidden]) [role=radio]").dataset.finish);
+      await page.click(`#dw-fins [data-finish="${fin}"]`);
+      expect(await page.waitForFunction((f) => window.lensSite.dock.frame.contentDocument?.querySelector(`.df-${f}`), fin, { timeout: 4000 }).then(() => true, () => false), "a finish picked in the flow paints the real dock", fin);
+      await page.click('#dw-fins [data-finish="matte"]').catch(async () => { await page.click('#dw-fin-tabs [data-fam]:nth-child(1)'); await page.click('#dw-fins [data-finish="matte"]'); });
+      await page.click(".dk-next");
+      // Size: Large makes the real dock's icons bigger.
+      const icon = () => wd.evaluate(() => document.querySelector(".dock-pill")?.getBoundingClientRect().width ?? 0);
+      const small = await icon();
+      await page.click('#dw-size [data-v="l"]'); await page.waitForTimeout(700);
+      const big = await icon();
+      expect(big > small, "Large icons make the real dock bigger", `${small} → ${big}`);
+      await page.click('#dw-size [data-v="m"]');
       await page.click('#dw-edges [data-edge="left"]'); await page.waitForTimeout(700);
       const geo = await D(() => { const d = window.lensSite.dock, f = d.frame; return { left: f.offsetLeft, w: f.offsetWidth, h: f.offsetHeight, edge: !!f.contentDocument?.querySelector(".dock-stage.dock-edge-left") }; });
       expect(geo.edge && geo.left === 0 && geo.w < geo.h, "picking Left puts the real dock on the left edge", JSON.stringify(geo));
       await page.click('#dw-edges [data-edge="top"]'); await page.waitForTimeout(500);
       expect(await D(() => !!window.lensSite.dock.frame.contentDocument?.querySelector(".dock-stage.dock-edge-top")), "picking Top moves it under the top bar");
       await page.click('#dw-edges [data-edge="bottom"]'); await page.waitForTimeout(400);
+      await page.click(".dk-next");
       await page.click('#dw-acc [data-acc="#FB7185"]');
       const coral = await page.waitForFunction(() => [...(window.lensSite.dock.frame.contentDocument?.querySelectorAll(".dock-indicator") ?? [])].some((e) => getComputedStyle(e).backgroundColor === "rgb(251, 113, 133)"), null, { timeout: 4000 }).then(() => true, () => false);
       expect(coral && (await D(() => /Coral/.test(document.getElementById("dock-info").textContent))), "an accent picked on the widget paints the real dock's marks and is named");
       await page.click('#dw-acc [data-acc=""]');
+      await page.click(".dk-next");
+      expect(await D(() => !document.getElementById("dk-p-4").hidden && document.querySelectorAll("#dk-sum li").length === 10 && /Floating/.test(document.getElementById("dk-sum").textContent)), "Done shows a summary of every pick");
+      await page.click("#dk-again");
+      expect(await D(() => !document.getElementById("dk-p-0").hidden), "Start over goes back to the first step");
       await page.screenshot({ path: join(shots, "dock-widget.png"), clip: await page.locator("#f-dock").boundingBox() });
     }
   }
@@ -795,9 +820,9 @@ async function waitDesk(page, sel = "#lab-desk") {
     // No "★ 0" / "0" star counts.
     const zero = await page.evaluate(() => [...document.querySelectorAll(".stars")].map((e) => e.textContent.replace(/[★\s]/g, "")).filter((t) => t === "0" || t === ""));
     if (zero.length) lp(`${w}px: a GitHub star count of 0 (or empty) is shown`);
-    // The Dock widget is wide on wide screens.
+    // The Dock widget keeps a readable width on wide screens.
     const dw = await page.$eval("#dock-desk", (d) => d.getBoundingClientRect().width);
-    if (w >= 1440 && dw < 1100) lp(`${w}px: the Dock widget is only ${Math.round(dw)} px wide`);
+    if (w >= 1440 && dw < 960) lp(`${w}px: the Dock widget is only ${Math.round(dw)} px wide`); // a compact card (Campton, 2026-12-02: the old widget was too big)
     // The rainbow word uses the full spectrum (not the accent colour).
     const rb = await page.$eval(".hero .lens-rainbow", (e) => getComputedStyle(e).backgroundImage);
     const dark = /255, 95, 143|ff5f8f/i.test(rb) && /95, 227, 166|5fe3a6/i.test(rb), light = /217, 36, 92|d9245c/i.test(rb) && /15, 138, 95|0f8a5f/i.test(rb);
