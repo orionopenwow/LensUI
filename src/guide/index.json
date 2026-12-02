@@ -500,6 +500,24 @@
    "source": "src/themeux/ThemeTab.tsx"
   },
   {
+   "id": "setting.theme.themetab.in-windows",
+   "kind": "setting",
+   "title": "In Windows",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "In Windows"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "In Windows"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "card.theme.themeschedulecard",
    "kind": "card",
    "title": "Day & night themes",
@@ -1142,7 +1160,7 @@
    "id": "setting.dock.docktab.dock-style",
    "kind": "setting",
    "title": "Dock style",
-   "text": "Picking a style also sets a matching icon size. You can change it below.",
+   "text": "",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1157,38 +1175,20 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
-   "id": "setting.dock.docktab.finish",
+   "id": "setting.dock.docktab.finish-and-rim",
    "kind": "setting",
-   "title": "Finish",
-   "text": "What the Dock is made of. Works with every style, both light and dark themes.",
+   "title": "Finish and rim",
+   "text": "What the Dock is made of. Works with every style.",
    "path": [
     "Settings",
     "Dock & Bar",
-    "Finish"
+    "Finish and rim"
    ],
    "target": {
     "surface": "settings",
     "tab": "dock",
     "card": "DockTab",
-    "label": "Finish"
-   },
-   "source": "src/themeux/DockTab.tsx"
-  },
-  {
-   "id": "setting.dock.docktab.size",
-   "kind": "setting",
-   "title": "Size",
-   "text": "",
-   "path": [
-    "Settings",
-    "Dock & Bar",
-    "Size"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "card": "DockTab",
-    "label": "Size"
+    "label": "Finish and rim"
    },
    "source": "src/themeux/DockTab.tsx"
   },
@@ -1265,28 +1265,10 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
-   "id": "setting.dock.docktab.hide-the-windows-taskbar",
-   "kind": "setting",
-   "title": "Hide the Windows taskbar",
-   "text": "Off by default. Lens always brings the taskbar back when it closes, even after a crash.",
-   "path": [
-    "Settings",
-    "Dock & Bar",
-    "Hide the Windows taskbar"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "card": "DockTab",
-    "label": "Hide the Windows taskbar"
-   },
-   "source": "src/themeux/DockTab.tsx"
-  },
-  {
    "id": "setting.dock.docktab.live-window-previews",
    "kind": "setting",
    "title": "Live window previews",
-   "text": "Hovering a running app shows live pictures of its windows.",
+   "text": "Hover a running app to see its windows.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1304,7 +1286,7 @@
    "id": "setting.dock.docktab.lock-the-dock",
    "kind": "setting",
    "title": "Lock the Dock",
-   "text": "Stops apps being dragged, unpinned or removed by accident.",
+   "text": "Stops apps being dragged or unpinned by accident.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1319,10 +1301,28 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
+   "id": "setting.dock.docktab.hide-the-windows-taskbar",
+   "kind": "setting",
+   "title": "Hide the Windows taskbar",
+   "text": "Lens always brings it back when it closes, even after a crash.",
+   "path": [
+    "Settings",
+    "Dock & Bar",
+    "Hide the Windows taskbar"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "dock",
+    "card": "DockTab",
+    "label": "Hide the Windows taskbar"
+   },
+   "source": "src/themeux/DockTab.tsx"
+  },
+  {
    "id": "setting.dock.docktab.suggest-apps-you-usually-open-now",
    "kind": "setting",
    "title": "Suggest apps you usually open now",
-   "text": "Learned on this PC from your Dock launches; no AI model and nothing sent anywhere. Shows while Lens AI is on.",
+   "text": "Learned on this PC, nothing sent anywhere. Shows while Lens AI is on.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -6674,7 +6674,7 @@
    "id": "setting.theme.customise.icons",
    "kind": "setting",
    "title": "Dock and app icons",
-   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons. Called Icons & folders before Lens 0.6.",
+   "text": "Icon tiles and shapes, Dock folder colour and file icons. Called Icons & folders before Lens 0.6.",
    "path": [
     "Settings",
     "Appearance",

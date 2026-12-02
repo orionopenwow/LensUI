@@ -1383,13 +1383,15 @@ export interface DockConfig {
   /** Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified". */
   style: string;
   /**
-   * Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
-   * look) or one of the ids in src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+   * Dock finish (material of the plate and icon tiles, independent of `style`): "matte" (the
+   * default, a flat plate), "classic" (the original glossy look) or one of the ids in
+   * src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
    */
   finish: string;
   /**
    * Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
-   * "stepped" | "lip" | "groove" | "razor".
+   * "groove" | "razor". Retired ids ("stepped", "lip") and finishes are mapped on read by
+   * src/dock/finishes.ts.
    */
   edge: string;
   /** Icon alignment for the Taskbar style: "center" | "left". */
