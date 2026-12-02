@@ -709,8 +709,8 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect(apps.length === 12 && apps.filter((a) => a.img).length >= 8 && !badApps.length, "Lens Apps cards: a lazy, sized screenshot (or Lens's tile), “by” the maker linked to the source, the licence, a screenshot credit and Get", badApps.join(", "));
     expect(await D(() => /screenshots and trademarks belong to each project/i.test(document.querySelector("#apps .apps-fine")?.textContent ?? "")), "the Lens Apps note credits each project's names, screenshots and trademarks");
     expect(!(await page.$("#f-magic video, #byo video, #f-browser video")), "the exhibits are live surfaces, not clips");
-    expect(!!(await page.$("#how-themes")) && (await D(() => /\.lenstheme/.test(document.getElementById("how-themes").textContent))), "the theme-pack story sits under the theme lab");
-    // Themes gallery: sixteen drawn looks, filters, Try on the demo desk; the story's file is Lens's own.
+    expect(!(await page.$("#how-themes")) && !(await page.$("[data-remix]")), "the old Make-a-look story and its Remix button are gone (Campton, 2026-12-02)");
+    // Themes gallery: sixteen drawn looks, filters, and Try on the demo desk.
     await page.evaluate(() => document.getElementById("theme-gallery").scrollIntoView({ block: "center" }));
     const galOk = await page.waitForFunction(() => window.lensSite?.gallery && window.lensSite?.lab && document.querySelectorAll("#theme-gallery .tg-slide .tsc").length, null, { timeout: 20000 }).then(() => true, () => false);
     expect(galOk && (await page.locator("#theme-gallery .tg-strip button").count()) === 16, "the themes gallery shows sixteen looks with a filmstrip");
@@ -720,14 +720,12 @@ async function waitDesk(page, sel = "#lab-desk") {
       expect(retro === 4 && (await D(() => document.querySelector(".tg-of").textContent)) === "04", "the gallery's style filters narrow the looks", String(retro));
       await page.click('#theme-gallery [data-fam="all"]');
       await page.click("#theme-gallery [data-try]");
-      expect(await page.waitForFunction(() => window.lensSite.lab.committed?.p?.id === window.lensSite.gallery.current.pack, null, { timeout: 5000 }).then(() => true, () => false), "Try on the demo desk puts the closest real pack on the lab desk");
-      await page.evaluate(() => document.getElementById("how-themes").scrollIntoView({ block: "center" }));
-      await page.click('#how-themes [data-tw="export"]');
-      const file = await page.waitForFunction(() => { const t = document.querySelector("#how-themes .tw-code")?.textContent ?? ""; try { const j = JSON.parse(t); return j.lenstheme === 1 && j.pack ? j : null; } catch { return null; } }, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => null);
-      expect(!!file && /^#[0-9A-F]{6}$/.test(file.theme?.customAccent ?? ""), "the Export step shows a real .lenstheme with its custom pack");
-      await page.click('#how-themes [data-tw="import"]');
-      await page.click("#how-themes [data-wear]");
-      expect(await page.waitForFunction(() => /^custom-/.test(window.lensSite.lab.committed?.p?.id ?? ""), null, { timeout: 6000 }).then(() => true, () => false), "Import puts the file you made on the demo desk through Lens's own importer");
+      expect(await page.waitForFunction(() => window.lensSite.lab.committed?.p?.id === window.lensSite.gallery.current.pack, null, { timeout: 5000 }).then(() => true, () => false), "Try on the demo desk puts the look's real theme on the lab desk");
+      // The click scrolls the desk into view under a resting pointer: the theme pick that lands under
+      // it must not preview over the look (it did, so Try seemed to do nothing).
+      await page.waitForTimeout(1600);
+      const worn = await D(() => ({ now: window.lensSite.lab.pack?.id, want: window.lensSite.gallery.current.pack }));
+      expect(worn.now === worn.want, "after Try scrolls up to the desk, the look stays on (no hover preview from a pick under the resting cursor)", JSON.stringify(worn));
     }
     for (const id of [...(MAGIC_MOUSE_SECTION ? ["f-magic"] : []), "byo", "f-browser"]) {
       await page.evaluate((i) => document.getElementById(i).scrollIntoView({ block: "center" }), id);
