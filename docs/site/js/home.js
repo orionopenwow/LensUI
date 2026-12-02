@@ -59,7 +59,7 @@ const ink = (h) => { const n = parseInt(h.slice(1, 7), 16); return (((n >> 16) &
  * pick, as a radio group does. A `.dw-ind` in the group is the selection ring: it slides to the
  * picked option (transform only). pick(i, dir) is called on change, dir = +1 forward, -1 back.
  */
-function radios(el, pick) {
+export function radios(el, pick) {
   const all = () => [...el.querySelectorAll("[role=radio]")];
   const ind = el.querySelector(".dw-ind");
   const cur = () => all().findIndex((b) => b.getAttribute("aria-checked") === "true");
@@ -100,7 +100,7 @@ function radios(el, pick) {
   return { set, cur };
 }
 /** A line that crossfades to new text with a 6 px slide in the direction of travel (DESIGN §5.3). */
-function crossfade(box, html, dir = 1) {
+export function crossfade(box, html, dir = 1) {
   box.querySelectorAll(".is-out").forEach((n) => n.remove());
   const old = box.querySelector(".dw-info-t");
   const nu = document.createElement("span");
