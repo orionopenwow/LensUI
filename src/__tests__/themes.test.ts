@@ -295,7 +295,8 @@ describe("near-duplicate packs that only differed by Dock are merged", () => {
     // Nothing else left the list.
     const builtIn = allPacks().filter((p) => p.tier !== "Custom");
     const living = builtIn.filter((p) => p.tier === "Living").length;
-    expect(builtIn.length).toBe(THEME_PACKS.length + living + COMMUNITY_PACKS.length - Object.keys(MERGED_PACKS).length);
+    const looks = builtIn.filter((p) => p.tier === "Looks").length;
+    expect(builtIn.length).toBe(THEME_PACKS.length + living + looks + COMMUNITY_PACKS.length - Object.keys(MERGED_PACKS).length);
   });
 
   test("a featured look's pack carries no Dock style", async () => {

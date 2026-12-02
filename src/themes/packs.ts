@@ -1,6 +1,9 @@
 import type { LensConfig } from "../types/lens";
 import { CLAUDE_PACKS } from "./community/claude";
 import { LIVING_PACKS } from "./living/packs";
+import { LOOK_PACKS } from "./looks/packs";
+import { validateLook, type ThemeLook } from "./looks/look";
+import { DOCK_EDGES, DOCK_FINISHES } from "../dock/finishes";
 
 /**
  * Lens Theme Pack registry — the single source of truth for every built-in theme.
@@ -13,7 +16,7 @@ import { LIVING_PACKS } from "./living/packs";
 export interface ThemePack {
   id: string;
   label: string;
-  tier: "Core" | "Linux Suite" | "Studio" | "Light" | "Custom" | "Community" | "Living";
+  tier: "Core" | "Linux Suite" | "Studio" | "Light" | "Custom" | "Community" | "Living" | "Looks";
   /** Light packs flip the ink/foreground tokens (tokens.css `[data-scheme="light"]`). */
   scheme?: "light";
   /** Solid surface base. Omitted for Obsidian, which uses the stock tokens.css values. */
@@ -54,6 +57,14 @@ export interface ThemePack {
    * params. Most packs are mapped in src/playground/ambient/packMap.ts instead (docs/AMBIENT.md).
    */
   ambient?: { scene: string; params?: { speed?: number; amount?: number; hueShift?: number; saturation?: number; density?: number } };
+  /** Everything past colour: font, glow, scanlines, bevels, textures, chrome, Dock finish, wallpaper
+   *  (src/themes/looks/look.ts). Applied whole with the pack; validated for custom packs. */
+  look?: ThemeLook;
+  /** Looks only: the family it sits in on the gallery ("Linux", "Retro", ...). */
+  family?: "Linux" | "Windows" | "Mac" | "Retro" | "Art";
+  /** Glass opacity (0.4–1) and blur (px) the look is drawn with; applied with the pack. */
+  glass?: number;
+  blur?: number;
 }
 
 export const THEME_PACKS: ThemePack[] = [
@@ -195,6 +206,14 @@ export function validateCustomPack(raw: unknown): ThemePack | null {
     aliases: [],
   };
   if (light) pack.scheme = "light";
+  // A look travels with the pack. It is ids, colours and clamped numbers only (never CSS), and
+  // colours that would make text unreadable on this surface are dropped (looks/look.ts).
+  if (r.look !== undefined) {
+    const look = validateLook(r.look, { base, light, finishes: DOCK_FINISHES.map((f) => f.id), edges: DOCK_EDGES.map((e) => e.id) });
+    if (look && Object.keys(look).length) pack.look = look;
+  }
+  if (typeof r.glass === "number" && Number.isFinite(r.glass)) pack.glass = Math.round(Math.min(1, Math.max(0.4, r.glass)) * 100) / 100;
+  if (typeof r.blur === "number" && Number.isFinite(r.blur)) pack.blur = Math.round(Math.min(60, Math.max(0, r.blur)));
   return pack;
 }
 
@@ -233,7 +252,7 @@ export const isMergedPack = (id: string): boolean => Object.prototype.hasOwnProp
  *  Living packs retired in 0.6 (docs/plans/backdrops-0.6.md): their ids still resolve through
  *  `packById` for old settings and files, but they are no longer listed. */
 export function allPacks(): ThemePack[] {
-  return [...THEME_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
+  return [...THEME_PACKS, ...LOOK_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
 }
 
 /** The plain definition written into a `.lenstheme` file for a custom pack. */
@@ -250,17 +269,20 @@ export function customPackDefinition(pack: ThemePack): Record<string, unknown> {
     folderTheme: pack.folderTheme,
     frameStyle: pack.frameStyle,
     controlStyle: pack.controlStyle,
+    ...(pack.look ? { look: pack.look } : {}),
+    ...(pack.glass !== undefined ? { glass: pack.glass } : {}),
+    ...(pack.blur !== undefined ? { blur: pack.blur } : {}),
   };
 }
 
 export function packById(id: string | undefined | null): ThemePack | undefined {
   if (!id) return undefined;
-  return THEME_PACKS.find((p) => p.id === id) ?? LIVING_PACKS.find((p) => p.id === id) ?? COMMUNITY_PACKS.find((p) => p.id === id) ?? customPacks.get(id);
+  return THEME_PACKS.find((p) => p.id === id) ?? LOOK_PACKS.find((p) => p.id === id) ?? LIVING_PACKS.find((p) => p.id === id) ?? COMMUNITY_PACKS.find((p) => p.id === id) ?? customPacks.get(id);
 }
 
 export function packByAlias(phrase: string): ThemePack | undefined {
   const p = phrase.trim().toLowerCase();
-  const hit = [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS].find((pack) => pack.id === p || pack.aliases.includes(p));
+  const hit = [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS, ...LOOK_PACKS].find((pack) => pack.id === p || pack.aliases.includes(p));
   // Asking for a merged pack by name gets the twin that is still listed.
   return hit && isMergedPack(hit.id) ? packById(MERGED_PACKS[hit.id]) ?? hit : hit;
 }
@@ -307,6 +329,7 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
   if (!pack) return config;
   // A pack built around a shape style brings it along only when the person asks for it.
   const shape = options.withFontAndShape && pack.shapeStyle ? { shapeStyle: pack.shapeStyle } : {};
+  const fromLook = lookCarryover(config, pack);
   return {
     ...config,
     theme: {
@@ -318,6 +341,7 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
       borderRadius: pack.radius,
       surfaceHex: pack.base ?? "",
       ...shape,
+      ...fromLook,
     },
     iconStyle: { theme: pack.iconTheme, shape: pack.iconShape },
     windowControls: {
@@ -334,4 +358,26 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
       pinnedFolders: config.dock.pinnedFolders.map((f) => ({ ...f, theme: pack.folderTheme })),
     },
   };
+}
+
+/**
+ * What a look brings beyond the pack's colours, and what it takes back when you leave it.
+ *
+ * A look is applied whole: its font, glass and blur. The Dock is the person's: a look's Dock style and
+ * finish are offered as buttons on the Current theme card, never applied by the theme. Leaving a look for a theme without one puts back the
+ * defaults for anything still exactly as the look set it, so Ember Terminal's mono font or Bevel 95's
+ * square glass don't linger on Obsidian; anything the person changed since stays as they set it.
+ */
+function lookCarryover(config: LensConfig, next: ThemePack): Partial<LensConfig["theme"]> {
+  const theme: Partial<LensConfig["theme"]> = {};
+  const prev = packById(config.theme.preset);
+  if (prev?.look && prev.id !== next.id) {
+    if (prev.look.font && config.theme.fontFamily === prev.look.font) theme.fontFamily = "rounded-arial";
+    if (prev.glass !== undefined && Math.abs(config.theme.glassOpacity - prev.glass) < 0.005) theme.glassOpacity = 0.96;
+    if (prev.blur !== undefined && config.theme.blurPx === prev.blur) theme.blurPx = 20;
+  }
+  if (next.look?.font) theme.fontFamily = next.look.font;
+  if (next.glass !== undefined) theme.glassOpacity = next.glass;
+  if (next.blur !== undefined) theme.blurPx = next.blur;
+  return theme;
 }

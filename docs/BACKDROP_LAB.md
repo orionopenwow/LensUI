@@ -22,7 +22,7 @@ desktop.
 | --- | --- |
 | `state.ts` | The single serialisable `BackdropState` (look, palette, shape, motion, grade, effects, handles, optional layer); `normaliseState` never trusts input; share codes (`LBG1.…`), `lens://studio/backdrop?s=…` links, `.lensbg` files, a CSS fallback. |
 | `color.ts` | sRGB ↔ linear ↔ OKLab ↔ OKLCH, gamut mapping, the 256-entry gradient LUT (blend space, bias, sharpness), WCAG contrast, harmonies, hex-list parsing, k-means palette extraction, layer blend reference. |
-| `modes.ts` | 29 looks, each an original GLSL `look(p, uv)` returning *(t, glow, shade)*, with its own controls and on-canvas handles. |
+| `modes.ts` | 35 looks, each an original GLSL `look(p, uv)` returning *(t, glow, shade)*, with its own controls and on-canvas handles. |
 | `glsl.ts` | Shared shader library (integer hash, quintic gradient noise with optional x-period, fbm, domain warp, cells), the look `main`, and the finishing pass. |
 | `renderer.ts` | WebGL2 pipeline: look → texture A (+ layer → B) → finish (crossfade snapshot, layer blend + mask, chromatic edge, bloom, grade, filmic tone, vignette, grain, dither) → canvas. Parallel shader compile, swap only when ready, context-loss recovery. |
 | `clock.ts` | Wall-clock scene time with capped gaps; loop phase; export frame times. |
@@ -52,12 +52,16 @@ GPU.
 
 | Family | Looks |
 | --- | --- |
-| Soft | Mesh (orbiting blobs + domain warp), Bands, Plasma, Smoke |
-| Light | Rays, Bokeh, Eclipse, Horizon glow, Prism band, Edge glow, **Light beam** (centre + direction handles, softness ring), Light tunnel |
-| Nature | Curtains (vertical luminous folds), Caustics, **Window light** (procedural frame + leaf shadows), **Sea horizon** (sun/moon + glitter path), Pixel landscape (8-bit clouds and islands), Planet arc, **Lens nebula** (signature, first-run default) |
-| Pattern | Marble, Cells, Kaleido, Halftone (dot-screen falloff), Bevelled tiles (movable spotlight) |
+| Soft | Mesh (orbiting blobs + domain warp), Bands, Plasma, Smoke, **Silk ribbon** (fine strands between two handles) |
+| Light | Rays, Bokeh, Eclipse, Horizon glow, Prism band, Edge glow, **Light beam** (centre + direction handles, softness ring), Light tunnel, **Sunset grid** (striped sun, peaks, perspective grid), **Night skyline** (lit windows, rain) |
+| Nature | Curtains (vertical luminous folds), Caustics, **Window light** (procedural frame + leaf shadows), **Sea horizon** (sun/moon + glitter path), Pixel landscape (8-bit clouds and islands), Planet arc, **Lens nebula** (signature, first-run default), **Layered hills** (sun + horizon handles), **Print wave** (woodblock swell, combed lines, foam) |
+| Pattern | Marble, Cells, Kaleido, Halftone (dot-screen falloff), Bevelled tiles (movable spotlight), **Phosphor screen** (scanlines, ghost text, roll bar) |
 | Glass | Ribbed glass, Crystal (bevelled shards lit from a handle), Motion streaks (with Chromatic edge) |
 | Photo | Glass over photo, Gradient-map photo (your picture stays on this PC) |
+
+The six newest looks map regions of the palette (hills below, sky above, the sun at the top), so their
+presets set explicit stop positions. The **Looks** preset group holds the 16 wallpapers the theme looks
+wear (docs/THEME_LOOKS.md).
 
 Every look has generic, descriptive names and its own controls (`a`–`d`), plus the shared Shape
 (scale, softness), Motion (warp, speed, loop length), Grade (brightness, contrast, saturation, exposure,

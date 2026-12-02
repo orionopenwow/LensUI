@@ -456,3 +456,50 @@ pub fn reg_delete(key: &str, value: &str) -> Result<(), String> {
     let rc = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(k.as_ptr()), PCWSTR(v.as_ptr())) };
     rc.ok().map_err(|e| e.to_string())
 }
+
+// ------------------------------------------------------------------------------- full screen
+
+/// The display a full-screen app (a game, a full-screen video) covers, when one is in front, and
+/// its window title. Snip must not put an overlay over it: that pulls the game out of focus
+/// (AGENTS.md, "no overlays over fullscreen games"; Campton's PC with Rocket League, 2026-12-02).
+pub fn fullscreen_app_in_front() -> Option<(Rect, String)> {
+    use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+    use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_RUNNING_D3D_FULL_SCREEN};
+    use windows::Win32::UI::WindowsAndMessaging::{GetClassNameW, IsZoomed, GWL_STYLE, WS_CAPTION};
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.0.is_null() || !IsWindowVisible(fg).as_bool() || IsIconic(fg).as_bool() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(fg, Some(&mut pid));
+        if pid == 0 || pid == std::process::id() {
+            return None;
+        }
+        let mut cls = [0u16; 64];
+        let n = GetClassNameW(fg, &mut cls).max(0) as usize;
+        let class = String::from_utf16_lossy(&cls[..n]);
+        if matches!(class.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+            return None;
+        }
+        let hm = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(hm, &mut mi).as_bool() {
+            return None;
+        }
+        let mon = rect_of(&mi.rcMonitor);
+        let d3d = matches!(SHQueryUserNotificationState(), Ok(s) if s == QUNS_RUNNING_D3D_FULL_SCREEN);
+        let mut wr = RECT::default();
+        let _ = GetWindowRect(fg, &mut wr);
+        let covers = wr.left <= mon.x && wr.top <= mon.y && wr.right >= mon.right() && wr.bottom >= mon.bottom();
+        let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
+        let borderless = style & WS_CAPTION.0 != WS_CAPTION.0;
+        if d3d || (covers && borderless && !IsZoomed(fg).as_bool()) {
+            // InternalGetWindowText never sends a message to the game's (possibly busy) thread.
+            let mut t = [0u16; 256];
+            let n = windows::Win32::UI::WindowsAndMessaging::InternalGetWindowText(fg, &mut t).max(0) as usize;
+            return Some((mon, String::from_utf16_lossy(&t[..n])));
+        }
+        None
+    }
+}

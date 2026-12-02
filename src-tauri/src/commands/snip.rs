@@ -411,7 +411,22 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
             return deliver(app, snip);
         }
     }
-    let Some(up) = OverlayUp::take() else {
+    // A full-screen game (or video) in front: no overlay over it, which would pull it out of
+    // focus. Snip that display straight to the clipboard instead; the game keeps the keyboard.
+    if let Some((screen, title)) = fullscreen_app_in_front() {
+        return snip_fullscreen_app(app, screen, &title, s.include_cursor);
+    }
+    // A press right after Esc can land while the last overlay's thread is still tidying up
+    // (its windows are already gone): wait a moment for the slot rather than ignore the press.
+    let mut up = OverlayUp::take();
+    for _ in 0..15 {
+        if up.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        up = OverlayUp::take();
+    }
+    let Some(up) = up else {
         eprintln!("Lens Snip: a snip is already open; this press did nothing");
         return Ok(());
     };
@@ -438,6 +453,63 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
             open_screenclip();
             Err(e)
         }
+    }
+}
+
+fn fullscreen_app_in_front() -> Option<(Rect, String)> {
+    #[cfg(windows)]
+    {
+        crate::snip::win::fullscreen_app_in_front()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// Snips the display a full-screen app covers, with no overlay and no editor (both would take
+/// the game's focus): the picture goes on the clipboard and into Snip's recent list, and a short
+/// note beside the Dock says so. Windows hands back a black picture for games it won't let other
+/// apps read; then nothing is copied and the note says why.
+fn snip_fullscreen_app(app: &AppHandle, screen: Rect, title: &str, cursor: bool) -> Result<(), String> {
+    let img = capture(&screen, cursor)?;
+    let name = if title.trim().is_empty() { "the full-screen app".to_string() } else { format!("“{}”", title.trim()) };
+    if image::is_blank(&img) {
+        eprintln!("Lens Snip: full-screen app in front ({title}); Windows gave a black picture, nothing copied");
+        let _ = app.emit(EVT_NOTICE, SnipNotice::error(format!("Windows doesn't let apps capture {name}. Use the game's own screenshot key.")));
+        return Ok(());
+    }
+    let png = image::encode_png(&img, true)?;
+    set_clipboard(&img, &png)?;
+    eprintln!("Lens Snip: full-screen app in front ({title}); snipped its display {}×{} without an overlay", img.w, img.h);
+    let snip = Snip {
+        id: service::new_id("snip"),
+        img,
+        screen_rect: screen,
+        source_app: String::new(),
+        source_title: title.to_string(),
+        created_ms: service::now_ms(),
+    };
+    service::put_snip(snip);
+    let _ = app.emit(EVT_NOTICE, SnipNotice::success(format!("Snipped {name} to the clipboard. Lens doesn't cover full-screen games.")));
+    Ok(())
+}
+
+/// A short line beside the Dock (src/dock/DockNotice.tsx), for Snip results that open no window.
+const EVT_NOTICE: &str = "lens://snip/notice";
+
+#[derive(Debug, Clone, Serialize)]
+struct SnipNotice {
+    kind: &'static str,
+    text: String,
+}
+
+impl SnipNotice {
+    fn success(text: String) -> SnipNotice {
+        SnipNotice { kind: "success", text }
+    }
+    fn error(text: String) -> SnipNotice {
+        SnipNotice { kind: "error", text }
     }
 }
 
@@ -606,12 +678,31 @@ fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
     let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
     let _ = win.show();
     let _ = win.set_focus();
+    // The window in front is not enough: the page inside must have the keyboard too, or a real
+    // Esc (and Ctrl+C, the tool keys) goes nowhere (Campton's PC and the E2E, 2026-12-02).
+    let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
     // Moving to a display with a different DPI may make Windows resize the window; put it back
     // once the move has settled.
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(150));
         let _ = win.set_position(PhysicalPosition::new(place.x, place.y));
         let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
+        // The editor must have the keyboard (Esc, Ctrl+C, the tool keys) like Snipping Tool's.
+        let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
+        #[cfg(windows)]
+        if let Ok(th) = win.hwnd() {
+            use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+            // Tauri's handle comes from a newer `windows` crate: same window, other type.
+            let h = windows::Win32::Foundation::HWND(th.0 as *mut _);
+            let front = unsafe { GetForegroundWindow() } == h;
+            if !front {
+                let _ = win.set_focus();
+                let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
+                std::thread::sleep(Duration::from_millis(50));
+                let again = unsafe { GetForegroundWindow() } == h || unsafe { SetForegroundWindow(h) }.as_bool();
+                eprintln!("Lens Snip: the editor was not in front after opening; asked again ({})", if again { "now in front" } else { "Windows refused" });
+            }
+        }
     });
     Ok(())
 }

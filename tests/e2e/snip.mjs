@@ -227,9 +227,12 @@ await promise("editor", "The editor is a normal window with markup and blur, und
   await ed.keyboard.press("1"); // Copy
   const clip = await waitFor("Copy put nothing on the clipboard", () => d("clip"), (c) => c.image, 3000);
   const w = await d("win Lens Snip");
-  await ed.keyboard.press("Escape");
-  await waitFor("Esc did not close the editor", editorVisible, (v) => v === false, 2000);
-  return `drew arrow, blur, box; undo works; Magic: "${magic.replace(/\s+/g, " ").trim().slice(0, 80)}"; copy ${clip.last.w}×${clip.last.h}; window ${w.w}×${w.h}`;
+  // The real keyboard, not the page's: the editor must have the keyboard focus, like Snipping Tool.
+  const front = await d("fg");
+  if (!/Lens Snip/.test(front.title)) throw new Error(`the editor is not in front ("${front.title}" is), so Esc and the tool keys go elsewhere`);
+  await d("key 27");
+  const gone = await waitFor("Esc (real keyboard) did not close the editor", editorVisible, (v) => v === false, 1000);
+  return `drew arrow, blur, box; undo works; Magic: "${magic.replace(/\s+/g, " ").trim().slice(0, 80)}"; copy ${clip.last.w}×${clip.last.h}; window ${w.w}×${w.h}; Esc closed it in ${gone.ms} ms`;
 });
 
 await promise("window", "Window mode snips the window you click", async () => {
@@ -316,6 +319,28 @@ await promise("esc-unfocused", "Esc cancels even when another app has the keyboa
   await sleep(500);
   await d("key 27");
   await overlaysGone("Esc did not cancel without focus");
+});
+
+await promise("game", "With a full-screen game in front, Snip takes that screen without covering the game", async () => {
+  try {
+    await d("notepad normal");
+    await sleep(800);
+    const g = await d("game");
+    if (!g.ok) throw new Error(`could not open the stand-in game: ${g.error}`);
+    await d("hotkey");
+    await sleep(800);
+    const o = await overlays();
+    if (o.count) throw new Error(`an overlay opened over the game (${o.count} window(s))`);
+    const clip = await waitFor("no picture of the game's screen on the clipboard", () => d("clip"), (c) => c.image, 2000);
+    if (clip.last.w !== screen.w || clip.last.h !== screen.h) throw new Error(`clipboard ${clip.last.w}×${clip.last.h}, screen ${screen.w}×${screen.h}`);
+    const front = await d("fg");
+    if (!/Notepad/.test(front.title)) throw new Error(`the game lost the foreground to "${front.title}"`);
+    if (await editorVisible()) throw new Error("the editor opened over the game");
+    return `screen ${clip.last.w}×${clip.last.h} on the clipboard; the game kept the foreground`;
+  } finally {
+    await d("notepad close");
+    await sleep(300);
+  }
 });
 
 await promise("one-at-a-time", "Pressing the shortcut again and again opens one overlay, not a pile", async () => {

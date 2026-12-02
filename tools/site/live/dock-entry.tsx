@@ -9,7 +9,10 @@ import ReactDOM from "react-dom/client";
 import "@lens-src/styles/tokens.css";
 import "@lens-src/styles/global.css";
 import { DockSurface } from "@lens-src/surfaces/DockSurface";
-import { packById, registerCustomPack } from "@lens-src/themes/packs";
+import { applyThemePack, packById, registerCustomPack } from "@lens-src/themes/packs";
+/** A theme look (or leaving one) is applied the way Settings applies it: fonts, glass and blur come along. */
+const lookBase = (cfg: any, id: string) => (packById(id)?.tier === "Looks" || packById(cfg?.theme?.preset)?.tier === "Looks" ? applyThemePack(cfg, id) : cfg);
+
 import { DOCK_STYLES } from "@lens-src/dock/styles";
 
 // Picking a dock style in Lens also sets that style's recommended icon size (Settings, the setup
@@ -43,7 +46,7 @@ window.addEventListener("message", (e) => {
     const p = m.pack;
     const id = packById(p.id) ? p.id : registerCustomPack({ id: p.id, label: p.label, base: p.base, accent: p.accent, radius: p.radius, scheme: p.scheme, frameStyle: p.frameStyle, controlStyle: p.controlStyle })?.id;
     if (!id) return;
-    const next = merge(W.__lensConfig(), { theme: { preset: id, customAccent: p.accent, accentMode: "custom", borderRadius: p.radius }, ...(m.dockStyle ? withRec({ dock: { style: m.dockStyle } }) : {}) });
+    const next = merge(lookBase(W.__lensConfig(), id), { theme: { preset: id, customAccent: p.accent, accentMode: "custom", borderRadius: p.radius }, ...(m.dockStyle ? withRec({ dock: { style: m.dockStyle } }) : {}) });
     W.__lensSetConfig(next);
     W.__lensEmit("lens://config-updated", next);
   } else if (m.lens === "windows" && Array.isArray(m.list)) {
