@@ -3816,6 +3816,21 @@
       "capability": "change_look",
       "category": "Window frames",
       "default": false,
+      "description": "Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar, so Lens can only guess its colour and a strip may show. Off keeps Windows' own buttons on those apps.",
+      "example": "{\"args\":{\"changes\":{\"windowControls.customTitleBars\":true}},\"tool\":\"lens_set\"}",
+      "label": "Window buttons on apps with their own title bar",
+      "path": "windowControls.customTitleBars",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_look",
+      "category": "Window frames",
+      "default": false,
       "description": "Press and hold (or right-click) a window's green button for halves, thirds, quarters, exact sizes and other monitors. A plain click still maximises.",
       "example": "{\"args\":{\"changes\":{\"windowControls.holdToSize\":true}},\"tool\":\"lens_set\"}",
       "label": "Hold the green button for sizes",

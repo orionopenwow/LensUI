@@ -212,6 +212,38 @@ precedence, fullscreen), `caption_paint::tests` (every style blends on both side
 colours in the configured order, the mirror, the cover, the left-side probe), and
 `tools/parity/caption/run.mjs` now runs every style on both sides over every title bar.
 
+## Lens sets the colour, then paints (the window-button makeover)
+
+The overlay used to *guess* each title bar's colour by reading the screen, and every wrong guess
+(a fade, an open animation, title text, Mica, a repaint) showed as a strip or lines around the
+dots. On Windows 11 Lens already sets every standard title bar's colour itself
+(`DWMWA_CAPTION_COLOR`, `win_dwm_engine::style_hwnd`), so the guess was never needed there.
+`caption_known.rs` (pure, unit-tested) now decides per window:
+
+| Title bar | Lens's colour known? | What happens |
+|---|---|---|
+| Drawn by Windows (`caption_known::title_bar_kind`: the client area starts at least 18 px × scale below the frame) | Yes (Windows 11, frame styling on) | `win_dwm_engine::overlay_caption_rgb` sets `DWMWA_CAPTION_COLOR` and the overlay paints exactly that colour. No screen reading for colour. |
+| Drawn by the app (browsers, Electron, VS Code, Terminal, Store/WinUI apps, the new File Explorer) | No: apps ignore `DWMWA_CAPTION_COLOR` | Windows' own buttons stay. `windowControls.customTitleBars` (off by default, Settings › Windows & Keys › Apps and window buttons) brings back the old guessing overlay for these. |
+| Windows 10 or frame styling off | No | Same as an app-drawn title bar. |
+
+**Check, don't guess.** The screen is still read, but only to *confirm*: up to four strips beside
+the overlay, middle rows of the caption, strips that belong to the window (`check_known`,
+`caption_known::judge`). A new overlay shows once a read confirms the colour (or after 0.4 s when
+nothing beside it can be read). A read that disagrees hides the overlay at once (Windows' buttons
+show), and three disagreeing reads in a row give the window up until it is resized or a setting
+or theme changes (`caption_known::Check`). So the overlay is either exactly the title bar's colour
+or not on screen at all.
+
+Tests: `caption_known::tests` (title-bar kind at 6 DPIs, maximised captions, the decision table,
+the check on the reported screenshot's colours, give-up and recovery), and a `known` mode for every
+app scene × 3 scales in `tools/parity/caption/run.mjs` (exact paint when confirmed; plain title
+bars must confirm; a wrong colour must be rejected).
+
+Real-PC checks for this change: Notepad (classic), Paint, Task Manager, Control Panel, Registry
+Editor and an MMC console show dots with no strip, active and inactive, maximised and restored, at
+100/125/150 %; Chrome, Edge, VS Code, Terminal, Calculator and File Explorer show Windows' own
+buttons; turning the new switch on brings dots back on those.
+
 ## Window buttons blend into every title bar
 
 Lens's coloured window buttons on other apps' windows are drawn by `win_caption_engine.rs`: a small

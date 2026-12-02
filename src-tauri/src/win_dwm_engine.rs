@@ -162,6 +162,56 @@ pub fn apply_opacity_to_hwnd(hwnd: windows::Win32::Foundation::HWND) {
     let _ = style_hwnd(hwnd);
 }
 
+/// The title-bar colour Lens set on `hwnd`, as 0x00RRGGBB, for Lens's window buttons
+/// (`caption_known`): sets `DWMWA_CAPTION_COLOR` to the theme's caption colour (the same value
+/// `style_hwnd` applies to every window) and records the window so quitting gives it back.
+/// `None` where Lens can't colour title bars: Windows 10, or frame styling off.
+#[cfg(windows)]
+pub fn overlay_caption_rgb(hwnd: windows::Win32::Foundation::HWND) -> Option<u32> {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR};
+    if !CURRENT_ENABLED.load(Ordering::Relaxed) {
+        return None;
+    }
+    if !crate::win_theme::features_for_build(crate::win_theme::windows_build()).frame_colors {
+        return None;
+    }
+    let cap = CURRENT_CAPTION_BGR.load(Ordering::Relaxed);
+    let key = hwnd.0 as isize;
+    let already = caption_set()
+        .lock()
+        .map(|m| m.get(&key) == Some(&cap))
+        .unwrap_or(false);
+    if !already {
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_CAPTION_COLOR,
+                &cap as *const u32 as *const _,
+                std::mem::size_of::<u32>() as u32,
+            )
+            .ok()?;
+        }
+        if let Ok(mut m) = caption_set().lock() {
+            if m.len() > 4096 {
+                m.clear();
+            }
+            m.insert(key, cap);
+        }
+        if let Ok(mut set) = styled_set().lock() {
+            set.insert(key);
+        }
+    }
+    Some(crate::caption_known::bgr_to_rgb(cap))
+}
+
+/// Which caption colour `overlay_caption_rgb` last set per window (so it is set once, not on
+/// every tick).
+#[cfg(windows)]
+fn caption_set() -> &'static Mutex<std::collections::HashMap<isize, u32>> {
+    static SET: OnceLock<Mutex<std::collections::HashMap<isize, u32>>> = OnceLock::new();
+    SET.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
 /// Hands a window back to Windows: removes Lens' opacity layer and resets the titlebar / border /
 /// corner attributes. Used when an "exclude" rule starts matching (only windows Lens styled this
 /// run are reset, once) and when styling is switched off or Lens quits (`force`: every window).
@@ -191,6 +241,9 @@ unsafe fn release_hwnd(hwnd: windows::Win32::Foundation::HWND, force: bool) {
         .lock()
         .map(|mut s| s.remove(&key))
         .unwrap_or(false);
+    if let Ok(mut m) = caption_set().lock() {
+        m.remove(&key);
+    }
     if was_styled || force {
         let def_color: u32 = 0xFFFF_FFFF; // DWMWA_COLOR_DEFAULT
         let def_corner: u32 = 0; // DWMWCP_DEFAULT

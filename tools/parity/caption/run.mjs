@@ -145,7 +145,7 @@ const APPS = [
 const appCases = [];
 for (const [app, baseH, active, inactive, gradient, els] of APPS) {
   for (const dpi of [96, 144, 192]) {
-    for (const mode of ["old", "new"]) {
+    for (const mode of ["old", "new", "known"]) {
       const name = `app_${app}_${dpi}_${mode}`;
       appCases.push({ name, app, dpi, mode, args: ["app", join(shots, `${name}.ppm`), dpi, baseH, active, inactive, gradient, mode, els] });
     }
@@ -155,7 +155,17 @@ const appRes = execFileSync(cli, { input: appCases.map((c) => c.args.join(" ")).
 appCases.forEach((c, i) => {
   [c.delta, c.n] = appRes[i].split(" ").map(Number);
 });
-const appFails = appCases.filter((c) => c.mode === "new" && (!(c.delta <= TOLERANCE) || c.n === 0));
+// Known colour: shown only when the check confirms it (then it must be exact), otherwise left to
+// Windows' own buttons (-1). Title bars a standard Windows caption can have must be confirmed.
+const knownHidden = appCases.filter((c) => c.mode === "known" && c.delta === -1);
+const mustConfirm = new Set(["plain-dark", "plain-light", "light-title-text", "mica-with-avatar", "account-picture"]);
+for (const c of knownHidden) {
+  if (mustConfirm.has(c.app)) {
+    console.log(`[parity:caption] FAIL: ${c.name}: the known colour was not confirmed on a plain title bar`);
+    process.exit(1);
+  }
+}
+const appFails = appCases.filter((c) => c.mode !== "old" && c.delta !== -1 && (!(c.delta <= TOLERANCE) || c.n === 0));
 // The check must be able to fail: the old single-strip read over the reported title bar.
 const appControl = appCases.find((c) => c.name === "app_dark-app-green-pill_96_old");
 if (!(appControl.delta > TOLERANCE)) {
@@ -242,7 +252,7 @@ for (const c of appFails) fails.push(`${c.name}: max channel difference ${c.delt
 
 const summary = { cases: cases.length, failed, pixels, tolerance: TOLERANCE, bars: BARS.length, modes: MODES.map((m) => m[0]), orders: ORDERS.map((o) => o[1]), styles: STYLES.map((s) => s[1]), sides: SIDES.map((s) => s[1]), dpis: DPIS, worst: Math.max(...cases.map((c) => c.delta)) };
 writeFileSync(join(out, "report.json"), JSON.stringify({ ...summary, fails }, null, 2));
-console.log(`[parity:caption] ${APPS.length} app title bars × 3 scales through the whole read pipeline: worst difference ${Math.max(...appCases.filter((c) => c.mode === "new").map((c) => c.delta))} (the old single-strip read: ${Math.max(...appCases.filter((c) => c.mode === "old").map((c) => c.delta))})`);
+console.log(`[parity:caption] ${APPS.length} app title bars × 3 scales through the whole read pipeline: worst difference ${Math.max(...appCases.filter((c) => c.mode === "new").map((c) => c.delta))} (known colour: worst ${Math.max(0, ...appCases.filter((c) => c.mode === "known").map((c) => c.delta))}, ${knownHidden.length} left to Windows' buttons; the old single-strip read: ${Math.max(...appCases.filter((c) => c.mode === "old").map((c) => c.delta))})`);
 console.log(`[parity:caption] ${cases.length} cases (${BARS.length} title bars × active/inactive × ${MODES.length} window modes × 3 orders × ${DPIS.length} scales, plus ${STYLES.length} styles × ${SIDES.length} sides, hover on a subset), ${pixels} pixels checked, worst difference ${summary.worst}, tolerance ${TOLERANCE}; the old single-colour overlay differs by ${ctl.join(" and ")} on the controls`);
 if (failed) {
   console.log(fails.slice(0, 30).join("\n"));

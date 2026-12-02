@@ -125,6 +125,22 @@ export const WindowAppsCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
         />
       </div>
 
+      <div className="cc-row">
+        <div>
+          <div className="cc-label" id="wa-custom-title-bars">Also on apps with their own title bar</div>
+          <div className="cc-desc">
+            Lens colours standard title bars itself, so its buttons match them exactly. Browsers, VS Code, Terminal, Store apps and
+            the new File Explorer draw their own title bar, so Lens can only guess its colour and a strip may show. Off keeps
+            Windows' own buttons on those apps.
+          </div>
+        </div>
+        <Toggle
+          labelledBy="wa-custom-title-bars"
+          checked={!!wc.customTitleBars}
+          onChange={(on) => onUpdateConfig({ ...config, windowControls: { ...wc, customTitleBars: on } })}
+        />
+      </div>
+
       <div className="cc-desc wa-summary" role="status">
         {summaryLine(rows)}
       </div>

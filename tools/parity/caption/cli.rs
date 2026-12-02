@@ -25,6 +25,9 @@
 #[path = "../../../src-tauri/src/caption_paint.rs"]
 #[allow(dead_code)]
 mod caption_paint;
+#[path = "../../../src-tauri/src/caption_known.rs"]
+#[allow(dead_code)]
+mod caption_known;
 
 use caption_paint as p;
 use std::io::Write;
@@ -174,7 +177,10 @@ fn run_app(a: &[String]) -> (i32, u64) {
     let dpi: u32 = a[2].parse().unwrap();
     let base_h: i32 = a[3].parse().unwrap();
     let (active, inactive) = (hex(&a[4]), hex(&a[5]));
-    let gradient = a[6] == "1";
+    // `known`: Lens set the title bar's colour (DWMWA_CAPTION_COLOR), so the title bar is that
+    // solid colour (it replaces Mica) and the overlay paints it without reading the screen.
+    let known_mode = a[7] == "known";
+    let gradient = a[6] == "1" && !known_mode;
     let new = a[7] == "new";
     let (w, h) = p::overlay_size(dpi, base_h);
     let s = p::scale_for(w);
@@ -246,7 +252,39 @@ fn run_app(a: &[String]) -> (i32, u64) {
     let shown_rows = p::fill_rows(&truth, 0x18181B);
     // 2. Deactivates (and hover content appears) with the overlay showing: read again.
     let later = screen(inactive, true, true);
-    let rows = if new {
+    let rows = if known_mode {
+        // The screen is only checked (caption_known::judge, as win_caption_engine::check_known):
+        // up to four strips beside the overlay, middle rows. It must confirm the colour Lens set
+        // over every app scene, and must reject a wrong colour (the reported strip).
+        let n = strips.len().min(4);
+        let read = strip_on(&later);
+        let mid: Vec<Vec<Option<u32>>> = ((h * 3 / 10) as usize..(h * 7 / 10) as usize).map(|y| (0..n).map(|i| read(y, i)).collect()).collect();
+        if caption_known::judge(inactive, &mid) != caption_known::Seen::Match {
+            // Not confirmed (app content covers every strip): the overlay stays hidden and
+            // Windows' own buttons show. Never a wrong colour; run.mjs counts these.
+            let mut f = std::fs::File::create(out).unwrap();
+            write!(f, "P6\n{} {}\n255\n", sw, h * 2 + 2).unwrap();
+            let mut bytes = Vec::new();
+            for k in 0..2 {
+                for c in later.iter() {
+                    bytes.extend_from_slice(&[(c >> 16) as u8, (c >> 8) as u8, *c as u8]);
+                }
+                if k == 0 {
+                    bytes.extend(std::iter::repeat(0x80u8).take((sw * 2 * 3) as usize));
+                }
+            }
+            f.write_all(&bytes).unwrap();
+            return (-1, 1);
+        }
+        // A clearly different title bar (what the screen shows when an app ignores Lens's colour).
+        let [r, g, b] = rgb(inactive);
+        let push = |v: i32| (if r + g + b > 384 { v - 0x50 } else { v + 0x50 }).clamp(0, 255) as u32;
+        let wrong = (push(r) << 16) | (push(g) << 8) | push(b);
+        if caption_known::judge(wrong, &mid) != caption_known::Seen::Mismatch {
+            return (998, 0);
+        }
+        vec![inactive; h as usize]
+    } else if new {
         p::follow(&shown_rows, &mut map, strip_on(&later))
     } else {
         let (gap, cols) = p::sample_strip(w);

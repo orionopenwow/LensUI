@@ -2138,7 +2138,7 @@
    "id": "card.system.windowappscard",
    "kind": "card",
    "title": "Apps and window buttons",
-   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Hold the green button for sizes · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
+   "text": "Choose which apps get Lens's window buttons. Games with anti-cheat, fullscreen apps and Windows' own shell are always left alone; that can't be switched off. Apps and window buttons · Buttons on the · Hold the green button for sizes · Also on apps with their own title bar · Another app. Window apps. Settings › Windows › Apps and window buttons. One list of the apps Lens has seen: a switch for Lens's window buttons per app (stored in `windowControls.excludedProcesses`), which apps a rule leaves alone, and a locked \"Protected\" badge on the apps Lens never touches (anti-cheat games, Windows shell",
    "path": [
     "Settings",
     "Windows & Keys",
@@ -2190,6 +2190,26 @@
     "tab": "system",
     "card": "WindowAppsCard",
     "label": "Hold the green button for sizes"
+   },
+   "source": "src/components/WindowAppsCard.tsx"
+  },
+  {
+   "id": "setting.system.windowappscard.also-on-apps-with-their-own-title-bar",
+   "kind": "setting",
+   "title": "Also on apps with their own title bar",
+   "text": "Lens colours standard title bars itself, so its buttons match them exactly. Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar, so Lens can only guess its colour and a strip may show. Off keeps Windows' own buttons on those apps.",
+   "path": [
+    "Settings",
+    "Windows & Keys",
+    "Window styling",
+    "Apps and window buttons",
+    "Also on apps with their own title bar"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "system",
+    "card": "WindowAppsCard",
+    "label": "Also on apps with their own title bar"
    },
    "source": "src/components/WindowAppsCard.tsx"
   },

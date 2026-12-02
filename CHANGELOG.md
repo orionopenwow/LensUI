@@ -197,6 +197,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Window buttons match the title bar exactly.** Lens no longer guesses a title bar's colour from
+  the screen (the cause of the strips and lines around the dots). On Windows 11 it sets standard
+  title bars' colour itself and paints the dots on exactly that colour, after checking the screen
+  agrees; if it doesn't, Windows' own buttons show instead. Apps that draw their own title bar
+  (browsers, VS Code, Terminal, Store apps, the new File Explorer) keep Windows' buttons unless you
+  turn on **Also on apps with their own title bar**.
 - **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now
   lists the app, open windows, Windows Settings pages and Lens actions above every file and folder,
   however recent the files are or how often you opened them. Microsoft Store apps with no Start-menu

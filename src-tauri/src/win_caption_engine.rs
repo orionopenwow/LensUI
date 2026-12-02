@@ -11,7 +11,7 @@ use windows::Win32::Graphics::Dwm::{
 };
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, GetMonitorInfoW,
-    MonitorFromWindow, ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
+    ClientToScreen, MonitorFromWindow, ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS, MONITORINFO,
     MONITOR_DEFAULTTONEAREST, SRCCOPY,
 };
@@ -45,10 +45,13 @@ const MAX_POOL_SLOTS: usize = 12;
 
 use crate::caption_paint::{self as paint, BASE_H};
 use crate::caption_paint::{order_code, side_code, slot_buttons, style_code, ORDER_YGR, SIDE_LEFT, SIDE_RIGHT, STYLE_CLASSIC};
+use crate::caption_known::{self as known, Source};
 use crate::caption_rules;
 
 static ENGINE_RUNNING: AtomicBool = AtomicBool::new(false);
 static ENGINE_ENABLED: AtomicBool = AtomicBool::new(true);
+/// `windowControls.customTitleBars`: also guess the colour of title bars apps draw themselves.
+static CUSTOM_OPT_IN: AtomicBool = AtomicBool::new(false);
 /// Button order (caption_paint::ORDER_*): Windows' own minimise, maximise, close by default.
 static ORDER: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(ORDER_YGR);
 /// Button look (caption_paint::STYLE_*), `windowControls.style`.
@@ -176,6 +179,9 @@ thread_local! {
     /// Per window and overlay row: which candidate strip beside the overlay shows the title bar's
     /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden.
     static CALIB: RefCell<HashMap<isize, Vec<Option<u8>>>> = RefCell::new(HashMap::new());
+    /// Per window: the screen check of the colour Lens set (`caption_known::Check`), and the
+    /// window size it was made at (a resize starts it afresh).
+    static CHECKS: RefCell<HashMap<isize, (known::Check, i32, i32)>> = RefCell::new(HashMap::new());
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -213,6 +219,7 @@ pub fn open_windows_snap(hwnd: isize) {
 pub fn set_caption_engine_config(controls: &crate::config::WindowControlsConfig, border_radius: u32) {
     ENGINE_ENABLED.store(controls.enabled, Ordering::SeqCst);
     HOLD_ENABLED.store(controls.hold_to_size, Ordering::SeqCst);
+    CUSTOM_OPT_IN.store(controls.custom_title_bars, Ordering::SeqCst);
     ORDER.store(order_code(&controls.order), Ordering::SeqCst);
     STYLE.store(style_code(&controls.style), Ordering::SeqCst);
     SIDE.store(side_code(&controls.position), Ordering::SeqCst);
@@ -402,6 +409,40 @@ unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32,
     rows
 }
 
+/// Checks the colour Lens set against the screen: the title bar in up to four strips beside the
+/// overlay, on the middle rows of the caption (away from the window border). Only strips that
+/// belong to the window count. Never paints anything; `caption_known::judge` decides.
+unsafe fn check_known(target: &EnumTarget, ov_x: i32, ov_y: i32, colour: u32) -> known::Seen {
+    let (w, h, pad, side) = (target.cap_w, target.cap_h.max(1), target.pad, target.side);
+    let base_w = w - pad;
+    let (_, cols) = paint::sample_strip(base_w);
+    let room = if side == SIDE_LEFT { (target.rect.right - w) - (ov_x + w) } else { ov_x - target.rect.left };
+    let mut strips = paint::candidate_strips(base_w, room);
+    strips.truncate(4);
+    let Some(&last) = strips.last() else {
+        return known::Seen::Unknown;
+    };
+    let far = last + cols;
+    let bx0 = if side == SIDE_LEFT { ov_x + w } else { ov_x - far };
+    let Some(block) = capture(bx0, ov_y, far, h) else {
+        return known::Seen::Unknown;
+    };
+    let strip_x = |d: i32| if side == SIDE_LEFT { ov_x + w + d } else { ov_x - d - cols };
+    let mid_y = ov_y + h / 2;
+    let owned: Vec<bool> = strips.iter().map(|&d| owns(target.hwnd, strip_x(d) + cols / 2, mid_y)).collect();
+    let (y0, y1) = ((h * 3 / 10) as usize, ((h * 7 / 10) as usize).max((h * 3 / 10) as usize + 1));
+    let rows: Vec<Vec<Option<u32>>> = (y0..y1.min(h as usize))
+        .map(|y| {
+            strips
+                .iter()
+                .zip(&owned)
+                .map(|(&d, &mine)| if mine { paint::row_median(&block, far as usize, y, (strip_x(d) - bx0) as usize, cols as usize) } else { None })
+                .collect()
+        })
+        .collect();
+    known::judge(colour, &rows)
+}
+
 /// Median of the row colours (for the slot's summary colour and the fallback of the next read).
 fn median_rgb(rows: &[u32]) -> u32 {
     if rows.is_empty() {
@@ -489,6 +530,8 @@ struct EnumTarget {
     side: u8,
     /// Part of `cap_w` that is padding over extra-wide native buttons.
     pad: i32,
+    /// Where the overlay's colour comes from (`caption_known::source`).
+    source: Source,
 }
 
 unsafe extern "system" fn enum_targets_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -567,6 +610,24 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
     let dpi = GetDpiForWindow(hwnd).max(96);
     let (win_w, win_h) = (rect.right - rect.left, rect.bottom - rect.top);
     let key = hwnd.0 as isize;
+
+    // Who draws the title bar decides where the overlay's colour comes from. On a Windows-drawn
+    // title bar Lens sets the colour itself and paints exactly that; a title bar the app draws
+    // keeps Windows' own buttons unless the person opted in to the guessing overlay.
+    let source = {
+        let mut origin = POINT { x: 0, y: 0 };
+        let kind = if ClientToScreen(hwnd, &mut origin).as_bool() {
+            known::title_bar_kind(rect.top, origin.y, dpi)
+        } else {
+            known::TitleBar::Custom
+        };
+        let colour = if kind == known::TitleBar::Native { crate::win_dwm_engine::overlay_caption_rgb(hwnd) } else { None };
+        let gave_up = CHECKS.with(|c| matches!(c.borrow().get(&key), Some((chk, w, h)) if chk.gave_up && *w == win_w && *h == win_h));
+        known::source(kind, colour, CUSTOM_OPT_IN.load(Ordering::Relaxed), gave_up)
+    };
+    if source == Source::Leave {
+        return BOOL(1);
+    }
     let cached = PROBES.with(|p| p.borrow().get(&key).copied());
     let probed = match cached {
         Some((w, h, d, r)) if w == win_w && h == win_h && d == dpi => r,
@@ -639,6 +700,7 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
         is_topmost,
         side,
         pad,
+        source,
     });
     BOOL(1)
 }
@@ -721,6 +783,7 @@ unsafe fn clear_all_slots() {
             PROBES.with(|p| p.borrow_mut().clear());
             LEFT_FREE.with(|p| p.borrow_mut().clear());
             CALIB.with(|p| p.borrow_mut().clear());
+            CHECKS.with(|p| p.borrow_mut().clear());
         });
     });
 }
@@ -832,6 +895,10 @@ unsafe fn sync_all_windows(mode: Resample) {
     let cur_corner_r = CORNER_RADIUS_PX.load(Ordering::Relaxed);
     let active_keys: HashSet<isize> = targets.iter().map(|t| t.hwnd.0 as isize).collect();
     let now = now_ms();
+    if mode == (Resample::All { settle_ms: SETTLE_AFTER_CONFIG_MS }) {
+        // A setting or theme changed: windows Lens gave up on get another look.
+        CHECKS.with(|c| c.borrow_mut().retain(|_, (chk, _, _)| !chk.gave_up));
+    }
 
     // 1. Destroy overlays for windows that closed, minimized, or became hidden/cloaked
     SLOTS.with(|slots_cell| {
@@ -850,6 +917,11 @@ unsafe fn sync_all_windows(mode: Resample) {
                 LEFT_FREE.with(|p| p.borrow_mut().remove(&key));
                 CALIB.with(|p| p.borrow_mut().remove(&key));
             }
+            // A window Lens gave up on stays given up (no overlay, no re-checking) until it
+            // closes, changes size or a setting/theme changes; every other check goes.
+            CHECKS.with(|c| {
+                c.borrow_mut().retain(|k, (chk, _, _)| active_keys.contains(k) || (chk.gave_up && IsWindow(HWND(*k as *mut _)).as_bool()));
+            });
         });
     });
 
@@ -967,17 +1039,38 @@ unsafe fn sync_all_windows(mode: Resample) {
             || rr_key == Some(key);
 
         let old_rows = ROWS.with(|r| r.borrow().get(&key).cloned());
-        let rows = if read_now {
-            let prev = old_rows.clone().unwrap_or_default();
-            read_title_rows(key, target, x, y, &prev, slot.bg_rgb, hidden)
-        } else {
-            old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize])
+        let quiet = now < slot.quiet_until_ms;
+        let (rows, show) = match target.source {
+            Source::Known(colour) => {
+                // Lens set this title bar's colour: paint exactly it, and only check the screen.
+                let (tw, th) = (target.rect.right - target.rect.left, target.rect.bottom - target.rect.top);
+                let mut chk = CHECKS.with(|c| match c.borrow().get(&key) {
+                    Some((chk, w, h)) if *w == tw && *h == th => *chk,
+                    _ => known::Check::default(),
+                });
+                if read_now || !chk.confirmed {
+                    chk = chk.record(check_known(target, x, y, colour));
+                }
+                CHECKS.with(|c| c.borrow_mut().insert(key, (chk, tw, th)));
+                let rows = vec![colour; target.cap_h.max(1) as usize];
+                (rows, !quiet && chk.may_show(now.saturating_sub(slot.created_ms)))
+            }
+            _ => {
+                let rows = if read_now {
+                    let prev = old_rows.clone().unwrap_or_default();
+                    read_title_rows(key, target, x, y, &prev, slot.bg_rgb, hidden)
+                } else {
+                    old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize])
+                };
+                let rows_changed = old_rows.as_deref() != Some(rows.as_slice());
+                // A new overlay waits until two reads agree (the app has painted its caption) or
+                // a short time has passed, so it never appears in a colour the title bar is only
+                // passing through.
+                let show = !quiet && (slot.shown || (!is_new_slot && !rows_changed) || now >= slot.created_ms + SHOW_NEW_AFTER_MS);
+                (rows, show)
+            }
         };
         let rows_changed = old_rows.as_deref() != Some(rows.as_slice());
-        // A new overlay waits until two reads agree (the app has painted its caption) or a short
-        // time has passed, so it never appears in a colour the title bar is only passing through.
-        let quiet = now < slot.quiet_until_ms;
-        let show = !quiet && (slot.shown || (!is_new_slot && !rows_changed) || now >= slot.created_ms + SHOW_NEW_AFTER_MS);
         if rows_changed {
             ROWS.with(|r| r.borrow_mut().insert(key, rows.clone()));
         }
@@ -1005,6 +1098,13 @@ unsafe fn sync_all_windows(mode: Resample) {
         slot.order = order;
         slot.style = style;
         slot.corner_r = cur_corner_r;
+        let hide_now = slot.shown && !show;
+        if hide_now {
+            // The screen stopped agreeing with the colour Lens set (or the window is changing
+            // size): Windows' own buttons show until it agrees again.
+            hide_slot(&slot);
+            slot.hidden_ms = now;
+        }
         slot.shown = show;
         slot.tw = target.rect.right - target.rect.left;
         slot.th = target.rect.bottom - target.rect.top;
