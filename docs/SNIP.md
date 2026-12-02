@@ -62,6 +62,14 @@ check: every 100 ms Lens's Dock and Top Bar (its main thread) and each overlay w
 `WM_NULL` (1 s and 250 ms budgets) and the sampler must never be starved (400 ms). The job prints
 a truth score; anything under 100 % fails.
 
+**Full-screen games.** When a full-screen app is in front (Windows reports a Direct3D full-screen
+app, or a borderless window covers its whole display), Snip puts up no overlay and opens no
+editor: both would pull the game out of focus (AGENTS.md: no overlays over full-screen games).
+It snips that display straight to the clipboard and says so beside the Dock. If Windows hands back
+a black picture (games it won't let other apps read), nothing is copied and the note says why.
+The E2E checks this with a borderless stand-in window, and checks that the game keeps the
+foreground. The editor must also have the keyboard when it opens: the E2E presses a real Esc.
+
 ## Live text: where it comes from
 
 Rewrite-light of an idea several tools share, built from their public behaviour and docs only (no

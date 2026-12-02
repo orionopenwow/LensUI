@@ -6,7 +6,7 @@ import { evenStops, gamutMapOklch, hexToRgb, mixIn, rgbToHex, srgbToOklch, type 
 import type { ModeId } from "./modes";
 import { defaultState, normaliseState, type BackdropState } from "./state";
 
-export type PresetGroup = "Lens" | "Soft" | "Light" | "Nature" | "Pattern" | "Glass" | "Packs";
+export type PresetGroup = "Lens" | "Soft" | "Light" | "Nature" | "Pattern" | "Glass" | "Looks" | "Packs";
 
 export interface Preset {
   id: string;
@@ -31,6 +31,13 @@ function make(id: string, name: string, group: PresetGroup, mode: ModeId, colors
     params: { ...base.params, ...(o.params ?? {}) },
   });
   return { id, name, group, energy, warmth, state };
+}
+
+/** Like make(), with explicit stop positions ([pos, colour] pairs) for looks that map regions of t. */
+function makeAt(id: string, name: string, mode: ModeId, stops: [number, string][], o: Over = {}, energy = 0.3, warmth = 0.5): Preset {
+  const p = make(id, name, "Looks", mode, stops.map((s) => s[1]), o, energy, warmth);
+  p.state = normaliseState({ ...p.state, stops: stops.map(([pos, color]) => ({ color, pos })) });
+  return p;
 }
 
 export const PRESETS: Preset[] = [
@@ -92,6 +99,24 @@ export const PRESETS: Preset[] = [
   make("glass-amethyst", "Amethyst", "Glass", "shards", ["#0B0616", "#2E1460", "#6E3BD1", "#C7A6FF", "#F6F0FF"], { speed: 0.1, softness: 0.3, params: { a: 0.9, b: 1 } }, 0.25, 0.45),
   make("glass-night-drive", "Night Drive", "Glass", "streaks", ["#05020C", "#1D0838", "#7A1FA2", "#FF4FA3", "#FFE3F1"], { speed: 0.35, aberration: 0.6, bloom: 0.3, params: { a: 28, b: 0.8 } }, 0.85, 0.65),
   make("glass-blue-rush", "Blue Rush", "Glass", "streaks", ["#01030A", "#071A40", "#1C5BD9", "#7FD3FF", "#FFFFFF"], { speed: 0.4, aberration: 0.5, params: { a: 152, b: 1.1 } }, 0.9, 0.1),
+
+  // ── Looks: the wallpapers the built-in theme looks wear (src/themes/looks/packs.ts) ──
+  makeAt("look-neon-haze", "Neon Haze", "mesh", [[0, "#0B0626"], [0.3, "#1E0F4A"], [0.6, "#4A1E86"], [0.85, "#9A2A9E"], [1, "#E04FC0"]], { speed: 0.1, softness: 0.7, warp: 0.2, grain: 0.015, vignette: 0.3, params: { a: 4, b: 1.4, c: 0.5 } }, 0.25, 0.45),
+  makeAt("look-ember-coals", "Ember Coals", "mesh", [[0, "#141617"], [0.6, "#1D2021"], [0.85, "#2E241E"], [1, "#5A2E16"]], { speed: 0.08, softness: 0.9, grain: 0.02, vignette: 0.45, params: { a: 4, b: 1.2, c: 0.4 } }, 0.15, 0.85),
+  makeAt("look-frost-bloom", "Frost Bloom", "mesh", [[0, "#3B5C86"], [0.3, "#6F93BD"], [0.55, "#B48EAD"], [0.8, "#D9A98A"], [1, "#9FD3DC"]], { speed: 0.1, softness: 0.8, warp: 0.25, grain: 0.012, params: { a: 5, b: 1.5, c: 0.5 } }, 0.2, 0.45),
+  makeAt("look-quiet-hills", "Quiet Hills", "hills", [[0, "#4A3A78"], [0.25, "#7A5BA8"], [0.5, "#C49AC8"], [0.6, "#B9A6E0"], [0.86, "#F6C6A8"], [1, "#FFF1C9"]], { speed: 0.08, softness: 0.3, grain: 0.012, params: { a: 4, b: 0.2, c: 0.9, d: 0.2 } }, 0.15, 0.7),
+  makeAt("look-sky-swoosh", "Sky Swoosh", "ribbon", [[0, "#0A3A8A"], [0.3, "#1663C7"], [0.6, "#4FA3EF"], [0.85, "#CFE8FF"], [1, "#FFFFFF"]], { speed: 0.1, softness: 0.5, bloom: 0.2, params: { a: 0.5, b: 40, c: 0.5, d: 0.6 }, handles: [{ x: -0.05, y: 0.8 }, { x: 1.05, y: 0.45 }] }, 0.25, 0.15),
+  makeAt("look-meadow", "Meadow", "hills", [[0, "#2F6F1F"], [0.3, "#5AA531"], [0.5, "#8FD14F"], [0.6, "#2D63C8"], [0.86, "#9CC8F5"], [1, "#FFFFFF"]], { speed: 0.08, softness: 0.4, params: { a: 3, b: 0, c: 0, d: 0.8 }, handles: [{ x: 0.7, y: 0.3 }, { x: 0.5, y: 0.6 }] }, 0.15, 0.5),
+  makeAt("look-silk-bloom", "Silk Bloom", "ribbon", [[0, "#0B0F2E"], [0.25, "#1A1F5C"], [0.55, "#5B4BD6"], [0.8, "#B98CF2"], [1, "#FFD1F0"]], { speed: 0.1, softness: 0.6, bloom: 0.25, params: { a: 1.1, b: 30, c: 0.6, d: 0.5 }, handles: [{ x: 0.2, y: 1.05 }, { x: 0.95, y: 0.05 }] }, 0.25, 0.4),
+  makeAt("look-aqua-swoosh", "Aqua Swoosh", "ribbon", [[0, "#0E4FB0"], [0.35, "#2E7FE0"], [0.7, "#7DBBF5"], [1, "#E8F4FF"]], { speed: 0.08, softness: 0.8, params: { a: 1.6, b: 8, c: 0.4, d: 0.7 }, handles: [{ x: -0.05, y: 0.9 }, { x: 1.05, y: 0.6 }] }, 0.2, 0.2),
+  makeAt("look-dune-dusk", "Dune Dusk", "hills", [[0, "#3B1F4A"], [0.25, "#7A3A62"], [0.5, "#E0875F"], [0.6, "#3A2A6A"], [0.86, "#F5A06A"], [1, "#FFE1B0"]], { speed: 0.08, softness: 0.4, grain: 0.015, params: { a: 3, b: 0.15, c: 0.6, d: 0.1 }, handles: [{ x: 0.3, y: 0.45 }, { x: 0.5, y: 0.6 }] }, 0.15, 0.85),
+  makeAt("look-crt-green", "Phosphor Glow", "crt", [[0, "#010402"], [0.15, "#03100A"], [0.35, "#0A3D1C"], [0.7, "#1F8F45"], [1, "#5CFF85"]], { speed: 0.12, softness: 0.4, vignette: 0.5, params: { a: 1, b: 0.4, c: 0.5 } }, 0.3, 0.3),
+  makeAt("look-teal-desk", "Teal Desk", "bands", [[0, "#007474"], [0.5, "#008080"], [1, "#0A8A8A"]], { speed: 0.06, softness: 1, dither: "ordered", params: { a: 90, b: 0.6 } }, 0.05, 0.3),
+  makeAt("look-sunset-grid", "Sunset Grid", "sungrid", [[0, "#07021A"], [0.1, "#1D0A4A"], [0.3, "#5A1287"], [0.5, "#E0389A"], [0.62, "#FF4FB0"], [0.72, "#FF6AA8"], [0.86, "#FF9A5C"], [1, "#FFE45C"]], { speed: 0.12, softness: 0.2, bloom: 0.25, params: { a: 8, b: 0.6, c: 1 } }, 0.45, 0.75),
+  makeAt("look-pixel-quest", "Pixel Quest", "pixelscape", [[0, "#1B4D22"], [0.3, "#3F8F3A"], [0.32, "#F7B27A"], [0.42, "#F08A5B"], [0.52, "#6F86D8"], [0.68, "#23307E"], [0.78, "#E8ECFF"], [1, "#FFFFFF"]], { speed: 0.16, dither: "ordered", params: { a: 1.2, b: 8 } }, 0.35, 0.5),
+  makeAt("look-print-wave", "Print Wave", "printwave", [[0, "#142347"], [0.12, "#1B2F5C"], [0.25, "#2B4A80"], [0.34, "#3D6AA0"], [0.5, "#6F93BF"], [0.66, "#F3ECDB"], [0.78, "#ECE2CB"], [1, "#D4502F"]], { speed: 0.1, softness: 0.15, grain: 0.03, grainStyle: "paper", params: { a: 1, b: 1, c: 0.9, d: 0.6 } }, 0.2, 0.6),
+  makeAt("look-riso-bloom", "Riso Bloom", "halftone", [[0, "#F4ECDC"], [0.45, "#F4ECDC"], [0.75, "#E8338F"], [1, "#1B4FA0"]], { speed: 0.08, grain: 0.03, grainStyle: "paper", params: { a: 1.2, b: 0.5 } }, 0.2, 0.7),
+  makeAt("look-night-skyline", "Night Skyline", "skyline", [[0, "#050505"], [0.1, "#0D0A10"], [0.2, "#1B1420"], [0.45, "#4A1D40"], [0.66, "#E8338F"], [0.9, "#FCEE0A"], [1, "#FFF8C0"]], { speed: 0.12, softness: 0.3, bloom: 0.2, params: { a: 1, b: 0.08, c: 0.5 } }, 0.35, 0.6),
 ];
 
 /** Built-in pack (id, label, base, accent) → a matching backdrop. Kept in step with src/themes/packs.ts by a test. */

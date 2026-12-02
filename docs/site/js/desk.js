@@ -688,10 +688,18 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   // ---- theme -------------------------------------------------------------------------------------------
   const baseOf = (p) => p.base ?? (p.scheme === "light" ? "#f4f4f5" : "#09090b");
   /** Applies a pack (and optional accent) to everything on the desk: tokens, backdrop, dock. */
-  function setPack(p, { acc = null, preview = false, dockStyle } = {}) {
+  /** A theme look's wallpaper (a Backdrop Lab still, docs/media/looks) over the ambient backdrop, or none. */
+  let lookWall = null;
+  function setLookWall(url) {
+    if (!url) { lookWall?.remove(); lookWall = null; return; }
+    if (!lookWall) { lookWall = document.createElement("img"); lookWall.className = "lx-look-wall"; lookWall.alt = ""; lookWall.decoding = "async"; wall.append(lookWall); }
+    lookWall.src = url;
+  }
+  function setPack(p, { acc = null, preview = false, dockStyle, wallpaper } = {}) {
     if (!p) return;
+    if (!preview) setLookWall(wallpaper ?? null);
     pack = p; accent = acc;
-    if (!preview) committed = { p, acc };
+    if (!preview) committed = { p, acc, wallpaper };
     const light = p.scheme === "light", s = root.style;
     root.classList.add("lx-fade");
     clearTimeout(setPack.t); setPack.t = setTimeout(() => root.classList.remove("lx-fade"), 460);
@@ -707,7 +715,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     dressAll();
     emit("theme", { p, acc, preview });
   }
-  const revert = () => { if (committed) setPack(committed.p, { acc: committed.acc }); };
+  const revert = () => { if (committed) setPack(committed.p, { acc: committed.acc, wallpaper: committed.wallpaper }); };
   /** A short wash of the accent across the desk from a point (desk px; the centre by default). */
   function wash(color, at) {
     if (reducedMotion()) return;

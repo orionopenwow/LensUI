@@ -2,7 +2,10 @@
 // draw their own chrome), and bridges the pointer to the desk so the real surface's own title bar
 // drags, focuses and maximises the demo window. Theme changes arrive as {lens:"pack"} and go through
 // the app's own pack registry, exactly like the live dock.
-import { packById, registerCustomPack } from "../../../../src/themes/packs";
+import { applyThemePack, packById, registerCustomPack } from "../../../../src/themes/packs";
+/** A theme look (or leaving one) is applied the way Settings applies it: fonts, glass and blur come along. */
+const lookBase = (cfg: any, id: string) => (packById(id)?.tier === "Looks" || packById(cfg?.theme?.preset)?.tier === "Looks" ? applyThemePack(cfg, id) : cfg);
+
 
 const W = globalThis as any;
 const q = new URLSearchParams(location.search);
@@ -66,7 +69,7 @@ function applyPack(p: any) {
   if (!p || !W.__lensConfig) return;
   const id = packById(p.id) ? p.id : registerCustomPack({ id: p.id, label: p.label, base: p.base, accent: p.accent, radius: p.radius, scheme: p.scheme, frameStyle: p.frameStyle, controlStyle: p.controlStyle })?.id;
   if (!id) return;
-  const next = merge(W.__lensConfig(), { theme: { preset: id, customAccent: p.accent, accentMode: "custom", borderRadius: p.radius } });
+  const next = merge(lookBase(W.__lensConfig(), id), { theme: { preset: id, customAccent: p.accent, accentMode: "custom", borderRadius: p.radius } });
   W.__lensSetConfig(next);
   W.__lensEmit?.("lens://config-updated", next);
 }

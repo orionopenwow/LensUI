@@ -338,7 +338,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
         <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
       </div>
       <div class="tg-main">
-        <div class="tg-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Theme ideas. Use the arrow keys to move.">
+        <div class="tg-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Theme looks. Use the arrow keys to move.">
           <div class="tg-slides" aria-live="off"></div>
           <button type="button" class="tg-nav prev" data-step="-1" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="tg-nav next" data-step="1" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -356,7 +356,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
         </aside>
       </div>
       <div class="tg-strip" role="tablist" aria-label="All looks"></div>
-      <p class="fine tg-fine">Concept art drawn for this page in the spirit of each style: original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries colours, glass, corners, window buttons and a living backdrop; Try it puts the closest built-in theme on the demo desk.</p>
+      <p class="fine tg-fine">Every look here ships in Lens as a built-in theme, with its own fonts, materials, title bars and a Backdrop Lab wallpaper. Try it puts the real theme, its Dock and its wallpaper on the demo desk. Original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries the whole look, checked field by field when it is imported.</p>
     </div>
 
     <div class="tw" id="how-themes" aria-labelledby="tw-h">

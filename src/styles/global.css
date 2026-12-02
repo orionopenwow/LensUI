@@ -1,3 +1,8 @@
+/* Theme looks (docs/THEME_LOOKS.md): imported here, once per page, so code-split surfaces don't each
+ * carry a copy. Every rule sits behind a data-look-* attribute on <html>. */
+@import "../themes/looks/pixelFont.css";
+@import "../themes/looks/looks.css";
+
 *,
 *::before,
 *::after {
