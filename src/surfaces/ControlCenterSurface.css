@@ -592,9 +592,7 @@
   gap: 4px 12px;
 }
 
-.tux-field > .tux-help,
-.tux-field > .tux-accent-demo,
-.tux-field > .tux-accent-note {
+.tux-field > .tux-help {
   grid-column: 2;
 }
 
@@ -650,41 +648,48 @@
   animation: tux-check-land var(--lens-dur-base) var(--lens-ease-spring) both;
 }
 
-/* Accent strength: what each choice would do, drawn with that choice's own tokens
-   (src/themeux/AccentStrengthPreview.tsx). Three columns under the three options. */
-.tux-accent-demo {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 6px;
-}
-/* Two lines kept for the note, so a theme with a grey accent and one with a colour take the same
-   room: switching theme never moves the page (theme-switch rig). */
-.tux-accent-note {
-  min-height: 32px;
-}
-.tux-accent-sample {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 9px;
-  border: 1px solid rgb(var(--lens-ink) / 0.07);
-  background: rgb(var(--lens-ink) / 0.03);
-  /* Never dimmed: a faded sample would misstate how strong that choice is. The current one is
-     marked by its hairline only. */
-  transition: border-color var(--lens-dur-fast) var(--lens-ease-out), background-color var(--lens-dur-fast) var(--lens-ease-out);
-}
-.tux-accent-sample.is-current {
-  border-color: rgb(var(--lens-ink) / 0.26);
-  background: rgb(var(--lens-ink) / 0.06);
-}
-.tux-accent-sample-row {
+/* Accent strength: the control, one live sample of the chosen strength
+   (src/themeux/AccentStrengthPreview.tsx) and a short note, on one row; at narrow widths
+   the note takes up to two lines rather than being cut off. */
+.tux-accent-row {
   display: flex;
   align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tux-accent-demo {
+  display: inline-flex;
+  flex: none;
+}
+/* One line, always present, so a theme with a grey accent and one with a colour take the same
+   room: switching theme never moves the page (theme-switch rig). */
+.tux-accent-note {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 16px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.tux-accent-sample {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--lens-ink) / 0.1);
+  background: rgb(var(--lens-ink) / 0.04);
+}
+.tux-accent-sample .tux-accent-sample-item {
+  width: 40px;
+}
+.tux-check-inline {
+  align-items: center;
+}
+.tux-check-inline input {
+  margin-top: 0;
 }
 .tux-accent-sample-switch {
   position: relative;
@@ -729,7 +734,6 @@
   background: var(--lens-fg-secondary);
 }
 .tux-accent-sample-mark {
-  align-self: center;
   width: 16px;
   height: 3px;
   border-radius: 999px;
@@ -1155,6 +1159,79 @@
   gap: 12px;
 }
 
+/* Compact style cards (Dock & Bar › Look): picture and name only; the picked style's line sits above. */
+.tux-dock-grid-compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.tux-dock-grid-compact .tux-dock-card {
+  padding: 6px 6px 8px;
+  gap: 2px;
+}
+.tux-dock-grid-compact .tux-pack-name {
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  .tux-dock-grid-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Quick looks: four whole Docks, one click each. Two across when the page is narrow, so each
+   preview shows its whole Dock. */
+[data-dock-section="presets"] {
+  container-type: inline-size;
+}
+.tux-dock-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@container (max-width: 640px) {
+  .tux-dock-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tux-dock-preset {
+  display: grid;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgb(var(--lens-ink) / 0.03);
+  color: var(--lens-fg);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out), border-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.tux-dock-preset:hover {
+  background: rgb(var(--lens-ink) / 0.07);
+}
+.tux-dock-preset.active {
+  border-color: color-mix(in srgb, var(--lens-accent-ui) 55%, rgb(var(--lens-ink) / 0.16));
+  background: rgb(var(--lens-ink) / 0.08);
+}
+.tux-dock-preset:focus-visible {
+  outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring);
+  outline-offset: 2px;
+}
+.tux-dock-preset .dfp {
+  margin-bottom: 4px;
+}
+.tux-dock-preset .dfp.is-selected {
+  border-color: rgb(var(--lens-ink) / 0.1);
+  box-shadow: none;
+}
+.tux-dock-preset-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tux-dock-preset-line {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--lens-fg-secondary);
+}
+
 .tux-dock-card {
   display: flex;
   flex-direction: column;
@@ -1223,10 +1300,11 @@
   .tux-field {
     grid-template-columns: 1fr;
   }
-  .tux-field > .tux-help,
-  .tux-field > .tux-accent-demo,
-  .tux-field > .tux-accent-note {
+  .tux-field > .tux-help {
     grid-column: 1;
+  }
+  .tux-accent-row {
+    flex-wrap: wrap;
   }
 }
 

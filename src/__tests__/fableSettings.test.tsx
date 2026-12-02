@@ -424,13 +424,14 @@ describe("flourishes", () => {
     expect(sampleVariables({ ...input, accent: "#FAFAFA" }, "vivid")["--lens-accent-ui"]).toBe("var(--cc-accent)");
     const html = renderToStaticMarkup(<AccentStrengthPreview input={input} value="balanced" />);
     expect(html).toContain('aria-hidden="true"');
-    expect(html.match(/tux-accent-sample /g)?.length).toBe(3);
+    // One live sample of the chosen strength, not three cards.
+    expect(html.match(/tux-accent-sample /g)?.length).toBe(1);
     expect(html).toMatch(/tux-accent-sample is-current" data-strength="balanced"/);
   });
 
-  test("the note under Accent strength keeps two lines, so a theme switch never moves the page", () => {
+  test("the note beside Accent strength wraps to at most two lines, within the row height, so a theme switch never moves the page", () => {
     expect(read("src/themeux/ThemeTab.tsx")).toContain('className="cc-desc tux-accent-note"');
-    expect(read("src/surfaces/ControlCenterSurface.css")).toMatch(/\.tux-accent-note \{\s*min-height: 32px;/);
+    expect(read("src/surfaces/ControlCenterSurface.css")).toMatch(/\.tux-accent-note \{[^}]*min-height: 16px;[^}]*-webkit-line-clamp: 2;/);
   });
 
   test("the swatch tick lands once with the spring; swatches no longer scale on hover", () => {

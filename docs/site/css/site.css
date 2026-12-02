@@ -1217,7 +1217,7 @@ button.mini, a.mini { cursor: pointer; }
 /* The family the dock is wearing right now, so a pick is never lost behind another tab. */
 .dw-tab-dot { position: absolute; top: 5px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--dw-acc); opacity: 0; transition: opacity .15s; }
 .dw-tab.has-pick .dw-tab-dot { opacity: 1; }
-.dw-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dw-tiles[hidden] { display: none; }
 .dw-tile { display: grid; justify-items: center; gap: 10px; min-width: 0; padding: 16px 10px 12px; border: 0; border-radius: 14px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); font: 600 0.88rem/1.2 var(--sans); color: var(--fg-2); cursor: pointer; transition: background-color .15s, box-shadow .15s, color .15s; }
 .dw-tile:hover { color: var(--fg); background: rgb(var(--ink) / .07); }
@@ -1225,7 +1225,8 @@ button.mini, a.mini { cursor: pointer; }
 .dw-tile:focus { outline: none; }
 .dw-tile:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
 .dw-tile-l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The chip: a dark stand-in wallpaper in Obsidian's tokens, so every material reads as it does in the app. */
+/* The chip: a colourful stand-in wallpaper in Obsidian's tokens, so every material reads as it does in
+   the app and glass or plate-less finishes visibly differ from solid ones. */
 .dw-tile .dw-chip {
   --lens-ink: 255 255 255; --lens-fg: #fafafa; --lens-pack-elevated: #141418; --lens-pack-base: #08080b;
   --lens-surface-solid: #08080b; --lens-bg-elevated: #141418; --lens-shade-k: 1; --lens-well-k: 1;
@@ -1233,7 +1234,8 @@ button.mini, a.mini { cursor: pointer; }
   --lens-tile-top: #23242a; --lens-tile-bot: #101014; --lens-shadow-dock: 0 4px 10px rgb(0 0 0 / 0.5);
   --dock-effective-icon-size: 20px; --dock-full-icon-size: 20px;
   display: flex; width: 100%; max-width: 168px; height: 60px; align-items: center; justify-content: center; border-radius: 9px;
-  background: radial-gradient(120% 90% at 30% 0%, #23232b, #0b0b0e); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  background: radial-gradient(90% 120% at 12% 0%, rgb(96 132 230 / 0.75), transparent 62%), radial-gradient(80% 110% at 100% 100%, rgb(236 132 92 / 0.6), transparent 62%), linear-gradient(135deg, #2c2f5a, #5b3a6e 55%, #3a2a3c);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 .dw-tile .dw-chip .dfp-plate { gap: 4px; padding: 4px 6px; border-radius: 9px; }
 .dw-tile .dw-chip .dfp-tile { border-radius: 5px; }
@@ -1241,12 +1243,12 @@ button.mini, a.mini { cursor: pointer; }
 .dw-tile .dw-chip-rim .dfp-plate { width: 84px; height: 30px; padding: 0; border-radius: 7px; box-sizing: border-box; }
 .dw-tile .dw-chip-rim .dfp-tile { display: none; }
 .dw-h-rim { margin-top: 14px; }
-/* Rims are the smaller choice: one row of eight lighter tiles under the finishes. */
-#dw-rims { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+/* Rims are the smaller choice: one row of six lighter tiles under the finishes. */
+#dw-rims { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 #dw-rims .dw-tile { padding: 12px 6px 10px; gap: 8px; font-size: 0.82rem; }
 #dw-rims .dw-chip { height: 44px; }
 #dw-rims .dw-chip-rim .dfp-plate { width: 62px; height: 24px; }
-@media (max-width: 1040px) { #dw-rims { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1040px) { #dw-rims { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .dw-step-finish { gap: 14px; }
 @media (max-width: 760px) {
   .dw-tabs, .dw-tiles { margin-inline: 14px; }
@@ -1255,7 +1257,7 @@ button.mini, a.mini { cursor: pointer; }
   .dw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .dw-tile { padding: 12px 8px 10px; font-size: 0.82rem; }
   .dw-tile .dw-chip { height: 50px; }
-  #dw-rims { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #dw-rims { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #dw-rims .dw-tile { font-size: 0.74rem; }
   #dw-rims .dw-chip-rim .dfp-plate { width: 44px; height: 20px; }
 }
@@ -1270,7 +1272,7 @@ button.mini, a.mini { cursor: pointer; }
 .ag-plan li.is-done { color: var(--fg); }
 /* A done row sits on a lighter plate: its result chip steps up to --fg-2 to stay over 4.5:1. */
 .ag-plan li.is-done:not(.is-ask) .ag-r { color: var(--fg-2); }
-.ag-plan li.is-now { color: var(--fg); transform: translateY(-3px); background: color-mix(in srgb, var(--card) 80%, var(--fg) 6%); box-shadow: 0 0 0 2px var(--fg), 0 18px 40px -18px rgb(0 0 0 / .6); }
+.ag-plan li.is-now { color: var(--fg); transform: translateY(-3px); background: color-mix(in srgb, var(--card) 94%, var(--fg) 6%); box-shadow: 0 0 0 2px var(--fg), 0 18px 40px -18px rgb(0 0 0 / .6); }
 .ag-plan .ag-n { width: 26px; height: 26px; font-size: 0.85rem; }
 @media (max-width: 900px) { .ag-plan { grid-template-columns: 1fr; } .ag-plan li { grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; } .ag-plan li .ag-r { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .ag-plan li { transition: none; } .ag-plan li.is-now { transform: none; } }

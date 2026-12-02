@@ -8,6 +8,10 @@
 #  and shows "Restart to update". The pre-release never becomes "Latest", so the README's download
 #  link keeps pointing at the newest published release.
 #
+#  Nothing is published unless the build boots cleanly on Windows CI (tests/e2e/startup.mjs) and the
+#  same commit's full Windows feature run (e2e.yml) passed; the main-build tag, which source
+#  folders follow, moves only then too.
+#
 #  Needs the same secrets as release.yml (docs/RELEASING.md). Without them it skips, green.
 name: main-channel
 
@@ -24,6 +28,7 @@ on:
 
 permissions:
   contents: write
+  checks: read
 
 concurrency:
   group: main-channel
@@ -37,7 +42,7 @@ jobs:
   main-build:
     name: Signed update for the main channel
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Check signing configuration
         id: keys
@@ -110,6 +115,50 @@ jobs:
           } | ConvertTo-Json -Depth 5 -Compress
           Set-Content -Path main-override.json -Value $override -Encoding utf8NoBOM
           bun run tauri build --bundles nsis --config main-override.json
+
+      # The quality gate (DESIGN.md "Quality assurance"): the exact exe this push ships must start
+      # cleanly, Dock and Top Bar within the budget, also with every core busy. If it doesn't,
+      # nothing is published and the main-build tag stays where it was, so neither installed copies
+      # nor source folders (which follow that tag) get this build.
+      - name: Start-up smoke on the build that ships (gate)
+        if: steps.keys.outputs.ok == '1'
+        shell: pwsh
+        env:
+          LENS_EXE: src-tauri/target/release/lens-ui.exe
+          LENS_SAFE_MODE_CHOICE: normal
+        run: node tests/e2e/startup.mjs
+
+      # The full gate: the same commit's End-to-end on Windows run (robustness workflow) drives every
+      # feature of the real app on a clean Windows runner (start-up smoke, scenarios, Windows put
+      # back after quit, Remove all, failsafe chaos, auto-hide, intents). It runs alongside this
+      # build; publishing waits for it and stops unless it passed. A commit that workflow skips
+      # (only paths it ignores) is gated by the start-up smoke above alone.
+      - name: Full Windows feature run passed for this commit (gate)
+        if: steps.keys.outputs.ok == '1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = "${{ github.repository }}"
+          $name = 'End-to-end on Windows (real app over CDP)'
+          $q = [uri]::EscapeDataString($name)
+          $start = Get-Date
+          while ((Get-Date) -lt $start.AddMinutes(90)) {
+            $runs = gh api "repos/$repo/commits/$env:GITHUB_SHA/check-runs?check_name=$q&per_page=20" | ConvertFrom-Json
+            $r = $runs.check_runs | Sort-Object started_at -Descending | Select-Object -First 1
+            if ($r) {
+              if ($r.status -eq 'completed') {
+                if ($r.conclusion -eq 'success') { Write-Host "Full Windows feature run passed: $($r.html_url)"; exit 0 }
+                throw "The full Windows feature run for this commit ended '$($r.conclusion)' ($($r.html_url)); not publishing."
+              }
+              Write-Host "Waiting for the full Windows feature run ($($r.status))..."
+            } elseif ((Get-Date) -gt $start.AddMinutes(15)) {
+              Write-Host "::notice::No full Windows feature run for this commit (it changed only paths that workflow skips); the start-up smoke gated it."
+              exit 0
+            }
+            Start-Sleep -Seconds 60
+          }
+          throw "The full Windows feature run for this commit did not finish in time; not publishing."
 
       - name: Mission Control stays out (bundle)
         if: steps.keys.outputs.ok == '1'

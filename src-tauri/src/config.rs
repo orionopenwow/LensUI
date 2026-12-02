@@ -112,12 +112,14 @@ pub struct DockConfig {
     /// Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified".
     #[serde(default = "default_dock_style")]
     pub style: String,
-    /// Dock finish (material of the plate and icon tiles, independent of `style`): "classic" (today's
-    /// look) or one of the ids in src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+    /// Dock finish (material of the plate and icon tiles, independent of `style`): "matte" (the
+    /// default, a flat plate), "classic" (the original glossy look) or one of the ids in
+    /// src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
     #[serde(default = "default_dock_finish")]
     pub finish: String,
     /// Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
-    /// "stepped" | "lip" | "groove" | "razor".
+    /// "groove" | "razor". Retired ids ("stepped", "lip") and finishes are mapped on read by
+    /// src/dock/finishes.ts.
     #[serde(default = "default_dock_edge")]
     pub edge: String,
     /// Icon alignment for the Taskbar style: "center" | "left".
@@ -174,7 +176,7 @@ fn default_dock_magnification_range() -> u32 {
 }
 
 fn default_dock_finish() -> String {
-    "classic".into()
+    "matte".into()
 }
 
 fn default_dock_edge() -> String {
@@ -276,6 +278,10 @@ pub struct FuncConfig {
     /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
     #[serde(default = "default_file_icons")]
     pub file_icons: String,
+    /// Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display,
+    /// and go back when the bar moves, this is turned off, or Lens quits (icon_room). ON by default.
+    #[serde(default = "default_true")]
+    pub icons_clear_of_bars: bool,
 }
 
 fn default_file_icons() -> String {
@@ -599,6 +605,7 @@ impl Default for LensConfig {
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
                 file_icons: default_file_icons(),
+                icons_clear_of_bars: true,
             },
             window_controls: WindowControlsConfig {
                 enabled: true,
@@ -1131,5 +1138,79 @@ impl SelectionBarConfig {
         self.per_app.retain(|k, v| !k.is_empty() && k.len() <= 120 && v.len() <= 9);
         self.providers.retain(|k, v| ok_id(k) && matches!(v.as_str(), "local" | "default" | "claude"));
         self
+    }
+}
+
+/// Lays `patch` over `doc`: objects merge key by key, anything else (values, arrays) replaces.
+fn merge_json(doc: &mut serde_json::Value, patch: &serde_json::Value) {
+    match (doc, patch) {
+        (serde_json::Value::Object(d), serde_json::Value::Object(p)) => {
+            for (k, v) in p {
+                match d.get_mut(k) {
+                    Some(slot) if slot.is_object() && v.is_object() => merge_json(slot, v),
+                    _ => {
+                        d.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (d, p) => *d = p.clone(),
+    }
+}
+
+/// The current settings with one window's changes merged in (`save_config_patch_cmd`).
+///
+/// A window sends only the fields it changed, so a window holding an older copy of the settings
+/// can no longer put back what another window just changed (it used to send its whole copy).
+/// A patch that does not fit the settings (a wrong type) is refused; the settings are unchanged.
+pub fn apply_patch(current: &LensConfig, patch: &serde_json::Value) -> Result<LensConfig, String> {
+    if !patch.is_object() {
+        return Err("A settings change must be an object.".into());
+    }
+    let mut doc = serde_json::to_value(current).map_err(|e| e.to_string())?;
+    merge_json(&mut doc, patch);
+    serde_json::from_value(doc).map_err(|e| format!("That settings change doesn't fit: {e}"))
+}
+
+#[cfg(test)]
+mod patch_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_patch_changes_only_its_own_fields() {
+        // Settings turned the Dock's auto-hide on; the Dock, holding an older copy, then saved a
+        // new icon size. Only the icon size may change: the auto-hide stays on.
+        let mut current = LensConfig::default();
+        current.dock.auto_hide = "always".into();
+        current.theme.preset = "obsidian".into();
+        let next = apply_patch(&current, &json!({ "dock": { "iconSize": 61 } })).unwrap();
+        assert_eq!(next.dock.icon_size, 61);
+        assert_eq!(next.dock.auto_hide, "always");
+        assert_eq!(next.theme.preset, "obsidian");
+    }
+
+    #[test]
+    fn arrays_are_replaced_whole() {
+        let current = LensConfig::default();
+        assert!(current.workspaces.workspaces.len() > 1);
+        let one = serde_json::to_value(&current.workspaces.workspaces[0]).unwrap();
+        let next = apply_patch(&current, &json!({ "workspaces": { "workspaces": [one] } })).unwrap();
+        assert_eq!(next.workspaces.workspaces.len(), 1);
+        assert_eq!(next.workspaces.workspaces[0], current.workspaces.workspaces[0]);
+    }
+
+    #[test]
+    fn a_patch_that_does_not_fit_is_refused() {
+        let current = LensConfig::default();
+        assert!(apply_patch(&current, &json!({ "dock": { "iconSize": "huge" } })).is_err());
+        assert!(apply_patch(&current, &json!([1, 2])).is_err());
+    }
+
+    #[test]
+    fn an_empty_patch_keeps_everything() {
+        let current = LensConfig::default();
+        let next = apply_patch(&current, &json!({})).unwrap();
+        assert_eq!(serde_json::to_value(&next).unwrap(), serde_json::to_value(&current).unwrap());
     }
 }

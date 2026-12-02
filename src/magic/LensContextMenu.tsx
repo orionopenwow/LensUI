@@ -51,7 +51,7 @@ export function LensContextMenu({
     if (!el) return;
     const r = el.getBoundingClientRect();
     setPos(placeMenu(at, r.width, r.height, window.innerWidth, window.innerHeight));
-    glideIn(el, { scale: 0.97, opacity: 0 }, { duration: "fast" });
+    glideIn(el, { scale: 0.97, opacity: 0 }, { duration: "pop" });
     // Focus goes into the menu for the keyboard, without a ring for a menu opened by the mouse.
     const first = byKeyboard ? el.querySelector<HTMLElement>(".lens-pan-row") ?? el.querySelector<HTMLElement>("[role=menuitem]") : el.querySelector<HTMLElement>("[role=menuitem]");
     first?.focus({ preventScroll: true, focusVisible: byKeyboard } as FocusOptions);

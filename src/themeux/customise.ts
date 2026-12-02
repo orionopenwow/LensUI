@@ -26,7 +26,7 @@ export const GROUPS: readonly { title: string; rows: readonly RowMeta[] }[] = [
     rows: [
       { id: "shapes", title: "Shape of Lens", description: "How cards, tiles and the clock look across Lens.", was: "Shape style" },
       { id: "fonts", title: "Text size and font", description: "The font Lens uses and how big text and panels are.", was: "Fonts & scale" },
-      { id: "icons", title: "Dock and app icons", description: "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons.", was: "Icons & folders" },
+      { id: "icons", title: "Dock and app icons", description: "Icon tiles and shapes, Dock folder colour and file icons.", was: "Icons & folders" },
     ],
   },
   {

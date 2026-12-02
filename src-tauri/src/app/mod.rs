@@ -20,6 +20,8 @@ pub(crate) mod desktop_folder;
 pub(crate) mod webview_check;
 pub(crate) mod extra_docks;
 pub(crate) mod invoker;
+pub(crate) mod mainwatch;
+pub(crate) mod boot;
 
 use crate::*;
 

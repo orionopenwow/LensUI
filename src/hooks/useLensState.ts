@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useState, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { LensConfig, WindowsThemeInfo, RunningWindow } from "../types/lens";
@@ -17,6 +17,7 @@ import { installKeyhookResponder } from "../shell/keyhookResponder";
 import { syncLivingTint } from "../themes/living/tint";
 import { useSurfaceExitAck } from "../ui/motion/useSurfaceTransition";
 import { readSchedule } from "../themes/schedule";
+import { applyPatch, diffConfig, mergePatch, type ConfigPatch } from "./configPatch";
 
 /** Sets `data-<key>` on the root, or removes it when the value is empty; untouched when unchanged. */
 function setRootFlag(root: HTMLElement, key: string, value: string) {
@@ -165,36 +166,61 @@ function holdTransitions() {
 // Saves are coalesced: rapid changes (clicking through themes, dragging a slider) update this
 // window at once but reach the backend as one save per quiet moment, one at a time. Every other
 // window then re-renders once instead of once per click.
+//
+// A save carries only what this window changed (a patch, see ./configPatch.ts), merged into the
+// current settings by the backend, so a window can never put back what another window changed.
 const SAVE_QUIET_MS = 90;
-let saveLatest: LensConfig | null = null;
+/** Changes made here and not yet sent. */
+let pendingPatch: ConfigPatch | null = null;
+/** Changes sent and not yet confirmed. */
+let inFlightPatch: ConfigPatch | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveInFlight: Promise<void> | null = null;
 let saveWaiters: Array<{ resolve: () => void; reject: (e: unknown) => void }> = [];
+
+/** True while this window has changes the backend has not confirmed yet. */
+export function hasUnsavedChanges(): boolean {
+  return pendingPatch !== null || inFlightPatch !== null;
+}
+
+/**
+ * Settings from the backend, with this window's own unconfirmed changes laid on top: another
+ * window's change is taken in at once, and this window's newer change is not flicked back.
+ */
+export function withLocalChanges<T extends object>(incoming: T): T {
+  return applyPatch(applyPatch(incoming, inFlightPatch), pendingPatch);
+}
 
 function flushSave() {
   saveTimer = null;
   if (saveInFlight) {
     // One at a time: try again when the current save finishes.
     saveInFlight.finally(() => {
-      if (!saveTimer && saveLatest) saveTimer = setTimeout(flushSave, 0);
+      if (!saveTimer && pendingPatch) saveTimer = setTimeout(flushSave, 0);
     });
     return;
   }
-  const cfg = saveLatest;
+  const patch = pendingPatch;
   const waiters = saveWaiters;
-  saveLatest = null;
+  pendingPatch = null;
   saveWaiters = [];
-  if (!cfg) return;
-  saveInFlight = invoke("save_config_cmd", { newConfig: cfg })
+  if (!patch) {
+    waiters.forEach((w) => w.resolve());
+    return;
+  }
+  inFlightPatch = patch;
+  saveInFlight = invoke("save_config_patch_cmd", { patch })
     .then(() => waiters.forEach((w) => w.resolve()))
     .catch((e) => waiters.forEach((w) => w.reject(e)))
     .finally(() => {
+      inFlightPatch = null;
       saveInFlight = null;
     }) as Promise<void>;
 }
 
-export function queueSave(cfg: LensConfig): Promise<void> {
-  saveLatest = cfg;
+/** Queues the change from `prev` to `next` (this window's settings before and after an edit). */
+export function queueSave(next: LensConfig, prev: LensConfig | null = null): Promise<void> {
+  pendingPatch = mergePatch(pendingPatch, diffConfig(prev, next));
   return new Promise<void>((resolve, reject) => {
     saveWaiters.push({ resolve, reject });
     if (saveTimer) clearTimeout(saveTimer);
@@ -237,12 +263,11 @@ export function useLensState() {
     })().catch(console.error);
 
     const unlistenCfg = listen<LensConfig>("lens://config-updated", (event) => {
-      // A newer change from this window is still waiting to be saved: the echo of an older save
-      // would flick the window back to the previous theme for a moment.
-      if (saveLatest) return;
       // A custom pack imported in another window is unknown here until its file is read.
       ensurePackLoaded(event.payload.theme.preset).finally(() => {
-        if (mounted && !saveLatest) setConfig({ ...event.payload });
+        // Never dropped: another window's change is taken in, with this window's own unsaved
+        // change kept on top (dropping it, then saving the whole old copy, undid it).
+        if (mounted) setConfig(withLocalChanges({ ...event.payload }));
       });
     });
     const unlistenTheme = listen<WindowsThemeInfo>("lens://windows-theme", (event) => {
@@ -264,6 +289,10 @@ export function useLensState() {
     }
   }, [config, winTheme]);
 
+  // The settings this window shows right now, for working out what an edit changed.
+  const shown = useRef<LensConfig | null>(null);
+  shown.current = config;
+
   const updateConfig = useCallback(async (incoming: LensConfig) => {
     // Keep the native titlebar color in step with the active pack, whichever surface changed the preset.
     const surfaceHex = packById(incoming.theme.preset)?.base ?? "";
@@ -271,8 +300,10 @@ export function useLensState() {
       (incoming.theme.surfaceHex ?? "") === surfaceHex
         ? incoming
         : { ...incoming, theme: { ...incoming.theme, surfaceHex } };
+    const prev = shown.current;
+    shown.current = next;
     setConfig(next);
-    await queueSave(next);
+    await queueSave(next, prev);
   }, []);
 
   return { config, winTheme, updateConfig };

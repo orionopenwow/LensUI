@@ -242,6 +242,21 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
 
+      # Start-up smoke (DESIGN.md "Quality assurance"): Lens starts three times, plus once with
+      # every core busy, and the Dock and Top Bar must report ready within the budget with no load
+      # guard retries. The main channel runs the same check on the release exe before publishing.
+      - name: Start-up smoke (boots cleanly, Dock and Top Bar within budget)
+        shell: pwsh
+        run: node tests/e2e/startup.mjs
+
+      # The person's view of starting and updating (DESIGN.md §9.4): only the loading bar before
+      # the switch, no other app's window moving or hanging, and an update switch (the Restart to
+      # update path) with a Dock on screen the whole time and nothing else opening on the way.
+      - name: Start-up and update switch (nothing moves, nothing pops, no gap)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/switch.mjs
+
       - name: Snapshot Windows state
         shell: pwsh
         run: pwsh tools/e2e/probe.ps1 snapshot tests/e2e/out/before.json
@@ -287,6 +302,15 @@ jobs:
         if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
         shell: pwsh
         run: node tests/e2e/intents.mjs
+
+      # Lens Snip (tests/e2e/snip.mjs): every promise Snip makes (shortcut, click, the four modes,
+      # toolbar, Esc with and without focus, right-click, clipboard, the editor's markup, blur,
+      # Magic and copy, twenty snips in a row) with the real cursor, under a freeze detector that
+      # asks Lens's main thread and the overlay to answer every 100 ms. Truth score must be 100 %.
+      - name: Lens Snip (every promise, freeze detector)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/snip.mjs
 
       - name: Collect Lens logs
         if: always()
