@@ -9,9 +9,11 @@
 //! * `store`  — files under %APPDATA%\LensUI\browser\.
 //! * `host`   — the frame window, WebView2 child webviews and the page agent bridge.
 //! * `permissions` — site permissions (camera, microphone, location…) and their prompt.
+//! * `auto_pip` — the mini player: a playing video pops out when you switch tabs.
 //! * `import` — bookmarks, history, tabs and Arc spaces from other browsers (never passwords).
 
 pub mod agent_control;
+pub mod auto_pip;
 pub mod blocklist;
 pub mod default_browser;
 pub mod filter;

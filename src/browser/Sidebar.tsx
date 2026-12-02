@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronDown, ChevronsLeft, Columns2, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, Pin, PinOff,
+  ChevronDown, ChevronsLeft, Columns2, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, PictureInPicture2, Pin, PinOff,
   Plus, Search, Settings, Volume2, VolumeX, X,
 } from "lucide-react";
 import { LensCloud } from "../presence/LensCloud";
@@ -91,11 +91,12 @@ type RowProps = Props & { arm(): void; stack: boolean };
 function TabRow({ t, active, p, nested }: { t: Tab; active: boolean; p: RowProps; nested?: boolean }) {
   const sleeping = t.life === "sleeping" && !active;
   const label = tabLabel(t);
+  const mini = p.view.pip === t.id && !active;
   return (
     <div
       role="tab"
       aria-selected={active}
-      aria-label={p.stack ? `${label}${sleeping ? ", sleeping" : ""}${t.audible ? ", playing" : ""}` : undefined}
+      aria-label={p.stack ? `${label}${sleeping ? ", sleeping" : ""}${mini ? ", in the mini player" : t.audible ? ", playing" : ""}` : undefined}
      
       tabIndex={0}
       draggable
@@ -130,6 +131,7 @@ function TabRow({ t, active, p, nested }: { t: Tab; active: boolean; p: RowProps
           {t.badge === "approve" ? <span className="lb-pill">approve</span> : null}
           {(p.view.state.splits ?? []).some((x) => x.left === t.id || x.right === t.id) ? <Columns2 size={12} className="lb-dim" aria-label="In split view" /> : null}
           {t.busy ? <span className="lb-dot is-amber" aria-label="Unsaved changes" /> : null}
+          {mini ? <PictureInPicture2 size={12} className="lb-tab-mini" aria-label="Playing in the mini player" /> : null}
           {/* Quiet details: only while the row is hovered or focused. */}
           {sleeping ? <MoonStar size={12} className="lb-dim lb-tab-quiet" aria-label="Sleeping" /> : null}
           {t.audible || t.muted ? (

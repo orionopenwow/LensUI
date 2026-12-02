@@ -725,8 +725,13 @@ pub async fn browser_seek(seconds: f64) -> Result<(), String> {
 pub async fn browser_pip() -> Result<bool, String> {
     blocking(move || {
         let (_, view) = host::view_for(None)?;
-        let v = host::eval_op(&view, json!({ "op": "pip" }), Duration::from_secs(2))?;
-        Ok(v.get("ok").and_then(Value::as_bool).unwrap_or(false))
+        // As if clicked inside the page, so the page's own "click first" rule is met.
+        let (tx, rx) = std::sync::mpsc::channel();
+        crate::browser::auto_pip::run_with_gesture(&view, crate::browser::auto_pip::pop_out_script(true), move |a| {
+            let _ = tx.send(a);
+        });
+        let answer = rx.recv_timeout(Duration::from_secs(3)).ok().flatten();
+        Ok(matches!(answer.as_deref(), Some("on") | Some("already")))
     })
     .await
 }

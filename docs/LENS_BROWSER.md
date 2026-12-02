@@ -62,8 +62,9 @@ Lens Browser window ("browser")                    one native window
   baseline per space that has a live tab. Sleeping tabs cost no renderer at all.
 * **No browser extensions** in v1. WebView2 can load unpacked extensions
   (`AreBrowserExtensionsEnabled`, `AddBrowserExtension`) but not from the Chrome Web Store.
-* **Picture in picture** from the top-bar button may be refused by the page (no user gesture);
-  the in-page Lens menu's "Picture in picture" always works.
+* **Picture in picture** runs through the DevTools protocol (`Runtime.evaluate` with
+  `userGesture`), so the top-bar button and the mini player count as a click inside the page. A
+  page that sets `disablePictureInPicture` still gets its way.
 * **Not run on Windows yet.** The Rust host compiles in CI and the pure logic is tested; the
   WebView2 window, child placement, downloads and profiles need a real-hardware pass.
 
@@ -148,6 +149,17 @@ seconds is a Block; requests from non-web pages, unknown kinds, or a tab the age
 last 10 seconds are denied without asking. Rules: `src-tauri/src/browser/permissions.rs` (pure,
 tested); WebView2 wiring: its `win` module (`PermissionRequested` + a deferral). Not yet run on a
 real PC; see docs/BROWSER_AAA.md 2.1.
+
+## Mini player
+
+Switch away from a tab that's playing a video and the video keeps going in a small window that
+floats over everything (WebView2's picture-in-picture window: drag it anywhere, resize it, play or
+pause). The tab shows a small picture-in-picture mark in the sidebar. Go back to the tab and the
+video slips back into the page; close the small window to stop it. Only a video you're really
+watching pops out: playing, not tiny, and not a muted loop or a silent autoplay preview
+(`browser/auto_pip.js`, tested in `browserAutoPip.test.ts`). A video you put in picture in picture
+yourself stays there when you come back. The tab in the mini player never sleeps. Settings ›
+Browser › **Mini player when you switch tabs** (on by default).
 
 ## Right-click menu (in pages)
 

@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Mini player in Lens Browser.** Switch to another tab while a video is playing and it keeps
+  going in a small floating window over everything. Go back to its tab and it slips back into the
+  page. Muted background loops and autoplay previews stay put. The picture-in-picture button in the
+  address bar now works on pages that used to refuse it. Turn it off in Settings › Browser.
 - **Simple and Advanced desktop cleanup.** Organise your desktop now opens in Simple mode: one
   tidy-up that puts loose files into a folder for each type on your Desktop, shown as folder tiles
   with a before and after count. Tap a folder to leave it out, then Tidy. Advanced keeps every

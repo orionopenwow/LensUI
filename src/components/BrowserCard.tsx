@@ -123,6 +123,13 @@ export function BrowserCard() {
       </div>
       <div className="cc-row cc-row-gap">
         <div>
+          <div className="cc-label">Mini player when you switch tabs</div>
+          <div className="cc-desc">A video you're watching keeps playing in a small window that floats over everything. Go back to its tab and it slips back into the page. Close the small window to stop it.</div>
+        </div>
+        {toggle(s.autoPip !== false, "Mini player when you switch tabs", "autoPip")}
+      </div>
+      <div className="cc-row cc-row-gap">
+        <div>
           <div className="cc-label">Lens buttons on pages</div>
           <div className="cc-desc">A tiny Lens orb beside tweets, YouTube's player, videos, images, 3D models, code and downloads. Applies to tabs opened after you turn it on.</div>
         </div>

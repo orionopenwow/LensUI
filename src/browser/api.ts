@@ -118,6 +118,8 @@ export interface BrowserSettings {
   lensContextMenu: boolean;
   /** Magic snip: hold the right button on a page, then drag over anything (on by default). */
   magicHold?: boolean;
+  /** Mini player: a playing video pops out when you switch tabs (on by default). */
+  autoPip?: boolean;
   pageMarks?: boolean;
   defaultZoom: number;
   /** Zoom remembered per site (host → factor). */
@@ -179,6 +181,8 @@ export interface BrowserView {
   downloads: Download[];
   unlocked?: string[];
   glance?: string | null;
+  /** The tab playing in the mini player (Lens popped its video out when you switched tabs). */
+  pip?: string | null;
 }
 
 export interface HistoryEntry {

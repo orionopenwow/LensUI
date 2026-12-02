@@ -316,6 +316,10 @@ pub struct BrowserSettings {
     /// actions that fit what's there. A quick right-click is unchanged. On by default.
     #[serde(default = "yes")]
     pub magic_hold: bool,
+    /// Mini player: a video that's playing keeps going in a small floating window when you
+    /// switch to another tab, and goes back into the page when you return. On by default.
+    #[serde(default = "yes")]
+    pub auto_pip: bool,
 }
 
 /// One link rule. `when`: "domain" (the link's host or a subdomain), "contains" (text in the
@@ -405,6 +409,7 @@ impl Default for BrowserSettings {
             setup_seen: false,
             link_rules: vec![],
             magic_hold: true,
+            auto_pip: true,
         }
     }
 }

@@ -708,6 +708,11 @@ export interface BrowserSettings {
    * actions that fit what's there. A quick right-click is unchanged. On by default.
    */
   magicHold: boolean;
+  /**
+   * Mini player: a video that's playing keeps going in a small floating window when you
+   * switch to another tab, and goes back into the page when you return. On by default.
+   */
+  autoPip: boolean;
 }
 
 /** Rust: `browserel::BrowserState` */
@@ -742,6 +747,8 @@ export interface BrowserView {
   unlocked: string[];
   /** URL of the Glance preview, when one is open. */
   glance: string | null;
+  /** The tab playing in the mini player, if Lens popped one out. */
+  pip: string | null;
 }
 
 /** Rust: `commands::coreapps::CalcAnswer` */

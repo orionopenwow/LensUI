@@ -966,6 +966,7 @@
       return { ok: true, playing: !m.paused, title: D.title };
     },
     pip: () => { const v = D.querySelector("video"); if (!v || !v.requestPictureInPicture) return { ok: false }; v.requestPictureInPicture().catch(() => {}); return { ok: true }; },
+    pipState: () => ({ ok: true, on: !!D.pictureInPictureElement }),
     find: (c) => find(c.text, c.back),
     menu: (c) => {
       menuEnabled = !!c.on; aiItems = c.ai !== false; transcriptItems = c.transcripts !== false; if (!menuEnabled) closeMenu();

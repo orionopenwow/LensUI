@@ -100,6 +100,10 @@ pub struct Runtime {
     pub glance: Option<(String, Webview)>,
     /// Locked spaces unlocked for this session.
     pub unlocked: std::collections::HashSet<String>,
+    /// The tabs placed in the content area by the last layout (to spot a tab switch).
+    pub placed: Vec<String>,
+    /// The tab whose video is in the mini player because Lens popped it out (auto_pip).
+    pub pip_tab: Option<String>,
     next_nonce: u64,
     next_download: u64,
 }
@@ -123,6 +127,8 @@ pub fn rt() -> MutexGuard<'static, Runtime> {
             extra_block: vec![],
             glance: None,
             unlocked: Default::default(),
+            placed: vec![],
+            pip_tab: None,
             next_nonce: 1,
             // Ids keep counting past the downloads restored from disk.
             next_download: store::load_downloads_from(&store::downloads_path()).iter().map(|d| d.id).max().unwrap_or(0) + 1,
@@ -148,6 +154,8 @@ pub struct BrowserView {
     pub unlocked: Vec<String>,
     /// URL of the Glance preview, when one is open.
     pub glance: Option<String>,
+    /// The tab playing in the mini player, if Lens popped one out.
+    pub pip: Option<String>,
 }
 
 pub fn view_of(r: &Runtime) -> BrowserView {
@@ -158,6 +166,7 @@ pub fn view_of(r: &Runtime) -> BrowserView {
         downloads: r.downloads.clone(),
         unlocked: r.unlocked.iter().cloned().collect(),
         glance: r.glance.as_ref().map(|(u, _)| u.clone()),
+        pip: r.pip_tab.clone(),
         state: r.state.clone(),
     }
 }
@@ -426,6 +435,19 @@ pub fn layout(app: &AppHandle) -> Result<(), String> {
         }
     }
     let views = rt().views.clone();
+    // A tab switch: the tab you left may pop its video out, the one you came back to takes it home.
+    let (left, back) = {
+        let mut r = rt();
+        let now_placed: Vec<String> = place.iter().map(|(id, _)| id.clone()).collect();
+        let (l, b) = super::auto_pip::plan(&r.placed, &now_placed, |id| views.contains_key(id));
+        r.placed = now_placed;
+        let pick = |ids: Vec<String>| ids.into_iter().filter_map(|id| views.get(&id).map(|v| (id, v.clone()))).collect::<Vec<_>>();
+        (pick(l), pick(b))
+    };
+    if !left.is_empty() || !back.is_empty() {
+        // Before the views are hidden, so the page is still on screen when it asks.
+        super::auto_pip::on_switch(app, left, back);
+    }
     let (glance, locked) = {
         let r = rt();
         let locked = r.state.spaces.iter().any(|s| s.id == r.state.active_space && s.locked && !r.unlocked.contains(&s.id));
@@ -460,7 +482,8 @@ pub fn layout(app: &AppHandle) -> Result<(), String> {
 pub fn sleep_tabs(app: &AppHandle, ids: &[String]) {
     let views: Vec<(String, Webview)> = {
         let r = rt();
-        ids.iter().filter_map(|id| r.views.get(id).map(|v| (id.clone(), v.clone()))).collect()
+        // The tab playing in the mini player stays awake (even muted).
+        ids.iter().filter(|id| r.pip_tab.as_deref() != Some(id.as_str())).filter_map(|id| r.views.get(id).map(|v| (id.clone(), v.clone()))).collect()
     };
     if views.is_empty() {
         return;
@@ -523,6 +546,7 @@ pub fn start_maintenance(app: AppHandle) {
             if let Some(h) = history {
                 let _ = store::save_history_to(&store::history_path(), &h);
             }
+            super::auto_pip::forget_if_closed(&app);
             if !ids.is_empty() {
                 sleep_tabs(&app, &ids);
             }
