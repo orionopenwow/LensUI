@@ -40,9 +40,9 @@ const STATES = [
   { id: "dock-search", surface: "dock", click: ".dock-search-mag-btn", sizes: [[1920, 760], [1366, 640]] },
   { id: "dock-taskbar", surface: "dock", config: "c.dock.style = 'taskbar';", sizes: [[1920, 760], [1366, 640]] },
   // Dock finishes (src/dock/finishes.css): one per family plus an edge, on the floating and
-  // taskbar styles. The full 39-finish matrix is tools/parity/finishes/shoot.mjs.
+  // taskbar styles. The full finish matrix is tools/parity/finishes/shoot.mjs.
   ...[
-    ["matte-chamfer", "c.dock.finish = 'matte'; c.dock.edge = 'chamfer';"],
+    ["slate-chamfer", "c.dock.finish = 'slate'; c.dock.edge = 'chamfer';"],
     ["prism", "c.dock.finish = 'prism';"],
     ["frost", "c.dock.finish = 'frost';"],
     ["brushed", "c.dock.finish = 'brushed';"],
@@ -51,7 +51,7 @@ const STATES = [
     ["porcelain-taskbar", "c.dock.finish = 'porcelain'; c.dock.style = 'taskbar';"],
   ].map(([id, config]) => ({ id: `dock-finish-${id}`, surface: "dock", config, sizes: [[1366, 640]] })),
   // The finish carries into the Dock's flyouts (the hover card and the joined search panel).
-  { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'lip';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
+  { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
   { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
   // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.8, src/styles/flyoutFinish.css):
   // a light material (Paper), a dark one with stitching and a rim (Saddle + Lip), and glass (Frost),

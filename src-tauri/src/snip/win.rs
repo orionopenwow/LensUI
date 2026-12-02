@@ -2,8 +2,9 @@
 //! for snapping, the clipboard image, focusing a target app, wheel scrolling for scrolling capture,
 //! local time and the Print Screen registry value.
 //!
-//! Capture uses the screen DC (`BitBlt` with `CAPTUREBLT`) and `PrintWindow(PW_RENDERFULLCONTENT)`.
-//! Both honour `SetWindowDisplayAffinity`: windows that exclude themselves from capture (password
+//! Capture uses the screen DC (`BitBlt`) and `PrintWindow(PW_RENDERFULLCONTENT)`. No `CAPTUREBLT`:
+//! with the compositor always on (Windows 10/11) the screen DC already has layered windows, and
+//! `CAPTUREBLT` only adds a slower path and a flickering pointer. Both honour `SetWindowDisplayAffinity`: windows that exclude themselves from capture (password
 //! managers, DRM video) come out black or missing, and Lens does not try to work around that.
 
 use std::ffi::c_void;
@@ -13,8 +14,8 @@ use windows::Win32::Foundation::{BOOL, HANDLE, HGLOBAL, HWND, LPARAM, RECT, WPAR
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, EnumDisplayMonitors, GetDC, GetMonitorInfoW,
-    ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HDC, HMONITOR, MONITORINFO,
-    ROP_CODE, SRCCOPY,
+    ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HDC, HMONITOR, MONITORINFO,
+    SRCCOPY,
 };
 use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
 use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData};
@@ -86,7 +87,7 @@ pub fn capture_rect(r: &Rect, include_cursor: bool) -> Result<Img, String> {
             return Err("no screen device context".into());
         }
         let res = blit(screen, r, |mem| {
-            BitBlt(mem, 0, 0, r.w, r.h, screen, r.x, r.y, ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0)).map_err(|e| e.to_string())?;
+            BitBlt(mem, 0, 0, r.w, r.h, screen, r.x, r.y, SRCCOPY).map_err(|e| e.to_string())?;
             if include_cursor {
                 draw_cursor(mem, r);
             }

@@ -518,7 +518,7 @@
   margin: 0 0 4px 24px;
   /* Opens from the bell: grows from the row's right end. */
   transform-origin: 100% 0;
-  animation: nt-remind-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: nt-remind-in var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 @keyframes nt-remind-in {
   from {

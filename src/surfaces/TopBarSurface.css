@@ -4,7 +4,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  transition: transform var(--lens-dur-slow) var(--lens-ease-out), opacity var(--lens-dur-base) var(--lens-ease-out);
+  /* Revealing rides the gentle opening spring; hiding is quicker and soft (DESIGN.md §5.0). */
+  transition: transform var(--lens-dur-pop) var(--lens-ease-open), opacity var(--lens-dur-fast) var(--lens-ease-out);
   will-change: transform, opacity;
 }
 
@@ -12,6 +13,7 @@
   transform: translateY(-105%);
   opacity: 0;
   pointer-events: none;
+  transition: transform var(--lens-dur-close) var(--lens-ease-close), opacity var(--lens-dur-close) var(--lens-ease-close);
 }
 
 .topbar-wrapper.is-floating {

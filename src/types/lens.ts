@@ -59,7 +59,7 @@ export interface DockConfig {
   livePreviews?: boolean;
   /** Dock shape (see src/dock/styles.ts). Missing = "floating". */
   style?: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified" | string;
-  /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "classic". */
+  /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "matte". */
   finish?: string;
   /** Dock edge: rim treatment layered over the finish (see DOCK_EDGES). Missing = "none". */
   edge?: string;
@@ -106,6 +106,8 @@ export interface FuncConfig {
   popoutCloseDelay?: "short" | "normal" | "long" | string;
   /** File lists in flyouts: real Windows icons ("windows", default) or Lens line icons ("minimal"). */
   fileIcons?: "windows" | "minimal" | string;
+  /** Desktop icons under the Dock or a Top Bar move to the nearest free spot, and go back when it moves or Lens quits. Missing = on. */
+  iconsClearOfBars?: boolean;
   /** Legacy in-process window styling (loads a DLL into every app). Off by default. */
   injectedHook?: boolean;
   /** Lens hosts tray icons itself in the Top Bar (experimental). */

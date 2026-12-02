@@ -260,15 +260,20 @@ pub(crate) fn restore_before_exit(app: &AppHandle) {
     win_workspaces::restore_all_windows();
     win_wallpaper::detach_wallpaper_window();
     win_tray::stop_tray_host();
-    win_dwm_engine::revert_dwm_theme();
+    // Handing over to an updated Lens: its windows keep their styling (the new Lens applies the
+    // same), so no window repaints twice across the switch.
+    if !crate::win_taskbar::held_for_update() {
+        win_dwm_engine::revert_dwm_theme();
+    }
     crate::win_taskbar::restore_taskbar_for_exit(); // and nothing may hide it again (B-132)
     win_shell::on_quit_restore_desktop(); // if Lens is the shell: bring Explorer back first
 }
 
-/// Swapping straight into an updated Lens (source_update::restart_into_build): let go of
-/// everything system-wide so the new Lens can take it (hooks, hotkeys, tray, the MCP server,
-/// pointer, window styling, hidden workspaces), but leave the Dock, the bars and the wallpaper on
-/// screen and the taskbar hidden, so nothing flashes while the new one starts.
+/// Swapping straight into an updated Lens (source_update::restart_into_build): let go of what
+/// only one Lens can hold (hooks, hotkeys, tray, the MCP server, pointer, hidden workspaces), but
+/// leave the Dock, the bars, the wallpaper and every window's styling on screen and the taskbar
+/// hidden, so nothing flashes or repaints while the new one loads hidden. The new Lens takes over
+/// the window styling only when it takes over the desktop (DESIGN.md §9.4).
 pub(crate) fn release_for_update_swap(app: &AppHandle) {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
     crate::win_taskbar::hold_taskbar_for_update(); // every later exit step leaves it hidden
@@ -281,7 +286,6 @@ pub(crate) fn release_for_update_swap(app: &AppHandle) {
     win_altdrag::stop_alt_drag();
     win_workspaces::restore_all_windows();
     win_tray::stop_tray_host();
-    win_dwm_engine::revert_dwm_theme();
 }
 
 /// The new Lens didn't start: put back what the swap kept (taskbar, wallpaper, Explorer if Lens
