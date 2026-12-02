@@ -1,8 +1,7 @@
 // Theme ideas for the Themes gallery (js/themeshow.js): sixteen hand-drawn desktops in the styles
 // people make, from tiling rices to CRT glow. Each scene is original art in CSS and inline SVG on a
 // 1280×800 canvas, scaled to fit. No OS logos or stock wallpapers: these evoke a style, they don't
-// copy one. `pack` is the built-in theme look it was made as (src/themes/looks/packs.ts; "Try on the demo desk"); `remix` seeds the Make
-// step of the theme-pack story with the scene's colours.
+// copy one. `pack` is the built-in theme look it was made as (src/themes/looks/packs.ts; "Try on the demo desk").
 
 // ---- helpers ----------------------------------------------------------------------------------------
 /** A small seeded random, so the stars and grains land in the same place on every visit. */
@@ -68,7 +67,6 @@ export const SCENES = [
     blurb: "Gapped tiles with glowing gradient borders, a floating status bar and a terminal that shows off. The look people post after a long weekend of dotfiles.",
     pack: "look-neon-tiles", dock: "split", font: "ui-monospace, 'Cascadia Mono', monospace",
     palette: ["#0d0221", "#1b1035", "#33ccff", "#ff4fd8", "#9d7bff"],
-    remix: { base: "#110B22", accent: "#33CCFF", radius: 10, glass: 82, scheme: "dark" },
     specs: [["Corners", "10px tiles"], ["Borders", "glowing gradient"], ["Type", "monospace"]],
     css: `
 .ts-neon { background: #0d0221; font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace; color: #e6e1ff; }
@@ -130,7 +128,6 @@ export const SCENES = [
     blurb: "Everything is a terminal: hairline splits, a numbered status bar and ASCII art in warm retro colours. Keyboard first, mouse optional.",
     pack: "look-ember-terminal", dock: "taskbar", font: "ui-monospace, monospace",
     palette: ["#1d2021", "#3c3836", "#fe8019", "#fabd2f", "#b8bb26"],
-    remix: { base: "#1D2021", accent: "#FE8019", radius: 2, glass: 100, scheme: "dark" },
     specs: [["Corners", "square"], ["Splits", "1px hairlines"], ["Type", "monospace"]],
     css: `
 .ts-ember { background: #1d2021; color: #ebdbb2; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
@@ -216,7 +213,6 @@ export const SCENES = [
     blurb: "Thick frosted glass over a wallpaper of soft colour. Widgets on the desktop, a floating panel and windows you can almost see through.",
     pack: "look-frost-glass", dock: "floating", font: "system-ui, sans-serif",
     palette: ["#2e3440", "#88c0d0", "#b48ead", "#ebcb8b", "#a3be8c"],
-    remix: { base: "#2E3440", accent: "#88C0D0", radius: 16, glass: 62, scheme: "dark" },
     specs: [["Corners", "16px"], ["Glass", "62%, heavy blur"], ["Type", "light sans"]],
     css: `
 .ts-frost { background: #1c2333; color: #eceff4; font-family: "Segoe UI Variable Text", system-ui, sans-serif; }
@@ -273,7 +269,6 @@ ${[["folder", "#81a1c1", "#5e81ac", 1], ["globe", "#d08770", "#bf616a", 1], ["te
     blurb: "A black top bar, generous rounded windows and boxed lists, over a sunrise of soft hills. Nothing shouts; everything has room.",
     pack: "look-quiet-hills", dock: "slim", font: "system-ui, sans-serif",
     palette: ["#fafafa", "#f6d5c0", "#3584e4", "#f9a77a", "#7b6fb5"],
-    remix: { base: "#FAFAFA", accent: "#3584E4", radius: 14, glass: 96, scheme: "light" },
     specs: [["Corners", "14px"], ["Lists", "boxed rows"], ["Type", "friendly sans"]],
     css: `
 .ts-quiet { background: #fde2cf; font-family: "Segoe UI Variable Text", system-ui, sans-serif; color: #241f31; }
@@ -326,7 +321,6 @@ ${grain("qh-gr", 0.85, 0.1)}
     blurb: "Translucent window frames with a glossy highlight, a glowing round start orb and light streaks across a blue sky. Peak shine.",
     pack: "look-sky-glass", dock: "taskbar", font: "'Segoe UI', sans-serif",
     palette: ["#0b2f6b", "#1e88e5", "#9ad7ff", "#ffffff", "#d9472b"],
-    remix: { base: "#0F2A4F", accent: "#4FC3F7", radius: 8, glass: 55, scheme: "dark" },
     specs: [["Frames", "glass + gloss"], ["Corners", "8px"], ["Close", "red glow"]],
     css: `
 .ts-aero { background: #0b2f6b; font-family: "Segoe UI", Tahoma, sans-serif; color: #1a1a1a; font-size: 13px; }
@@ -385,7 +379,6 @@ ${grain("qh-gr", 0.85, 0.1)}
     blurb: "Fat rounded title bars in saturated blue, a big green button bottom left and a golden-hour meadow behind it all. Cheerful on purpose.",
     pack: "look-meadow-blue", dock: "taskbar", font: "Tahoma, Verdana, sans-serif",
     palette: ["#ece9d8", "#0a54e3", "#3c9a2f", "#f0a33b", "#c63a1e"],
-    remix: { base: "#ECE9D8", accent: "#0A54E3", radius: 8, glass: 100, scheme: "light" },
     specs: [["Title bars", "fat, glossy blue"], ["Corners", "8px top"], ["Type", "Tahoma-ish"]],
     css: `
 .ts-meadow { background: #6aa7e8; font-family: Tahoma, Verdana, "Segoe UI", sans-serif; font-size: 12px; color: #000; }
@@ -444,7 +437,6 @@ ${[["My Files", 24, 26, "linear-gradient(160deg,#ffe9a6,#f0b73b)"], ["Web", 24, 
     blurb: "Mica surfaces, a centred bar and an open start menu over a silky ribbon of light. Rounded, quiet and very of-the-moment.",
     pack: "look-silk-bloom", dock: "taskbar", font: "'Segoe UI Variable Text', sans-serif",
     palette: ["#202028", "#2b2b36", "#4cc2ff", "#7f6bff", "#ff8ad8"],
-    remix: { base: "#202028", accent: "#4CC2FF", radius: 8, glass: 86, scheme: "dark" },
     specs: [["Surfaces", "mica"], ["Corners", "8px"], ["Bar", "centred"]],
     css: `
 .ts-silk { background: #0a0f2a; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #fff; font-size: 13px; }
@@ -495,7 +487,6 @@ ${[["My Files", 24, 26, "linear-gradient(160deg,#ffe9a6,#f0b73b)"], ["Web", 24, 
     blurb: "Lickable gel buttons, pinstripes, a pulsing default button and a glass shelf of a dock. Shine you could pour.",
     pack: "look-gel-candy", dock: "floating", font: "'Lucida Grande', 'Helvetica Neue', sans-serif",
     palette: ["#e8e8e8", "#ffffff", "#3a8be8", "#ff5f57", "#28c840"],
-    remix: { base: "#ECECEC", accent: "#2F7DE1", radius: 10, glass: 92, scheme: "light" },
     specs: [["Buttons", "glossy gel"], ["Texture", "pinstripes"], ["Corners", "10px"]],
     css: `
 .ts-gel { background: #2b6fd0; font: 13px "Lucida Grande", "Helvetica Neue", "Segoe UI", sans-serif; color: #111; }
@@ -549,7 +540,6 @@ ${range(7, (i) => `<path d="M-100 ${300 + i * 40} C 300 ${120 + i * 70}, 700 ${6
     blurb: "A slim translucent menu bar, vibrant sidebars and a magnifying dock over layered dunes at dusk. Polished, warm and calm.",
     pack: "look-dune-studio", dock: "magnify", font: "-apple-system, 'Helvetica Neue', sans-serif",
     palette: ["#1e1b2e", "#ff9f6e", "#ffcf8b", "#b56ad6", "#0a84ff"],
-    remix: { base: "#1E1B2E", accent: "#FF9F6E", radius: 14, glass: 70, scheme: "dark" },
     specs: [["Sidebars", "vibrant glass"], ["Corners", "14px"], ["Dock", "magnify"]],
     css: `
 .ts-dune { background: #2a1a3e; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif; color: #fff; font-size: 13px; }
@@ -606,7 +596,6 @@ ${grain("ds-gr", 0.9, 0.1)}
     blurb: "Green phosphor that glows and bleeds, scanlines, a rolling bar and a curved screen in a beige bezel. Every pixel hums.",
     pack: "look-phosphor", dock: "taskbar", font: "ui-monospace, monospace",
     palette: ["#020a04", "#0c2412", "#33ff66", "#b3ffc6", "#ffb000"],
-    remix: { base: "#03100A", accent: "#33FF66", radius: 0, glass: 100, scheme: "dark" },
     specs: [["Glow", "phosphor bloom"], ["Lines", "scanlines"], ["Corners", "square"]],
     css: `
 .ts-crt { background: radial-gradient(ellipse at 50% 40%, #3b372f, #1a1814 70%); font: 15px/1.35 ui-monospace, "Cascadia Mono", Consolas, monospace; }
@@ -660,7 +649,6 @@ C:\\LENS&gt; <span class="cur"></span></pre>
     blurb: "Teal desktop, grey bevelled windows, a navy title bar and a paint program full of pixels. Click anything and it clicks back.",
     pack: "look-bevel-95", dock: "taskbar", font: "'MS Sans Serif', Tahoma, sans-serif",
     palette: ["#008080", "#c0c0c0", "#000080", "#ffffff", "#808080"],
-    remix: { base: "#C0C0C0", accent: "#000080", radius: 0, glass: 100, scheme: "light" },
     specs: [["Edges", "3D bevels"], ["Corners", "square"], ["Type", "bitmap sans"]],
     css: `
 .ts-bevel { background: #008080; font: 12px "MS Sans Serif", "Microsoft Sans Serif", Tahoma, sans-serif; color: #000; }
@@ -738,7 +726,6 @@ can still find one.</div></div>
     blurb: "A striped sun sinking into a neon grid, chrome type, palm silhouettes and pastel windows. Always 1989, always golden hour.",
     pack: "look-vapor-sunset", dock: "split", font: "'Trebuchet MS', sans-serif",
     palette: ["#1a0b3d", "#ff71ce", "#01cdfe", "#b967ff", "#fffb96"],
-    remix: { base: "#1A0B3D", accent: "#FF71CE", radius: 6, glass: 80, scheme: "dark" },
     specs: [["Grid", "scrolling neon"], ["Type", "chrome"], ["Corners", "6px"]],
     css: `
 .ts-vapor { background: #1a0b3d; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: #fff; }
@@ -781,7 +768,6 @@ can still find one.</div></div>
     blurb: "A desktop drawn one fat pixel at a time: a castle on the hill, RPG dialogue boxes and a hotbar for your apps. Press start.",
     pack: "look-pixel-quest", dock: "split", font: "pixel",
     palette: ["#1b1f3a", "#3a4ba8", "#f0cf52", "#57c84d", "#ffffff"],
-    remix: { base: "#161A33", accent: "#F0CF52", radius: 0, glass: 100, scheme: "dark" },
     specs: [["Pixels", "4px grid"], ["Boxes", "RPG frames"], ["Corners", "square"]],
     css: `
 .ts-pixel { background: #1b1f3a; color: #fff; image-rendering: pixelated; }
@@ -844,7 +830,6 @@ ${[["THEMES", 1], ["FILES", 0], ["MUSIC", 0], ["SAVE LOOK", 0]].map(([t, on]) =>
     blurb: "Washi paper, a great curling wave in Prussian blue, a red seal and windows framed like prints. A desk that feels carved.",
     pack: "look-ink-wave", dock: "minimal", font: "Georgia, serif",
     palette: ["#efe3c8", "#1f3a5f", "#3d6a8f", "#c0392b", "#2b2118"],
-    remix: { base: "#1F1F28", accent: "#E46876", radius: 4, glass: 96, scheme: "dark" },
     specs: [["Paper", "washi grain"], ["Ink", "Prussian blue"], ["Corners", "4px"]],
     css: `
 .ts-ukiyo { background: #efe3c8; font-family: Georgia, "Times New Roman", serif; color: #2b2118; }
@@ -895,7 +880,6 @@ ${[["THEMES", 1], ["FILES", 0], ["MUSIC", 0], ["SAVE LOOK", 0]].map(([t, on]) =>
     blurb: "Fluorescent pink and blue overprinted on cream, halftone flowers, off-register type and sticker windows with hard shadows.",
     pack: "look-riso-bloom", dock: "islands", font: "'Arial Black', sans-serif",
     palette: ["#f4ecdc", "#ff48b0", "#0078bf", "#ffe800", "#1a1a1a"],
-    remix: { base: "#F4ECDC", accent: "#E8338F", radius: 12, glass: 100, scheme: "light" },
     specs: [["Ink", "overprint pink + blue"], ["Shadows", "hard offset"], ["Corners", "12px"]],
     css: `
 .ts-riso { background: #f4ecdc; font-family: "Segoe UI", system-ui, sans-serif; color: #1a1a1a; }
@@ -952,7 +936,6 @@ ${grain("rb-gr", 1.1, 0.35, "multiply")}
     blurb: "Signal yellow on black, giant condensed type, hazard stripes, a rain-soaked skyline and panels with cut corners. Loud and sharp.",
     pack: "look-night-signal", dock: "taskbar", font: "Impact, 'Arial Narrow', sans-serif",
     palette: ["#0a0a0a", "#1a1a1a", "#fcee0a", "#ff2a6d", "#05d9e8"],
-    remix: { base: "#0A0A0A", accent: "#FCEE0A", radius: 0, glass: 100, scheme: "dark" },
     specs: [["Corners", "cut, 0px"], ["Type", "condensed, huge"], ["Accent", "signal yellow"]],
     css: `
 .ts-noir { background: #0a0a0a; color: #fcee0a; font-family: "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif; }

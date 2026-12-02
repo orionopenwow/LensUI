@@ -103,7 +103,12 @@ export function isCloud(p: AiProviderInfo | undefined | null): boolean {
   return !p.is_local;
 }
 
-export type SendGate = "ok" | "consent" | "blocked" | "no-provider" | "needs-key";
+export type SendGate = "ok" | "consent" | "blocked" | "no-provider" | "needs-key" | "handoff";
+
+/** Claude through the person's own Claude app (no key: Lens opens the app with the ask typed). */
+export function isHandoff(p: AiProviderInfo | undefined | null): boolean {
+  return !!p && p.kind === "claude" && !p.needs_key;
+}
 
 /**
  * Decides what happens when the user presses Send.
@@ -115,10 +120,15 @@ export type SendGate = "ok" | "consent" | "blocked" | "no-provider" | "needs-key
 export function sendGate(
   privacy: AiPrivacy,
   provider: AiProviderInfo | undefined | null,
-  consented = false
+  consented = false,
+  /** The person typed this ask, so Claude through their Claude app may answer it there. */
+  handoffOk = false
 ): SendGate {
   if (!provider || provider.kind === "off") return "no-provider";
   if (!provider.available) return "no-provider";
+  // Claude through the Claude app: Lens sends nothing (the person sends it in Claude), so no
+  // privacy gate; but it can't give an answer back to features that need one inside Lens.
+  if (isHandoff(provider)) return handoffOk ? "ok" : "handoff";
   if (provider.needs_key && !provider.has_key) return "needs-key";
   if (!isCloud(provider)) return "ok";
   if (privacy === "local_only") return "blocked";

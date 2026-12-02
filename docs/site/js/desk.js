@@ -46,7 +46,7 @@ const OVER = {
 };
 export const OVERS = OVER;
 export const appUrl = (src, preset) => new URL(`live/app/${src}${src.includes("?") ? "&" : "?"}preset=${encodeURIComponent(preset || "obsidian")}`, SITE).href;
-const TOP = 34;          // the real top bar's height (config.topBar.height)
+const TOP_H = 34;        // the real top bar's height (config.topBar.height)
 const DOCK_H = 132;      // the dock frame's resting height: the dock, its lift and tooltips
 const WORK_BOTTOM = 112; // windows tile above the dock (the tallest resting dock, plus a gap)
 
@@ -55,8 +55,10 @@ let uid = 0;
  * createDesk(host, { label, layout })
  * host: an element the desk fills (it sets its height from the 16:10 design size).
  */
-export function createDesk(host, { label = "Lens desktop", layout = [["browser", 0.06, 0.06], ["notes", 0.56, 0.12]], fitViewport = false, accentLayer = false, ratio = 0.625, mobileRatio = 1.2, hint: showHint = true, running = [], minDesktop = 768, designW = 1600 } = {}) {
+export function createDesk(host, { label = "Lens desktop", layout = [["browser", 0.06, 0.06], ["notes", 0.56, 0.12]], fitViewport = false, accentLayer = false, ratio = 0.625, mobileRatio = 1.2, hint: showHint = true, running = [], minDesktop = 768, designW = 1600, topBar = true, mobileW = 900, dockQuery = "" } = {}) {
   const n = ++uid;
+  // topBar: false is a desk with only the dock (the Dock widget): no top bar frame, and the work area starts at 0.
+  const TOP = topBar ? TOP_H : 0;
   host.classList.add("lx-host");
   host.innerHTML = `<div class="lx" tabindex="0" role="application" aria-roledescription="desktop" aria-label="${esc(label)}" aria-describedby="lx-help-${n}">
     <div class="lx-canvas">
@@ -78,6 +80,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   const snapEl = cv.querySelector(".lx-snap");
   const frame = cv.querySelector(".lx-dock");
   const topbar = cv.querySelector(".lx-topbar");
+  if (!topBar) topbar.remove();
   const dimEl = cv.querySelector(".lx-dim");
   const listeners = {};
   const emit = (ev, d) => (listeners[ev] ?? []).forEach((f) => f(d));
@@ -107,7 +110,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   function fit() {
     const cw = host.clientWidth || 1280;
     if (full) { W = innerWidth; H = innerHeight; k = 1; }
-    else if (cw < minDesktop) { W = 900; H = Math.round(900 * mobileRatio); k = cw / W; }
+    else if (cw < minDesktop) { W = mobileW; H = Math.round(mobileW * mobileRatio); k = cw / W; }
     else {
       // Real Lens windows are desktop-sized, so the desk keeps a desktop's width (1600 design px at
       // least) and scales down to fit the page, the way a screenshot of a monitor would. `ratio` is
@@ -734,8 +737,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   // ---- visibility: frames load when the desk is near the screen; the backdrop pauses off-screen ---------
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible && !frame.src) frame.src = new URL("live/dock/index.html", SITE).href;
-    if (visible && !topbar.src) topbar.src = appUrl("shell.html?surface=topbar&drag=0&magic=0", pack?.id);
+    if (visible && !frame.src) frame.src = new URL(`live/dock/index.html${dockQuery ? `?${dockQuery}` : ""}`, SITE).href;
+    if (visible && topBar && !topbar.src) topbar.src = appUrl("shell.html?surface=topbar&drag=0&magic=0", pack?.id);
     if (visible) for (const w of wins.values()) if (!w.frame.src) w.frame.src = appUrl(w.src, pack?.id);
     if (visible) mountBackdrop();
     play?.setStill(still());
@@ -788,6 +791,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     showDesktop() { for (const w of wins.values()) minimize(w.id); },
     reset() { for (const w of [...wins.values()]) { wins.delete(w.id); w.el.remove(); } blurAll(); for (const k2 of Object.keys(overs)) closeOver(k2); layout.forEach(([id, x, y]) => open(id, [x, y])); blurAll(); },
     setQuiet() {},
+    /** A new height for the desk (height over width; on phones, mobile height over width), e.g. room for a side dock. */
+    setRatio(r, m) { ratio = r; if (m) mobileRatio = m; fit(); setTimeout(placeFly, 60); },
     setFull(f) { full = f; root.classList.toggle("is-full", f); fit(); },
     dockIconAt, fit, slotAt, showSnap, emit,
   };
