@@ -630,6 +630,8 @@ const SCENARIOS = [
             problems.push(`${app}: probe failed: ${String(e.stderr || e.message || e).slice(0, 600)}`);
             continue;
           }
+          // The probe ran synchronously, so Lens's stderr from that time is still queued: let it in.
+          await sleep(1000);
           for (const r of [].concat(results)) {
             if (r.rest) {
               for (const st of [].concat(r.rest)) {
