@@ -1,5 +1,5 @@
-// The home page: the Dock widget (the real top bar and dock, live, with style, edge and accent
-// pickers), the Theme lab desk, and (when it's on) the hero desk in js/hero.js. Desks come from
+// The home page: the Dock widget (the real dock, live, with a Type → Finish → Size → Feel step
+// flow), the Theme lab desk, and (when it's on) the hero desk in js/hero.js. Desks come from
 // js/desk.js (the app's real surfaces), and the sections' exhibits
 // from js/exhibits.js. Nothing touches your system.
 import { reducedMotion } from "./site.js";
@@ -44,14 +44,15 @@ document.querySelectorAll(".hero [data-dl]").forEach((a) => {
 
 window.lensSite = { ...(window.lensSite ?? {}), detectOS, APPS, OVERS };
 
-// ---- the Dock widget: the real top bar and dock on a short strip of desktop ---------------------------
-// Three steps, Style → Edge → Accent. The cards are drawn by tools/site/pages.mjs from the app's own
-// DOCK_STYLES (src/dock/styles.ts) with its own DockStylePreview drawing, so a new style shows up here by
-// itself. Picking one changes the real DockSurface in place, with its own transition, and the caption
-// under the desk says in plain words what changed (crossfading in the direction of travel, DESIGN §5.3).
+// ---- the Dock widget: the real dock, live, and a short step flow under it ---------------------------
+// Type → Finish → Size → Feel, one step at a time, then a summary. The type cards are drawn by
+// tools/site/pages.mjs from the app's own DOCK_STYLES (src/dock/styles.ts) with its DockStylePreview
+// drawing, so a new style shows up here by itself. Every pick is a real Dock setting sent to the live
+// DockSurface, which changes in place with its own transition; the caption under the steps says in
+// plain words what changed (crossfading in the direction of travel, DESIGN §5.3). No top bar here.
 const cards = (sel) => [...document.querySelectorAll(`${sel} [role=radio]`)];
-/** [style, name, line, { shape, pack }] for each style card, in the page's order. */
-export const DOCKS = cards("#dw-styles").map((b) => [b.dataset.style, b.dataset.label, b.dataset.line, { ...(b.dataset.shape ? { shape: b.dataset.shape } : {}), ...(b.dataset.pack ? { pack: b.dataset.pack } : {}) }]);
+/** [style, name, line, { shape, pack, rec }] for each type card, in the page's order. */
+export const DOCKS = cards("#dw-styles").map((b) => [b.dataset.style, b.dataset.label, b.dataset.line, { ...(b.dataset.shape ? { shape: b.dataset.shape } : {}), ...(b.dataset.pack ? { pack: b.dataset.pack } : {}), rec: Number(b.dataset.rec) || 40 }]);
 const EDGES = cards("#dw-edges").map((b) => [b.dataset.edge, b.dataset.label, b.dataset.line]);
 const ink = (h) => { const n = parseInt(h.slice(1, 7), 16); return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? "#09090b" : "#fafafa"; };
 /**
@@ -59,7 +60,7 @@ const ink = (h) => { const n = parseInt(h.slice(1, 7), 16); return (((n >> 16) &
  * pick, as a radio group does. A `.dw-ind` in the group is the selection ring: it slides to the
  * picked option (transform only). pick(i, dir) is called on change, dir = +1 forward, -1 back.
  */
-function radios(el, pick) {
+export function radios(el, pick) {
   const all = () => [...el.querySelectorAll("[role=radio]")];
   const ind = el.querySelector(".dw-ind");
   const cur = () => all().findIndex((b) => b.getAttribute("aria-checked") === "true");
@@ -74,16 +75,13 @@ function radios(el, pick) {
   const set = (i, { focus = false } = {}) => {
     all().forEach((b, k) => { b.setAttribute("aria-checked", String(k === i)); b.tabIndex = k === i ? 0 : -1; });
     place();
-    const b = all()[i];
-    if (focus) b?.focus({ preventScroll: true });
-    // In the phone strip, bring the picked card into view without moving the page.
-    if (b && el.scrollWidth > el.clientWidth + 1) { const l = b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2; el.scrollTo({ left: l, behavior: reducedMotion() ? "auto" : "smooth" }); }
+    if (focus) all()[i]?.focus({ preventScroll: true });
   };
   const go = (i, opts) => { const was = cur(); if (i === was) return; set(i, opts); pick(i, i > was ? 1 : -1); };
   el.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b) go(all().indexOf(b)); });
   el.addEventListener("keydown", (e) => {
-    const bs = all(), i = cur();
-    const n = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key] != null ? (i + { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key] + bs.length) % bs.length : null;
+    const bs = all(), i = cur(), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const n = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : d != null ? (i + d + bs.length) % bs.length : null;
     if (n == null) return;
     e.preventDefault();
     go(n, { focus: true });
@@ -95,12 +93,13 @@ function radios(el, pick) {
     const up = () => { removeEventListener("pointerup", up); removeEventListener("pointercancel", up); setTimeout(() => b.classList.remove("is-pressed"), Math.max(0, 90 - (performance.now() - t0))); };
     addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
+  // A step that was hidden has no size: the ring finds its place when the step shows.
   new ResizeObserver(() => place(true)).observe(el);
   place(true);
-  return { set, cur };
+  return { set, cur, go, all };
 }
 /** A line that crossfades to new text with a 6 px slide in the direction of travel (DESIGN §5.3). */
-function crossfade(box, html, dir = 1) {
+export function crossfade(box, html, dir = 1) {
   box.querySelectorAll(".is-out").forEach((n) => n.remove());
   const old = box.querySelector(".dw-info-t");
   const nu = document.createElement("span");
@@ -115,53 +114,42 @@ function crossfade(box, html, dir = 1) {
 {
   const host = $("#dock-desk");
   if (host) {
-    // A desk a little closer than the lab's, so the dock reads: 1360 design px wide, not 1600.
-    const dock = createDesk(host, { label: "Lens top bar and dock, live", layout: [], ratio: 0.36, mobileRatio: 0.7, designW: 1360, accentLayer: true, hint: false, running: ["browser", "music", "notes"] });
+    // A short strip of desktop with only the dock on it (no top bar), close enough that the dock reads.
+    // The dock holds the six sample apps, so it fits up the side of the strip on the Left and Right edges.
+    const RATIO = { across: [0.25, 0.56], side: [0.44, 0.95] };
+    const dock = createDesk(host, { label: "Lens dock, live", layout: [], ratio: RATIO.across[0], mobileRatio: RATIO.across[1], mobileW: 540, designW: 1120, accentLayer: true, hint: false, running: ["browser", "music", "notes"], topBar: false, dockQuery: "mini=1" });
     // The desk shows the theme's own ambient backdrop, exactly as the app draws it: no extra horizon line,
     // dot grid or glow painted on top (those scaled into banding and stray lines).
-    const w = $("#dockw"), info = $("#dock-info"), hint = $("#dw-style-hint"), accName = $("#dw-acc-name");
-    let style = 0, edge = 0, acc = null, accLabel = "Theme's own", basePack = null, shownPack = null;
-    const now = () => `<span class="dw-now">${esc(DOCKS[style][1])} · ${esc(EDGES[edge][1])}${acc ? ` · ${esc(accLabel)}` : ""}</span>`;
-    const say = (html, dir) => crossfade(info, `${html} ${now()}`, dir);
+    const w = $("#dockw"), info = $("#dock-info"), hint = $("#dw-style-hint"), finHint = $("#dw-fin-hint");
+    const label = (sel) => document.querySelector(`${sel} [aria-checked="true"]`)?.dataset.label ?? "";
+    const pick = { style: 0, edge: 0, acc: null, accLabel: "Theme's own", finish: "matte", rim: "none", size: "m", space: "normal", mag: "subtle", launch: "bounce", mark: "line" };
+    let basePack = null, shownPack = null;
+    const say = (html, dir) => crossfade(info, html, dir);
     const packFor = async (id) => (await getPacks()).find((p) => p.id === id);
-    const tint = () => { const c = acc || shownPack?.accent || basePack?.accent || "#fafafa"; w.style.setProperty("--dw-acc", c); w.style.setProperty("--dw-on", ink(c)); };
-    const applyPack = async () => { const o = DOCKS[style][3]; const p = (o.pack && (await packFor(o.pack))) || basePack; shownPack = p; if (p) dock.setPack(p, { acc }); tint(); };
-    const styleCards = radios($("#dw-styles"), (i, dir) => {
-      style = i; const [st, name, line, o] = DOCKS[i];
+    const tint = () => { const c = pick.acc || shownPack?.accent || basePack?.accent || "#fafafa"; w.style.setProperty("--dw-acc", c); w.style.setProperty("--dw-on", ink(c)); };
+    const applyPack = async () => { const o = DOCKS[pick.style][3]; const p = (o.pack && (await packFor(o.pack))) || basePack; shownPack = p; if (p) dock.setPack(p, { acc: pick.acc }); tint(); };
+    // Icon size: Medium is the type's own size (as Lens sets it when you pick a type); Small and Large step from it.
+    const iconSize = () => { const rec = DOCKS[pick.style][3].rec; return pick.size === "s" ? rec - 6 : pick.size === "l" ? rec + 10 : rec; };
+    const sendDock = (patch) => dock.config({ dock: patch });
+
+    // 1 · Type
+    radios($("#dw-styles"), (i, dir) => {
+      pick.style = i; const [st, name, line, o] = DOCKS[i];
       w.dataset.style = st;
       dock.dockStyle(st, o.shape ?? "classic"); applyPack();
+      if (pick.size !== "m") sendDock({ iconSize: iconSize() });
       hint.textContent = line;
       say(`<b>${esc(name)}</b>. ${esc(line)}`, dir);
     });
-    radios($("#dw-edges"), (i, dir) => {
-      edge = i; dock.dockEdge(EDGES[i][0]);
-      w.dataset.edge = EDGES[i][0];
-      say(`Moved to the <b>${esc(EDGES[i][1].toLowerCase())}</b> edge. ${esc(EDGES[i][2])}`, dir);
-    });
-    radios($("#dw-acc"), (i, dir) => {
-      const b = cards("#dw-acc")[i]; acc = b.dataset.acc || null; accLabel = b.dataset.name || "Theme's own";
-      accName.textContent = accLabel;
-      applyPack(); dock.wash(acc || basePack?.accent || "#fafafa");
-      say(acc ? `<b>${esc(accLabel)}</b> accent. The dock's running marks and focus follow it.` : `The <b>theme's own</b> accent again.`, dir);
-    });
-    // Finish and rim: the real dock.finish / dock.edge config (src/dock/finishes.ts), applied to the live dock.
-    let finish = "matte", rim = "none";
-    // Tiles: one radio set per container; arrows move among the tiles you can see (other families stay hidden).
-    const pills = (el, onPick) => {
-      if (!el) return;
-      const all = () => [...el.querySelectorAll("[role=radio]")];
-      const seen = () => all().filter((x) => !x.closest("[hidden]"));
-      const set = (b, focus) => { all().forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); onPick(b); };
-      el.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b) set(b); });
-      el.addEventListener("keydown", (e) => {
-        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-        e.preventDefault(); const a = seen(), i = a.indexOf(document.activeElement); set(a[(i + d + a.length) % a.length], true);
-      });
-      return { all };
-    };
-    const finHint = $("#dw-fin-hint");
-    const sendFinish = () => dock.config({ dock: { finish, edge: rim } });
-    // Finish families are tabs over one tidy grid of six; a dot marks the family the dock is wearing.
+    // The hint under the heading names what a card does while you point at it or focus it.
+    const showHint = (b) => { hint.textContent = b ? b.dataset.line : DOCKS[pick.style]?.[2] ?? ""; };
+    $("#dw-styles").addEventListener("pointerover", (e) => { const b = e.target.closest("[role=radio]"); if (b) showHint(b); });
+    $("#dw-styles").addEventListener("pointerleave", () => showHint(document.activeElement?.closest?.("#dw-styles [role=radio]")));
+    $("#dw-styles").addEventListener("focusin", (e) => showHint(e.target.closest("[role=radio]")));
+    $("#dw-styles").addEventListener("focusout", () => showHint(null));
+
+    // 2 · Finish: families are tabs over one tidy grid of six; a dot marks the family the dock is wearing.
+    const sendFinish = () => sendDock({ finish: pick.finish, edge: pick.rim });
     const tabs = [...document.querySelectorAll("#dw-fin-tabs [role=tab]")];
     const markFam = () => tabs.forEach((t) => t.classList.toggle("has-pick", !!$(`#dw-fam-${t.dataset.fam} [aria-checked="true"]`)));
     const showFam = (t, focus) => {
@@ -177,18 +165,107 @@ function crossfade(box, html, dir = 1) {
       e.preventDefault(); const i = tabs.indexOf(document.activeElement); showFam(tabs[(i + d + tabs.length) % tabs.length], true);
     });
     markFam();
-    pills($("#dw-fins"), (b) => { finish = b.dataset.finish; finHint.textContent = b.dataset.line; markFam(); sendFinish(); say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1); });
-    pills($("#dw-rims"), (b) => { rim = b.dataset.rim; sendFinish(); say(`<b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)}`, 1); });
-    // The style hint under "Style" names what a card does while you point at it or focus it.
-    const showHint = (b) => { hint.textContent = b ? b.dataset.line : DOCKS[styleCards.cur()]?.[2] ?? ""; };
-    $("#dw-styles").addEventListener("pointerover", (e) => { const b = e.target.closest("[role=radio]"); if (b) showHint(b); });
-    $("#dw-styles").addEventListener("pointerleave", () => showHint(document.activeElement?.closest?.("#dw-styles [role=radio]")));
-    $("#dw-styles").addEventListener("focusin", (e) => showHint(e.target.closest("[role=radio]")));
-    $("#dw-styles").addEventListener("focusout", () => showHint(null));
+    // Finish tiles: one radio set across the families; arrows move among the tiles you can see.
+    const fins = $("#dw-fins");
+    const finTiles = () => [...fins.querySelectorAll("[role=radio]")];
+    const setFinish = (b, focus) => {
+      finTiles().forEach((x) => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
+      if (focus) b.focus();
+      pick.finish = b.dataset.finish; finHint.textContent = b.dataset.line; markFam(); sendFinish();
+      say(`<b>${esc(b.dataset.label)}</b> finish. ${esc(b.dataset.line)}`, 1);
+    };
+    fins.addEventListener("click", (e) => { const b = e.target.closest("[role=radio]"); if (b && b.getAttribute("aria-checked") !== "true") setFinish(b); });
+    fins.addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const a = finTiles().filter((x) => !x.closest("[hidden]")), i = a.indexOf(document.activeElement); setFinish(a[(i + d + a.length) % a.length], true);
+    });
+    const segs = {};
+    const seg = (id, key, onPick) => { segs[key] = radios($(`#${id}`), (i, dir) => { const b = cards(`#${id}`)[i]; pick[key] = b.dataset.rim ?? b.dataset.v; onPick(b, dir); }); };
+    seg("dw-rims", "rim", (b, dir) => { sendFinish(); say(`<b>${esc(b.dataset.label === "None" ? "No rim" : `${b.dataset.label} rim`)}</b>. ${esc(b.dataset.line)}`, dir); });
+
+    // 3 · Size and place
+    seg("dw-size", "size", (b, dir) => { sendDock({ iconSize: iconSize() }); say(`<b>${esc(b.dataset.label)}</b> icons. ${esc(b.dataset.line)}`, dir); });
+    seg("dw-space", "space", (b, dir) => { sendDock({ iconSpacing: pick.space }); say(`<b>${esc(b.dataset.label)}</b> spacing. ${esc(b.dataset.line)}`, dir); });
+    radios($("#dw-edges"), (i, dir) => {
+      pick.edge = i;
+      // A dock up the side needs a taller strip of desktop; across the top or bottom, a short one.
+      const side = /left|right/.test(EDGES[i][0]); dock.setRatio(...RATIO[side ? "side" : "across"]);
+      dock.dockEdge(EDGES[i][0]);
+      w.dataset.edge = EDGES[i][0];
+      say(`Moved to the <b>${esc(EDGES[i][1].toLowerCase())}</b> edge. ${esc(EDGES[i][2])}`, dir);
+    });
+
+    // 4 · Feel
+    seg("dw-mag", "mag", (b, dir) => { sendDock({ magnification: pick.mag }); say(`Magnify: <b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)} Point at the dock to see it.`, dir); });
+    seg("dw-launch", "launch", (b, dir) => { sendDock({ launchAnimation: pick.launch }); say(`<b>${esc(b.dataset.label)}</b> on click. ${esc(b.dataset.line)} Click an app on the dock.`, dir); });
+    seg("dw-run", "mark", (b, dir) => { sendDock({ indicator: pick.mark }); say(`Running apps: <b>${esc(b.dataset.label)}</b>. ${esc(b.dataset.line)}`, dir); });
+    const accs = radios($("#dw-acc"), (i, dir) => {
+      const b = cards("#dw-acc")[i]; pick.acc = b.dataset.acc || null; pick.accLabel = b.dataset.name || "Theme's own";
+      applyPack(); dock.wash(pick.acc || basePack?.accent || "#fafafa");
+      say(pick.acc ? `<b>${esc(pick.accLabel)}</b> accent. The dock's running marks and focus follow it.` : `The <b>theme's own</b> accent again.`, dir);
+    });
+
+    // ---- the steps: tabs you can jump between, Back and Next, then a summary of the picks ----
+    const stepTabs = [...document.querySelectorAll(".dk-steps [role=tab]")];
+    const panels = [...document.querySelectorAll(".dk-p")];
+    const back = $(".dk-back"), next = $(".dk-next");
+    const LAST = stepTabs.length; // the summary
+    const names = stepTabs.map((t) => t.querySelector(".dk-sl").textContent);
+    let step = 0;
+    const summary = () => {
+      const row = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
+      $("#dk-sum").innerHTML = [
+        row("Type", DOCKS[pick.style][1]), row("Finish", label("#dw-fins")), row("Rim", label("#dw-rims")),
+        row("Icons", label("#dw-size")), row("Spacing", label("#dw-space")), row("Edge", EDGES[pick.edge][1]),
+        row("Magnify", label("#dw-mag")), row("On click", label("#dw-launch")), row("Running", label("#dw-run")), row("Accent", pick.accLabel),
+      ].join("");
+    };
+    const go = (to, { focus = false } = {}) => {
+      if (to === step || to < 0 || to > LAST) return;
+      const dir = to > step ? 1 : -1, from = panels[step], into = panels[to];
+      if (to === LAST) summary();
+      step = to;
+      from.hidden = true; into.hidden = false;
+      // The new step slides in from the side it comes from (transform and opacity only).
+      if (!reducedMotion()) into.animate([{ opacity: 0, transform: `translate3d(${24 * dir}px, 0, 0)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      stepTabs.forEach((t, i) => { const on = i === to; t.setAttribute("aria-selected", String(on)); t.tabIndex = on || (to === LAST && i === 0) ? 0 : -1; t.classList.toggle("is-done", i < to); });
+      w.dataset.step = String(to);
+      back.disabled = to === 0;
+      next.hidden = to === LAST;
+      next.textContent = to === LAST - 1 ? "Done" : `Next: ${names[to + 1]}`;
+      say(STEP_SAY[to](), dir);
+      if (focus) (to === LAST ? $("#dk-done-h") : stepTabs[to]).focus({ preventScroll: true });
+    };
+    // What the caption says as a step opens: where to look and what to try.
+    const STEP_SAY = [
+      () => `<b>${esc(DOCKS[pick.style][1])}</b> now. Pick any type: each is a real Lens dock style.`,
+      () => `<b>${esc(label("#dw-fins"))}</b> now. Try a material, then a rim if you like.`,
+      () => `Make the icons bigger or smaller, or move the dock to <b>any edge</b>.`,
+      () => `Point at the dock to feel the magnify, and click an app to see it open.`,
+      () => `<b>Ten picks</b>, and every one is a real setting in Lens.`,
+    ];
+    $("#dk-done-h").tabIndex = -1;
+    stepTabs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+    $(".dk-steps").addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const i = stepTabs.indexOf(document.activeElement); const n = (i + d + stepTabs.length) % stepTabs.length; go(n); stepTabs[n].focus();
+    });
+    next.addEventListener("click", () => go(step + 1, { focus: step + 1 === LAST }));
+    back.addEventListener("click", () => go(step - 1));
+    // Start over: every pick back to Lens's defaults, and the first step again.
+    $("#dk-again").addEventListener("click", () => {
+      const first = (sel, v) => cards(sel).findIndex((b) => (b.dataset.v ?? b.dataset.rim) === v);
+      cards("#dw-styles")[0]?.click(); cards("#dw-edges")[0]?.click(); accs.go(0);
+      for (const [k, sel, v] of [["rim", "#dw-rims", "none"], ["size", "#dw-size", "m"], ["space", "#dw-space", "normal"], ["mag", "#dw-mag", "subtle"], ["launch", "#dw-launch", "bounce"], ["mark", "#dw-run", "line"]]) segs[k].go(first(sel, v));
+      const matte = fins.querySelector('[data-finish="matte"]'); if (matte && pick.finish !== "matte") setFinish(matte);
+      showFam(tabs.find((t) => t.contains(matte) || $(`#dw-fam-${t.dataset.fam}`)?.contains(matte)) ?? tabs[0]);
+      go(0, { focus: true });
+    });
+
     packFor(isLightSite() ? "alabaster-daylight" : "obsidian").then((p) => { basePack = p; shownPack = p; dock.setPack(p); tint(); const a = $("#dw-acc .auto"); if (a && p) { a.style.setProperty("--c", p.accent); a.style.setProperty("--on", ink(p.accent)); } });
-    w.dataset.style = DOCKS[0]?.[0] ?? "floating"; w.dataset.edge = "bottom";
+    w.dataset.style = DOCKS[0]?.[0] ?? "floating"; w.dataset.edge = "bottom"; w.dataset.step = "0";
     tint();
-    window.lensSite = { ...window.lensSite, dock, dockStyles: DOCKS };
+    window.lensSite = { ...window.lensSite, dock, dockStyles: DOCKS, dockFlow: { go, get step() { return step; } } };
   }
 }
 function isLightSite() { return document.documentElement.dataset.scheme === "light"; }

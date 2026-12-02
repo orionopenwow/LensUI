@@ -23,6 +23,7 @@ import {
 import { isCloud } from "../ai/context";
 import { invoke } from "@tauri-apps/api/core";
 import { CloudAiPicker } from "../lensmagic/CloudAiPicker";
+import { openConnectAi } from "../lensmagic/ConnectAiHost";
 import { quiet } from "../failsafe/calls";
 import { openExternal } from "../ai/open";
 import { clearUsage, readUsage, usageTotals, type UsageEntry } from "../ai/usageLog";
@@ -61,7 +62,7 @@ const TOOLS: { id: keyof ToolPerms; title: string; desc: string }[] = [
 
 function kindLabel(p: AiProviderInfo) {
   if (p.kind === "script") return "Built in · no model, instant, offline";
-  if (p.kind === "claude") return "Anthropic Claude · cloud · your API key";
+  if (p.kind === "claude") return p.needs_key ? "Anthropic Claude · cloud · your API key · press to change" : "Opens your Claude app with the question typed · press to change";
   if (p.kind === "cloud") return `${p.model} · cloud · your API key`;
   return isCloud(p) ? "Cloud" : "On this PC";
 }
@@ -282,8 +283,9 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
                   role="radio"
                   aria-checked={sel}
                   className="ai-prov-main"
-                  disabled={!p.available || !enabled}
-                  onClick={() => push({ active: p.id })}
+                  disabled={(!p.available && p.kind !== "claude") || !enabled}
+                  // Claude opens the Connect pop-out (Claude app on your plan, Claude Code, or a key).
+                  onClick={(ev) => (p.kind === "claude" ? openConnectAi(ev.currentTarget) : push({ active: p.id }))}
                 >
                   <span className={`ai-prov-dot ${p.available ? "on" : ""}`} aria-hidden="true" />
                   {isCloud(p) ? <Cloud size={14} strokeWidth={2.3} aria-hidden="true" /> : <Cpu size={14} strokeWidth={2.3} aria-hidden="true" />}
@@ -294,8 +296,10 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
                         ? kindLabel(p)
                         : p.kind === "local"
                           ? "Not running · start Ollama or LM Studio, then Detect"
-                          : p.kind === "cloud" || p.kind === "claude"
-                            ? "Add your key below"
+                          : p.kind === "claude"
+                            ? "Connect: your Claude plan or an API key"
+                            : p.kind === "cloud"
+                              ? "Add your key below"
                             : "Not available"}
                     </span>
                   </span>
@@ -318,7 +322,7 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
                     ))}
                   </select>
                 )}
-                {p.available && (!p.needs_key || p.has_key) && (
+                {p.available && (!p.needs_key || p.has_key) && !(p.kind === "claude" && !p.needs_key) && (
                   <button type="button" className="cc-btn-ghost ai-prov-test" disabled={!enabled || t?.state === "running"} onClick={() => test(p)}>
                     Test
                   </button>
