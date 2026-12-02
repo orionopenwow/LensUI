@@ -28,7 +28,14 @@ export interface WallpaperSettings {
   idleMinutes: number;
   /** "" = the wallpaper scene, or Aurora. */
   idleScene: string;
+  /** Several screens: "same" (every screen shows it), "span" (one picture across all of them) or "each". */
+  screens: "same" | "span" | "each" | string;
+  /** "each": what the other screens show, by screen key (the screen's corner, "1920_0"). */
+  perScreen: Record<string, Gen.ScreenChoice>;
 }
+
+export type ScreenChoice = Gen.ScreenChoice;
+export type WallpaperScreen = Gen.WallpaperScreen;
 
 export type WallpaperKind = "image" | "video" | "html";
 

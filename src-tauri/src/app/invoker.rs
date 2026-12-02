@@ -22,6 +22,7 @@ pub(crate) fn stays_put(label: &str) -> bool {
         || crate::app::extra_docks::is_extra(label)
         || label == "topbar"
         || label.starts_with("topbar-")
+        || crate::commands::wallpaper::is_extra_wallpaper(label)
         || matches!(label, "wallpaper" | "cursorfx" | "desktopfolder" | "edgeshelf" | "deskwidgets" | "notifications")
 }
 
