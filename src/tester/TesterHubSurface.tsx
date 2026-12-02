@@ -7,7 +7,7 @@ export function TesterHubSurface() {
   useLensState();
   const tab = (new URLSearchParams(window.location.search).get("tab") as TesterTab | null) ?? "new";
   return (
-    <div className="lens-glass" style={{ width: "100%", height: "100%", overflow: "auto", padding: 16, boxSizing: "border-box" }}>
+    <div className="lens-glass lens-app-shell" style={{ width: "100%", height: "100%", overflow: "auto", padding: 16, boxSizing: "border-box" }}>
       <TesterHub initialTab={tab} />
     </div>
   );

@@ -32,7 +32,7 @@ export function AppsSurface() {
     };
   }, []);
   return (
-    <div className="lens-glass" style={{ width: "100%", height: "100%", overflow: "auto", padding: 16, boxSizing: "border-box", position: "relative" }}>
+    <div className="lens-glass lens-app-shell" style={{ width: "100%", height: "100%", overflow: "auto", padding: 16, boxSizing: "border-box", position: "relative" }}>
       <LensApps initialApp={p.get("app") ?? undefined} initialQuery={p.get("q") ?? ""} initialView={viewParam(p.get("view"))} />
       {/* Failures of things you asked for show here (Settings has its own host). */}
       <ToastHost />

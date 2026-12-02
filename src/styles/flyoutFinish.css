@@ -62,7 +62,15 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 :root body.lens-fx.df-on:not(.df-bare) .lm-menu,
 :root body.lens-fx.df-on:not(.df-bare) .dwg-menu,
 :root body.lens-fx.df-on:not(.df-bare) .lmg-ctx,
-:root body.lens-fx.df-on:not(.df-bare) .ai-provider-menu {
+:root body.lens-fx.df-on:not(.df-bare) .ai-provider-menu,
+:root body.lens-fx.df-on:not(.df-bare) .cc-shell,
+:root body.lens-fx.df-on:not(.df-bare) .ca-root,
+:root body.lens-fx.df-on:not(.df-bare) .lb-root,
+:root body.lens-fx.df-on:not(.df-bare) .bd-studio,
+:root body.lens-fx.df-on:not(.df-bare) .mdb-window,
+:root body.lens-fx.df-on:not(.df-bare) .mdb,
+:root body.lens-fx.df-on:not(.df-bare) .cl-app,
+:root body.lens-fx.df-on:not(.df-bare) .lens-app-shell {
   background: linear-gradient(var(--fx-scrim), var(--fx-scrim)), var(--df-flyout-bg, var(--df-plate-bg));
   background-color: var(--df-flyout-base);
   backdrop-filter: none;
@@ -106,7 +114,15 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 :root body.lens-fx.df-classic.de-on .lm-menu,
 :root body.lens-fx.df-classic.de-on .dwg-menu,
 :root body.lens-fx.df-classic.de-on .lmg-ctx,
-:root body.lens-fx.df-classic.de-on .ai-provider-menu {
+:root body.lens-fx.df-classic.de-on .ai-provider-menu,
+:root body.lens-fx.df-classic.de-on .cc-shell,
+:root body.lens-fx.df-classic.de-on .ca-root,
+:root body.lens-fx.df-classic.de-on .lb-root,
+:root body.lens-fx.df-classic.de-on .bd-studio,
+:root body.lens-fx.df-classic.de-on .mdb-window,
+:root body.lens-fx.df-classic.de-on .mdb,
+:root body.lens-fx.df-classic.de-on .cl-app,
+:root body.lens-fx.df-classic.de-on .lens-app-shell {
   box-shadow: var(--de-shadow), var(--lens-shadow-panel);
 }
 
@@ -155,10 +171,18 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 :root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lm-menu,
 :root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .dwg-menu,
 :root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lmg-ctx,
-:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ai-provider-menu {
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ai-provider-menu,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .cc-shell,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ca-root,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lb-root,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .bd-studio,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .mdb-window,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .mdb,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .cl-app,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lens-app-shell {
   --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 55%);
   --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 55%);
-  --lens-link: color-mix(in srgb, var(--df-t-link), var(--df-t-fg) 25%);
+  --lens-link: color-mix(in srgb, var(--df-t-link), var(--df-t-fg) 45%);
 }
 
 /* A light material (Paper, Daylight, Prism, Brushed, Porcelain…): dark text and hairlines, light
@@ -184,6 +208,14 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 :root body.lens-fx.df-ink-dark:not(.df-bare) .dwg-menu,
 :root body.lens-fx.df-ink-dark:not(.df-bare) .lmg-ctx,
 :root body.lens-fx.df-ink-dark:not(.df-bare) .ai-provider-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .cc-shell,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .ca-root,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lb-root,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .bd-studio,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .mdb-window,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .mdb,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .cl-app,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lens-app-shell,
 :root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on [role="menu"],
 :root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on [role="listbox"] {
   --lens-ink: 0 0 0;
@@ -203,8 +235,8 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
   --lens-bg-hover: rgb(0 0 0 / 0.05);
   --lens-focus-ring: rgb(0 0 0 / 0.92);
   --lens-positive: #15803d;
-  --lens-danger: #be123c;
-  --lens-link: #1e40af;
+  --lens-danger: #9f1239;
+  --lens-link: #1e3a8a;
   --lens-link-hover: #1e3a8a;
   --lens-badge-active: #065f46;
   --lens-badge-open: #1d4ed8;
@@ -253,6 +285,14 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 :root body.lens-fx.df-ink-light:not(.df-bare) .dwg-menu,
 :root body.lens-fx.df-ink-light:not(.df-bare) .lmg-ctx,
 :root body.lens-fx.df-ink-light:not(.df-bare) .ai-provider-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .cc-shell,
+:root body.lens-fx.df-ink-light:not(.df-bare) .ca-root,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lb-root,
+:root body.lens-fx.df-ink-light:not(.df-bare) .bd-studio,
+:root body.lens-fx.df-ink-light:not(.df-bare) .mdb-window,
+:root body.lens-fx.df-ink-light:not(.df-bare) .mdb,
+:root body.lens-fx.df-ink-light:not(.df-bare) .cl-app,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lens-app-shell,
 :root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on [role="menu"],
 :root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on [role="listbox"] {
   --lens-ink: 255 255 255;
@@ -272,8 +312,8 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
   --lens-bg-hover: rgb(255 255 255 / 0.06);
   --lens-focus-ring: rgb(255 255 255 / 0.92);
   --lens-positive: #4ade80;
-  --lens-danger: #fb7185;
-  --lens-link: #93c5fd;
+  --lens-danger: #fda4af;
+  --lens-link: #bfdbfe;
   --lens-link-hover: #bfdbfe;
   --lens-badge-active: #34d399;
   --lens-badge-open: #93c5fd;
@@ -299,6 +339,101 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
 }
 
 /* ---------- Forced colours: the system draws every flyout ---------- */
+/* ---------- Lens's windows (Settings, the apps) ---------- */
+/* Settings draws a few labels in fixed colours tuned for the theme's surface: on a material they
+ * take the material's tokens. */
+:root body.lens-fx.df-on:not(.df-bare) .cc-nav-group-label {
+  color: var(--lens-fg-muted);
+}
+:root body.lens-fx.df-on:not(.df-bare) .ss-pill-btn:not(.on) {
+  color: var(--lens-fg-secondary);
+}
+:root body.lens-fx.df-on:not(.df-bare) .sh-quit,
+:root body.lens-fx.df-on:not(.df-bare) .sh-quit svg {
+  color: color-mix(in srgb, var(--lens-danger) 70%, var(--lens-fg)) !important;
+}
+/* The Apps window's Get / Update pills: link blue on a tinted pill, pulled towards the text. */
+:root body.lens-fx.df-on:not(.df-bare) .la-pill-get,
+:root body.lens-fx.df-on:not(.df-bare) .la-pill-getExternal,
+:root body.lens-fx.df-on:not(.df-bare) .la-pill-update {
+  color: color-mix(in srgb, var(--lens-link) 75%, var(--lens-fg));
+}
+
+/* ---------- Previews: the theme's own tokens ---------- */
+/* A finish preview (Settings › Dock & Bar, the Dock's finish picker) shows that finish on the theme,
+ * not on the window's material: <body> keeps the theme's tokens before any surface re-inks them,
+ * and each preview takes them back. (Its own finish classes are scoped to it in finishes.css.) */
+body.lens-fx {
+  --fxt-lens-ink: var(--lens-ink);
+  --fxt-lens-on-fg: var(--lens-on-fg);
+  --fxt-cc-accent: var(--cc-accent);
+  --fxt-lens-fg: var(--lens-fg);
+  --fxt-lens-fg-strong: var(--lens-fg-strong);
+  --fxt-lens-fg-2: var(--lens-fg-2);
+  --fxt-lens-fg-3: var(--lens-fg-3);
+  --fxt-lens-fg-secondary: var(--lens-fg-secondary);
+  --fxt-lens-fg-muted: var(--lens-fg-muted);
+  --fxt-lens-shade-k: var(--lens-shade-k);
+  --fxt-lens-well-k: var(--lens-well-k);
+  --fxt-lens-border: var(--lens-border);
+  --fxt-lens-border-strong: var(--lens-border-strong);
+  --fxt-lens-bg-hover: var(--lens-bg-hover);
+  --fxt-lens-focus-ring: var(--lens-focus-ring);
+  --fxt-lens-positive: var(--lens-positive);
+  --fxt-lens-danger: var(--lens-danger);
+  --fxt-lens-link: var(--lens-link);
+  --fxt-lens-link-hover: var(--lens-link-hover);
+  --fxt-lens-badge-active: var(--lens-badge-active);
+  --fxt-lens-badge-open: var(--lens-badge-open);
+  --fxt-lens-tile-top: var(--lens-tile-top);
+  --fxt-lens-tile-bot: var(--lens-tile-bot);
+  --fxt-lens-tile-flat: var(--lens-tile-flat);
+  --fxt-lens-tile-duo-top: var(--lens-tile-duo-top);
+  --fxt-lens-tile-duo-bot: var(--lens-tile-duo-bot);
+  --fxt-lens-pack-base: var(--lens-pack-base);
+  --fxt-lens-pack-elevated: var(--lens-pack-elevated);
+  --fxt-lens-surface-solid: var(--lens-surface-solid);
+  --fxt-lens-bg-base: var(--lens-bg-base);
+  --fxt-lens-bg-surface: var(--lens-bg-surface);
+  --fxt-lens-bg-elevated: var(--lens-bg-elevated);
+  --fxt-lens-shadow-panel: var(--lens-shadow-panel);
+}
+body.lens-fx .dfp {
+  --lens-ink: var(--fxt-lens-ink);
+  --lens-on-fg: var(--fxt-lens-on-fg);
+  --cc-accent: var(--fxt-cc-accent);
+  --lens-fg: var(--fxt-lens-fg);
+  --lens-fg-strong: var(--fxt-lens-fg-strong);
+  --lens-fg-2: var(--fxt-lens-fg-2);
+  --lens-fg-3: var(--fxt-lens-fg-3);
+  --lens-fg-secondary: var(--fxt-lens-fg-secondary);
+  --lens-fg-muted: var(--fxt-lens-fg-muted);
+  --lens-shade-k: var(--fxt-lens-shade-k);
+  --lens-well-k: var(--fxt-lens-well-k);
+  --lens-border: var(--fxt-lens-border);
+  --lens-border-strong: var(--fxt-lens-border-strong);
+  --lens-bg-hover: var(--fxt-lens-bg-hover);
+  --lens-focus-ring: var(--fxt-lens-focus-ring);
+  --lens-positive: var(--fxt-lens-positive);
+  --lens-danger: var(--fxt-lens-danger);
+  --lens-link: var(--fxt-lens-link);
+  --lens-link-hover: var(--fxt-lens-link-hover);
+  --lens-badge-active: var(--fxt-lens-badge-active);
+  --lens-badge-open: var(--fxt-lens-badge-open);
+  --lens-tile-top: var(--fxt-lens-tile-top);
+  --lens-tile-bot: var(--fxt-lens-tile-bot);
+  --lens-tile-flat: var(--fxt-lens-tile-flat);
+  --lens-tile-duo-top: var(--fxt-lens-tile-duo-top);
+  --lens-tile-duo-bot: var(--fxt-lens-tile-duo-bot);
+  --lens-pack-base: var(--fxt-lens-pack-base);
+  --lens-pack-elevated: var(--fxt-lens-pack-elevated);
+  --lens-surface-solid: var(--fxt-lens-surface-solid);
+  --lens-bg-base: var(--fxt-lens-bg-base);
+  --lens-bg-surface: var(--fxt-lens-bg-surface);
+  --lens-bg-elevated: var(--fxt-lens-bg-elevated);
+  --lens-shadow-panel: var(--fxt-lens-shadow-panel);
+}
+
 @media (forced-colors: active) {
   :root body.lens-fx .qs-panel,
   :root body.lens-fx .ln-shell,
@@ -320,7 +455,15 @@ body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
   :root body.lens-fx .lm-menu,
   :root body.lens-fx .dwg-menu,
   :root body.lens-fx .lmg-ctx,
-  :root body.lens-fx .ai-provider-menu {
+  :root body.lens-fx .ai-provider-menu,
+  :root body.lens-fx .cc-shell,
+  :root body.lens-fx .ca-root,
+  :root body.lens-fx .lb-root,
+  :root body.lens-fx .bd-studio,
+  :root body.lens-fx .mdb-window,
+  :root body.lens-fx .mdb,
+  :root body.lens-fx .cl-app,
+  :root body.lens-fx .lens-app-shell {
     outline: none;
     box-shadow: none;
   }

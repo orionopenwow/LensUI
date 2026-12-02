@@ -70,8 +70,19 @@ describe("Flyouts in the Dock's style", () => {
     }
   });
 
-  test("windows that draw finish previews (Settings, setup) never carry the finish", () => {
-    for (const s of ["settings", "setup", "studio", "browser", "apps", "coreapp"]) expect(FINISH_SURFACES.has(s)).toBe(false);
+  test("Settings and the Lens apps wear it; setup and full-screen overlays never do", () => {
+    for (const s of ["settings", "apps", "coreapp", "browser", "studio", "dashboard", "cleaner", "testerhub"]) expect(FINISH_SURFACES.has(s)).toBe(true);
+    for (const s of ["setup", "snip", "nowplaying", "arcade", "deskwidgets"]) expect(FINISH_SURFACES.has(s)).toBe(false);
+  });
+
+  test("a finish preview inside a dressed window shows its own finish on the theme", () => {
+    const finishCss = readFileSync(join(src, "dock/finishes.css"), "utf8");
+    // Preview rules are scoped to the preview itself, never to an ancestor such as <body>.
+    expect(finishCss).not.toMatch(/(^|[\s,])\.d[fe]-[a-z-]+(:is\([^)]*\))? \.dfp-/m);
+    // Every token a dressed surface re-inks is restored on a preview.
+    const reinked = new Set([...css.matchAll(/^\s+(--lens-[a-z0-9-]+):/gm)].map((m) => m[1]));
+    const restore = css.match(/body\.lens-fx \.dfp \{([\s\S]*?)\}/)?.[1] ?? "";
+    for (const t of reinked) expect(restore, t).toContain(`${t}: var(--fxt-${t.slice(2)})`);
   });
 
   test("every rule paints the same list of flyouts", () => {
@@ -88,7 +99,12 @@ describe("Flyouts in the Dock's style", () => {
     const all = walkCss(src).filter((p) => !p.endsWith("flyoutFinish.css")).map((p) => readFileSync(p, "utf8")).join("\n");
     const lists = isLists();
     const classes = new Set(lists.flat().flatMap((s) => s.match(/\.[a-z][a-z0-9-]*/g) ?? []));
-    for (const c of classes) expect(all.includes(c), `${c} is styled somewhere`).toBe(true);
+    // .lens-app-shell is only a hook: the root of the Apps and Tester windows carries it.
+    const hooks: Record<string, string> = { ".lens-app-shell": "apps/AppsSurface.tsx" };
+    for (const c of classes) {
+      if (hooks[c]) expect(readFileSync(join(src, hooks[c]), "utf8")).toContain(c.slice(1));
+      else expect(all.includes(c), `${c} is styled somewhere`).toBe(true);
+    }
   });
 
   test("materials with their own colour have a sample to build cards and accents on", () => {

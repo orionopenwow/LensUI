@@ -13,7 +13,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Overview, notifications, Lens Mini, the edge shelf, Magic, Magic Search, the selection bar, Lens
   Magic, Magic Start and the window size flyout. Pick Saddle and the desktop is stitched leather;
   pick Paper and every flyout is paper, with text and switches fitted to it in a dark or a light
-  theme. Classic keeps your theme's own look. Changes show at once, with no restart.
+  theme. Settings and the Lens apps wear it too, while the finish previews in Settings still show each finish as it is. Classic keeps your theme's own look, and under a theme look the default Matte keeps the look's panels. Changes show at once, with no restart.
 - **Lens Browser is one click away after install.** It is pinned first on the Dock (new installs,
   and once on existing Docks; unpin it like any app and it stays gone), and the installer adds a
   "Lens Browser" shortcut to the Start menu and, on a fresh install, the desktop. The Dock pin shows

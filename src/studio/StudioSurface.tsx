@@ -9,6 +9,7 @@ import { BackdropLab } from "./backdrop/ui/BackdropLab";
 import { WallpaperPicker } from "../wallpapers/WallpaperPicker";
 import { STUDIO_VIEW_EVENT, takePendingStudioView, type StudioView } from "../wallpapers/open";
 import { oops } from "../ui/oops";
+import { useLensState } from "../hooks/useLensState";
 
 const WindowButtons: React.FC = () => {
   const w = () => getCurrentWindow();
@@ -35,6 +36,8 @@ function firstView(): StudioView {
 }
 
 export function StudioSurface() {
+  // The theme and the Dock's finish on the window itself (src/shell/flyoutFinish.ts).
+  useLensState();
   const [view, setView] = useState<StudioView>(firstView);
   useEffect(() => {
     const un = listen<StudioView>(STUDIO_VIEW_EVENT, (e) => {

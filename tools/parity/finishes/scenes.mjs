@@ -31,4 +31,12 @@ export const SCENES = [
   { id: "magicstart", surface: "magicstart", size: [640, 560], params: "magic=startButton", root: ".mstart-window > .mstart" },
   { id: "edgeshelf", surface: "edgeshelf", size: [360, 560], root: ".edge-panel", act: (p) => p.locator(".edge-tab").first().click({ force: true }), wait: 800 },
   { id: "sizeflyout", surface: "sizeflyout", size: [380, 330], root: ".szf", act: (p) => p.evaluate(() => window.__lensEmit("lens://sizeflyout/open", { seq: 1, hwnd: 1, title: "Notes", app: "Notepad", aspect: 16 / 9, sizes: [[1280, 720], [1600, 900], [1920, 1080]], monitors: [{ number: 1, x: 0, y: 0, w: 1920, h: 1080, current: true }, { number: 2, x: 1920, y: 0, w: 1920, h: 1080, current: false }], layouts: [["left", "Left half", [0, 0, 0.5, 1]], ["right", "Right half", [0.5, 0, 0.5, 1]], ["max", "Maximise", [0, 0, 1, 1]], ["tl", "Top left", [0, 0, 0.5, 0.5]], ["center", "Centre", [0.15, 0.1, 0.7, 0.8]]].map(([id, label, frac]) => ({ id, label, frac })) })) },
+  // Lens's own windows wear the finish too (Settings, the apps).
+  { id: "settings", surface: "settings", size: [1024, 700], root: ".cc-shell" },
+  { id: "settings-theme", surface: "settings", size: [1024, 700], root: ".cc-shell", act: (p) => p.locator(".cc-nav-btn").filter({ hasText: /Appearance/ }).first().click(), wait: 900 },
+  { id: "settings-dock", surface: "settings", size: [1024, 700], root: ".cc-shell", act: (p) => p.locator(".cc-nav-btn").filter({ hasText: /Dock/ }).first().click(), wait: 900 },
+  { id: "apps", surface: "apps", size: [1000, 700], root: ".lens-app-shell" },
+  { id: "dashboard", surface: "dashboard", size: [1000, 700], root: ".mdb-window" },
+  { id: "cleaner", surface: "cleaner", size: [1000, 700], root: ".cl-app" },
+  { id: "browser", surface: "browser", size: [1280, 800], root: ".lb-root" },
 ];
