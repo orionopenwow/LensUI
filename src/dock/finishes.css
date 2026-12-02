@@ -76,7 +76,7 @@
 :root .dock-stage.df-on.dock-style-minimal .dock-pill:is(:hover, .is-menu-open):not(.is-expanded-launcher):not(.is-fused-top),
 :root .dock-stage.df-on .dock-split-pill,
 :root .dock-stage.df-on.dock-style-islands.is-bar :is(.dock-icons-row, .dock-sys, .lds-island),
-.df-on .dfp-plate {
+.df-on:where(.dfp) .dfp-plate {
   background: var(--df-plate-bg);
   border: var(--df-plate-border);
   box-shadow: var(--df-plate-shadow);
@@ -90,7 +90,7 @@
 /* Tiles. Higher specificity than the theme's icon-theme-* tiles; icon-shape-* still sets the
  * corner unless a finish has its own. `icon-shape-borderless` (!important) still wins. */
 :root .dock-stage.df-on .dock-item,
-.df-on .dfp-tile {
+.df-on:where(.dfp) .dfp-tile {
   background: var(--df-tile-bg);
   border-color: var(--df-tile-border);
   box-shadow: var(--df-tile-shadow);
@@ -105,7 +105,7 @@
   border-color: rgb(var(--lens-ink) / 0.16);
 }
 :root .dock-stage.df-on .dock-item img,
-.df-on .dfp-app {
+.df-on:where(.dfp) .dfp-app {
   filter: var(--df-img-filter);
 }
 :root .dock-stage.df-on .dock-divider {
@@ -122,7 +122,7 @@
 :root .dock-stage.df-ink-dark :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
 .qs-shell.is-bottom-right.df-ink-dark .qs-panel,
 :root .topbar.df-ink-dark,
-.df-ink-dark .dfp-plate {
+.df-ink-dark:where(.dfp) .dfp-plate {
   --lens-ink: 0 0 0;
   --lens-fg: #18181b;
   --lens-fg-strong: #09090b;
@@ -146,7 +146,7 @@
 :root .dock-stage.df-ink-light :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
 .qs-shell.is-bottom-right.df-ink-light .qs-panel,
 :root .topbar.df-ink-light,
-.df-ink-light .dfp-plate {
+.df-ink-light:where(.dfp) .dfp-plate {
   --lens-ink: 255 255 255;
   --lens-fg: #fafafa;
   --lens-fg-strong: #ffffff;
@@ -358,11 +358,11 @@
 }
 :root .dock-stage.df-clay:not(.is-bar) .dock-pill:not(.is-expanded-launcher):not(.is-fused-top),
 :root .dock-stage.df-clay .dock-split-pill,
-.df-clay .dfp-plate {
+.df-clay:where(.dfp) .dfp-plate {
   border-radius: calc(var(--dock-full-icon-size, 40px) * 0.5 + 9px);
 }
 :root .dock-stage.df-clay .dock-item,
-.df-clay .dfp-tile {
+.df-clay:where(.dfp) .dfp-tile {
   border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.36);
 }
 
@@ -482,7 +482,7 @@
   --df-ind: #8a3d00;
 }
 :root .dock-stage.df-gel .dock-item,
-.df-gel .dfp-tile {
+.df-gel:where(.dfp) .dfp-tile {
   border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.3);
 }
 
@@ -573,7 +573,7 @@
   --df-ind: #7a1f3d;
 }
 :root .dock-stage.df-enamel .dock-item,
-.df-enamel .dfp-tile {
+.df-enamel:where(.dfp) .dfp-tile {
   border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.3);
 }
 
@@ -601,12 +601,12 @@
 :root .dock-stage.de-on.dock-style-minimal .dock-pill:is(:hover, .is-menu-open):not(.is-expanded-launcher):not(.is-fused-top),
 :root .dock-stage.de-on .dock-split-pill,
 :root .dock-stage.de-on.dock-style-islands.is-bar :is(.dock-icons-row, .dock-sys, .lds-island),
-.de-on .dfp-plate {
+.de-on:where(.dfp) .dfp-plate {
   box-shadow: var(--de-shadow), var(--df-plate-shadow, var(--lens-shadow-dock));
 }
 /* Plate-less finishes have no rim to treat. */
 :root .dock-stage.de-on:is(.df-bare, .df-pods) :is(.dock-pill, .dock-split-pill, .dock-icons-row, .dock-sys, .lds-island),
-.de-on:is(.df-bare, .df-pods) .dfp-plate {
+.de-on:is(.df-bare, .df-pods):where(.dfp) .dfp-plate {
   box-shadow: none;
 }
 
@@ -616,8 +616,8 @@
   :root .dock-stage.df-on .dock-split-pill,
   :root .dock-stage.df-on .dock-item,
   :root .dock-stage.df-on :is(.dock-tooltip, .dock-ctx-menu, .dock-hover-card, .dock-notice, .dock-find-chip, .ai-drop-menu, .vdk-flyout, .vdk-approve),
-  .df-on .dfp-plate,
-  .df-on .dfp-tile {
+  .df-on:where(.dfp) .dfp-plate,
+  .df-on:where(.dfp) .dfp-tile {
     outline: none;
     filter: none;
     backdrop-filter: none;

@@ -70,6 +70,10 @@ const STATES = [
   // on the main flyouts. The full matrix with a contrast audit is tools/parity/finishes/surfaces.mjs.
   { id: "flyfinish-qs-paper", surface: "quicksettings", config: "c.dock.finish = 'paper';", sizes: [[404, 580]] },
   { id: "flyfinish-qs-saddle-groove", surface: "quicksettings", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[404, 580]] },
+  // Lens's own windows wear it too, and a finish preview inside Settings still shows its own finish.
+  { id: "flyfinish-settings-paper", surface: "settings", config: "c.dock.finish = 'paper';", sizes: [[1024, 700]] },
+  { id: "flyfinish-settings-dock-saddle", surface: "settings", tab: /Dock/, config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[1024, 700]] },
+  { id: "flyfinish-apps-carbon", surface: "apps", config: "c.dock.finish = 'carbon';", sizes: [[1000, 700]] },
   { id: "flyfinish-launcher-paper", surface: "launcher", config: "c.dock.finish = 'paper';", sizes: [[780, 640]] },
   { id: "flyfinish-launcher-saddle-groove", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[780, 640]] },
   { id: "flyfinish-palette-frost", surface: "palette", config: "c.dock.finish = 'frost';", query: "spo", sizes: [[660, 460]] },

@@ -166,6 +166,9 @@ for (const [k, r] of runsBy) {
   const need = large ? 3 : 4.5;
   if (r.median >= need) continue;
   const base = runsBy.get(`${preset}|${scene}|classic|${text}|${y}`);
+  // Text that measures 1:1 in the theme's own look too is drawn on its own fill or with a blend mode
+  // (Settings' volume and brightness bars): the sampler can't see it either way.
+  if (base && base.median <= 1.2 && r.median <= 1.2) continue;
   const ok = r.median >= 3 && base && r.median >= base.median - 0.25;
   if (!ok) failures.push(`${preset} ${scene} ${finish}: "${r.text}" ${r.median}:1 (classic ${base ? base.median : "-"}) ${r.color} ${r.size}px`);
 }

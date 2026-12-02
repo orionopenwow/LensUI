@@ -13,7 +13,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Overview, notifications, Lens Mini, the edge shelf, Magic, Magic Search, the selection bar, Lens
   Magic, Magic Start and the window size flyout. Pick Saddle and the desktop is stitched leather;
   pick Paper and every flyout is paper, with text and switches fitted to it in a dark or a light
-  theme. Classic keeps your theme's own look. Changes show at once, with no restart.
+  theme. Settings and the Lens apps wear it too, while the finish previews in Settings still show each finish as it is. Classic keeps your theme's own look, and under a theme look the default Matte keeps the look's panels. Changes show at once, with no restart.
 - **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
   gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
   Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,

@@ -41,6 +41,17 @@ export const FINISH_SURFACES: ReadonlySet<string> = new Set([
   "lensmagic",
   "magicstart",
   "voicehud",
+  // Lens's own windows wear it too (Settings, the apps): the window's background takes the material.
+  // Finish previews inside them (Settings › Dock & Bar) restore the theme's own tokens, so each still
+  // shows its own finish (flyoutFinish.css, "Previews").
+  "settings",
+  "apps",
+  "coreapp",
+  "browser",
+  "studio",
+  "dashboard",
+  "cleaner",
+  "testerhub",
 ]);
 
 /**
