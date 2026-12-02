@@ -57,6 +57,9 @@ const browser = await chromium.launch();
 async function page(url, w, h, scale = 1) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   const p = await ctx.newPage();
+  // The wallpaper page reads its own window label the way Tauri hands it over.
+  const label = new URLSearchParams(url).get("label");
+  if (label) await p.addInitScript((l) => { window.__TAURI_INTERNALS__ = { metadata: { currentWindow: { label: l } } }; }, label);
   p.on("pageerror", (e) => errors.push(`${url}: ${e.message}`));
   p.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(`${url}: ${m.text()}`));
   await p.goto(`${base}?${url}`);

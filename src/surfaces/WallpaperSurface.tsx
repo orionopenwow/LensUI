@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Runner } from "../playground/runner";
 import { useLensState } from "../hooks/useLensState";
 import { accentFromElement } from "../themes/accentFromImage";
 import type { WallpaperState } from "./wallpaperTypes";
 import { FIT_TO_OBJECT_FIT } from "./wallpaperTypes";
+import { spanBox } from "./spanBox";
 import "./WallpaperSurface.css";
 import { PlaygroundView } from "../playground/PlaygroundView";
 import { DEFAULT_IDLE_SCENE, sceneById } from "../playground/registry";
@@ -38,32 +38,9 @@ const IDLE_MODE = typeof location !== "undefined" && new URLSearchParams(locatio
 
 /** This window's label: "wallpaper" on the main screen, "wallpaper-<corner>" on the others. */
 function ownLabel(): string {
-  try {
-    return getCurrentWindow().label;
-  } catch {
-    return "wallpaper";
-  }
-}
-
-/**
- * "One picture across all screens": where the picture's box sits in this window, in CSS px. The
- * picture is laid over the box around every screen and this screen shows its own part. Worked
- * out from the window's real CSS size, so any scaling (175 % beside 100 %) lines up.
- */
-export function spanBox(
-  span: { x: number; y: number; w: number; h: number; boxW: number; boxH: number },
-  cssW: number,
-  cssH: number
-): React.CSSProperties {
-  const kx = span.w > 0 ? cssW / span.w : 1;
-  const ky = span.h > 0 ? cssH / span.h : 1;
-  return {
-    position: "absolute",
-    left: -span.x * kx,
-    top: -span.y * ky,
-    width: span.boxW * kx,
-    height: span.boxH * ky,
-  };
+  // What getCurrentWindow().label reads, without pulling the window API into this page.
+  const meta = (globalThis as { __TAURI_INTERNALS__?: { metadata?: { currentWindow?: { label?: string } } } }).__TAURI_INTERNALS__;
+  return meta?.metadata?.currentWindow?.label || "wallpaper";
 }
 
 /** The window's CSS size, kept current. */

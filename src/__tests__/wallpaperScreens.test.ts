@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { screensBox, screenShows, spanHint } from "../wallpapers/ScreensPicker";
-import { spanBox } from "../surfaces/WallpaperSurface";
+import { spanBox } from "../surfaces/spanBox";
 import type { WallpaperFile, WallpaperScreen, WallpaperSettings } from "../surfaces/wallpaperTypes";
 
 // Campton's kind of desk: one screen up-left at negative coordinates, the main one, and a 4K
