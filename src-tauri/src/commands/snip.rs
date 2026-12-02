@@ -676,8 +676,10 @@ fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
         let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
         // The editor must have the keyboard (Esc, Ctrl+C, the tool keys) like Snipping Tool's.
         #[cfg(windows)]
-        if let Ok(h) = win.hwnd() {
+        if let Ok(th) = win.hwnd() {
             use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+            // Tauri's handle comes from a newer `windows` crate: same window, other type.
+            let h = windows::Win32::Foundation::HWND(th.0 as *mut _);
             let front = unsafe { GetForegroundWindow() } == h;
             if !front {
                 let _ = win.set_focus();
