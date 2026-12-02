@@ -568,9 +568,9 @@
   color: var(--lens-fg);
   background: rgb(var(--lens-ink) / 0.08);
 }
+/* Lens Magic's tile is the Lens orb itself (LensOrb), not a tinted bubble with a sparkle in it. */
 .dfo-method[data-magic="true"] .dfo-method-icon {
-  color: #c4b5fd;
-  background: linear-gradient(135deg, rgb(167 139 250 / 0.28), rgb(56 189 248 / 0.22));
+  background: none;
 }
 .dfo-method-text {
   display: flex;
@@ -846,21 +846,20 @@
   line-height: 1.45;
   color: var(--lens-fg-secondary);
 }
-.dfo-magic-orb,
+/* Lens Magic's empty state wears the Lens orb (LensOrb, 46 px, big pose). "Done" is a matte disc
+   with the emerald check (DESIGN.md §2.1: semantic colour on the glyph, no glossy bubble). */
 .dfo-done-icon {
   width: 46px;
   height: 46px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  color: #ede9fe;
-  background: radial-gradient(circle at 30% 30%, rgb(196 181 253 / 0.9), rgb(124 58 237 / 0.75) 55%, rgb(56 189 248 / 0.6));
-  box-shadow: 0 6px 22px rgb(124 58 237 / 0.35);
+  color: #34d399;
+  background: rgb(var(--lens-ink) / 0.06);
+  border: 1px solid var(--lens-border);
 }
-.dfo-done-icon {
-  color: #052e16;
-  background: radial-gradient(circle at 30% 30%, #bbf7d0, #34d399 60%);
-  box-shadow: 0 6px 22px rgb(52 211 153 / 0.3);
+:root[data-scheme="light"] .dfo-done-icon {
+  color: #059669;
 }
 .dfo-hint {
   width: 100%;

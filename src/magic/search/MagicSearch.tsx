@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { BookmarkPlus, Check, Copy, CornerDownLeft, ExternalLink, FileText, Globe, Maximize2, Minimize2, NotebookPen, Pin, Replace, Search, Sparkles, X } from "lucide-react";
+import { BookmarkPlus, Check, Copy, CornerDownLeft, ExternalLink, FileText, Globe, Maximize2, Minimize2, NotebookPen, Pin, Replace, Search, X } from "lucide-react";
 import { useLensState } from "../../hooks/useLensState";
 import { aiStatus, useAiRequest } from "../../ai/client";
 import type { AiStatus } from "../../ai/contract";
@@ -25,6 +25,7 @@ import {
   type Card, type LocalItem, type ProviderPref, type Turn,
 } from "./model";
 import "./magicSearch.css";
+import { LensOrb } from "../../presence/LensOrb";
 
 const ACTION_TITLES: Record<string, string> = {
   ask: "Ask", summarize: "Summary", explain: "Explanation", define: "Definition", translate: "Translation", rewrite: "Rewrite",
@@ -272,9 +273,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
       aria-label={title}
     >
       <header className="ms-head">
-        <span className="ms-mark" aria-hidden>
-          <Sparkles size={14} strokeWidth={2.4} />
-        </span>
+        <LensOrb size={20} className="ms-mark" />
         <span className="ms-title">{title}</span>
         <div className="ms-head-actions">
           <button type="button" className={`ms-icon${pinned ? " is-on" : ""}`} aria-label={pinned ? "Unpin" : "Pin, so it stays open"} aria-pressed={pinned} {...press("medium")} onClick={() => setPinned((p) => !p)}>
