@@ -81,6 +81,7 @@ mod presence;
 mod coreapps;
 mod commands;
 mod control;
+mod icon_room;
 mod media;
 mod mobile;
 mod gestures;
@@ -653,6 +654,9 @@ pub fn run() {
             commands::desktop_organise::desktop_organise_history,
             commands::desktop_organise::desktop_organise_undo,
             commands::desktop_organise::desktop_reveal_cmd,
+            icon_room::icon_room_status,
+            icon_room::icon_room_probe,
+            icon_room::icon_room_test_move,
             commands::surfaces::get_topbar_visible_cmd,
             commands::surfaces::sync_topbar_search_cmd,
             commands::surfaces::submit_topbar_search_cmd,
@@ -894,6 +898,7 @@ pub fn run() {
             commands::release::get_update_state_cmd,
             commands::release::download_update_cmd,
             commands::release::restart_to_update_cmd,
+            commands::release::restart_lens_cmd,
             commands::release::bug_report_preview,
             commands::release::bug_report_open_issue,
             commands::release::bug_report_save,

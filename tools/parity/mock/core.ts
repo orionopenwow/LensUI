@@ -771,6 +771,11 @@ if (params.get("music") === "1") {
   handlers.get_desktop_icons_hidden_cmd = () => params.get("icons") !== "shown";
   handlers.desktop_organise_history = () => [...runs].reverse();
   handlers.desktop_reveal_cmd = () => null;
+  // Keep desktop icons clear (icon_room): ?iconroom=stuck shows a packed desktop.
+  handlers.icon_room_status = () =>
+    params.get("iconroom") === "stuck"
+      ? { on: true, moved: 2, stuck: 5, autoArrange: false, problem: "" }
+      : { on: config.func?.iconsClearOfBars !== false, moved: 3, stuck: 0, autoArrange: false, problem: "" };
   handlers.desktop_organise_apply = (a: any) => {
     const moves = (a?.moves ?? []) as { from: string; folder: string }[];
     const done = moves.map((m) => ({ from: m.from, to: D + m.folder.replace(/^lib:/, "").replace(/\//g, "\\") + "\\" + m.from.split("\\").pop() }));

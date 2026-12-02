@@ -145,7 +145,7 @@ function crossfade(box, html, dir = 1) {
       say(acc ? `<b>${esc(accLabel)}</b> accent. The dock's running marks and focus follow it.` : `The <b>theme's own</b> accent again.`, dir);
     });
     // Finish and rim: the real dock.finish / dock.edge config (src/dock/finishes.ts), applied to the live dock.
-    let finish = "classic", rim = "none";
+    let finish = "matte", rim = "none";
     // Tiles: one radio set per container; arrows move among the tiles you can see (other families stay hidden).
     const pills = (el, onPick) => {
       if (!el) return;
@@ -161,7 +161,7 @@ function crossfade(box, html, dir = 1) {
     };
     const finHint = $("#dw-fin-hint");
     const sendFinish = () => dock.config({ dock: { finish, edge: rim } });
-    // Finish families are tabs over one tidy grid of eight; a dot marks the family the dock is wearing.
+    // Finish families are tabs over one tidy grid of six; a dot marks the family the dock is wearing.
     const tabs = [...document.querySelectorAll("#dw-fin-tabs [role=tab]")];
     const markFam = () => tabs.forEach((t) => t.classList.toggle("has-pick", !!$(`#dw-fam-${t.dataset.fam} [aria-checked="true"]`)));
     const showFam = (t, focus) => {

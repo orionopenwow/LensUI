@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- The start-up loading bar (src-tauri/src/app/boot.rs, DESIGN.md §9.5). Static on purpose: it
+     paints within a frame of its window opening. Lens moves it with window.lensBoot(pct, done). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lens</title>
+<style>
+  :root {
+    --card: rgba(18, 18, 22, 0.82);
+    --edge: rgba(255, 255, 255, 0.09);
+    --ink: rgba(250, 250, 250, 0.92);
+    --soft: rgba(250, 250, 250, 0.5);
+    --track: rgba(255, 255, 255, 0.1);
+    --fill: #fafafa;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --card: rgba(250, 250, 252, 0.86);
+      --edge: rgba(0, 0, 0, 0.08);
+      --ink: rgba(12, 12, 15, 0.9);
+      --soft: rgba(12, 12, 15, 0.5);
+      --track: rgba(0, 0, 0, 0.08);
+      --fill: #18181b;
+    }
+  }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default; }
+  body { display: grid; place-items: center; font: 500 13px/1.2 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .card {
+    width: 260px; padding: 18px 20px 20px; border-radius: 16px; box-sizing: border-box;
+    background: var(--card); border: 1px solid var(--edge);
+    backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    opacity: 0; transform: scale(0.98);
+    animation: in 180ms cubic-bezier(.2, .8, .2, 1) 60ms forwards;
+  }
+  .card.done { animation: out 220ms cubic-bezier(.4, 0, 1, 1) 120ms forwards; }
+  .row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .orb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0 8%, #a5b4fc 22%, #7c3aed 52%, #0e7490 78%, #0b0b10 100%);
+    box-shadow: 0 0 0 1px var(--edge) inset;
+  }
+  .name { color: var(--ink); font-weight: 600; letter-spacing: 0.01em; font-size: 14px; }
+  .what { color: var(--soft); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .track { height: 3px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .fill { height: 100%; width: 100%; border-radius: 3px; background: var(--fill); transform-origin: left; transform: scaleX(0.04); transition: transform 360ms cubic-bezier(.2, .8, .2, 1); }
+  .done .fill { transition-duration: 120ms; }
+  @keyframes in { to { opacity: 1; transform: none; } }
+  @keyframes out { to { opacity: 0; transform: scale(0.985); } }
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; opacity: 1; transform: none; }
+    .card.done { animation: none; opacity: 0; }
+    .fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="card" id="card" role="progressbar" aria-label="Lens is starting" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4">
+    <div class="row"><span class="orb"></span><span class="name">Lens</span><span class="what" id="what">Starting</span></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+  </div>
+<script>
+  (function () {
+    var card = document.getElementById("card");
+    var fill = document.getElementById("fill");
+    var what = document.getElementById("what");
+    var target = 4, shown = 4;
+    function draw(p) {
+      shown = p;
+      fill.style.transform = "scaleX(" + Math.max(0.04, Math.min(1, p / 100)) + ")";
+      card.setAttribute("aria-valuenow", String(Math.round(p)));
+    }
+    // Between Lens's own steps the bar keeps creeping (never past the next step), so it never
+    // looks stuck while a page loads.
+    var creep = setInterval(function () {
+      var ceiling = Math.min(target + 12, 94);
+      if (shown < ceiling) draw(shown + (ceiling - shown) * 0.06);
+    }, 120);
+    window.lensBoot = function (pct, done) {
+      target = Math.max(target, pct);
+      if (target > shown) draw(target);
+      if (done) {
+        clearInterval(creep);
+        what.textContent = "Ready";
+        draw(100);
+        card.classList.add("done");
+      }
+    };
+  })();
+</script>
+</body>
+</html>

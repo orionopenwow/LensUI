@@ -509,7 +509,7 @@ kbd {
   gap: 10px;
   z-index: 7;
   cursor: default;
-  animation: la-pop-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: la-pop-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 .la-pop::before {
   content: "";

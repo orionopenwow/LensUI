@@ -172,7 +172,7 @@
   box-shadow: var(--lens-shadow-panel);
   display: flex;
   flex-direction: column;
-  animation: df-menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: df-menu-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 .df-menu-label {

@@ -17,6 +17,9 @@ pub fn exiting() -> bool {
 /// `RunEvent::Exit`, the panic hook, closing the console) calls this, never the plain restore.
 pub fn restore_taskbar_for_exit() {
     EXITING.store(true, Ordering::SeqCst);
+    // Desktop icons Lens moved clear of the bars go back where the person had them (it skips
+    // this itself while swapping into an update, and waits at most this long).
+    crate::icon_room::put_back_for_exit(std::time::Duration::from_millis(2500));
     if HELD_FOR_UPDATE.load(Ordering::SeqCst) {
         return; // swapping into an updated Lens, which keeps it hidden (hold_taskbar_for_update)
     }
@@ -35,6 +38,11 @@ pub fn hold_taskbar_for_update() {
     EXITING.store(true, Ordering::SeqCst);
 }
 
+/// True while this Lens is handing over to an updated one (see `hold_taskbar_for_update`).
+pub fn held_for_update() -> bool {
+    HELD_FOR_UPDATE.load(Ordering::SeqCst)
+}
+
 /// The swap failed: the next `restore_taskbar_for_exit` shows the taskbar again.
 pub fn release_taskbar_hold() {
     HELD_FOR_UPDATE.store(false, Ordering::SeqCst);
@@ -51,7 +59,32 @@ pub fn set_native_taskbar_hidden(hide: bool) {
     }
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
+    use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
+
+    // Only touch the taskbar when it is not already as asked. Every ABM_SETSTATE makes Windows
+    // recompute the work area and re-lay-out every maximised window, even when nothing changes:
+    // that was the "windows jump everywhere" on start-up, on every settings save and across an
+    // update switch, where the new Lens re-hid a taskbar the old one had left hidden.
+    {
+        let real = crate::win_tray::real_shell_tray_hwnd();
+        if real != 0 {
+            let mut q = APPBARDATA {
+                cbSize: std::mem::size_of::<APPBARDATA>() as u32,
+                hWnd: HWND(real as *mut _),
+                ..Default::default()
+            };
+            let state = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut q) } as u32;
+            let is_auto = state & (ABS_AUTOHIDE as u32) != 0;
+            let by_lens = TASKBAR_HIDDEN_BY_LENS.load(Ordering::SeqCst);
+            if !taskbar_change_needed(hide, is_auto, native_taskbar_visible(), by_lens) {
+                if hide {
+                    // Hidden already (an update switch hands it over hidden): ours to restore.
+                    TASKBAR_HIDDEN_BY_LENS.store(true, Ordering::SeqCst);
+                }
+                return;
+            }
+        }
+    }
     use windows::Win32::UI::WindowsAndMessaging::{
         FindWindowExW, FindWindowW, SetWindowPos, ShowWindow, HWND_BOTTOM, SWP_HIDEWINDOW,
         SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOW,
@@ -349,9 +382,40 @@ pub fn native_taskbar_visible() -> bool {
     false
 }
 
+/// Pure: whether the taskbar has to be changed to reach `hide`. `is_auto`: Windows' auto-hide is
+/// on; `visible`: the taskbar window is shown; `by_lens`: Lens hid it in this run. A taskbar the
+/// person set to auto-hide themselves is left alone when Lens shows it.
+pub fn taskbar_change_needed(hide: bool, is_auto: bool, visible: bool, by_lens: bool) -> bool {
+    if hide {
+        !(is_auto && !visible)
+    } else {
+        !visible || (is_auto && by_lens)
+    }
+}
+
 /// True while Lens has the native taskbar hidden (read-only; used by the self-test).
 pub fn taskbar_hidden_by_lens() -> bool {
     TASKBAR_HIDDEN_BY_LENS.load(Ordering::SeqCst)
+}
+
+#[cfg(test)]
+mod change_tests {
+    use super::taskbar_change_needed;
+
+    #[test]
+    fn an_already_hidden_taskbar_is_not_hidden_again() {
+        assert!(!taskbar_change_needed(true, true, false, false), "handed over hidden by the old Lens");
+        assert!(taskbar_change_needed(true, false, true, false));
+        assert!(taskbar_change_needed(true, true, true, false), "auto-hide on but the bar showing");
+    }
+
+    #[test]
+    fn a_shown_taskbar_is_left_alone_and_the_persons_auto_hide_kept() {
+        assert!(!taskbar_change_needed(false, false, true, false));
+        assert!(!taskbar_change_needed(false, true, true, false), "their own auto-hide setting");
+        assert!(taskbar_change_needed(false, true, true, true), "Lens's auto-hide is undone");
+        assert!(taskbar_change_needed(false, true, false, false), "hidden window: show it");
+    }
 }
 
 #[cfg(test)]

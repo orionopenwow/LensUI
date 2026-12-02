@@ -263,7 +263,7 @@ button.lens-chip:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  animation: lens-fade-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-fade-in var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 .lens-skeleton-line {
   height: 12px;
@@ -320,7 +320,7 @@ button.lens-chip:hover {
   gap: 6px;
   padding: 22px 16px;
   color: var(--lens-fg-secondary);
-  animation: lens-fade-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-fade-in var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 .lens-state.is-compact {
   padding: 12px;
@@ -401,7 +401,7 @@ button.lens-chip:hover {
   color: var(--lens-fg);
   box-shadow: var(--lens-elev-3), var(--lens-edge-light);
   font-size: 12.5px;
-  animation: lens-toast-in var(--lens-dur-slower) var(--lens-ease-drawer) both;
+  animation: lens-toast-in var(--lens-dur-open) var(--lens-ease-open) both;
 }
 .lens-toast.is-leaving {
   animation: lens-window-out var(--lens-dur-exit) var(--lens-ease-exit) both;
@@ -435,7 +435,7 @@ button.lens-chip:hover {
   color: var(--lens-fg);
   font-size: 12.5px;
   line-height: 1.4;
-  animation: lens-fade-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-fade-in var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 .lens-hint-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--lens-accent-fill); color: var(--lens-on-accent-fill); }
 .lens-hint-text { flex: 1; min-width: 0; }
@@ -472,7 +472,7 @@ button.lens-chip:hover {
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%);
-  animation: lens-tip-in var(--lens-dur-fast) var(--lens-ease-out) 450ms both;
+  animation: lens-tip-in var(--lens-dur-pop) var(--lens-ease-open) 450ms both;
 }
 [data-tip-pos="below"]:hover::after,
 [data-tip-pos="below"]:focus-visible::after { bottom: auto; top: calc(100% + 6px); }

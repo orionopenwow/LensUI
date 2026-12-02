@@ -427,38 +427,40 @@ export const CurrentThemeHero: React.FC<{
             inside Lens only: nothing in Windows changes. */}
         <div className="tux-field" data-accent-strength>
           <div className="tux-field-label">Accent strength</div>
-          <Segmented
-            label="Accent strength"
-            options={ACCENT_STRENGTHS.map(({ id, label }) => ({ id, label }))}
-            value={accentStrength}
-            onChange={(v) => setTheme({ accentStrength: v })}
-          />
-          <AccentStrengthPreview input={accentInput} value={accentStrength} />
-          <div className="cc-desc tux-accent-note" aria-live="polite">
-            {chroma(accent) < ACCENT_CHROMA_MIN
-              ? "This accent is a grey, so there is no colour to show. Pick a colour and Lens uses it here."
-              : `${ACCENT_STRENGTHS.find((x) => x.id === accentStrength)?.description} Always readable: Lens adjusts the shade for this theme.`}
+          <div className="tux-accent-row">
+            <Segmented
+              label="Accent strength"
+              options={ACCENT_STRENGTHS.map(({ id, label }) => ({ id, label }))}
+              value={accentStrength}
+              onChange={(v) => setTheme({ accentStrength: v })}
+            />
+            <AccentStrengthPreview input={accentInput} value={accentStrength} />
+            {/* One line, always drawn, so a theme switch never moves the page (theme-switch rig). */}
+            <span className="cc-desc tux-accent-note" aria-live="polite">
+              {chroma(accent) < ACCENT_CHROMA_MIN
+                ? "This accent is a grey, so there is no colour to show."
+                : ACCENT_STRENGTHS.find((x) => x.id === accentStrength)?.description}
+            </span>
           </div>
         </div>
 
         {/* Always drawn (disabled with Windows' own accent) so the page doesn't jump when a theme
             switches between a custom accent and Windows' one. */}
-        <label className="tux-check">
-          <input
-            type="checkbox"
-            disabled={config.theme.accentMode !== "custom"}
-            checked={config.theme.accentMode === "custom" && !!config.theme.writeWindowsAccent}
-            onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
-          />
-          <span>
-            Also use this accent in Windows
-            <span className="tux-help">
-              {config.theme.accentMode === "custom"
-                ? " Colours Windows' title bars, Start and taskbar too. Turn it off to put Windows' own accent back."
-                : " Lens is using Windows' own accent now, so there is nothing to send. Pick a colour above to use this."}
+        <div className="tux-field">
+          <div className="tux-field-label">In Windows</div>
+          <label className="tux-check tux-check-inline">
+            <input
+              type="checkbox"
+              disabled={config.theme.accentMode !== "custom"}
+              checked={config.theme.accentMode === "custom" && !!config.theme.writeWindowsAccent}
+              onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
+            />
+            <span>
+              Also use this accent in Windows
+              <span className="tux-help">{config.theme.accentMode === "custom" ? " Title bars, Start and taskbar." : " Pick a colour first."}</span>
             </span>
-          </span>
-        </label>
+          </label>
+        </div>
 
         <div className="tux-sliders">
           <ValueSlider label="Glass opacity" value={Math.round(config.theme.glassOpacity * 100)} min={40} max={100} unit="%" onChange={(v) => setTheme({ glassOpacity: v / 100 })} />
@@ -709,7 +711,7 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             More Dock options
           </button>
         </div>
-        <div className="tux-help">What the Dock is made of, from clear glass to brushed metal, walnut, leather or concrete, and the rim around it. Works with any Dock style.</div>
+        <div className="tux-help">What the Dock is made of and the rim around it. Works with any Dock style.</div>
         <DockFinishPicker config={config} updateConfig={updateConfig} />
       </section>
       {noFrameColours && (
@@ -767,7 +769,7 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
           <input type="checkbox" checked={alsoFont} onChange={(e) => setAlsoFont(e.target.checked)} />
           <span>
             Also use the look's font and shape
-            <span className="tux-help"> Themes change colours only. Your Dock ({dockStyleLabel(dockStyleOf(config))}) stays as it is; change it under Dock &amp; Bar.</span>
+            <span className="tux-help"> Off: themes change colours only.</span>
           </span>
         </label>
       </section>

@@ -222,7 +222,7 @@ export function ReaderPage(p: ReaderProps) {
   const prefs = clampReader(p.prefs);
   const worth = readerWorthIt(doc);
   useLayoutEffect(() => {
-    glideIn(root.current, { y: 6, opacity: 0 }, { duration: "fast" });
+    glideIn(root.current, { y: 6, opacity: 0 }, { duration: "pop" });
     root.current?.focus();
   }, []);
   const label = readingLabel(doc);
