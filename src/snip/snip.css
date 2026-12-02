@@ -196,6 +196,10 @@
   animation: snip-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-studio.no-panel { grid-template-columns: minmax(0, 1fr) 0; }
+/* The editor window after a snip: the studio is the whole window. */
+.snip-studio.fill { border-radius: calc(var(--lens-radius, 8px) + 2px); box-shadow: none; animation: none; }
+.snip-toolbar [data-tauri-drag-region] { cursor: default; align-self: stretch; display: flex; align-items: center; }
+.snip-magic { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .snip-toolbar {
   grid-column: 1 / 3;

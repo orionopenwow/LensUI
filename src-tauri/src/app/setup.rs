@@ -221,7 +221,7 @@ const REVEAL_SETTLE: Duration = Duration::from_millis(1500);
 /// Between two start-up window builds.
 const BETWEEN_BUILDS: Duration = Duration::from_millis(200);
 
-fn core_surfaces_ready() -> bool {
+pub(crate) fn core_surfaces_ready() -> bool {
     let set = surface_ready_set().lock().unwrap_or_else(|e| e.into_inner());
     set.contains("dock") && set.contains("topbar")
 }

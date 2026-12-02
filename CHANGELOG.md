@@ -167,10 +167,15 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
-- **Snip can always be escaped.** On a PC with several displays the snip overlay could sit
-  invisible over the desktop and swallow every click, and Esc did nothing because the overlay
-  never got the keyboard. Esc is now read straight from the keyboard, and the overlay also goes by
-  itself if Lens is busy for 3 s or after 2 minutes. All of this works even while Lens's main thread is stuck.
+- **Snip no longer freezes the desktop; it now works like Snipping Tool.** Snip used to put a web
+  page over the whole screen, and on multi-display PCs with mixed scaling that locked up Lens,
+  stopped every Lens window and the mouse. The selection is now a native overlay, one window per
+  display on its own thread: the screen freezes and dims at once, pick Rectangle, Window, Full
+  screen or Freeform (plus Scrolling and Record) from the toolbar, and Esc, right-click or ✕ always
+  gets out. The snip goes straight to the clipboard and opens in the editor, now an ordinary window
+  you can move, with blur, markup, send and a new **Magic** section (copy text, summarise,
+  translate, explain code, open links, copy tables as CSV). If the overlay can't open, Windows'
+  Snipping Tool opens instead.
 - **Opening Lens no longer freezes every Lens window for seconds.** Checking which catalogue
   apps are installed ran winget on Lens's main thread at start-up (5.6 s on Campton's PC); it and
   the installed-app icon lookups now run in the background.

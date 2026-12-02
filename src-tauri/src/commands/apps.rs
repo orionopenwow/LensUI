@@ -275,8 +275,9 @@ pub(crate) struct InstalledState {
     pub available: Option<String>,
 }
 
-/// Installed versions of catalogue winget apps (one `winget list` call).
-#[tauri::command(async)] // runs winget / reads shortcuts: never on the main thread
+/// Installed versions of catalogue winget apps (one `winget list` call). Async: `winget` takes
+/// seconds, and a sync command would hold every Lens window while it runs.
+#[tauri::command(async)]
 pub(crate) fn apps_installed() -> Result<HashMap<String, InstalledState>, String> {
     let mut out = HashMap::new();
     // Portable apps Lens keeps itself count as installed whether or not winget is available.
@@ -1047,7 +1048,7 @@ fn media_blocking(app_id: &str, url: &str) -> Result<String, String> {
 }
 
 /// The installed app's real icon (from its Start-menu shortcut target), as a PNG data URL.
-#[tauri::command(async)] // runs winget / reads shortcuts: never on the main thread
+#[tauri::command(async)]
 pub(crate) fn apps_installed_icon(app_id: String) -> Option<String> {
     let app = find_app(&app_id).ok()?;
     if let Some(exe) = portable_program(&app_id) {

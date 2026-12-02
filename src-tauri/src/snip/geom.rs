@@ -1,10 +1,9 @@
 //! Region maths for Lens Snip, in **physical pixels of the virtual desktop** (the coordinate space
 //! `GetDC(NULL)` / `BitBlt` and `GetMonitorInfo` use when Lens runs per-monitor DPI aware).
 //!
-//! The selection overlay is one window covering the whole virtual desktop. A single window has a
-//! single device-pixel ratio, so mapping its CSS pixels back to physical pixels is linear:
-//! `physical = origin + css × dpr`. That keeps selections exact on mixed-DPI layouts as long as we
-//! round outward (start floors, end ceils) so a selection never loses a pixel row.
+//! The selection overlay (`overlay.rs`) works in these pixels directly. The CSS helpers below are
+//! for the editor and the older WebView selection page: one window has one device-pixel ratio, so
+//! `physical = origin + css × dpr`, rounded outward so a selection never loses a pixel row.
 
 use serde::{Deserialize, Serialize};
 
@@ -209,6 +208,30 @@ pub fn crop_in_frame(r: &Rect, frame: &Rect) -> Option<Rect> {
     }
 }
 
+/// Where the snip editor window goes, in physical pixels: centred on the display that holds the
+/// middle of the snip (else the primary), big enough to show the snip at up to 100 % beside the
+/// side panel, and never more than 92 % × 88 % of that display. The sizes mirror the studio's
+/// layout in `src/snip/Studio.tsx` (280 px panel, 48 px sides, 152 px of bars), in CSS pixels.
+pub fn studio_placement(monitors: &[Monitor], snip: &Rect, img_w: u32, img_h: u32) -> Rect {
+    let (cx, cy) = (snip.x + snip.w / 2, snip.y + snip.h / 2);
+    let Some(m) = monitor_at(monitors, cx, cy)
+        .or_else(|| monitors.iter().find(|m| m.primary))
+        .or_else(|| monitors.first())
+    else {
+        return Rect::new(80, 80, 1100, 760);
+    };
+    let s = if m.scale.is_finite() && m.scale > 0.0 { m.scale } else { 1.0 };
+    let (mw, mh) = (m.rect.w as f64 / s, m.rect.h as f64 / s);
+    let (max_w, max_h) = (mw * 0.92, mh * 0.88);
+    let (panel, side, bars) = (280.0, 48.0, 152.0);
+    let (iw, ih) = (img_w.max(1) as f64, img_h.max(1) as f64);
+    let k = 1f64.min((max_w - panel - side).max(320.0) / iw).min((max_h - bars).max(200.0) / ih);
+    let w = (iw * k + panel + side).max(760.0).min(max_w);
+    let h = (ih * k + bars).max(520.0).min(max_h);
+    let (pw, ph) = ((w * s).round() as i32, (h * s).round() as i32);
+    Rect::new(m.rect.x + (m.rect.w - pw) / 2, m.rect.y + (m.rect.h - ph) / 2, pw, ph)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -367,5 +390,26 @@ mod tests {
                 assert!(r.intersect(&frame).is_empty());
             }
         }
+    }
+
+    #[test]
+    fn studio_window_sits_on_the_snips_display() {
+        let mons = vec![
+            Monitor { id: "a".into(), rect: Rect::new(0, 0, 1920, 1080), scale: 1.0, primary: true },
+            Monitor { id: "c".into(), rect: Rect::new(-2560, -517, 2560, 1440), scale: 1.5, primary: false },
+        ];
+        // A small snip on the 150 % display: the minimum window, in that display's pixels.
+        let p = studio_placement(&mons, &Rect::new(-1500, 0, 200, 100), 200, 100);
+        assert!(mons[1].rect.contains_rect(&p), "{p:?}");
+        assert_eq!((p.w, p.h), (1140, 780));
+        // A full-screen snip is capped to 92 % × 88 % of the display.
+        let p = studio_placement(&mons, &Rect::new(0, 0, 1920, 1080), 1920, 1080);
+        assert!(p.w <= (1920.0f64 * 0.92).round() as i32 && p.w > 1600, "{p:?}");
+        assert_eq!(p.h, (1080.0f64 * 0.88).round() as i32);
+        assert!(mons[0].rect.contains_rect(&p));
+        // Off every display: the primary.
+        let p = studio_placement(&mons, &Rect::new(9000, 9000, 10, 10), 10, 10);
+        assert!(mons[0].rect.contains_rect(&p));
+        assert_eq!(studio_placement(&[], &Rect::default(), 1, 1), Rect::new(80, 80, 1100, 760));
     }
 }
