@@ -312,6 +312,11 @@ jobs:
         shell: pwsh
         run: node tests/e2e/snip.mjs
 
+      - name: Window buttons on real apps (browsers left alone, no strip on classic apps)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/caption.mjs
+
       - name: Collect Lens logs
         if: always()
         shell: pwsh

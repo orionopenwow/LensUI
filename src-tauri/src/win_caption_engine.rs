@@ -23,7 +23,7 @@ use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVE
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, ReleaseCapture, SetCapture, TrackMouseEvent, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, GetAncestor,
+    CreateWindowExW, DefWindowProcW, GetClassNameW, DestroyWindow, DispatchMessageW, EnumWindows, GetAncestor,
     GetMessageW, GetWindow, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
     IsWindow, IsWindowVisible, IsZoomed, LoadCursorW, PostMessageW, RegisterClassW, SetCursor,
     GetForegroundWindow, KillTimer, SendMessageTimeoutW, SetTimer, SetWindowPos, ShowWindow, TranslateMessage,
@@ -154,6 +154,9 @@ struct CaptionSlot {
     /// When the overlay was last hidden. The screen keeps showing it for a frame or so after
     /// that, so the area under it only counts as the truth once this is a little in the past.
     hidden_ms: u64,
+    /// Pixels the overlay keeps clear of the window's top and outer edge so the window's own
+    /// 1 px border shows (known colour, not maximised); 0 otherwise.
+    inset: i32,
 }
 
 thread_local! {
@@ -181,7 +184,7 @@ thread_local! {
     static CALIB: RefCell<HashMap<isize, Vec<Option<u8>>>> = RefCell::new(HashMap::new());
     /// Per window: the screen check of the colour Lens set (`caption_known::Check`), and the
     /// window size it was made at (a resize starts it afresh).
-    static CHECKS: RefCell<HashMap<isize, (known::Check, i32, i32)>> = RefCell::new(HashMap::new());
+    static CHECKS: RefCell<HashMap<isize, (known::Check, i32, i32, u32)>> = RefCell::new(HashMap::new());
 }
 
 /// Is the overlay-client x over the green (maximise) dot of `slot`?
@@ -532,6 +535,8 @@ struct EnumTarget {
     pad: i32,
     /// Where the overlay's colour comes from (`caption_known::source`).
     source: Source,
+    /// See `CaptionSlot::inset`.
+    inset: i32,
 }
 
 unsafe extern "system" fn enum_targets_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -616,13 +621,16 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
     // keeps Windows' own buttons unless the person opted in to the guessing overlay.
     let source = {
         let mut origin = POINT { x: 0, y: 0 };
+        let mut cls = [0u16; 128];
+        let n = GetClassNameW(hwnd, &mut cls).max(0) as usize;
+        let class = String::from_utf16_lossy(&cls[..n]);
         let kind = if ClientToScreen(hwnd, &mut origin).as_bool() {
-            known::title_bar_kind(rect.top, origin.y, dpi)
+            known::title_bar_kind_for(&class, rect.top, origin.y, dpi)
         } else {
             known::TitleBar::Custom
         };
         let colour = if kind == known::TitleBar::Native { crate::win_dwm_engine::overlay_caption_rgb(hwnd) } else { None };
-        let gave_up = CHECKS.with(|c| matches!(c.borrow().get(&key), Some((chk, w, h)) if chk.gave_up && *w == win_w && *h == win_h));
+        let gave_up = CHECKS.with(|c| matches!(c.borrow().get(&key), Some((chk, w, h, d)) if chk.gave_up && *w == win_w && *h == win_h && *d == dpi));
         known::source(kind, colour, CUSTOM_OPT_IN.load(Ordering::Relaxed), gave_up)
     };
     if source == Source::Leave {
@@ -667,6 +675,10 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
     if let Some((_, ph)) = probed {
         cap_h = ph;
     }
+    // Known colour on a window that isn't maximised: stay 1 px inside the top and outer edge, so
+    // the window's own border (drawn there by Windows) shows instead of a line of caption colour.
+    let inset = if matches!(source, Source::Known(_)) && !IsZoomed(hwnd).as_bool() { 1 } else { 0 };
+    cap_h = (cap_h - inset).max(1);
     let pad = paint::pad_for(base_w, probed.map(|(pw, _)| pw));
     let cap_w = base_w + pad;
     let is_topmost = (ex & WS_EX_TOPMOST.0) != 0;
@@ -701,6 +713,7 @@ unsafe fn enum_targets_cb_guarded(hwnd: HWND, lparam: LPARAM) -> BOOL {
         side,
         pad,
         source,
+        inset,
     });
     BOOL(1)
 }
@@ -836,8 +849,8 @@ unsafe fn fast_move_single_slot(hwnd: HWND) -> bool {
         }
         return true;
     }
-    let x = if slot.side == SIDE_LEFT { rect.left } else { rect.right - slot.w };
-    let y = rect.top;
+    let x = if slot.side == SIDE_LEFT { rect.left + slot.inset } else { rect.right - slot.inset - slot.w };
+    let y = rect.top + slot.inset;
     if x != slot.x || y != slot.y {
         slot.x = x;
         slot.y = y;
@@ -857,7 +870,7 @@ unsafe fn fast_move_single_slot(hwnd: HWND) -> bool {
             let _ = SetWindowPos(
                 slot.cover,
                 HWND::default(),
-                rect.right - slot.w,
+                rect.right - slot.inset - slot.w,
                 y,
                 0,
                 0,
@@ -897,7 +910,7 @@ unsafe fn sync_all_windows(mode: Resample) {
     let now = now_ms();
     if mode == (Resample::All { settle_ms: SETTLE_AFTER_CONFIG_MS }) {
         // A setting or theme changed: windows Lens gave up on get another look.
-        CHECKS.with(|c| c.borrow_mut().retain(|_, (chk, _, _)| !chk.gave_up));
+        CHECKS.with(|c| c.borrow_mut().retain(|_, (chk, _, _, _)| !chk.gave_up));
     }
 
     // 1. Destroy overlays for windows that closed, minimized, or became hidden/cloaked
@@ -920,7 +933,7 @@ unsafe fn sync_all_windows(mode: Resample) {
             // A window Lens gave up on stays given up (no overlay, no re-checking) until it
             // closes, changes size or a setting/theme changes; every other check goes.
             CHECKS.with(|c| {
-                c.borrow_mut().retain(|k, (chk, _, _)| active_keys.contains(k) || (chk.gave_up && IsWindow(HWND(*k as *mut _)).as_bool()));
+                c.borrow_mut().retain(|k, (chk, _, _, _)| active_keys.contains(k) || (chk.gave_up && IsWindow(HWND(*k as *mut _)).as_bool()));
             });
         });
     });
@@ -943,9 +956,9 @@ unsafe fn sync_all_windows(mode: Resample) {
         // Flush with the window's top-right corner: the native Close button reaches the very edge,
         // and a 1 px gap let the pointer reach it there. On the left, flush with the top-left
         // corner, and a patch (`cover`) sits where the overlay would have been.
-        let right_x = target.rect.right - target.cap_w;
-        let x = if target.side == SIDE_LEFT { target.rect.left } else { right_x };
-        let y = target.rect.top;
+        let right_x = target.rect.right - target.inset - target.cap_w;
+        let x = if target.side == SIDE_LEFT { target.rect.left + target.inset } else { right_x };
+        let y = target.rect.top + target.inset;
 
         let existing = SLOTS.with(|s| s.borrow().get(&key).copied());
 
@@ -971,6 +984,7 @@ unsafe fn sync_all_windows(mode: Resample) {
             cover,
             pad: target.pad,
             hidden_ms: now.saturating_sub(HIDDEN_SETTLE_MS),
+            inset: target.inset,
         };
         let new_cover = || {
             if target.side == SIDE_LEFT {
@@ -1044,14 +1058,16 @@ unsafe fn sync_all_windows(mode: Resample) {
             Source::Known(colour) => {
                 // Lens set this title bar's colour: paint exactly it, and only check the screen.
                 let (tw, th) = (target.rect.right - target.rect.left, target.rect.bottom - target.rect.top);
+                let dpi = GetDpiForWindow(target.hwnd).max(96);
                 let mut chk = CHECKS.with(|c| match c.borrow().get(&key) {
-                    Some((chk, w, h)) if *w == tw && *h == th => *chk,
+                    Some((chk, w, h, d)) if *w == tw && *h == th && *d == dpi => *chk,
                     _ => known::Check::default(),
                 });
-                if read_now || !chk.confirmed {
-                    chk = chk.record(check_known(target, x, y, colour));
-                }
-                CHECKS.with(|c| c.borrow_mut().insert(key, (chk, tw, th)));
+                // Checked on every sync, not only while settling: a title bar that stops showing
+                // Lens's colour (an app repainting, a theme or DPI change) hides the dots on the
+                // next tick (220 ms), and every focus, move, resize or maximise syncs at once.
+                chk = chk.record(check_known(target, x, y, colour));
+                CHECKS.with(|c| c.borrow_mut().insert(key, (chk, tw, th, dpi)));
                 let rows = vec![colour; target.cap_h.max(1) as usize];
                 (rows, !quiet && chk.may_show(now.saturating_sub(slot.created_ms)))
             }
@@ -1094,6 +1110,7 @@ unsafe fn sync_all_windows(mode: Resample) {
         slot.w = target.cap_w;
         slot.h = target.cap_h;
         slot.pad = target.pad;
+        slot.inset = target.inset;
         slot.bg_rgb = median_rgb(&rows);
         slot.order = order;
         slot.style = style;

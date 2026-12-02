@@ -234,6 +234,21 @@ show), and three disagreeing reads in a row give the window up until it is resiz
 or theme changes (`caption_known::Check`). So the overlay is either exactly the title bar's colour
 or not on screen at all.
 
+**Never on app-drawn title bars, checked all the time.** Besides the client-area rule, window
+classes that always draw their own title bar (Chromium and every Electron app, Firefox, Store and
+WinUI apps, Windows Terminal, the tabbed File Explorer: `caption_known::APP_DRAWN_CLASSES`) are
+never given a known-colour overlay. Every shown overlay is re-checked on every 220 ms tick and on
+every focus, move, resize, maximise, DPI or theme change, and hides on the first read that
+disagrees. On a window that isn't maximised the overlay keeps 1 px clear of the top and outer edge,
+so the window's own border line shows instead of a line of caption colour.
+
+Real windows in CI: `tests/e2e/caption.mjs` (Windows E2E job) opens Notepad, Registry Editor, a
+console, System Information, Chrome, Edge and Firefox with Lens running, active and inactive, and
+samples every overlay on screen (`tools/e2e/caption.ps1 scan`): no overlay may sit on a browser,
+every overlay row must match the real title bar beside it within 2 per channel, and Notepad must get
+its buttons. Display scaling can't be changed on the runner, so 125-250 % is covered by the unit
+and parity tests only.
+
 Tests: `caption_known::tests` (title-bar kind at 6 DPIs, maximised captions, the decision table,
 the check on the reported screenshot's colours, give-up and recovery), and a `known` mode for every
 app scene × 3 scales in `tools/parity/caption/run.mjs` (exact paint when confirmed; plain title

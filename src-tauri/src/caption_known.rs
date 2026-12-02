@@ -49,6 +49,35 @@ pub fn title_bar_kind(frame_top: i32, client_top: i32, dpi: u32) -> TitleBar {
     }
 }
 
+/// Window classes whose title bar is always drawn by the app, whatever the client area says:
+/// Chromium and every Electron app (Chrome, Edge, Brave, Opera, Vivaldi, VS Code, Discord, Slack,
+/// Teams), Firefox, Store and WinUI apps, Windows Terminal and the tabbed File Explorer. A belt to
+/// `title_bar_kind`'s braces: a window of these classes never gets a known-colour overlay.
+pub const APP_DRAWN_CLASSES: &[&str] = &[
+    "chrome_widgetwin_",
+    "mozillawindowclass",
+    "applicationframewindow",
+    "windows.ui.core.corewindow",
+    "winuidesktopwin32windowclass",
+    "cascadia_hosting_window_class",
+    "cabinetwclass",
+];
+
+/// Whether a window class is one whose title bar the app draws itself (case-insensitive prefix).
+pub fn app_draws_title_bar(class: &str) -> bool {
+    let c = class.to_ascii_lowercase();
+    APP_DRAWN_CLASSES.iter().any(|k| c.starts_with(k))
+}
+
+/// [`title_bar_kind`] with the class guard: app-drawn classes are always `Custom`.
+pub fn title_bar_kind_for(class: &str, frame_top: i32, client_top: i32, dpi: u32) -> TitleBar {
+    if app_draws_title_bar(class) {
+        TitleBar::Custom
+    } else {
+        title_bar_kind(frame_top, client_top, dpi)
+    }
+}
+
 /// The one decision per window. `known` is the colour Lens set on the window's title bar, or
 /// `None` where it can't (Windows 10, frame styling off). `custom_opt_in` is
 /// `windowControls.customTitleBars`. `gave_up`: the screen kept disagreeing with `known` for this
@@ -274,6 +303,19 @@ mod tests {
         assert!(!c.record(Seen::Unknown).may_show(10_000));
         // A later match revives it (a window that finally painted its caption).
         assert!(c.record(Seen::Match).may_show(0));
+    }
+
+    #[test]
+    fn browsers_electron_store_apps_are_custom_whatever_their_client_area_says() {
+        for class in ["Chrome_WidgetWin_1", "Chrome_WidgetWin_0", "MozillaWindowClass", "ApplicationFrameWindow", "Windows.UI.Core.CoreWindow", "WinUIDesktopWin32WindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "CabinetWClass"] {
+            assert!(app_draws_title_bar(class), "{class}");
+            // Even if the client area starts a full caption below the frame.
+            assert_eq!(title_bar_kind_for(class, 0, 31, 96), TitleBar::Custom, "{class}");
+        }
+        for class in ["Notepad", "MSPaintApp", "RegEdit_RegEdit", "TaskManagerWindow", "#32770", "MMCMainFrame"] {
+            assert!(!app_draws_title_bar(class), "{class}");
+            assert_eq!(title_bar_kind_for(class, 0, 31, 96), TitleBar::Native, "{class}");
+        }
     }
 
     // The paint side needs no test here: with a known colour every row is that colour, and
