@@ -31,12 +31,15 @@ export async function loadPacks() {
     frameStyle: p.frameStyle,
     controlStyle: p.controlStyle,
     shapeStyle: p.shapeStyle,
+    ...(p.tier === "Looks" ? { family: p.family, wallpaper: p.look?.wallpaper ?? null } : {}),
     ...(collection ? { collection, source: p.source ? { name: p.source.name, author: p.source.author, url: p.source.url } : undefined } : {}),
   });
   // The living themes (Sky and family) come through allPacks(); they aren't exported on their own.
-  let living = [];
+  let living = [], looks = [];
   try { living = (m.allPacks?.() ?? []).filter((p) => p.tier === "Living"); } catch { /* older dock source */ }
-  const core = [...m.THEME_PACKS, ...living].map((p) => toSite(p));
+  // The theme looks (src/themes/looks): the "Looks people build" gallery tries these on the desk.
+  try { looks = (m.allPacks?.() ?? []).filter((p) => p.tier === "Looks"); } catch { /* older dock source */ }
+  const core = [...m.THEME_PACKS, ...living, ...looks].map((p) => toSite(p));
   // The Claude Code community collection (feature/claude-theme-packs), when available.
   const cfile = join(tmp, "claude.mjs");
   await build({ entryPoints: [VENDORED.claudePacks], bundle: true, format: "esm", platform: "neutral", outfile: cfile, logLevel: "error" });

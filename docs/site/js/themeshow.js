@@ -1,7 +1,8 @@
 // Themes, below the theme lab. Two parts:
 //  • The gallery: sixteen looks people build (art in js/themescenes.js) as a slideshow with style
-//    filters, a filmstrip, keyboard and swipe. "Try on the demo desk" puts the closest real Lens
-//    pack on the lab's desk; "Remix it" carries the look's colours into the story below.
+//    filters, a filmstrip, keyboard and swipe. Every look is a built-in Lens theme (src/themes/looks):
+//    "Try on the demo desk" puts that theme, the Dock it was drawn with and its Backdrop Lab wallpaper
+//    on the lab's desk; "Remix it" carries the look's colours into the story below.
 //  • The theme-pack story: Make (tune a look) → Export (the real .lenstheme, line by line) → Share →
 //    Import (drop any .lenstheme and the demo desk wears it, checked by Lens's own importer).
 import { reducedMotion } from "./site.js";
@@ -72,7 +73,7 @@ function initGallery(root, packs, labReady, story) {
     $(".tg-pal").innerHTML = s.palette.map((c) => `<i style="background:${c}"></i>`).join("");
     $(".tg-specs").innerHTML = s.specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
     const p = byId(s.pack);
-    $(".tg-near").innerHTML = p ? `Closest built-in theme: <b>${esc(p.label)}</b>` : "";
+    $(".tg-near").innerHTML = p ? `Built into Lens as <b>${esc(p.label)}</b> \u00b7 Settings \u203a Appearance \u203a Looks` : "";
     $("[data-try]").textContent = "Try on the demo desk";
     strip.querySelectorAll("button").forEach((b) => { const on = b.dataset.id === s.id; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && inView) b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); });
     restart();
@@ -137,11 +138,12 @@ function initGallery(root, packs, labReady, story) {
     idx = 0; render(list()[0], 0);
   });
 
-  // Try on the demo desk: the closest real pack, with the look's dock style.
+  // Try on the demo desk: the real theme look, with the Dock it was drawn with and its wallpaper.
+  const wallUrl = (p) => (p.wallpaper ? new URL(`../media/looks/${p.wallpaper}.webp`, import.meta.url).href : null);
   $("[data-try]").addEventListener("click", async (e) => {
     const s = cur(), p = byId(s.pack), lab = await labReady;
     if (!p || !lab) return;
-    lab.setPack(p, { dockStyle: s.dock });
+    lab.setPack(p, { dockStyle: s.dock, wallpaper: wallUrl(p) });
     e.currentTarget.textContent = "On the demo desk ↑";
     showOnDesk(lab, p.accent);
   });

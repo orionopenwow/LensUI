@@ -12,6 +12,7 @@ import { applyDockEdge } from "../shell/dockEdge";
 import { applyShapeStyle } from "../themes/shapes/shapes";
 import "../themes/shapes/expressive.css";
 import "../themes/dotmatrix/dotmatrix.css";
+import { applyLook, fontStack } from "../themes/looks/look";
 import { installKeyhookResponder } from "../shell/keyhookResponder";
 import { syncLivingTint } from "../themes/living/tint";
 import { useSurfaceExitAck } from "../ui/motion/useSurfaceTransition";
@@ -74,6 +75,9 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
     });
   }
   applyShapeStyle(root, cfg.theme.shapeStyle, activeAccent, packById(cfg.theme.preset)?.base ?? "#09090B");
+  // The pack's look: glow, scanlines, bevels, textures, chrome, bar (src/themes/looks/look.ts).
+  // Nothing is set for packs without one, so they render exactly as before.
+  applyLook(root, pack?.look, activeAccent, pack?.scheme === "light", pack?.base);
   root.style.setProperty("--lens-windows-accent", winTheme.accentHex);
   root.style.setProperty("--lens-glass-opacity", String(cfg.theme.glassOpacity));
   root.style.setProperty("--lens-glass-opacity-pct", `${Math.round(cfg.theme.glassOpacity * 100)}%`);
@@ -89,14 +93,10 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
   root.style.setProperty("--dock-hover-scale", String(cfg.dock.hoverScale));
   root.style.setProperty("--dock-hover-lift", `${cfg.dock.hoverLift}px`);
 
-  // Live Font Family across all Lens surfaces
-  const fontMap: Record<string, string> = {
-    "rounded-arial": '"Arial Rounded MT Bold", "Arial Rounded", "Segoe UI Variable", system-ui, sans-serif',
-    "inter-sans": '"Segoe UI Variable Display", "Inter", system-ui, -apple-system, sans-serif',
-    "tech-mono": '"Cascadia Code", "JetBrains Mono", Consolas, monospace',
-    "editorial-serif": 'Georgia, Cambria, "Times New Roman", serif',
-  };
-  const chosenFont = fontMap[cfg.theme.fontFamily || "rounded-arial"] || fontMap["rounded-arial"];
+  // Live Font Family across all Lens surfaces (stacks in src/themes/looks/look.ts). `data-font` lets
+  // a face that needs it adjust (Lens Pixel turns off smoothing so its pixels stay square).
+  const chosenFont = fontStack(cfg.theme.fontFamily);
+  setRootFlag(root, "font", cfg.theme.fontFamily === "pixel" ? "pixel" : "");
   root.style.setProperty("--font-sans", chosenFont);
   if (document.body.style.fontFamily !== chosenFont) document.body.style.fontFamily = chosenFont;
 

@@ -8,6 +8,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
+  gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
+  Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,
+  Phosphor, Bevel 95, Vapor Sunset, Pixel Quest, Ink Wave, Riso Bloom and Night Signal. A look goes
+  beyond colours: its own fonts (including an original pixel face), scanlines, grain, paper and
+  halftone textures, phosphor and neon glows, raised bevels, hard print shadows, gradient and gel
+  title bars, and a styled Top Bar and Dock plate. Each comes with a matching Backdrop Lab wallpaper
+  and Dock style, offered as one-click buttons on the Current theme card (never applied for you).
+  Looks travel in `.lenstheme` files and every field is validated on import; there is still no
+  custom CSS. See docs/THEME_LOOKS.md.
+- **Six new Backdrop Lab looks:** Layered hills, Print wave, Sunset grid, Night skyline, Silk ribbon
+  and Phosphor screen, plus a Looks preset group.
 - **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
   lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
   covers to the nearest free spot on the same display, and puts each one back where you had it when

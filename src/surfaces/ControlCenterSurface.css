@@ -444,6 +444,20 @@
   white-space: nowrap;
 }
 
+.tux-look-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tux-look-finish [role="status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .tux-icon-btn {
   padding: 4px;
   display: inline-flex;
