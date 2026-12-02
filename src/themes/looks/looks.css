@@ -1,0 +1,451 @@
+/*
+ * Theme looks (src/themes/looks/look.ts, docs/THEME_LOOKS.md): how a look's values are drawn on
+ * Lens's surfaces. Every rule here sits behind a `data-look-*` attribute on <html>, which is only set
+ * for a pack with a look, so every other theme renders exactly as before.
+ *
+ * A look never carries CSS. It carries ids, colours and numbers; applyLook turns them into the
+ * attributes and `--look-*` custom properties these rules read.
+ *
+ * Roles. Each rule targets one role, so one look reads the same everywhere:
+ *   panel   a window or flyout: Settings, Quick settings, the launcher, search, widgets, notices,
+ *           Lens apps, Lens Browser, the Dock's menus and preview cards
+ *   card    a card or tile inside a panel
+ *   head    a title bar or page header
+ *   title   the text of a title
+ *   control a button, chip or tab
+ *   bar     the Dock plate (Classic finish only: any other finish keeps its own material) and the Top Bar
+ *
+ * Box shadows are composed from three slots so the knobs combine: edge (bevels, double rules),
+ * glow (halo, neon) and drop (the shadow under the panel).
+ *
+ * Performance: gradients, shadows and two small static SVG textures. Nothing animates, nothing is
+ * downloaded. Forced colours and Lens's high contrast drop the decoration.
+ */
+
+:root[data-look] {
+  --lk-edge: 0 0 #0000;
+  --lk-glow: 0 0 #0000;
+  --lk-drop: var(--lens-shadow-panel);
+  --lk-card-edge: 0 0 #0000;
+  --lk-card-drop: 0 0 #0000;
+  --lk-ctl-edge: 0 0 #0000;
+  --lk-ctl-drop: 0 0 #0000;
+  /* The panel fill: the look's panel gradient, or the theme's own glass. */
+  --lk-fill: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--look-panel-from, var(--lens-pack-elevated, #101015)) var(--lens-glass-opacity-pct), transparent),
+    color-mix(in srgb, var(--look-panel-to, var(--lens-surface-solid)) var(--lens-glass-opacity-pct), transparent)
+  );
+  --lk-fill-solid: linear-gradient(180deg, var(--look-panel-from, var(--lens-surface-solid)), var(--look-panel-to, var(--lens-surface-solid)));
+  --lk-tex: var(--look-tex, linear-gradient(transparent, transparent));
+}
+
+/* ---------- Text: the look's own ink ---------- */
+:root[data-look-text] {
+  --lens-fg: var(--look-fg);
+  --lens-fg-strong: var(--look-fg);
+  --lens-fg-2: var(--look-fg-2);
+  --lens-fg-3: var(--look-fg-3);
+  --lens-fg-secondary: var(--look-fg-secondary);
+  --lens-fg-muted: var(--look-fg-muted);
+}
+:root[data-look-text] {
+  /* Filled controls (active chips, knobs) are drawn in the look's ink, with the surface on them. */
+  --cc-accent: var(--look-fg);
+  --lens-on-fg: var(--lens-pack-base, #09090b);
+}
+:root[data-look-text] body {
+  color: var(--lens-fg);
+}
+
+/* ---------- Square corners ---------- */
+/* The square-corner rule is a universal selector, so it is only put in the page while a square look
+ * is on (SQUARE_CSS in look.ts): every other theme pays nothing for it. */
+
+/* ---------- Panels ---------- */
+:root[data-look] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .nt-toast, .dock-hover-card, .dock-ctx-menu) {
+  background: var(--lk-tex), var(--lk-fill);
+  box-shadow: var(--lk-edge), var(--lk-glow), var(--lk-drop);
+}
+/* Windows that are always solid (Lens apps, Lens Browser). */
+:root[data-look] :is(.ca-root, .lb-root) {
+  background: var(--lk-tex), var(--lk-fill-solid);
+  box-shadow: var(--lk-edge), var(--lk-glow);
+}
+/* Settings draws its own clip and no shadow (ControlCenterSurface.css): keep both. */
+:root[data-look] .cc-shell.lens-glass {
+  box-shadow: var(--lk-edge), var(--lk-glow);
+}
+/* Inner areas that paint the surface over the panel let the panel (and its texture) show through. */
+:root[data-look] :is(.lb-side, .lb-top, .lb-page, .lb-panel, .sh-pagehead) {
+  background: transparent;
+}
+
+/* ---------- Cards ---------- */
+:root[data-look] :is(.cc-card, .qs-card, .sysmod-card, .ca-card, .lens-card, .lens-hint) {
+  box-shadow: var(--lk-card-edge), var(--lk-card-drop);
+}
+
+/* ---------- Edges ---------- */
+:root[data-look-edge="none"] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .ca-root, .lb-root, .nt-toast, .cc-card, .qs-card, .sysmod-card, .ca-card) {
+  border-color: transparent;
+}
+:root[data-look-edge="solid"] {
+  --lk-edge-c: var(--look-edge-color, rgb(var(--lens-ink) / 0.55));
+  --lk-edge: inset 0 0 0 calc(var(--look-edge-w, 1px) - 1px) var(--lk-edge-c);
+  --lk-card-edge: inset 0 0 0 calc(var(--look-edge-w, 1px) - 1px) var(--lk-edge-c);
+}
+:root[data-look-edge="solid"] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .ca-root, .lb-root, .nt-toast, .cc-card, .qs-card, .sysmod-card, .ca-card) {
+  border-color: var(--lk-edge-c);
+}
+/* A double rule: the outer line, a gap of surface, a fine inner line (a game's dialogue box). */
+:root[data-look-edge="double"] {
+  --lk-edge-c: var(--look-edge-color, rgb(var(--lens-ink) / 0.8));
+  --lk-edge: inset 0 0 0 calc(var(--look-edge-w, 2px) - 1px) var(--lk-edge-c), inset 0 0 0 calc(var(--look-edge-w, 2px) + 2px) var(--lens-surface-solid), inset 0 0 0 calc(var(--look-edge-w, 2px) + 3px) color-mix(in srgb, var(--lk-edge-c) 55%, transparent);
+  --lk-card-edge: inset 0 0 0 1px color-mix(in srgb, var(--lk-edge-c) 70%, transparent);
+}
+:root[data-look-edge="double"] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .ca-root, .lb-root, .nt-toast) {
+  border-color: var(--lk-edge-c);
+}
+/* Raised bevel: light top-left, dark bottom-right, two lines deep (a 90s window). */
+:root[data-look-edge="bevel"] {
+  --lk-edge: inset 1px 1px 0 var(--look-bevel-hi2), inset -1px -1px 0 var(--look-bevel-lo2);
+  --lk-card-edge: inset 1px 1px 0 var(--look-bevel-lo2), inset -1px -1px 0 var(--look-bevel-hi);
+}
+:root[data-look-edge="bevel"] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .ca-root, .lb-root, .nt-toast) {
+  border-style: solid;
+  border-color: var(--look-bevel-hi) var(--look-bevel-lo) var(--look-bevel-lo) var(--look-bevel-hi);
+}
+:root[data-look-edge="bevel"] :is(.cc-card, .qs-card, .sysmod-card, .ca-card) {
+  border-color: var(--look-bevel-lo2) var(--look-bevel-hi) var(--look-bevel-hi) var(--look-bevel-lo2);
+}
+:root[data-look-edge="inset"] {
+  --lk-edge: inset 1px 1px 0 var(--look-bevel-lo2), inset -1px -1px 0 var(--look-bevel-hi2);
+  --lk-card-edge: inset 1px 1px 0 var(--look-bevel-lo2), inset -1px -1px 0 var(--look-bevel-hi2);
+}
+
+/* ---------- Glow ---------- */
+:root[data-look-glow="soft"] {
+  --lk-glow: 0 0 calc(28px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) calc(var(--look-glow-amount, 0.6) * 55%), transparent);
+}
+/* A neon tube: a bright line with a halo outside and a little light thrown inward. */
+:root[data-look-glow="neon"] {
+  --lk-glow: 0 0 0 1px var(--look-glow-1), 0 0 calc(18px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 60%, transparent),
+    inset 0 0 calc(14px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 22%, transparent);
+  --lk-card-edge: inset 0 0 0 1px color-mix(in srgb, var(--look-glow-1) 40%, transparent);
+}
+/* A gradient border: the colours sweep round the edge, with their light spilling out on each side. */
+:root[data-look-glow="gradient"] {
+  --lk-glow: calc(-8px * var(--look-glow-amount, 0.6)) 0 calc(26px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 34%, transparent),
+    calc(8px * var(--look-glow-amount, 0.6)) 0 calc(26px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-3) 30%, transparent);
+}
+:root[data-look-glow="gradient"] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .nt-toast, .dock-hover-card, .dock-ctx-menu) {
+  border-color: transparent;
+  background:
+    var(--lk-tex) padding-box,
+    var(--lk-fill) padding-box,
+    linear-gradient(135deg, var(--look-glow-1), var(--look-glow-2), var(--look-glow-3)) border-box;
+}
+:root[data-look-glow="gradient"] :is(.ca-root, .lb-root) {
+  border-color: transparent;
+  background:
+    var(--lk-tex) padding-box,
+    var(--lk-fill-solid) padding-box,
+    linear-gradient(135deg, var(--look-glow-1), var(--look-glow-2), var(--look-glow-3)) border-box;
+}
+/* Phosphor: every glyph blooms, like light on a CRT's phosphor. */
+:root[data-look-glow="phosphor"] body {
+  text-shadow:
+    0 0 calc(2px + 5px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 72%, transparent),
+    0 0 1px color-mix(in srgb, var(--look-glow-1) 60%, transparent);
+}
+:root[data-look-glow="phosphor"] {
+  --lk-glow: 0 0 calc(22px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 22%, transparent), inset 0 0 calc(40px * var(--look-glow-amount, 0.6)) color-mix(in srgb, var(--look-glow-1) 10%, transparent);
+}
+/* App icons never glow or tint (AGENTS.md §1). */
+:root[data-look-glow="phosphor"] :is(img, svg image) {
+  text-shadow: none;
+}
+
+/* ---------- Shadows ---------- */
+:root[data-look-shadow="none"] {
+  --lk-drop: 0 0 #0000;
+}
+/* A hard print shadow, offset down and right, no blur (a risograph, a game's dialogue box). */
+:root[data-look-shadow="hard"] {
+  --lk-drop: var(--look-shadow-x) var(--look-shadow-x) 0 var(--look-shadow-color);
+  --lk-card-drop: calc(var(--look-shadow-x) * 0.5) calc(var(--look-shadow-x) * 0.5) 0 var(--look-shadow-color);
+  --lk-ctl-drop: 2px 2px 0 var(--look-shadow-color);
+}
+:root[data-look-shadow="soft"] {
+  --lk-drop: 0 22px 60px rgb(0 0 0 / calc(0.4 * var(--lens-shade-k))), 0 4px 14px rgb(0 0 0 / calc(0.18 * var(--lens-shade-k)));
+}
+:root[data-look-shadow="long"] {
+  --lk-drop: var(--look-shadow-x) var(--look-shadow-x) 0 var(--look-shadow-color), calc(var(--look-shadow-x) * 2) calc(var(--look-shadow-x) * 2) 0 color-mix(in srgb, var(--look-shadow-color) 40%, transparent);
+  --lk-card-drop: calc(var(--look-shadow-x) * 0.5) calc(var(--look-shadow-x) * 0.5) 0 var(--look-shadow-color);
+}
+
+/* ---------- Title bars and page headers ---------- */
+:root[data-look-chrome] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  --lens-fg: var(--look-chrome-ink);
+  --lens-fg-strong: var(--look-chrome-ink);
+  --lens-fg-secondary: color-mix(in srgb, var(--look-chrome-ink) 80%, transparent);
+  --lens-fg-muted: color-mix(in srgb, var(--look-chrome-ink) 70%, transparent);
+  --lens-ink: var(--look-chrome-ink-rgb, 255 255 255);
+  color: var(--look-chrome-ink);
+  text-shadow: none;
+}
+:root[data-look-chrome="solid"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  background: var(--look-chrome-from);
+}
+:root[data-look-chrome="gradient"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  background: linear-gradient(90deg, var(--look-chrome-from), var(--look-chrome-to));
+}
+/* Glass: a tinted pane, brighter at the top, with a highlight line along its top edge. */
+:root[data-look-chrome="glass"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 52%, rgb(255 255 255 / 0) 53%, rgb(255 255 255 / 0.1)),
+    linear-gradient(180deg, var(--look-chrome-from), var(--look-chrome-to));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(0 0 0 / 0.18);
+}
+/* Gel: glossy candy, a bright upper half that ends sharply at the middle. */
+:root[data-look-chrome="gel"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.18) 48%, rgb(255 255 255 / 0) 50%),
+    linear-gradient(180deg, var(--look-chrome-from), var(--look-chrome-to));
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.22);
+}
+:root[data-look-chrome="bevel"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  background: linear-gradient(90deg, var(--look-chrome-from), var(--look-chrome-to));
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.35), inset -1px -1px 0 rgb(0 0 0 / 0.35);
+}
+/* Hazard stripes along the foot of the header; the title keeps the panel behind it. */
+:root[data-look-chrome="stripes"] :is(.ca-titlebar, .sh-pagehead, .lb-top) {
+  --lens-fg: var(--look-fg, var(--lens-fg));
+  color: var(--lens-fg);
+  background:
+    repeating-linear-gradient(-45deg, var(--look-chrome-from) 0 10px, var(--look-chrome-to) 10px 20px) left bottom / 100% 4px no-repeat;
+}
+/* Titles inside a coloured header take its ink, and the window's buttons stay readable on it. */
+:root[data-look-chrome]:not([data-look-chrome="stripes"]) :is(.ca-titlebar, .sh-pagehead, .lb-top) :is(.ca-title-lens, .sh-pagehead-sub) {
+  color: color-mix(in srgb, var(--look-chrome-ink) 78%, transparent);
+}
+
+/* ---------- Titles ---------- */
+:root[data-look-display] :is(.sh-pagehead-title, .ca-title, .ca-card-title, .tux-h2, .cc-section-title, .qs-section-label, .nt-title, .lens-hint-title, .ln-section-title, .pal-col-title, .lens-state-title, .topbar-clock) {
+  font-family: var(--look-display);
+}
+:root[data-look-caps] :is(.sh-pagehead-title, .ca-title, .ca-card-title, .tux-h2, .cc-section-title, .qs-section-label, .nt-title, .ln-section-title, .pal-col-title) {
+  text-transform: uppercase;
+  letter-spacing: var(--look-tracking, 0.04em);
+}
+:root[data-look]:not([data-look-caps]) :is(.sh-pagehead-title, .ca-title, .tux-h2, .cc-section-title) {
+  letter-spacing: var(--look-tracking, normal);
+}
+
+/* ---------- Controls ---------- */
+:root[data-look-controls] :is(.cc-btn, .cc-btn-ghost, .cc-btn-primary, .lens-btn, .ca-btn, .lens-hint-btn, .qs-popout-btn) {
+  box-shadow: var(--lk-ctl-edge), var(--lk-ctl-drop);
+}
+:root[data-look-controls="pill"] :is(.cc-btn, .cc-btn-ghost, .cc-btn-primary, .cc-chip, .lens-btn, .lens-chip, .ca-btn, .ca-tab, .ln-chip, .pal-filter-pill, .qs-popout-btn, .cc-nav-btn) {
+  border-radius: 999px;
+}
+/* A chosen chip keeps its accent fill and the text made for it; only resting ones become outlines. */
+:root[data-look-controls="outline"] :is(.cc-btn-ghost, .cc-chip, .lens-chip, .ca-btn-ghost, .ln-chip, .pal-filter-pill):not(.active, .on, .is-on, [aria-checked="true"], [aria-selected="true"]) {
+  background: transparent;
+  border: 1px solid rgb(var(--lens-ink) / 0.45);
+}
+/* Raised 90s buttons; chosen and pressed ones sink in. */
+:root[data-look-controls="bevel"] :is(.cc-btn, .cc-btn-ghost, .cc-btn-primary, .cc-chip, .lens-btn, .lens-chip, .ca-btn, .ca-tab, .ln-chip, .pal-filter-pill, .qs-popout-btn, .lens-hint-btn, .sysmod-chip, .lens-seg-btn) {
+  border-radius: 0;
+  border: 1px solid;
+  border-color: var(--look-bevel-hi) var(--look-bevel-lo) var(--look-bevel-lo) var(--look-bevel-hi);
+  background: var(--look-panel-from, var(--lens-surface-solid));
+  color: var(--lens-fg);
+  box-shadow: inset 1px 1px 0 var(--look-bevel-hi2), inset -1px -1px 0 var(--look-bevel-lo2);
+}
+:root[data-look-controls="bevel"] :is(.cc-chip, .lens-chip, .ca-tab, .ln-chip, .pal-filter-pill, .sysmod-chip, .lens-seg-btn):is(.active, .on, .is-on, [aria-checked="true"], [aria-selected="true"]),
+:root[data-look-controls="bevel"] :is(.cc-btn, .cc-btn-ghost, .cc-chip, .lens-btn, .ca-btn, .ca-tab, .ln-chip):active {
+  border-color: var(--look-bevel-lo) var(--look-bevel-hi) var(--look-bevel-hi) var(--look-bevel-lo);
+  box-shadow: inset 1px 1px 0 var(--look-bevel-lo2), inset -1px -1px 0 var(--look-bevel-hi2);
+  background: color-mix(in srgb, var(--look-panel-from, var(--lens-surface-solid)) 86%, #ffffff);
+}
+/* Segmented controls: the sunken option is the selection, so the sliding accent pill stays hidden
+ * (it would sit behind the option's dark text). */
+:root[data-look-controls="bevel"] .lens-seg-ind {
+  display: none;
+}
+:root[data-look-controls="bevel"] .lens-seg.has-ind .lens-seg-btn.active {
+  background: color-mix(in srgb, var(--look-panel-from, var(--lens-surface-solid)) 86%, #ffffff);
+  color: var(--lens-fg);
+}
+/* The chosen page in a list is a solid selection bar, as in old list boxes. */
+:root[data-look-controls="bevel"] .cc-nav-btn.active {
+  border-radius: 0;
+  background: var(--lens-accent-fill);
+  color: var(--lens-on-accent-fill);
+}
+/* Glossy gel: a bright cap over the colour, ending sharply at the middle (primary buttons in the accent). */
+:root[data-look-controls="gel"] :is(.cc-btn, .cc-btn-ghost, .cc-chip, .lens-btn, .lens-chip, .ca-btn, .ca-tab, .ln-chip, .pal-filter-pill, .lens-hint-btn, .sysmod-chip) {
+  border-radius: 999px;
+  border: 1px solid rgb(0 0 0 / 0.28);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.55) 48%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, #e9e9ec, #cfcfd6);
+  color: #18181b;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+:root[data-look-controls="gel"] :is(.cc-btn-primary, .ca-btn-primary, .qs-popout-btn, .lens-hint-btn.is-primary),
+:root[data-look-controls="gel"] :is(.cc-chip, .lens-chip, .ca-tab, .ln-chip, .pal-filter-pill, .sysmod-chip):is(.active, .on, .is-on, [aria-checked="true"], [aria-selected="true"]) {
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lens-accent-fill) 60%, #000);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.25) 48%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--lens-accent-fill) 70%, #fff), var(--lens-accent-fill));
+  color: var(--lens-on-accent-fill);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), inset 0 -2px 4px color-mix(in srgb, var(--lens-accent-fill) 50%, #fff);
+}
+/* Chunky blocks: a solid outline and a hard offset shadow that disappears as the button is pressed. */
+:root[data-look-controls="block"] :is(.cc-btn, .cc-btn-ghost, .cc-btn-primary, .cc-chip, .lens-btn, .lens-chip, .ca-btn, .ca-tab, .ln-chip, .pal-filter-pill, .qs-popout-btn, .lens-hint-btn, .sysmod-chip) {
+  border: 2px solid var(--look-shadow-color, var(--lens-fg));
+  box-shadow: 3px 3px 0 var(--look-shadow-color, var(--lens-fg));
+}
+:root[data-look-controls="block"] :is(.cc-btn, .cc-btn-ghost, .cc-chip, .lens-btn, .ca-btn, .ln-chip):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--look-shadow-color, var(--lens-fg));
+}
+:root[data-look-controls="glass"] :is(.cc-btn, .cc-btn-ghost, .cc-chip, .lens-btn, .lens-chip, .ca-btn, .ca-tab, .ln-chip, .pal-filter-pill, .lens-hint-btn, .sysmod-chip):not(.active, .on, .is-on, [aria-checked="true"], [aria-selected="true"]) {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.06) 50%, rgb(255 255 255 / 0.02) 51%, rgb(255 255 255 / 0.1));
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+/* ---------- The Dock plate and the Top Bar ---------- */
+/* Only with the default Matte finish or Classic (both follow the theme): any other finish is a
+ * material the person picked, and keeps it. */
+:root[data-look-bar] .dock-stage:is(.df-classic, .df-matte):not(.dock-style-islands):not(.dock-style-minimal) .dock-pill:not(.is-expanded-launcher):not(.is-fused-top),
+:root[data-look-bar] .dock-stage:is(.df-classic, .df-matte).dock-style-minimal .dock-pill:is(:hover, .is-menu-open):not(.is-expanded-launcher):not(.is-fused-top),
+:root[data-look-bar] .dock-stage:is(.df-classic, .df-matte) .dock-split-pill,
+:root[data-look-bar] .dock-stage:is(.df-classic, .df-matte).dock-style-islands.is-bar :is(.dock-icons-row, .dock-sys, .lds-island),
+:root[data-look-bar] .topbar.topbar:is(.df-classic, .df-matte) {
+  background: var(--lk-bar-bg);
+  border-color: var(--lk-bar-line);
+  box-shadow: var(--lk-bar-shadow);
+}
+:root[data-look-bar] {
+  --lk-bar-line: color-mix(in srgb, var(--look-bar-to) 60%, #000);
+  --lk-bar-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 22px rgb(0 0 0 / calc(0.35 * var(--lens-shade-k)));
+}
+:root[data-look-bar~="solid"] {
+  --lk-bar-bg: var(--lk-tex), var(--look-bar-from);
+}
+:root[data-look-bar~="gradient"] {
+  --lk-bar-bg: var(--lk-tex), linear-gradient(180deg, var(--look-bar-from), var(--look-bar-to));
+}
+:root[data-look-bar~="glass"] {
+  --lk-bar-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.06) 50%, rgb(255 255 255 / 0) 51%, rgb(255 255 255 / 0.08)),
+    linear-gradient(180deg, color-mix(in srgb, var(--look-bar-from) 78%, transparent), color-mix(in srgb, var(--look-bar-to) 88%, transparent));
+  --lk-bar-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 6px 22px rgb(0 0 0 / calc(0.4 * var(--lens-shade-k)));
+}
+/* Bevelled looks get a raised bar too. */
+:root[data-look-edge="bevel"][data-look-bar] {
+  --lk-bar-line: var(--look-bevel-hi);
+  --lk-bar-shadow: inset 1px 1px 0 var(--look-bevel-hi), inset -1px -1px 0 var(--look-bevel-lo2);
+}
+/* Text and hairlines on the bar, from its ink (like the Dock finishes' ink, finishes.css). */
+:root[data-look-bar~="dark"] :is(.dock-stage:is(.df-classic, .df-matte) :is(.dock-pill:not(.is-fused-top):not(.is-expanded-launcher), .dock-split-pill), .topbar:is(.df-classic, .df-matte)) {
+  --lens-ink: 0 0 0;
+  --lens-fg: #18181b;
+  --lens-fg-strong: #09090b;
+  --lens-fg-2: #27272a;
+  --lens-fg-3: #3f3f46;
+  --lens-fg-secondary: #3f3f46;
+  --lens-fg-muted: #52525b;
+  --lens-border: rgb(0 0 0 / 0.14);
+  --lens-bg-hover: rgb(0 0 0 / 0.07);
+  color: var(--lens-fg);
+  text-shadow: none;
+}
+:root[data-look-bar~="light"] :is(.dock-stage:is(.df-classic, .df-matte) :is(.dock-pill:not(.is-fused-top):not(.is-expanded-launcher), .dock-split-pill), .topbar:is(.df-classic, .df-matte)) {
+  --lens-ink: 255 255 255;
+  --lens-fg: #fafafa;
+  --lens-fg-strong: #ffffff;
+  --lens-fg-2: #e4e4e7;
+  --lens-fg-3: #d4d4d8;
+  --lens-fg-secondary: #d4d4d8;
+  --lens-fg-muted: #b4b4bc;
+  --lens-border: rgb(255 255 255 / 0.16);
+  --lens-bg-hover: rgb(255 255 255 / 0.1);
+  color: var(--lens-fg);
+}
+/* Tooltips and popups that live inside the plate keep the theme's own tokens. */
+:root[data-look-bar] .dock-stage:is(.df-classic, .df-matte) .dock-pill :is(.dock-tooltip, .dock-search-drawer) {
+  --lens-ink: inherit;
+}
+
+/* Dock tiles follow the look's controls. */
+/* `html:root` (and the doubled class on focused tiles) outweighs the Dock's taskbar and finish tile
+ * rules, which load after looks.css (global.css imports it first). */
+html:root[data-look-controls="bevel"] .dock-stage:is(.df-classic, .df-matte) .dock-item {
+  border-radius: 0;
+  border: 1px solid;
+  border-color: var(--look-bevel-hi) var(--look-bevel-lo) var(--look-bevel-lo) var(--look-bevel-hi);
+  background: var(--look-panel-from, var(--lens-surface-solid));
+  box-shadow: inset 1px 1px 0 var(--look-bevel-hi2), inset -1px -1px 0 var(--look-bevel-lo2);
+}
+html:root[data-look-controls="bevel"] .dock-stage:is(.df-classic, .df-matte) .dock-item.dock-item.is-focused {
+  background: var(--look-panel-from, var(--lens-surface-solid));
+  border-color: var(--look-bevel-lo) var(--look-bevel-hi) var(--look-bevel-hi) var(--look-bevel-lo);
+  box-shadow: inset 1px 1px 0 var(--look-bevel-lo2), inset -1px -1px 0 var(--look-bevel-hi2);
+}
+html:root[data-look-controls="block"] .dock-stage:is(.df-classic, .df-matte) .dock-item {
+  border: 2px solid var(--look-shadow-color, var(--lens-fg));
+  box-shadow: 3px 3px 0 var(--look-shadow-color, var(--lens-fg));
+}
+html:root[data-look-controls="gel"] .dock-stage:is(.df-classic, .df-matte) .dock-item,
+html:root[data-look-controls="gel"] .dock-stage:is(.df-classic, .df-matte) .dock-item.dock-item.is-focused {
+  color: #18181b;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.2) 48%, rgb(255 255 255 / 0) 52%), linear-gradient(180deg, #f4f4f6, #d8d8de);
+  border: 1px solid rgb(0 0 0 / 0.2);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
+}
+:root[data-look-glow="neon"] .dock-stage:is(.df-classic, .df-matte) .dock-item,
+:root[data-look-glow="gradient"] .dock-stage:is(.df-classic, .df-matte) .dock-item {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--look-glow-1) 45%, transparent);
+}
+:root[data-look-glow="neon"] .dock-stage:is(.df-classic, .df-matte) .dock-item.is-focused,
+:root[data-look-glow="gradient"] .dock-stage:is(.df-classic, .df-matte) .dock-item.is-focused {
+  box-shadow: inset 0 0 0 1px var(--look-glow-1), 0 0 12px color-mix(in srgb, var(--look-glow-1) 45%, transparent);
+}
+:root[data-look-glow="phosphor"] .dock-stage:is(.df-classic, .df-matte) .dock-indicator,
+:root[data-look-glow="neon"] .dock-stage:is(.df-classic, .df-matte) .dock-indicator {
+  box-shadow: 0 0 6px var(--look-glow-1);
+}
+
+/* ---------- Pixel font ---------- */
+/* Square pixels where the platform honours it; the face is drawn on a 100-unit grid, so it is crisp
+ * at 10, 20 and 30 px and readable in between. */
+:root[data-font="pixel"] body {
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  font-variant-ligatures: none;
+}
+
+/* ---------- Accessibility ---------- */
+/* Lens's high contrast and Windows contrast themes: plain surfaces, real borders, no decoration. */
+:root[data-contrast="high"][data-look] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .nt-toast, .ca-root, .lb-root) {
+  background: var(--lens-surface-solid);
+}
+:root[data-contrast="high"][data-look] body {
+  text-shadow: none;
+}
+@media (forced-colors: active) {
+  :root[data-look] body {
+    text-shadow: none;
+  }
+  :root[data-look] :is(.lens-glass, .qs-panel, .ln-shell, .pal-shell, .nt-toast, .ca-root, .lb-root, .topbar, .dock-pill) {
+    background: Canvas;
+    box-shadow: none;
+  }
+}

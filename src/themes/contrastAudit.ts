@@ -7,6 +7,7 @@
 //   icons and large text (--lens-fg-muted, accent)   ≥ 3:1   on the surface and on cards
 // Packs that follow the Windows accent are checked for text only (their accent is the person's).
 import { allPacks, contrastRatio, lighten, type ThemePack } from "./packs";
+import { lookTextTokens } from "./looks/look";
 
 export const BODY_MIN = 4.5;
 export const ICON_MIN = 3;
@@ -62,7 +63,9 @@ export function liftsText(p: ThemePack | undefined): boolean {
   return worst(TEXT_TOKENS.dark.secondary) < BODY_MIN || worst(TEXT_TOKENS.dark.muted) < ICON_MIN;
 }
 
-export function textTokensFor(p: ThemePack) {
+export function textTokensFor(p: ThemePack): { fg: string; secondary: string; muted: string } {
+  // A look with its own ink (a phosphor green, a print navy) paints its own text tokens.
+  if (p.look?.text) return lookTextTokens(p.look.text, p.base ?? STOCK_BASE);
   if (p.scheme === "light") return TEXT_TOKENS.light;
   return liftsText(p) ? TEXT_TOKENS.lifted : TEXT_TOKENS.dark;
 }

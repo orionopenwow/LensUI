@@ -36,6 +36,8 @@ export interface DistanceParts {
   shape: number;
   chrome: number;
   backdrop: number;
+  /** A theme look (src/themes/looks) redraws panels, bars and type: two different looks are never the same theme. */
+  look: number;
 }
 
 export function distanceParts(a: ThemePack, b: ThemePack): DistanceParts {
@@ -51,12 +53,13 @@ export function distanceParts(a: ThemePack, b: ThemePack): DistanceParts {
       differs(a.iconTheme, b.iconTheme, 0.04) +
       differs(a.iconShape, b.iconShape, 0.02),
     backdrop: differs(packScene(a), packScene(b), 0.1),
+    look: differs(JSON.stringify(a.look ?? null), JSON.stringify(b.look ?? null), 0.2),
   };
 }
 
 export function packDistance(a: ThemePack, b: ThemePack): number {
   const p = distanceParts(a, b);
-  return p.base + p.accent + p.scheme + p.shape + p.chrome + p.backdrop;
+  return p.base + p.accent + p.scheme + p.shape + p.chrome + p.backdrop + p.look;
 }
 
 /** The pack in `among` closest to `pack`, with the distance. */

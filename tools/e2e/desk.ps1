@@ -23,6 +23,7 @@
 #   key VK                      -> taps a virtual key (27 Esc, 13 Enter)
 #   hotkey                      -> Ctrl+Alt+X (Lens Snip's default shortcut)
 #   overlays                    -> {"count":n} visible Lens Snip overlay windows (one per display)
+#   game                        -> makes the window in front borderless over the primary display (a full-screen game)
 #   overlayinfo                 -> {"windows":[{hwnd,tid,pid,x,y,w,h}]} the visible overlay windows, for failure reports
 #   clip                        -> {"image":bool,"w":..,"h":..} image on the clipboard
 #   clipclear                   -> empties the clipboard
@@ -54,6 +55,16 @@ public static class Desk {
   public static string Work() { RECT r; SystemParametersInfoW(0x30, 0, out r, 0); return "{\"x\":" + r.L + ",\"y\":" + r.T + ",\"w\":" + (r.R - r.L) + ",\"h\":" + (r.B - r.T) + "}"; }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern int SetWindowLongW(IntPtr h, int i, int v);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int cx, uint f);
+  /// Turns a window into a stand-in full-screen game: no caption or frame, covering the primary
+  /// display, not maximised (what a borderless full-screen game looks like to Windows).
+  public static void MakeFullscreen(IntPtr h) {
+    int style = GetWindowLongW(h, -16);
+    SetWindowLongW(h, -16, style & ~0x00C00000 & ~0x00040000); // WS_CAPTION, WS_THICKFRAME
+    SetWindowPos(h, IntPtr.Zero, 0, 0, GetSystemMetrics(0), GetSystemMetrics(1), 0x0020 | 0x0040); // FRAMECHANGED, SHOWWINDOW
+    SetForegroundWindow(h);
+  }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   public static string Info(string title) {
     IntPtr h = FindWindowW(null, title);
@@ -219,6 +230,11 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
             $out = '{"ok":true}'
           } else { $out = '{"ok":false,"error":"no notepad window"}' }
         }
+      }
+      "game" {
+        # A stand-in for a full-screen game: Notepad made borderless over the primary display.
+        $h = [Desk]::GetForegroundWindow()
+        if ($h -ne [IntPtr]::Zero) { [Desk]::MakeFullscreen($h); Start-Sleep -Milliseconds 300; $out = '{"ok":true}' } else { $out = '{"ok":false,"error":"no window in front"}' }
       }
       "virtual" { $v = [System.Windows.Forms.SystemInformation]::VirtualScreen; $out = "{`"x`":$($v.X),`"y`":$($v.Y),`"w`":$($v.Width),`"h`":$($v.Height)}" }
       "fg" { $out = [Desk]::Fg() }

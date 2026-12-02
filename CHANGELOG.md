@@ -20,6 +20,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
   turn it off, or when Lens closes. It is off by default, so your own icon layout is never touched
   unless you ask. Icons you move yourself are left alone, and nothing is ever stacked or sent to
   another display.
+- **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
+  gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
+  Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,
+  Phosphor, Bevel 95, Vapor Sunset, Pixel Quest, Ink Wave, Riso Bloom and Night Signal. A look goes
+  beyond colours: its own fonts (including an original pixel face), scanlines, grain, paper and
+  halftone textures, phosphor and neon glows, raised bevels, hard print shadows, gradient and gel
+  title bars, and a styled Top Bar and Dock plate. Each comes with a matching Backdrop Lab wallpaper
+  and Dock style, offered as one-click buttons on the Current theme card (never applied for you).
+  Looks travel in `.lenstheme` files and every field is validated on import; there is still no
+  custom CSS. See docs/THEME_LOOKS.md.
+- **Six new Backdrop Lab looks:** Layered hills, Print wave, Sunset grid, Night skyline, Silk ribbon
+  and Phosphor screen, plus a Looks preset group.
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
@@ -178,6 +190,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
+  its overlay over it (that knocked the game out of focus). It snips that screen straight to the
+  clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says
+  so instead. The Snip editor also makes sure it has the keyboard when it opens, so Esc closes it
+  straight away.
 - **Snip no longer freezes the desktop; it now works like Snipping Tool.** Snip used to put a web
   page over the whole screen, and on multi-display PCs with mixed scaling that locked up Lens,
   stopped every Lens window and the mouse. The selection is now a native overlay, one window per

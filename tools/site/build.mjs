@@ -64,6 +64,8 @@ if (existsSync(join(root, "docs/media/clips.json"))) {
 // Real icons and screenshots for the apps section, from the pinned commits in the Lens Apps catalogue.
 try { execFileSync("node", [join(here, "fetch-app-media.mjs")], { stdio: "inherit" }); } catch { console.warn("[site] app media not fetched; the apps section shows text only"); }
 // The Lens Apps cards' thumbnails: real screenshots from each project's repo, committed (tools/site/app-thumbs.mjs).
+// The theme looks' wallpapers (tools/site/shoot-look-walls.mjs), for "Try on the demo desk".
+if (existsSync(join(root, "docs/media/looks"))) { mkdirSync(join(site, "media/looks"), { recursive: true }); for (const f of readdirSync(join(root, "docs/media/looks"))) if (f.endsWith(".webp")) copyFileSync(join(root, "docs/media/looks", f), join(site, "media/looks", f)); }
 if (existsSync(join(root, "docs/media/apps"))) { mkdirSync(join(site, "media/apps"), { recursive: true }); for (const f of readdirSync(join(root, "docs/media/apps"))) if (f.endsWith(".webp")) copyFileSync(join(root, "docs/media/apps", f), join(site, "media/apps", f)); }
 // App icons for the demo desktops (Lens's own, Simple Icons brand tiles, generic stand-ins).
 writeIcons(root, join(site, "media/icons"));
