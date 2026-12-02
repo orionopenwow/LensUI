@@ -466,7 +466,7 @@ fn snip_fullscreen_app(app: &AppHandle, screen: Rect, title: &str, cursor: bool)
     let name = if title.trim().is_empty() { "the full-screen app".to_string() } else { format!("“{}”", title.trim()) };
     if image::is_blank(&img) {
         eprintln!("Lens Snip: full-screen app in front ({title}); Windows gave a black picture, nothing copied");
-        let _ = app.emit(EVT_NOTICE, Notice::error(format!("Windows doesn't let apps capture {name}. Use the game's own screenshot key.")));
+        let _ = app.emit(EVT_NOTICE, SnipNotice::error(format!("Windows doesn't let apps capture {name}. Use the game's own screenshot key.")));
         return Ok(());
     }
     let png = image::encode_png(&img, true)?;
@@ -481,7 +481,7 @@ fn snip_fullscreen_app(app: &AppHandle, screen: Rect, title: &str, cursor: bool)
         created_ms: service::now_ms(),
     };
     service::put_snip(snip);
-    let _ = app.emit(EVT_NOTICE, Notice::success(format!("Snipped {name} to the clipboard. Lens doesn't cover full-screen games.")));
+    let _ = app.emit(EVT_NOTICE, SnipNotice::success(format!("Snipped {name} to the clipboard. Lens doesn't cover full-screen games.")));
     Ok(())
 }
 
@@ -489,17 +489,17 @@ fn snip_fullscreen_app(app: &AppHandle, screen: Rect, title: &str, cursor: bool)
 const EVT_NOTICE: &str = "lens://snip/notice";
 
 #[derive(Debug, Clone, Serialize)]
-struct Notice {
+struct SnipNotice {
     kind: &'static str,
     text: String,
 }
 
-impl Notice {
-    fn success(text: String) -> Notice {
-        Notice { kind: "success", text }
+impl SnipNotice {
+    fn success(text: String) -> SnipNotice {
+        SnipNotice { kind: "success", text }
     }
-    fn error(text: String) -> Notice {
-        Notice { kind: "error", text }
+    fn error(text: String) -> SnipNotice {
+        SnipNotice { kind: "error", text }
     }
 }
 
