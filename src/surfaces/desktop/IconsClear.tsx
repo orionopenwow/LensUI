@@ -45,11 +45,17 @@ export const IconsClear: React.FC<{ on: boolean; onChange: (v: boolean) => void 
       window.clearInterval(t);
     };
   }, [on]);
+  // One quiet line; the explanation is a tooltip on its name, and a second line appears only when Lens has
+  // something to report (icons moved, still covered, or a problem).
+  const desc = iconsClearDesc(on, status);
+  const report = on && desc !== iconsClearDesc(true, null);
   return (
     <div className="dfo-iconroom">
       <div className="dfo-iconroom-text">
-        <span id="dfo-iconroom">Keep icons clear of the Dock</span>
-        <span className="dfo-fine">{iconsClearDesc(on, status)}</span>
+        <span id="dfo-iconroom" data-tip={iconsClearDesc(on, null)} data-tip-pos="below">
+          Keep icons clear of the Dock
+        </span>
+        {report && <span className="dfo-fine">{desc}</span>}
       </div>
       <Toggle labelledBy="dfo-iconroom" checked={on} onChange={onChange} />
     </div>

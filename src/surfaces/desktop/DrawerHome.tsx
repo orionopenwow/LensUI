@@ -1,8 +1,8 @@
-// The Desktop drawer's main view: icons on/off up front, then everything on the Desktop by your
-// groups, by type or as a list, sorted how you like, with Organise one press away.
+// The Desktop drawer's main view, kept calm (DESIGN.md P2, P8): a header with the icons on/off
+// button, one search row with a single View menu (groups, types or list; sort; group options),
+// then everything on the Desktop as plain sections of tiles, with Organise one press away.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownUp,
   ArrowDown,
   ArrowUp,
   Check,
@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Folder,
   FolderSearch,
+  LayoutGrid,
   MoreHorizontal,
   Plus,
   Search,
@@ -24,7 +25,6 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { Segmented, Toggle } from "../../ui";
 import { oops } from "../../ui/oops";
 import { toast } from "../../ui/toastBus";
 import {
@@ -58,6 +58,19 @@ import {
 import { revealDesktopItem } from "./api";
 
 export type DrawerView = "groups" | "types" | "list";
+
+const VIEWS: { id: DrawerView; label: string }[] = [
+  { id: "groups", label: "Groups" },
+  { id: "types", label: "Types" },
+  { id: "list", label: "List" },
+];
+
+/** Pure: a tile's name as File Explorer shows it by default (no ".exe", ".lnk" and so on). Folders keep theirs. */
+export function tileName(name: string, isDir: boolean): string {
+  if (isDir) return name;
+  const m = /^(.+)\.([a-z0-9]{1,5})$/i.exec(name);
+  return m ? m[1] : name;
+}
 
 export interface UndoOffer {
   label: string;
@@ -104,7 +117,7 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
   const [view, setViewState] = useState<DrawerView>(() => readPref("lens.desktop.view", ["groups", "types", "list"] as const, "groups"));
   const [sort, setSortState] = useState<SortKey>(() => readPref("lens.desktop.sort", ["name", "modified", "size", "kind"] as const, "name"));
   const [query, setQuery] = useState("");
-  const [sortOpen, setSortOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
   const [menu, setMenu] = useState<{ item: DItem; x: number; y: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [newGroup, setNewGroup] = useState("");
@@ -114,11 +127,12 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
   const setView = (v: DrawerView) => {
     setViewState(v);
     writePref("lens.desktop.view", v);
+    setViewOpen(false);
   };
   const setSort = (s: SortKey) => {
     setSortState(s);
     writePref("lens.desktop.sort", s);
-    setSortOpen(false);
+    setViewOpen(false);
   };
 
   useEffect(() => {
@@ -127,16 +141,16 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
 
   // Escape closes a menu first (the drawer handles Escape when nothing is open).
   useEffect(() => {
-    if (!menu && !sortOpen) return;
+    if (!menu && !viewOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation();
       setMenu(null);
-      setSortOpen(false);
+      setViewOpen(false);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [menu, sortOpen]);
+  }, [menu, viewOpen]);
 
   const q = query.trim().toLowerCase();
   const visible = useMemo(() => (q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items), [items, q]);
@@ -146,8 +160,7 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
   );
   const kinds = useMemo(() => sectionsByKind(visible, sort), [visible, sort]);
   const list = useMemo(() => sortItems(visible, sort), [visible, sort]);
-  const folderCount = items.filter((i) => i.isDir).length;
-  const sortLabel = SORTS.find((s) => s.id === sort)?.label ?? "Name";
+  const viewLabel = VIEWS.find((v) => v.id === view)?.label ?? "Groups";
 
   const anyOpen = view === "groups" ? groups.groups.some((g) => !g.collapsed) : kinds.some((k) => !foldedKinds.has(k.kind.id));
   const foldAll = () => {
@@ -188,38 +201,36 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
       <span className="df-tile-icon">
         <ItemIcon item={item} shellSize={32} />
       </span>
-      <span className="df-tile-name">{item.name}</span>
+      <span className="df-tile-name">{tileName(item.name, item.isDir)}</span>
     </button>
   );
 
   const meta = (i: DItem) => [kindOf(i).label.replace(/s$/, ""), formatSize(i.size), formatWhen(i.modified)].filter(Boolean).join(" · ");
 
   return (
-    <div className="dfo-home" onClick={() => (setMenu(null), setSortOpen(false))}>
+    <div className="dfo-home" onClick={() => (setMenu(null), setViewOpen(false))}>
       <header className="dfo-head">
-        <span className="dfo-head-icon">
-          <Folder size={17} strokeWidth={2.4} color="#38BDF8" aria-hidden />
-        </span>
+        <Folder className="dfo-head-icon" size={16} strokeWidth={2.4} aria-hidden />
         <div className="dfo-head-text">
           <span className="dfo-title">Desktop</span>
           <span className="dfo-sub">
             {items.length === 1 ? "1 item" : `${items.length} items`}
-            {folderCount > 0 ? ` · ${folderCount === 1 ? "1 folder" : `${folderCount} folders`}` : ""}
+            {iconsHidden ? " · icons tucked away" : " · icons on the desktop"}
           </span>
         </div>
-      </header>
-
-      {/* Condense, front and centre: what it does and how to undo it, in words. */}
-      <section className="dfo-condense" data-hidden={iconsHidden ? "true" : undefined} aria-label="Desktop icons">
-        <span className="dfo-condense-icon">{iconsHidden ? <EyeOff size={16} strokeWidth={2.4} aria-hidden /> : <Eye size={16} strokeWidth={2.4} aria-hidden />}</span>
-        <div className="dfo-condense-text">
-          <b>{iconsHidden ? "Icons tucked away" : "Icons on your desktop"}</b>
-          <span>{iconsHidden ? "All here in the drawer. Nothing moved." : "Tuck them in here for a clean wallpaper."}</span>
-        </div>
-        <button type="button" className={`dfo-btn ${iconsHidden ? "" : "dfo-btn-primary"}`} onClick={() => onIconsHidden(!iconsHidden)}>
+        {/* Tuck away / show icons: one plain button; nothing on the Desktop moves either way. */}
+        <button
+          type="button"
+          className="dfo-btn dfo-eye"
+          aria-pressed={iconsHidden}
+          data-tip={iconsHidden ? "Put the icons back on the desktop" : "Tuck the icons in here for a clean wallpaper. Nothing moves."}
+          data-tip-pos="below"
+          onClick={() => onIconsHidden(!iconsHidden)}
+        >
+          {iconsHidden ? <Eye size={13} strokeWidth={2.5} aria-hidden /> : <EyeOff size={13} strokeWidth={2.5} aria-hidden />}
           {iconsHidden ? "Show icons" : "Tuck away"}
         </button>
-      </section>
+      </header>
       {!iconsHidden && <IconsClear on={keepIconsClear} onChange={onKeepIconsClear} />}
 
       <div className="dfo-tools">
@@ -245,51 +256,63 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
             </button>
           )}
         </label>
-        <div className="dfo-toolrow">
-          <Segmented<DrawerView>
-            label="Show desktop items"
-            value={view}
-            onChange={setView}
-            className="dfo-seg"
-            options={[
-              { id: "groups", label: "Groups" },
-              { id: "types", label: "Types" },
-              { id: "list", label: "List" },
-            ]}
-          />
-          <div className="dfo-sort">
-            <button
-              type="button"
-              className="dfo-chip"
-              aria-haspopup="menu"
-              aria-expanded={sortOpen}
-              aria-label={`Sort by ${sortLabel.toLowerCase()}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenu(null);
-                setSortOpen((o) => !o);
-              }}
-            >
-              <ArrowDownUp size={12} strokeWidth={2.5} aria-hidden />
-              <span>{sortLabel}</span>
-              <ChevronDown size={11} strokeWidth={2.6} aria-hidden />
-            </button>
-            {sortOpen && (
-              <div className="df-menu dfo-sort-menu" role="menu" onClick={(e) => e.stopPropagation()}>
-                <div className="df-menu-label">Sort by</div>
-                {SORTS.map((s) => (
-                  <button key={s.id} type="button" role="menuitemradio" aria-checked={sort === s.id} onClick={() => setSort(s.id)}>
-                    <span className="dfo-check">{sort === s.id && <Check size={12} strokeWidth={2.8} aria-hidden />}</span>
-                    {s.long}
+        {/* One View menu instead of a row of controls: how to show, how to sort, group options. */}
+        <div className="dfo-sort">
+          <button
+            type="button"
+            className="dfo-chip dfo-view"
+            aria-haspopup="menu"
+            aria-expanded={viewOpen}
+            aria-label={`View: ${viewLabel.toLowerCase()}, sorted by ${(SORTS.find((x) => x.id === sort)?.label ?? "Name").toLowerCase()}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenu(null);
+              setViewOpen((o) => !o);
+            }}
+          >
+            <LayoutGrid size={12} strokeWidth={2.5} aria-hidden />
+            <span>{viewLabel}</span>
+            <ChevronDown size={11} strokeWidth={2.6} aria-hidden />
+          </button>
+          {viewOpen && (
+            <div className="df-menu dfo-sort-menu" role="menu" onClick={(e) => e.stopPropagation()}>
+              <div className="df-menu-label">Show as</div>
+              {VIEWS.map((v) => (
+                <button key={v.id} type="button" role="menuitemradio" aria-checked={view === v.id} onClick={() => setView(v.id)}>
+                  <span className="dfo-check">{view === v.id && <Check size={12} strokeWidth={2.8} aria-hidden />}</span>
+                  {v.label}
+                </button>
+              ))}
+              <div className="df-menu-label">Sort by</div>
+              {SORTS.map((x) => (
+                <button key={x.id} type="button" role="menuitemradio" aria-checked={sort === x.id} onClick={() => setSort(x.id)}>
+                  <span className="dfo-check">{sort === x.id && <Check size={12} strokeWidth={2.8} aria-hidden />}</span>
+                  {x.long}
+                </button>
+              ))}
+              {view === "groups" && (
+                <>
+                  <div className="df-menu-label">Groups</div>
+                  <button type="button" role="menuitemcheckbox" aria-checked={groups.autoSort} onClick={() => onGroups({ ...groups, autoSort: !groups.autoSort })}>
+                    <span className="dfo-check">{groups.autoSort && <Check size={12} strokeWidth={2.8} aria-hidden />}</span>
+                    New items join matching groups
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-          {view !== "list" && (
-            <button type="button" className="df-icon-btn" aria-label={anyOpen ? "Fold every section" : "Unfold every section"} onClick={foldAll}>
-              {anyOpen ? <ChevronsDownUp size={14} strokeWidth={2.4} /> : <ChevronsUpDown size={14} strokeWidth={2.4} />}
-            </button>
+                  <button type="button" role="menuitemcheckbox" aria-checked={groups.showUnsorted} onClick={() => onGroups({ ...groups, showUnsorted: !groups.showUnsorted })}>
+                    <span className="dfo-check">{groups.showUnsorted && <Check size={12} strokeWidth={2.8} aria-hidden />}</span>
+                    Show "Everything else"
+                  </button>
+                </>
+              )}
+              {view !== "list" && (
+                <>
+                  <div className="dfo-menu-rule" />
+                  <button type="button" role="menuitem" onClick={() => (foldAll(), setViewOpen(false))}>
+                    <span className="dfo-check">{anyOpen ? <ChevronsDownUp size={12} strokeWidth={2.6} aria-hidden /> : <ChevronsUpDown size={12} strokeWidth={2.6} aria-hidden />}</span>
+                    {anyOpen ? "Fold every section" : "Unfold every section"}
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -427,14 +450,6 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
                 <Plus size={14} strokeWidth={2.6} />
               </button>
             </div>
-            <div className="dfo-setting">
-              <span id="dfo-auto">New items join matching groups</span>
-              <Toggle labelledBy="dfo-auto" checked={groups.autoSort} onChange={(v) => onGroups({ ...groups, autoSort: v })} />
-            </div>
-            <div className="dfo-setting">
-              <span id="dfo-rest">Show "Everything else"</span>
-              <Toggle labelledBy="dfo-rest" checked={groups.showUnsorted} onChange={(v) => onGroups({ ...groups, showUnsorted: v })} />
-            </div>
           </div>
         )}
 
@@ -556,10 +571,9 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
             </button>
           </div>
         )}
-        <button type="button" className="dfo-organise" onClick={onOrganise}>
+        <button type="button" className="dfo-organise" data-tip="Tidy up by type, by date or with Lens Magic. Nothing moves until you say so." onClick={onOrganise}>
           <Sparkles size={14} strokeWidth={2.4} aria-hidden />
           <span>Organise desktop</span>
-          <span className="dfo-organise-hint">By type, date or Lens Magic</span>
         </button>
       </footer>
     </div>

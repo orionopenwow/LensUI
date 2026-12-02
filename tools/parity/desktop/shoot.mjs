@@ -34,19 +34,25 @@ async function organise(p, mode = "advanced") {
   await p.waitForTimeout(400);
 }
 
-// Drawer: groups, types, list, sort menu, item menu, group editor, light theme, icons shown.
+/** Pick Groups, Types or List from the drawer's View menu. */
+async function view(p, name) {
+  await p.click(".dfo-view");
+  await p.click(`button[role="menuitemradio"]:has-text("${name}")`);
+}
+
+// Drawer: groups, types, list, view menu, item menu, group editor, light theme, icons shown.
 let p = await open("home");
 await p.shot("01-drawer-groups");
 await p.click(".dfo-chip");
 await p.shot("02-drawer-sort-menu");
 await p.keyboard.press("Escape");
-await p.click('.lens-seg-btn:has-text("Types")');
+await view(p, "Types");
 await p.shot("03-drawer-types");
-await p.click('.lens-seg-btn:has-text("List")');
-await p.click(".dfo-chip");
+await view(p, "List");
+await p.click(".dfo-view");
 await p.click('button[role="menuitemradio"]:has-text("Size")');
 await p.shot("04-drawer-list-by-size");
-await p.click('.lens-seg-btn:has-text("Groups")');
+await view(p, "Groups");
 await p.click(".df-tile", { button: "right" });
 await p.shot("05-drawer-item-menu");
 await p.keyboard.press("Escape");

@@ -133,6 +133,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **A calmer Desktop drawer.** The big icons card is now one button in the header ("Tuck away" or
+  "Show icons"), and the view, sort and group options sit in a single View menu beside search, so
+  your desktop starts right under the header. Groups are plain sections instead of boxes, four
+  items to a row, with names shown the way File Explorer shows them (no ".exe" or ".lnk"). "Keep
+  icons clear of the Dock" is one quiet line, and Organise desktop is a plain button.
 - **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
   Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
   and close softly, instead of snapping open and shut. They still feel quick: everything is readable
