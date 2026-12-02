@@ -36,7 +36,21 @@ Settings › Lens Magic › AI engine.
   mode", "volume 30", "do not disturb for an hour") and does maths and conversions.
 - **A local model.** Lens finds Ollama, LM Studio or a llama.cpp server on this PC by itself.
   Nothing leaves your PC.
-- **Claude.** The Anthropic API with your own key.
+- **Claude.** Picking Claude opens the **Connect AI** pop-out, which shows three ways and how each
+  one connects:
+  - **Claude app, on your Claude plan** (recommended). Lens adds its connector (MCP) to Claude for
+    Windows in one press. After that, anything you ask Lens Magic opens Claude with the question
+    typed (Claude's own `claude://` link); you press Enter there, Claude answers on your plan and
+    uses Lens to see and arrange your desktop, with Lens's approval card on every change.
+  - **Claude Code, on your Claude plan.** The same, in Claude Code (`claude-cli://` link).
+  - **Inside Lens, with an API key.** Claude answers right in the flyout through the Anthropic API,
+    billed per use and separately from a Claude plan.
+
+  Lens never asks for your Claude sign-in. Anthropic lets a Claude plan be used only in its own
+  apps and asks other apps not to handle Claude sign-ins or tokens
+  ([policy](https://code.claude.com/docs/en/legal-and-compliance)), so the plan is used through
+  the Claude app itself. The pop-out's **Other AI apps** tab has copy-ready setup for Codex CLI,
+  VS Code and any MCP app (Cursor, Windsurf, LM Studio, Gemini CLI…).
 - **Other AI, with your own key.** OpenAI, Google Gemini, OpenRouter, Groq or Mistral. Each has a
   fixed address in Lens and its own encrypted key. Type any model name the service offers, or
   leave it empty for a sensible default.

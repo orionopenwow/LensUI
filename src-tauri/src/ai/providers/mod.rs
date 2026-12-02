@@ -2,13 +2,15 @@
 //!
 //! * `script` — the built-in offline assistant (also the deterministic mock for tests and CI).
 //! * `local`  — any OpenAI-compatible server on this PC (Ollama, LM Studio, llama.cpp).
-//! * `claude` — the Anthropic Messages API, with the user's own key.
+//! * `claude` — the Anthropic Messages API, with the user's own key, or (`claude_via` app/code)
+//!   a hand-off to the person's own Claude app on their Claude plan (`claude_app`).
 //!
 //! HTTP goes through [`Transport`] so tests can script responses. The real transport uses a
 //! blocking client and must only be called from a plain `std::thread` (never from inside the
 //! async runtime); `ai::service` and the commands take care of that.
 
 pub mod claude;
+pub mod claude_app;
 pub mod cloud;
 pub mod local;
 pub mod script;

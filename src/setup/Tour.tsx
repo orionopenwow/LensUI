@@ -990,7 +990,7 @@ export const TryAI: React.FC = () => {
         {[
           { I: Cpu, t: "Built-in, offline", d: "Understands simple asks with no model and no network." },
           { I: ShieldCheck, t: "A model on this PC", d: "Ollama, LM Studio or llama.cpp. Nothing leaves your PC." },
-          { I: KeyRound, t: "Claude, with your key", d: "Only if you allow the cloud, and it asks first." },
+          { I: KeyRound, t: "Claude, on your Claude plan", d: "Opens the Claude app with your question ready, or use your own API key." },
         ].map(({ I, t, d }) => (
           <div key={t} className="tour-ai-card">
             <I size={18} aria-hidden />

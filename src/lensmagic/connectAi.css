@@ -1,0 +1,384 @@
+/* Connect AI to Lens Magic pop-out (ConnectAiSheet.tsx). Tokens only; monochrome chrome, the
+   accent only on what is selected (DESIGN.md §2.1, §4.1). Grows from its trigger via growFrom(). */
+.cai-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgb(0 0 0 / 0.42);
+  animation: cai-scrim-pop var(--lens-dur-pop) var(--lens-ease-open);
+}
+@keyframes cai-scrim-pop {
+  from {
+    opacity: 0;
+  }
+}
+.cai {
+  position: relative;
+  outline: none;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-radius: var(--lens-radius);
+  border: 1px solid var(--lens-border);
+  background: var(--lens-surface-solid, var(--lens-bg-elevated));
+  color: var(--lens-fg);
+  box-shadow: var(--lens-shadow-panel);
+}
+.cai-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cai-orb {
+  /* 32px: whole device pixels at 125/150% and the orb's mid-size pose (lens-cloud.css). */
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  --lc-bezel: 1.5px;
+}
+.cai-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.cai-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cai-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--lens-fg-secondary);
+}
+.cai-tabs {
+  align-self: flex-start;
+}
+.cai-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cai-route {
+  border: 1px solid var(--lens-border);
+  border-radius: 12px;
+  transition: border-color var(--lens-dur-fast) var(--lens-ease-out), background-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.cai-route.is-on {
+  border-color: color-mix(in srgb, var(--lens-accent-ui) calc(var(--lens-accent-edge) + 40%), var(--lens-border-strong));
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-wash), rgb(var(--lens-ink) / 0.03));
+}
+.cai-route-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cai-route-pick:hover {
+  background: var(--lens-bg-hover);
+}
+.cai-route-pick:focus-visible {
+  outline: 2px solid var(--lens-focus-ring, var(--lens-accent-ui));
+  outline-offset: -2px;
+}
+.cai-route-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 9px;
+  background: rgb(var(--lens-ink) / 0.07);
+}
+.cai-route-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.cai-route-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.cai-plan,
+.cai-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.cai-plan {
+  border: 1px solid var(--lens-border-strong);
+  color: var(--lens-fg);
+}
+.cai-plan.is-key {
+  color: var(--lens-fg-secondary);
+  border-color: var(--lens-border);
+}
+.cai-badge {
+  background: var(--lens-accent-fill);
+  color: var(--lens-on-accent-fill);
+}
+.cai-route-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--lens-fg-secondary);
+}
+.cai-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lens-fg-muted);
+}
+.cai-dot.is-ready {
+  background: var(--lens-positive);
+}
+.cai-dot.is-connect,
+.cai-dot.is-fix,
+.cai-dot.is-restart,
+.cai-dot.is-key {
+  background: var(--lens-accent-ui);
+}
+.cai-radio {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--lens-border-strong);
+  transition: border-color var(--lens-dur-fast) var(--lens-ease-out), box-shadow var(--lens-dur-fast) var(--lens-ease-out);
+}
+.cai-route.is-on .cai-radio {
+  border-color: var(--lens-accent-ui);
+  box-shadow: inset 0 0 0 3.5px var(--lens-surface-solid, var(--lens-bg-elevated)), inset 0 0 0 8px var(--lens-accent-ui);
+}
+.cai-route-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 12px 12px 56px;
+  animation: cai-body-pop var(--lens-dur-pop) var(--lens-ease-open);
+}
+@keyframes cai-body-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.cai-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--lens-fg-secondary);
+}
+.cai-path {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cai-path-label {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lens-fg-muted);
+}
+.cai-path-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.cai-path-step {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgb(var(--lens-ink) / 0.07);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lens-fg);
+  white-space: nowrap;
+}
+.cai-path-arrow {
+  color: var(--lens-fg-muted);
+  flex: none;
+}
+.cai-sees {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--lens-fg-secondary);
+}
+.cai-sees svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cai-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cai-key .cc-input {
+  flex: 1;
+  min-width: 0;
+}
+.cai-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgb(var(--lens-ink) / 0.05);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lens-fg);
+}
+.cai-why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cai-why-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--lens-fg-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cai-why-btn:hover {
+  color: var(--lens-fg);
+}
+.cai-why-btn:focus-visible {
+  outline: 2px solid var(--lens-focus-ring, var(--lens-accent-ui));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cai-why-btn svg {
+  transition: transform var(--lens-dur-fast) var(--lens-ease-out);
+}
+.cai-why-btn svg.is-open {
+  transform: rotate(180deg);
+}
+.cai-why-text {
+  animation: cai-body-pop var(--lens-dur-pop) var(--lens-ease-open);
+}
+.cai-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lens-danger);
+}
+.cai-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lens-border);
+}
+.cai-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cai-done {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: cai-body-pop var(--lens-dur-pop) var(--lens-ease-open);
+}
+.cai-done-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lens-positive) 18%, transparent);
+  color: var(--lens-positive);
+}
+.cai-done-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.cai-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cai-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cai-app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--lens-border);
+  border-radius: 12px;
+}
+.cai-app-text {
+  min-width: 0;
+}
+.cai-app .cc-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.cai-code {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(var(--lens-ink) / 0.05);
+  font-family: var(--font-mono, Consolas, monospace);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow: auto;
+  user-select: text;
+}
+@media (max-width: 520px) {
+  .cai-route-body {
+    padding-left: 12px;
+  }
+}

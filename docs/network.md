@@ -57,6 +57,7 @@ here. Plain-language summary: [PRIVACY.md](../PRIVACY.md).
 | `bsky.app` | Bluesky post links | When you open a post |
 | `chat.google.com` | Messages hub web app | When you open it |
 | `claude.ai` | Open Claude | When you click |
+| `code.claude.com` | Connect Claude: Claude Code docs and Anthropic's policy on Claude plans | When you click |
 | `console.anthropic.com` | Get a Claude API key | When you click |
 | `console.groq.com` | Get a Groq API key | When you click |
 | `console.mistral.ai` | Get a Mistral API key | When you click |
