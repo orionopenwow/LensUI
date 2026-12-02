@@ -62,12 +62,30 @@ for (const preset of ["obsidian", "alabaster-daylight"]) {
     await page.context().close();
   }
 }
-// Settings is a window, not a flyout: it never carries the finish (its previews would inherit it).
+// Settings wears the finish on its window, live, while a finish preview inside it keeps its own
+// finish on the theme's tokens: a Classic preview's plate never takes Paper's colour.
 {
   const page = await openSurface(browser, server.base, { surface: "settings", width: 1024, height: 700, reducedMotion: true });
+  await page.locator(".cc-nav-btn").filter({ hasText: /Dock/ }).first().click();
+  await page.waitForTimeout(500);
+  await set(page, "classic", "none");
+  const before = await page.evaluate(() => {
+    const p = document.querySelector(".dfp.df-classic .dfp-plate");
+    return p ? getComputedStyle(p).backgroundColor + "|" + getComputedStyle(p).backgroundImage : null;
+  });
   await set(page, "paper", "chamfer");
-  const body = await page.evaluate(() => document.body.className);
-  if (/df-|de-|lens-fx/.test(body)) fails.push(`settings carries the finish: "${body}"`);
+  const st = await page.evaluate(() => {
+    const p = document.querySelector(".dfp.df-classic .dfp-plate");
+    return {
+      body: document.body.className,
+      shell: getComputedStyle(document.querySelector(".cc-shell")).backgroundColor,
+      preview: p ? getComputedStyle(p).backgroundColor + "|" + getComputedStyle(p).backgroundImage : null,
+    };
+  });
+  if (!/df-paper/.test(st.body)) fails.push(`settings does not carry the finish: "${st.body}"`);
+  if (before === null || st.preview === null) fails.push("settings: no Classic finish preview found on Dock & Bar");
+  else if (before !== st.preview) fails.push(`settings: the Classic preview changed with the window's finish (${before} → ${st.preview})`);
+  console.log(`settings: checked (window ${st.shell})`);
   await page.context().close();
 }
 await browser.close();
