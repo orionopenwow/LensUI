@@ -8,6 +8,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Every flyout wears the Dock's style.** The Dock's finish and rim now dress every menu and
+  flyout on the desktop: Quick settings, the launcher, search, widgets, the desktop drawer,
+  Overview, notifications, Lens Mini, the edge shelf, Magic, Magic Search, the selection bar, Lens
+  Magic, Magic Start and the window size flyout. Pick Saddle and the desktop is stitched leather;
+  pick Paper and every flyout is paper, with text and switches fitted to it in a dark or a light
+  theme. Classic keeps your theme's own look. Changes show at once, with no restart.
 - **Lens Browser is one click away after install.** It is pinned first on the Dock (new installs,
   and once on existing Docks; unpin it like any app and it stays gone), and the installer adds a
   "Lens Browser" shortcut to the Start menu and, on a fresh install, the desktop. The Dock pin shows
@@ -209,6 +215,7 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- The window size flyout (hold the green button) now follows your theme; it was always dark.
 - **Links from other apps open in a running Lens Browser.** With Lens Browser picked as the Windows
   default browser and Lens already running, a link was refused instead of opening in a new tab.
 - **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now

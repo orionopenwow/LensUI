@@ -157,6 +157,16 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
     both ways. The MSI has neither, so the Dock pin is its way in;
   - the first-run welcome, which still opens Lens Browser once after setup.
 
+### 3.9 Flyouts wear the Dock's style
+- **One set.** The Dock's finish (`dock.finish`, the material) and rim (`dock.edge`) are not only the Dock's: every menu and flyout of the desktop wears them too. The Top Bar, Quick settings (from the bar or the Dock), the launcher, search, the widget drawer, the desktop drawer and its tab, Overview, notifications, Lens Mini, the edge shelf, Magic at the pointer, Magic Search, the selection bar, Lens Magic, Magic Start, the size flyout, and the Dock's own menus and previews. Pick Saddle and the whole desktop is stitched leather; pick Paper and every flyout is paper.
+- **How.** In the desktop's own windows (`FINISH_SURFACES`, `src/shell/flyoutFinish.ts`) `<body>` carries the finish classes, so every flyout inherits the finish's tokens from `src/dock/finishes.css`, and `src/styles/flyoutFinish.css` paints the panels. A new flyout joins the list there, in every rule (a test keeps the lists equal).
+- **Panels and menus.** Flyouts joined to a bar, the Dock or a screen edge take the material and the rim but keep their own per-side borders, so they still meet flush (§3.1). Free-floating cards and menus also take the plate's border and inner line (stitching, inlay).
+- **Readable on every finish.** Every flyout sits on a solid base under the material, never a see-through panel, so text is readable over any wallpaper; no backdrop blur. A material that keeps its colour in every theme (Paper, Sky, Oak, Porcelain; Slate, Navy, Neon, Saddle) brings its own text, hairline and card tokens (light cards on Paper in a dark theme, dark cards on Saddle in a light one; mid-tone materials get a light scrim on flyouts only), and the accent is re-fitted to it with the same contrast rules as a theme (§4.1), so a white switch never sits on Paper.
+- **The theme still decides with Classic.** Classic and Bare change nothing (new installs start on Matte, a quiet plate in the theme's colours): flyouts keep the theme's look, and a theme look (`docs/THEME_LOOKS.md`) keeps its own panels. Any other finish wins over a look's panels, the same rule as the Dock plate.
+- **Windows, not flyouts.** Settings, setup, Lens apps and Lens Browser keep the theme's look (Settings shows finish previews that must not inherit the chosen one).
+- **Live.** Changing the finish or rim in Settings repaints every open flyout at once, in every window, with no restart.
+- **Proof.** `node tools/parity/finishes/surfaces.mjs` renders every flyout in every finish, in a dark and a light theme, and audits every visible line of text against the pixels behind it (4.5:1, 3:1 for large text, or no worse than Classic); `tools/visual` holds goldens for a light and a dark material and a rim.
+
 ---
 
 ## 4. Controls
@@ -356,6 +366,7 @@ A surface or change is ready when every line holds:
 - [ ] **Smooth:** every open runs on `--lens-ease-open` (`--lens-dur-open` / `--lens-dur-pop`) and every close on `--lens-ease-close` / `--lens-ease-exit`; nothing snaps open or shut, nothing feels sluggish, and the `motionOpenClose` test passes. Open and close it ten times fast on a real PC: no stutter, no queued animations, no flash on the last frame (§5.0).
 - [ ] **Displays:** opened from another display's Dock, a bar, a key and a Lens window, it appears on that display, joined to that display's Dock; settings apply on every display; nothing jumps to the main display afterwards (§6).
 - [ ] **Light and dark,** and at least one light theme and one dark theme from the packs.
+- [ ] **Finishes:** a flyout on the desktop is in the flyout-finish list and reads well in a light material (Paper) and a dark one (Saddle), with a rim (§3.9).
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).

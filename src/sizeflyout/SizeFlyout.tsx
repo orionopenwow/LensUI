@@ -8,12 +8,16 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LayoutGrid, Monitor, RotateCcw, X } from "lucide-react";
 import type { SizeFlyoutOpen } from "../types/generated";
 import { failText } from "../ui/oops";
+import { useLensState } from "../hooks/useLensState";
 import { choices, customTarget, miniRect, moveFocus } from "./model";
 import "./sizeFlyout.css";
 
 const COLS = 5;
 
 export const SizeFlyout: React.FC = () => {
+  // The theme, and the Dock's finish on the flyout (src/shell/flyoutFinish.ts): it used to draw the
+  // default dark look whatever the theme.
+  useLensState();
   const [open, setOpen] = useState<SizeFlyoutOpen | null>(null);
   const [focus, setFocus] = useState(0);
   const [custom, setCustom] = useState<{ w: string; h: string } | null>(null);
