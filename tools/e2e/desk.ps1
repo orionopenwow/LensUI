@@ -233,7 +233,8 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
           $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($src))
           $game = Start-Process powershell -ArgumentList @("-NoProfile", "-STA", "-EncodedCommand", $enc) -PassThru -WindowStyle Hidden
           $h = [IntPtr]::Zero
-          for ($i = 0; $i -lt 80 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = [Desk]::FindWindowW($null, "Lens Test Game") }
+          # A cold PowerShell loading WinForms can take many seconds on a CI runner.
+          for ($i = 0; $i -lt 300 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = [Desk]::FindWindowW($null, "Lens Test Game") }
           if ($h -ne [IntPtr]::Zero) { [void][Desk]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300; $out = '{"ok":true}' } else { $out = '{"ok":false,"error":"no game window"}' }
         }
       }

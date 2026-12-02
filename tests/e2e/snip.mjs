@@ -322,9 +322,9 @@ await promise("esc-unfocused", "Esc cancels even when another app has the keyboa
 });
 
 await promise("game", "With a full-screen game in front, Snip takes that screen without covering the game", async () => {
-  const g = await d("game");
-  if (!g.ok) throw new Error(`could not open the stand-in game: ${g.error}`);
   try {
+    const g = await d("game");
+    if (!g.ok) throw new Error(`could not open the stand-in game: ${g.error}`);
     await d("hotkey");
     await sleep(800);
     const o = await overlays();
