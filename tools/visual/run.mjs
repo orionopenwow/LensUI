@@ -83,6 +83,9 @@ const STATES = [
   { id: "quicksettings", surface: "quicksettings", sizes: [[404, 580], [440, 640]] },
   { id: "notifications", surface: "notifications", sizes: [[364, 420], [400, 520]] },
   { id: "desktopfolder", surface: "desktopfolder", sizes: [[420, 640], [520, 700]] },
+  // Organise › Lens Magic in the Desktop drawer: its mark is the Lens orb (DESIGN.md §2.4), not a
+  // purple bubble with a white sparkle.
+  { id: "organise-magic", surface: "desktopfolder", steps: [".df-tab", ".dfo-organise", '.dfo-mode .lens-seg-btn:has-text("Advanced")', '.dfo-method[data-magic="true"]'], sizes: [[780, 600]] },
   { id: "overview", surface: "overview", sizes: [[1120, 700], [1366, 768]] },
   { id: "command-mini", surface: "command", open: { layout: "mini" }, sizes: [[376, 456], [440, 520]] },
   { id: "command-full", surface: "command", open: { layout: "full" }, sizes: [[1000, 640], [760, 560]] },
@@ -199,6 +202,11 @@ for (const preset of ALL_PRESETS) {
       if (st.hover) await page.locator(st.hover).hover();
       if (st.forceHover) await forceHover(page, st.forceHover);
       if (st.click) await page.locator(st.click).first().click();
+      // Several clicks in order (each one opens the next view).
+      for (const sel of st.steps || []) {
+        await page.locator(sel).first().dispatchEvent("click");
+        await page.waitForTimeout(400);
+      }
       // The palette's search field lives in the Top Bar / Dock, which send lens://palette-query.
       if (st.query) await page.evaluate((q) => window.__lensEmit("lens://palette-query", q), st.query);
       await page.waitForTimeout(500);

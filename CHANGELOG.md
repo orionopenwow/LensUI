@@ -152,6 +152,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Lens Magic wears the Lens orb.** "Let Lens Magic suggest folders" in the Desktop drawer, its
+  method tile, the Magic Search pop-out header, the Ask panel header and the "Lens Magic is on" card
+  now show Lens's own orb instead of a generic purple bubble with a white sparkle. The Organise
+  "Done" mark is a matte disc with an emerald check. DESIGN.md §2.4; a test keeps gradient icon
+  bubbles out of the app.
 - **A calmer Desktop drawer.** The big icons card is now one button in the header ("Tuck away" or
   "Show icons"), and the view, sort and group options sit in a single View menu beside search, so
   your desktop starts right under the header. Groups are plain sections instead of boxes, four

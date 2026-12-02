@@ -28,6 +28,7 @@ import { quiet } from "../failsafe/calls";
 import { openExternal } from "../ai/open";
 import { clearUsage, readUsage, usageTotals, type UsageEntry } from "../ai/usageLog";
 import "../ai/AskPanel.css";
+import { LensOrb } from "../presence/LensOrb";
 
 /** Optional fields client.ts may add; the card uses them when present. */
 type ProviderExtra = AiProviderInfo & { models?: string[]; endpoint?: string };
@@ -242,7 +243,7 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
 
       {showIntro && (
         <div className="ai-card" role="note">
-          <Sparkles size={15} strokeWidth={2.3} aria-hidden="true" />
+          <LensOrb size={16} className="ai-card-orb" />
           <div>
             <div className="ai-card-title">Lens Magic is on</div>
             <div className="ai-card-text">

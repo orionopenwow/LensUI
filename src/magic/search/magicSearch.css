@@ -23,14 +23,9 @@ html:has(.msearch), body:has(.msearch) { background: transparent; margin: 0; ove
 .msearch.is-side { border-radius: 14px 0 0 14px; }
 
 .ms-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px 12px; }
+/* Lens Magic's face is the Lens orb (LensOrb), not a sparkle in a tile. */
 .ms-mark {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  background: rgb(var(--lens-ink) / 0.06);
-  border: 1px solid var(--lens-border);
+  margin: 0 1px;
 }
 .ms-title { font-size: 13px; font-weight: 600; flex: 1; }
 .ms-head-actions { display: flex; gap: 2px; }

@@ -64,6 +64,7 @@ import {
   type Target,
 } from "./organiseModel";
 import { organiseApply, organiseHistory, organiseUndo, revealDesktopItem, type OrganiseOutcome, type OrganiseRun } from "./api";
+import { LensOrb } from "../../presence/LensOrb";
 
 const tint = (c: string) => ({ "--dfo-c": c }) as React.CSSProperties;
 const folderColor = (name: string, i: number) => KINDS.find((k) => k.folder === name)?.color ?? ["#60A5FA", "#A78BFA", "#34D399", "#FBBF24", "#FB7185", "#22D3EE", "#F472B6", "#38BDF8"][i % 8];
@@ -71,7 +72,7 @@ const folderColor = (name: string, i: number) => KINDS.find((k) => k.folder === 
 const METHODS: { id: Method; title: string; sub: string; icon: React.ReactNode }[] = [
   { id: "type", title: "By file type", sub: "Images, documents, installers…", icon: <Shapes size={16} strokeWidth={2.3} aria-hidden /> },
   { id: "date", title: "By date", sub: "A folder for each month", icon: <CalendarDays size={16} strokeWidth={2.3} aria-hidden /> },
-  { id: "magic", title: "Lens Magic", sub: "Your AI suggests folders from names", icon: <Sparkles size={16} strokeWidth={2.3} aria-hidden /> },
+  { id: "magic", title: "Lens Magic", sub: "Your AI suggests folders from names", icon: <LensOrb size={24} /> },
 ];
 
 const TARGETS: { id: Target; title: string; sub: string; icon: React.ReactNode }[] = [
@@ -566,9 +567,7 @@ export const OrganisePanel: React.FC<Props> = ({ items, groups, onGroups, groupC
             doneView
           ) : method === "magic" && !plan ? (
             <div className="dfo-magic">
-              <span className="dfo-magic-orb">
-                <Sparkles size={20} strokeWidth={2.2} aria-hidden />
-              </span>
+              <LensOrb size={46} className="is-hero dfo-magic-orb" />
               <h3>Let Lens Magic suggest folders</h3>
               {gate === "no-provider" || gate === "needs-key" || gate === "handoff" ? (
                 <>
