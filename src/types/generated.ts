@@ -4292,6 +4292,8 @@ export interface SidebarPrefs {
   showChats: boolean;
   showMedia: boolean;
   showSpaces: boolean;
+  /** Lens home: pinned apps as big tiles and Lens chat in the sidebar. */
+  home: boolean;
 }
 
 /**

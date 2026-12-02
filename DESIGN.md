@@ -77,6 +77,12 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - Icon chips (26 px, 8 px radius, matte fill and hairline) only where an icon names a control (Quick settings tiles); filled with the accent when that control is on.
 - Lens's own app icons are one set with one look (§3.7). Third-party app icons are never touched.
 
+### 2.4 Lens Magic's mark
+
+- **Lens Magic wears the Lens orb, never a stock AI bubble.** Wherever the UI says "this is Lens Magic" (a panel header, a method tile, an empty state, an intro card) it shows the orb through `LensOrb` (`src/presence/LensOrb.tsx`, the crisp `lens-cloud.css` orb). 24 px and under it takes the small pose by itself; big marks add `is-hero` for the thicker bezel.
+- **No coloured bubble with a white sparkle inside.** No round, gradient-filled disc or tile around a glyph, for Magic or anything else; `magicMark.test.ts` fails on one. A sparkle *glyph* is fine as the icon of a text button ("Suggest folders", "Summarise"), drawn like any other Lucide icon (§2.3).
+- **Done and success states** are a matte disc with the semantic colour on the glyph (emerald check), not a glossy green bubble.
+
 ---
 
 ## 3. Surfaces and geometry
@@ -344,7 +350,7 @@ Lens runs on desks with two, three or more displays, often at different scaling 
 
 A surface or change is ready when every line holds:
 
-- [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers (§2, §4.1).
+- [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers, Lens Magic shown as the Lens orb and no gradient icon bubbles (§2, §2.4, §4.1).
 - [ ] **Shape:** pop-outs flush and one shape with their bar or Dock, the same ×, closes on `Escape` and click-outside (§3.1).
 - [ ] **Feel:** every control declares a press weight; opens grow from their trigger; only transform and opacity animate; reduced motion respected (§5).
 - [ ] **Smooth:** every open runs on `--lens-ease-open` (`--lens-dur-open` / `--lens-dur-pop`) and every close on `--lens-ease-close` / `--lens-ease-exit`; nothing snaps open or shut, nothing feels sluggish, and the `motionOpenClose` test passes. Open and close it ten times fast on a real PC: no stutter, no queued animations, no flash on the last frame (§5.0).

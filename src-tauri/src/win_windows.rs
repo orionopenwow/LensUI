@@ -219,6 +219,10 @@ pub fn extract_icon_for_path(path: &str) -> Option<String> {
     if path.is_empty() {
         return None;
     }
+    // Packaged (Store / MSIX) apps have no file to read an icon from; the shell draws theirs.
+    if crate::shell_icons::is_apps_folder_item(path) {
+        return crate::shell_icons::icon(path, 48, false);
+    }
     if let Ok(cache) = icon_cache().lock() {
         if let Some(Some(cached)) = cache.get(path) {
             return Some(cached.clone());

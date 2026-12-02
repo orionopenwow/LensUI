@@ -58,6 +58,8 @@ interface Props {
   onPopover?(open: boolean): void;
   /** A tab started (id) or stopped (null) being dragged: the page shows split drop zones. */
   onDragTab?(id: string | null): void;
+  /** Lens home (prefs.home): Lens chat, shown in the sidebar under the app tiles. */
+  chat?: React.ReactNode;
 }
 
 export function Avatar({ url, title, size = 16 }: { url: string; title?: string; size?: number }) {
@@ -71,6 +73,9 @@ export function Avatar({ url, title, size = 16 }: { url: string; title?: string;
     </span>
   );
 }
+
+/** A tile's short name: "Lens Music" reads as "Music" under its icon. */
+const tileLabel = (t: string) => t.replace(/^Lens\s+/, "").replace(/\s*[·|–—-]\s.*$/, "");
 
 /** The small Lens cloud, still until its row is hovered. */
 function LensMark() {
@@ -215,6 +220,8 @@ export function Sidebar(props: Props) {
   const s = props.view.state;
   const prefs = props.prefs ?? DEFAULT_SIDEBAR;
   const stack = prefs.mode === "stack";
+  // Lens home: big app tiles at the top and Lens chat in the sidebar (Customise › Sidebar).
+  const home = !!prefs.home && !stack;
   const m = sidebarModel(s);
   const now = props.now ?? Date.now();
   // Reorders glide (FLIP): remember where every row is just before a change, then move each one
@@ -276,10 +283,27 @@ export function Sidebar(props: Props) {
             {stack ? <ChevronsRight size={14} /> : <ChevronsLeft size={14} />}
           </button>
         ) : null}
-        {stack ? null : <button data-weight="medium" className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
+        {stack ? null : home ? (
+          <button data-weight="medium" className="lb-icon-btn lb-orb-btn" aria-label="Hide Lens sidebar" onClick={p.onCollapse}><span className="lb-orb"><LensCloud /></span></button>
+        ) : <button data-weight="medium" className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
       </div>
 
-      {stack ? (
+      {home ? (
+        <div className="lb-htiles" aria-label="Apps and pinned">
+          {m.pinned.map((t) => (
+            <button data-weight="medium" key={t.id} className={`lb-htile${t.id === s.activeTab ? " is-active" : ""}`} aria-current={t.id === s.activeTab ? "page" : undefined} data-tile={t.url} onClick={() => p.onActivate(t.id)} onAuxClick={(e) => e.button === 1 && p.onPin(t.id, false)}>
+              <span className="lb-htile-ic"><Avatar url={t.url} title={t.title} size={26} /></span>
+              <span className="lb-htile-l">{tileLabel(tabLabel(t))}</span>
+            </button>
+          ))}
+          {pins.map((b) => (
+            <button data-weight="medium" key={b.id} className="lb-htile" data-tile={b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
+              <span className="lb-htile-ic"><Avatar url={b.url} title={b.title} size={26} /></span>
+              <span className="lb-htile-l">{tileLabel(b.title || hostOf(b.url))}</span>
+            </button>
+          ))}
+        </div>
+      ) : stack ? (
         <button data-weight="medium" className="lb-stile" aria-label="Find a tab (Ctrl Shift A)" onClick={() => props.onPrefs?.({ mode: "full" })}>
           <Search size={15} />
         </button>
@@ -305,7 +329,7 @@ export function Sidebar(props: Props) {
         </label>
       )}
 
-      {m.pinned.length || pins.length ? (
+      {!home && (m.pinned.length || pins.length) ? (
         <div className="lb-stiles" aria-label="Pinned">
           {m.pinned.filter(match).map((t) => (
             <button data-weight="medium"
@@ -328,7 +352,7 @@ export function Sidebar(props: Props) {
         </div>
       ) : null}
 
-      <LensRow p={p} duplicates={duplicates} />
+      {home ? null : <LensRow p={p} duplicates={duplicates} />}
 
       <div className="lb-scroll" ref={listRef} role="tablist" aria-orientation="vertical" aria-label="Open tabs">
         <div className="lb-tabs-zone" onDragOver={(e) => e.preventDefault()} onDrop={dropLoose}>
@@ -391,7 +415,7 @@ export function Sidebar(props: Props) {
           )}
         </div>
 
-        {prefs.showChats && props.chats.length && !stack ? (
+        {prefs.showChats && props.chats.length && !stack && !home ? (
           <div className="lb-chats">
             <button data-weight="light" className="lb-folder-head lb-chats-head" aria-expanded={chatsOpen} onClick={() => setChatsOpen((o) => !o)}>
               {chatsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -409,6 +433,8 @@ export function Sidebar(props: Props) {
           </div>
         ) : null}
       </div>
+
+      {home && props.chat ? <div className="lb-side-chat" aria-label="Lens chat">{props.chat}</div> : null}
 
       {prefs.showMedia && props.media && !stack ? (
         <div className="lb-mini-player" aria-label="Playing">
