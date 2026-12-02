@@ -164,8 +164,41 @@ public static class Desk {
   }
 }
 "@
+# The stand-in full-screen game: a borderless form over the primary display, on a thread of its own
+# in this helper (no second PowerShell to start: that took longer than a CI runner allows).
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
+using System;
+using System.Threading;
+using System.Windows.Forms;
+public static class GameWin {
+  static Form form;
+  static Thread thread;
+  public static void Open() {
+    var ready = new ManualResetEvent(false);
+    thread = new Thread(() => {
+      form = new Form();
+      form.Text = "Lens Test Game";
+      form.FormBorderStyle = FormBorderStyle.None;
+      form.StartPosition = FormStartPosition.Manual;
+      form.Bounds = Screen.PrimaryScreen.Bounds;
+      form.BackColor = System.Drawing.Color.FromArgb(30, 120, 60);
+      form.Shown += (s, e) => { form.Activate(); ready.Set(); };
+      Application.Run(form);
+    });
+    thread.SetApartmentState(ApartmentState.STA);
+    thread.IsBackground = true;
+    thread.Start();
+    ready.WaitOne(10000);
+  }
+  public static void Close() {
+    var f = form;
+    if (f != null) { try { f.Invoke((MethodInvoker)(() => f.Close())); } catch { } }
+    if (thread != null) thread.Join(3000);
+    form = null; thread = null;
+  }
+}
+"@
 $notepad = $null
-$game = $null
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   $a = $line.Trim().Split(" ", 3)
   try {
@@ -224,17 +257,10 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       }
       "game" {
         # A stand-in for a full-screen game: a borderless window covering the primary display.
-        if ($a[1] -eq "close") {
-          if ($game) { Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue; $game = $null }
-          $out = '{"ok":true}'
-        } else {
-          $src = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = "Lens Test Game"; $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.BackColor = [System.Drawing.Color]::FromArgb(30, 120, 60); $f.Add_Shown({ $f.Activate() }); [System.Windows.Forms.Application]::Run($f)'
-          # Encoded, so Start-Process doesn't split the script on its spaces.
-          $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($src))
-          $game = Start-Process powershell -ArgumentList @("-NoProfile", "-STA", "-EncodedCommand", $enc) -PassThru -WindowStyle Hidden
-          $h = [IntPtr]::Zero
-          # A cold PowerShell loading WinForms can take many seconds on a CI runner.
-          for ($i = 0; $i -lt 300 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = [Desk]::FindWindowW($null, "Lens Test Game") }
+        if ($a[1] -eq "close") { [GameWin]::Close(); $out = '{"ok":true}' }
+        else {
+          [GameWin]::Open()
+          $h = [Desk]::FindWindowW($null, "Lens Test Game")
           if ($h -ne [IntPtr]::Zero) { [void][Desk]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300; $out = '{"ok":true}' } else { $out = '{"ok":false,"error":"no game window"}' }
         }
       }

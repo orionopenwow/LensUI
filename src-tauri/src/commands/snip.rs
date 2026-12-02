@@ -416,7 +416,17 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
     if let Some((screen, title)) = fullscreen_app_in_front() {
         return snip_fullscreen_app(app, screen, &title, s.include_cursor);
     }
-    let Some(up) = OverlayUp::take() else {
+    // A press right after Esc can land while the last overlay's thread is still tidying up
+    // (its windows are already gone): wait a moment for the slot rather than ignore the press.
+    let mut up = OverlayUp::take();
+    for _ in 0..15 {
+        if up.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        up = OverlayUp::take();
+    }
+    let Some(up) = up else {
         eprintln!("Lens Snip: a snip is already open; this press did nothing");
         return Ok(());
     };
