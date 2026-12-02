@@ -4,7 +4,7 @@
 //! Nothing runs until Lens Snip is turned on (Settings › Theme & Look… › Snip). Every action is one
 //! the user picks: nothing is uploaded, shared or sent on its own.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -464,16 +464,316 @@ fn show_overlay(app: &AppHandle, area: &Rect) -> Result<(), String> {
         None => build_overlay_on_main(app)?,
     };
     let gen = OVERLAY_SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
+    let hwnd = overlay_hwnd(&win);
+    restore_clicks(hwnd);
     place_overlay(&win, area);
+    guard_overlay(&win, hwnd, gen);
     std::thread::spawn(move || {
         std::thread::sleep(OVERLAY_WATCHDOG);
         if OVERLAY_SHOWN.load(Ordering::SeqCst) == gen && OVERLAY_ALIVE.load(Ordering::SeqCst) < gen {
             eprintln!("[Lens Snip] the overlay page did not answer; hiding it");
             service::end_session();
-            let _ = win.hide();
+            hide_overlay_now(&win, hwnd);
         }
     });
     Ok(())
+}
+
+/// Longest the overlay may stay up, whatever its page does.
+const OVERLAY_MAX: Duration = Duration::from_secs(120);
+/// How long Lens's main thread may be stuck with the overlay up before it is taken down: a
+/// full-screen top-most window over a frozen Lens eats every click (Campton's PC, 2026-12-01).
+const OVERLAY_STALL_MAX: Duration = Duration::from_secs(3);
+
+/// Pure: why the overlay must close now, if it must.
+pub(crate) fn overlay_close_reason(esc_pressed: bool, shown_for: Duration, stalled_for: Option<Duration>) -> Option<&'static str> {
+    if esc_pressed {
+        Some("Esc")
+    } else if stalled_for.is_some_and(|d| d >= OVERLAY_STALL_MAX) {
+        Some("Lens is busy")
+    } else if shown_for >= OVERLAY_MAX {
+        Some("time limit")
+    } else {
+        None
+    }
+}
+
+fn overlay_hwnd(win: &tauri::WebviewWindow) -> isize {
+    #[cfg(windows)]
+    {
+        // Tauri's handle asks Lens's main thread, which may be busy (the first snip builds the
+        // overlay's WebView); Windows' own list of this process's windows never waits on it.
+        match win.hwnd().map(|h| h.0 as isize) {
+            Ok(h) if h != 0 => h,
+            _ => own_window_titled("Lens Snip"),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = win;
+        0
+    }
+}
+
+/// Hides the overlay without waiting on Lens's main thread (a posted hide, then Tauri's own).
+fn hide_overlay_now(win: &tauri::WebviewWindow, hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE};
+        unsafe {
+            let _ = ShowWindowAsync(HWND(hwnd as *mut _), SW_HIDE);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
+    let w = win.clone();
+    std::thread::spawn(move || {
+        let _ = w.hide();
+    });
+}
+
+/// This process's top-level windows with exactly this title; `visible_only` keeps those on
+/// screen. Reads titles with `InternalGetWindowText`, which never sends a message to the
+/// window's (possibly busy) thread.
+#[cfg(windows)]
+pub(crate) fn own_windows_titled(title: &str, visible_only: bool) -> Vec<isize> {
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, InternalGetWindowText, IsWindowVisible};
+    struct Find {
+        pid: u32,
+        title: Vec<u16>,
+        visible_only: bool,
+        found: Vec<isize>,
+    }
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        crate::failsafe::guard::ffi_guard("snip.own_window", BOOL(0), || unsafe { each_guarded(h, l) })
+    }
+    unsafe fn each_guarded(h: HWND, l: LPARAM) -> BOOL {
+        let f = &mut *(l.0 as *mut Find);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == f.pid && (!f.visible_only || IsWindowVisible(h).as_bool()) {
+            let mut buf = [0u16; 128];
+            let n = InternalGetWindowText(h, &mut buf).max(0) as usize;
+            if buf[..n] == f.title[..] {
+                f.found.push(h.0 as isize);
+            }
+        }
+        BOOL(1)
+    }
+    let mut f = Find { pid: unsafe { GetCurrentProcessId() }, title: title.encode_utf16().collect(), visible_only, found: Vec::new() };
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut f as *mut Find as isize));
+    }
+    f.found
+}
+
+#[cfg(windows)]
+fn own_window_titled(title: &str) -> isize {
+    own_windows_titled(title, false).first().copied().unwrap_or(0)
+}
+
+/// Every "Lens Snip" window of this process on screen, the overlay's own first.
+fn snip_windows_up(hwnd: isize) -> Vec<isize> {
+    #[allow(unused_mut)]
+    let mut up: Vec<isize> = if overlay_visible(hwnd) { vec![hwnd] } else { Vec::new() };
+    #[cfg(windows)]
+    for h in own_windows_titled("Lens Snip", true) {
+        if !up.contains(&h) {
+            up.push(h);
+        }
+    }
+    up
+}
+
+fn hide_native(hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE};
+        unsafe {
+            let _ = ShowWindowAsync(HWND(hwnd as *mut _), SW_HIDE);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
+}
+
+fn overlay_visible(hwnd: isize) -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
+        hwnd != 0 && unsafe { IsWindowVisible(HWND(hwnd as *mut _)).as_bool() }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        false
+    }
+}
+
+fn esc_down() -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+        (unsafe { GetAsyncKeyState(0x1B) } as u16 & 0x8000) != 0
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+/// Every showing of the overlay can be escaped, whatever its page or Lens's main thread does:
+/// Esc is read from the keyboard directly (the overlay often doesn't get the focus, so its page
+/// never sees the key), and the overlay also goes when Lens's main thread is stuck or after
+/// [`OVERLAY_MAX`]. Runs on its own thread and hides the window without the main thread.
+fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
+    let win = win.clone();
+    std::thread::spawn(move || {
+        let shown = std::time::Instant::now();
+        let mut esc_was_down = esc_down();
+        // The show is posted to Lens's main thread, which can be slow to get to it (the first
+        // snip builds the overlay's WebView). Only a window that was seen on screen and then
+        // went away was closed the normal way; until then keep guarding.
+        let mut seen = false;
+        let mut hwnd = hwnd;
+        loop {
+            std::thread::sleep(Duration::from_millis(40));
+            if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
+                return; // shown again: that showing has its own guard
+            }
+            #[cfg(windows)]
+            if hwnd == 0 {
+                hwnd = own_window_titled("Lens Snip");
+            }
+            let visible = overlay_visible(hwnd);
+            if visible {
+                seen = true;
+            } else if seen || shown.elapsed() > OVERLAY_WATCHDOG * 2 {
+                return; // closed the normal way (or never shown)
+            }
+            let esc = esc_down();
+            let pressed = esc && !esc_was_down;
+            esc_was_down = esc;
+            if let Some(why) = overlay_close_reason(pressed, shown.elapsed(), crate::app::mainwatch::stalled_for()) {
+                // Off screen first: ending the session and logging can wait on locks that a busy
+                // snip (encoding the frozen frame) holds.
+                for h in snip_windows_up(hwnd) {
+                    hide_native(h);
+                }
+                eprintln!("[Lens Snip] Closing the snip overlay ({why}).");
+                hide_overlay_now(&win, hwnd);
+                std::thread::spawn(move || {
+                    crate::tester::log("warn", "snip", &format!("overlay closed by its guard: {why}"));
+                    service::end_session();
+                });
+                make_sure_hidden(&win, hwnd, gen);
+                return;
+            }
+        }
+    });
+}
+
+/// After the guard closes the overlay: a show still queued on Lens's main thread (the first
+/// snip builds the overlay's WebView, and the show can land after the hide) must not bring it
+/// back. For a few seconds, hide it again whenever it is up with no snip running; if it stays
+/// up anyway (the main thread isn't getting to it), stop it catching clicks: it lets every click
+/// through and draws nothing, without needing the main thread.
+fn make_sure_hidden(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
+    let up = snip_windows_up(hwnd);
+    eprintln!(
+        "[Lens Snip] Overlay window {hwnd:#x}; Lens Snip windows on screen now: {:?}; main thread stalled: {:?}.",
+        up.iter().map(|h| format!("{h:#x}")).collect::<Vec<_>>(),
+        crate::app::mainwatch::stalled_for()
+    );
+    for &h in up.iter().filter(|&&h| h != hwnd) {
+        hide_native(h);
+    }
+    let started = std::time::Instant::now();
+    let mut up_since: Option<std::time::Instant> = None;
+    let mut let_through: Vec<isize> = Vec::new();
+    while started.elapsed() < Duration::from_secs(15) {
+        std::thread::sleep(Duration::from_millis(60));
+        if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
+            return; // a new snip: its own guard takes over
+        }
+        let up = snip_windows_up(hwnd);
+        if up.is_empty() {
+            up_since = None;
+            continue;
+        }
+        let since = *up_since.get_or_insert_with(std::time::Instant::now);
+        if since.elapsed() >= Duration::from_millis(300) {
+            eprintln!(
+                "[Lens Snip] A snip window is still up after Esc ({:?}, {} ms; main thread stalled: {:?}); hiding it again.",
+                up.iter().map(|h| format!("{h:#x}")).collect::<Vec<_>>(),
+                since.elapsed().as_millis(),
+                crate::app::mainwatch::stalled_for()
+            );
+            for &h in &up {
+                if h == hwnd {
+                    hide_overlay_now(win, hwnd);
+                } else {
+                    hide_native(h);
+                }
+            }
+            if since.elapsed() >= Duration::from_millis(900) {
+                for &h in &up {
+                    if !let_through.contains(&h) {
+                        let_through.push(h);
+                        let_clicks_through(h, h == hwnd);
+                    }
+                }
+            }
+            up_since = Some(std::time::Instant::now());
+        }
+    }
+    // Left click-through if it is somehow still up; the next snip puts the window's own styles
+    // back before showing it (show_overlay).
+}
+
+#[cfg(windows)]
+const CLICK_THROUGH_EX: u32 = 0x0008_0000 | 0x0000_0020; // WS_EX_LAYERED | WS_EX_TRANSPARENT
+/// The overlay's own extended style while clicks are let through (0: not let through).
+static SAVED_EX_STYLE: AtomicIsize = AtomicIsize::new(0);
+
+/// `own`: the overlay's own window, whose style is put back for the next snip; any other is a
+/// stray that is never shown again.
+fn let_clicks_through(hwnd: isize, own: bool) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE};
+        // Its own thread: a style change waits on the window's thread, which may be stuck.
+        std::thread::spawn(move || unsafe {
+            let h = HWND(hwnd as *mut _);
+            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+            if !own || SAVED_EX_STYLE.compare_exchange(0, ex, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+                SetWindowLongPtrW(h, GWL_EXSTYLE, ex | CLICK_THROUGH_EX as isize);
+            }
+            eprintln!("[Lens Snip] Snip window {hwnd:#x} lets clicks through until it is hidden.");
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (hwnd, own);
+}
+
+fn restore_clicks(hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        let ex = SAVED_EX_STYLE.swap(0, Ordering::SeqCst);
+        if ex != 0 {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWL_EXSTYLE};
+            unsafe {
+                SetWindowLongPtrW(HWND(hwnd as *mut _), GWL_EXSTYLE, ex);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
 }
 
 /// Built from its tauri.conf.json entry ("create": false), like Lens's other on-demand windows,
@@ -565,25 +865,37 @@ pub(crate) fn snip_session() -> Result<Option<SessionInfo>, String> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let res = service::with_session(|s| -> Result<SessionInfo, String> {
+    let res = service::with_session(|s| -> Result<(crate::snip::stitch::Img, SessionInfo), String> {
         // Only the display the overlay covers goes to the page.
         let full = Rect::new(s.origin.0, s.origin.1, s.frame.w as i32, s.frame.h as i32);
         let view = if s.view.is_empty() { full } else { s.view.intersect(&full) };
         let local = Rect::new(view.x - full.x, view.y - full.y, view.w, view.h);
         let shown = image::crop(&s.frame, &local).ok_or("The display is outside the capture.")?;
-        let png = image::encode_png(&shown, true)?;
-        Ok(SessionInfo {
-            id: s.id.clone(),
-            mode: mode.clone(),
-            origin: view,
-            monitors: s.monitors.clone(),
-            windows: s.windows.clone(),
-            frame: image::data_url(&png),
-            source_app: s.source_app.clone(),
-            last_region: service::last_region(),
-        })
+        // Only copied here: the PNG is encoded after the session lock is let go. Encoding under
+        // it (seconds in a debug build) held up `snip_close` on Lens's main thread, so Esc froze
+        // every Lens window and the overlay stayed over the desktop (Campton's PC, 2026-12-01).
+        Ok((
+            shown,
+            SessionInfo {
+                id: s.id.clone(),
+                mode: mode.clone(),
+                origin: view,
+                monitors: s.monitors.clone(),
+                windows: s.windows.clone(),
+                frame: String::new(),
+                source_app: s.source_app.clone(),
+                last_region: None,
+            },
+        ))
     });
-    let res = res.transpose()?;
+    let res = match res.transpose()? {
+        Some((shown, mut info)) => {
+            info.frame = image::data_url(&image::encode_png(&shown, true)?);
+            info.last_region = service::last_region();
+            Some(info)
+        }
+        None => None,
+    };
     if res.is_some() {
         mark_overlay_alive();
     }
@@ -680,14 +992,16 @@ pub(crate) fn snip_commit(req: CommitRequest) -> Result<SnipInfo, String> {
     Ok(info)
 }
 
-/// Closes the overlay (Esc, or after an action that ends the snip).
-#[tauri::command]
+/// Closes the overlay (Esc, or after an action that ends the snip). Async, and the window goes
+/// first: the snip's locks can be held for a moment, and Lens's main thread must never wait on
+/// them with a full-screen window up.
+#[tauri::command(async)]
 pub(crate) fn snip_close(app: AppHandle) {
-    service::end_session();
-    *pending_studio().lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(w) = app.get_webview_window(OVERLAY) {
         let _ = w.hide();
     }
+    service::end_session();
+    *pending_studio().lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 // ============================================================================ studio
@@ -1701,5 +2015,21 @@ fn scroll_capture(app: &AppHandle, w: &WindowInfo) -> Result<Snip, String> {
     {
         let _ = (app, w, Stitcher::new(1), Push::End);
         Err("Scrolling capture is only available on Windows.".into())
+    }
+}
+
+#[cfg(test)]
+mod overlay_guard_tests {
+    use super::overlay_close_reason;
+    use std::time::Duration;
+
+    #[test]
+    fn the_snip_overlay_can_always_be_escaped() {
+        let s = Duration::from_secs;
+        assert_eq!(overlay_close_reason(true, Duration::ZERO, None), Some("Esc"));
+        assert_eq!(overlay_close_reason(false, s(5), Some(s(4))), Some("Lens is busy"));
+        assert_eq!(overlay_close_reason(false, s(5), Some(s(1))), None);
+        assert_eq!(overlay_close_reason(false, s(121), None), Some("time limit"));
+        assert_eq!(overlay_close_reason(false, s(30), None), None);
     }
 }

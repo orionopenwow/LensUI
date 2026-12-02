@@ -167,6 +167,24 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Snip can always be escaped.** On a PC with several displays the snip overlay could sit
+  invisible over the desktop and swallow every click, and Esc did nothing because the overlay
+  never got the keyboard. Esc is now read straight from the keyboard, and the overlay also goes by
+  itself if Lens is busy for 3 s or after 2 minutes. All of this works even while Lens's main thread is stuck.
+- **Opening Lens no longer freezes every Lens window for seconds.** Checking which catalogue
+  apps are installed ran winget on Lens's main thread at start-up (5.6 s on Campton's PC); it and
+  the installed-app icon lookups now run in the background.
+- **Starting Lens is one quiet step.** Windows stays as it was while Lens starts, with only a small
+  centred loading bar on screen; every Lens window loads hidden. When the Dock, Top Bar and desktop
+  tab are all ready they appear together and the taskbar goes in the same moment, with no pop-in.
+  Settings no longer opens by itself on every start, and first-run setup waits for the switch. Each
+  update to the main channel now also waits for the full Windows feature run on that commit.
+- **Restart to update no longer shakes the desktop.** The new Lens loads hidden while the old one
+  stays as it was, then takes its place in one step. Other apps' windows stop jumping: Lens only
+  touches the taskbar when it isn't already as asked (each change made Windows re-lay-out every
+  maximised window, also on every settings save), and windows keep their styling across the
+  switch instead of being restyled twice. A Windows test runs the switch (`restart_lens_cmd`) and
+  fails on any moved window, pop-in or gap.
 - **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
   rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
   not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a

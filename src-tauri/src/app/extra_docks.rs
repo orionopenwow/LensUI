@@ -162,7 +162,11 @@ pub(crate) fn sync(app: &AppHandle, cfg: &LensConfig) {
                     crate::app::place::place_window(&win, x, y, w, h);
                     let _ = win.set_always_on_top(true);
                     crate::app::place::set_click_through(&win, true);
-                    crate::app::place::show_window(&win);
+                    // Nothing appears piecemeal at start-up: the extra Docks come with the main
+                    // one when Lens takes over the desktop (app::loadguard reveal).
+                    if crate::app::loadguard::revealed() {
+                        crate::app::place::show_window(&win);
+                    }
                     eprintln!("[Lens UI] Dock for the display at {:?} built ({}, {}) {}x{}", corner, x, y, w, h);
                 }
                 Err(e) => eprintln!("[Lens UI] Could not build the Dock for the display at {:?}: {}", corner, e),
@@ -390,7 +394,7 @@ pub(crate) fn tick(
             let _ = app.emit_to(label.as_str(), "lens://dock-visible", vis);
         }
         st.visible = vis;
-        if vis && (!win.is_visible().unwrap_or(true) || win.is_minimized().unwrap_or(false)) {
+        if vis && crate::app::loadguard::revealed() && (!win.is_visible().unwrap_or(true) || win.is_minimized().unwrap_or(false)) {
             let _ = win.unminimize();
             crate::app::place::show_window(&win);
         }
