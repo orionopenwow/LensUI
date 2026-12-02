@@ -533,16 +533,19 @@ fn hide_overlay_now(win: &tauri::WebviewWindow, hwnd: isize) {
     });
 }
 
-/// This process's top-level window with exactly this title (0: none).
+/// This process's top-level windows with exactly this title; `visible_only` keeps those on
+/// screen. Reads titles with `InternalGetWindowText`, which never sends a message to the
+/// window's (possibly busy) thread.
 #[cfg(windows)]
-pub(crate) fn own_window_titled(title: &str) -> isize {
+pub(crate) fn own_windows_titled(title: &str, visible_only: bool) -> Vec<isize> {
     use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
     use windows::Win32::System::Threading::GetCurrentProcessId;
-    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, InternalGetWindowText, IsWindowVisible};
     struct Find {
         pid: u32,
         title: Vec<u16>,
-        found: isize,
+        visible_only: bool,
+        found: Vec<isize>,
     }
     unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
         crate::failsafe::guard::ffi_guard("snip.own_window", BOOL(0), || unsafe { each_guarded(h, l) })
@@ -551,21 +554,51 @@ pub(crate) fn own_window_titled(title: &str) -> isize {
         let f = &mut *(l.0 as *mut Find);
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
-        if pid == f.pid {
+        if pid == f.pid && (!f.visible_only || IsWindowVisible(h).as_bool()) {
             let mut buf = [0u16; 128];
-            let n = GetWindowTextW(h, &mut buf) as usize;
+            let n = InternalGetWindowText(h, &mut buf).max(0) as usize;
             if buf[..n] == f.title[..] {
-                f.found = h.0 as isize;
-                return BOOL(0);
+                f.found.push(h.0 as isize);
             }
         }
         BOOL(1)
     }
-    let mut f = Find { pid: unsafe { GetCurrentProcessId() }, title: title.encode_utf16().collect(), found: 0 };
+    let mut f = Find { pid: unsafe { GetCurrentProcessId() }, title: title.encode_utf16().collect(), visible_only, found: Vec::new() };
     unsafe {
         let _ = EnumWindows(Some(each), LPARAM(&mut f as *mut Find as isize));
     }
     f.found
+}
+
+#[cfg(windows)]
+fn own_window_titled(title: &str) -> isize {
+    own_windows_titled(title, false).first().copied().unwrap_or(0)
+}
+
+/// Every "Lens Snip" window of this process on screen, the overlay's own first.
+fn snip_windows_up(hwnd: isize) -> Vec<isize> {
+    #[allow(unused_mut)]
+    let mut up: Vec<isize> = if overlay_visible(hwnd) { vec![hwnd] } else { Vec::new() };
+    #[cfg(windows)]
+    for h in own_windows_titled("Lens Snip", true) {
+        if !up.contains(&h) {
+            up.push(h);
+        }
+    }
+    up
+}
+
+fn hide_native(hwnd: isize) {
+    #[cfg(windows)]
+    if hwnd != 0 {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_HIDE};
+        unsafe {
+            let _ = ShowWindowAsync(HWND(hwnd as *mut _), SW_HIDE);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
 }
 
 fn overlay_visible(hwnd: isize) -> bool {
@@ -642,36 +675,56 @@ fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
 /// up anyway (the main thread isn't getting to it), stop it catching clicks: it lets every click
 /// through and draws nothing, without needing the main thread.
 fn make_sure_hidden(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
+    let up = snip_windows_up(hwnd);
+    eprintln!(
+        "[Lens Snip] Overlay window {hwnd:#x}; Lens Snip windows on screen now: {:?}; main thread stalled: {:?}.",
+        up.iter().map(|h| format!("{h:#x}")).collect::<Vec<_>>(),
+        crate::app::mainwatch::stalled_for()
+    );
+    for &h in up.iter().filter(|&&h| h != hwnd) {
+        hide_native(h);
+    }
     let started = std::time::Instant::now();
     let mut up_since: Option<std::time::Instant> = None;
-    let mut let_through = false;
+    let mut let_through: Vec<isize> = Vec::new();
     while started.elapsed() < Duration::from_secs(15) {
         std::thread::sleep(Duration::from_millis(60));
         if OVERLAY_SHOWN.load(Ordering::SeqCst) != gen {
             return; // a new snip: its own guard takes over
         }
-        if !overlay_visible(hwnd) {
+        let up = snip_windows_up(hwnd);
+        if up.is_empty() {
             up_since = None;
             continue;
         }
         let since = *up_since.get_or_insert_with(std::time::Instant::now);
         if since.elapsed() >= Duration::from_millis(300) {
             eprintln!(
-                "[Lens Snip] The overlay came back after Esc ({} ms up, main thread stalled: {:?}); hiding it again.",
+                "[Lens Snip] A snip window is still up after Esc ({:?}, {} ms; main thread stalled: {:?}); hiding it again.",
+                up.iter().map(|h| format!("{h:#x}")).collect::<Vec<_>>(),
                 since.elapsed().as_millis(),
                 crate::app::mainwatch::stalled_for()
             );
-            hide_overlay_now(win, hwnd);
-            if !let_through && since.elapsed() >= Duration::from_millis(900) {
-                let_through = true;
-                let_clicks_through(hwnd);
+            for &h in &up {
+                if h == hwnd {
+                    hide_overlay_now(win, hwnd);
+                } else {
+                    hide_native(h);
+                }
+            }
+            if since.elapsed() >= Duration::from_millis(900) {
+                for &h in &up {
+                    if !let_through.contains(&h) {
+                        let_through.push(h);
+                        let_clicks_through(h, h == hwnd);
+                    }
+                }
             }
             up_since = Some(std::time::Instant::now());
         }
     }
     // Left click-through if it is somehow still up; the next snip puts the window's own styles
     // back before showing it (show_overlay).
-    let _ = let_through;
 }
 
 #[cfg(windows)]
@@ -679,7 +732,9 @@ const CLICK_THROUGH_EX: u32 = 0x0008_0000 | 0x0000_0020; // WS_EX_LAYERED | WS_E
 /// The overlay's own extended style while clicks are let through (0: not let through).
 static SAVED_EX_STYLE: AtomicIsize = AtomicIsize::new(0);
 
-fn let_clicks_through(hwnd: isize) {
+/// `own`: the overlay's own window, whose style is put back for the next snip; any other is a
+/// stray that is never shown again.
+fn let_clicks_through(hwnd: isize, own: bool) {
     #[cfg(windows)]
     if hwnd != 0 {
         use windows::Win32::Foundation::HWND;
@@ -688,14 +743,14 @@ fn let_clicks_through(hwnd: isize) {
         std::thread::spawn(move || unsafe {
             let h = HWND(hwnd as *mut _);
             let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-            if SAVED_EX_STYLE.compare_exchange(0, ex, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+            if !own || SAVED_EX_STYLE.compare_exchange(0, ex, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
                 SetWindowLongPtrW(h, GWL_EXSTYLE, ex | CLICK_THROUGH_EX as isize);
             }
-            eprintln!("[Lens Snip] The overlay lets clicks through until it is hidden.");
+            eprintln!("[Lens Snip] Snip window {hwnd:#x} lets clicks through until it is hidden.");
         });
     }
     #[cfg(not(windows))]
-    let _ = hwnd;
+    let _ = (hwnd, own);
 }
 
 fn restore_clicks(hwnd: isize) {
