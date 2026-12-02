@@ -85,7 +85,7 @@ const STATES = [
   { id: "desktopfolder", surface: "desktopfolder", sizes: [[420, 640], [520, 700]] },
   // Organise › Lens Magic in the Desktop drawer: its mark is the Lens orb (DESIGN.md §2.4), not a
   // purple bubble with a white sparkle.
-  { id: "organise-magic", surface: "desktopfolder", steps: [".df-tab", ".dfo-organise", '.dfo-method[data-magic="true"]'], sizes: [[780, 600]] },
+  { id: "organise-magic", surface: "desktopfolder", steps: [".df-tab", ".dfo-organise", '.dfo-mode .lens-seg-btn:has-text("Advanced")', '.dfo-method[data-magic="true"]'], sizes: [[780, 600]] },
   { id: "overview", surface: "overview", sizes: [[1120, 700], [1366, 768]] },
   { id: "command-mini", surface: "command", open: { layout: "mini" }, sizes: [[376, 456], [440, 520]] },
   { id: "command-full", surface: "command", open: { layout: "full" }, sizes: [[1000, 640], [760, 560]] },
