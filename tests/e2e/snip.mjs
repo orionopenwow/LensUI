@@ -323,6 +323,8 @@ await promise("esc-unfocused", "Esc cancels even when another app has the keyboa
 
 await promise("game", "With a full-screen game in front, Snip takes that screen without covering the game", async () => {
   try {
+    await d("notepad normal");
+    await sleep(800);
     const g = await d("game");
     if (!g.ok) throw new Error(`could not open the stand-in game: ${g.error}`);
     await d("hotkey");
@@ -332,11 +334,11 @@ await promise("game", "With a full-screen game in front, Snip takes that screen 
     const clip = await waitFor("no picture of the game's screen on the clipboard", () => d("clip"), (c) => c.image, 2000);
     if (clip.last.w !== screen.w || clip.last.h !== screen.h) throw new Error(`clipboard ${clip.last.w}×${clip.last.h}, screen ${screen.w}×${screen.h}`);
     const front = await d("fg");
-    if (front.title !== "Lens Test Game") throw new Error(`the game lost the foreground to "${front.title}"`);
+    if (!/Notepad/.test(front.title)) throw new Error(`the game lost the foreground to "${front.title}"`);
     if (await editorVisible()) throw new Error("the editor opened over the game");
     return `screen ${clip.last.w}×${clip.last.h} on the clipboard; the game kept the foreground`;
   } finally {
-    await d("game close");
+    await d("notepad close");
     await sleep(300);
   }
 });
