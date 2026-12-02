@@ -216,11 +216,45 @@ pub(crate) fn resolve_lnk_icon_and_target(lnk_path: &str) -> (Option<(String, i3
 
 #[cfg(windows)]
 pub fn extract_icon_for_path(path: &str) -> Option<String> {
+    extract_icon(path, None)
+}
+
+/// The app icon for `path` drawn at `px` device pixels (rounded up to a size Lens fetches,
+/// [`dock_icon_bucket`]). Windows picks the closest image in the icon resource and scales it
+/// with its own filter, so a 24 px Dock icon is the app's real 24 px art rather than a 32 or
+/// 48 px bitmap squeezed down by the WebView. Falls back to [`extract_icon_for_path`].
+#[cfg(windows)]
+pub fn extract_icon_for_path_sized(path: &str, px: u32) -> Option<String> {
+    extract_icon(path, Some(dock_icon_bucket(px)))
+}
+
+#[cfg(not(windows))]
+pub fn extract_icon_for_path_sized(_path: &str, _px: u32) -> Option<String> {
+    None
+}
+
+/// Sizes the Dock asks Windows for: the Dock's icon at 100 %…200 % display scale lands on one of
+/// these, so the cache stays small and nothing is resampled by more than a few pixels.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const DOCK_ICON_SIZES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 96, 128];
+
+/// Rounds a wanted pixel size up to the next of [`DOCK_ICON_SIZES`] (capped at the largest).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn dock_icon_bucket(px: u32) -> u32 {
+    DOCK_ICON_SIZES.iter().copied().find(|&s| s >= px).unwrap_or(DOCK_ICON_SIZES[DOCK_ICON_SIZES.len() - 1])
+}
+
+#[cfg(windows)]
+fn extract_icon(path: &str, size: Option<u32>) -> Option<String> {
     if path.is_empty() {
         return None;
     }
+    let cache_key = match size {
+        Some(px) => format!("{px}|{path}"),
+        None => path.to_string(),
+    };
     if let Ok(cache) = icon_cache().lock() {
-        if let Some(Some(cached)) = cache.get(path) {
+        if let Some(Some(cached)) = cache.get(&cache_key) {
             return Some(cached.clone());
         }
     }
@@ -230,8 +264,8 @@ pub fn extract_icon_for_path(path: &str) -> Option<String> {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
     use windows::Win32::UI::Shell::{
-        ExtractIconExW, SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON,
-        SHGFI_SYSICONINDEX, SHIL_EXTRALARGE,
+        ExtractIconExW, SHDefExtractIconW, SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_ICON,
+        SHGFI_LARGEICON, SHGFI_SYSICONINDEX, SHIL_EXTRALARGE,
     };
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 
@@ -241,6 +275,18 @@ pub fn extract_icon_for_path(path: &str) -> Option<String> {
 
         let extract_from_file_index = |file_path: &str, idx: i32| -> Option<String> {
             let w: Vec<u16> = file_path.encode_utf16().chain(std::iter::once(0)).collect();
+            if let Some(px) = size {
+                // The icon at exactly `px`: Windows picks the best image in the resource.
+                let mut sized = HICON::default();
+                let hr = SHDefExtractIconW(PCWSTR(w.as_ptr()), idx, 0, Some(&mut sized), None, px);
+                if hr.0 == 0 && !sized.is_invalid() {
+                    let out = hicon_to_png_data_url(sized);
+                    let _ = DestroyIcon(sized);
+                    if out.is_some() {
+                        return out;
+                    }
+                }
+            }
             let mut large_icon = HICON::default();
             let n = ExtractIconExW(PCWSTR(w.as_ptr()), idx, Some(&mut large_icon), None, 1);
             if n > 0 && !large_icon.is_invalid() {
@@ -310,7 +356,20 @@ pub fn extract_icon_for_path(path: &str) -> Option<String> {
             }
         }
 
-        // 2. Direct System Image List (SHIL_EXTRALARGE 48x48, ILD_TRANSPARENT = zero shortcut overlay)
+        // 2. A sized ask (the Dock): an .exe's own icon resource at that size, then the shell's
+        //    image factory at that size (Store apps, .url and other shell items).
+        if url.is_none() {
+            if let Some(px) = size {
+                if path.to_lowercase().ends_with(".exe") {
+                    url = extract_from_file_index(path, 0);
+                }
+                if url.is_none() {
+                    url = crate::shell_icons::icon(path, px, false);
+                }
+            }
+        }
+
+        // 3. Direct System Image List (SHIL_EXTRALARGE 48x48, ILD_TRANSPARENT = zero shortcut overlay)
         //    with guaranteed fallback to SHGFI_ICON | SHGFI_LARGEICON
         if url.is_none() {
             url = extract_via_shgfi(path, true);
@@ -325,7 +384,7 @@ pub fn extract_icon_for_path(path: &str) -> Option<String> {
     // Only cache successful icon extractions so transient failures never stick
     if result.is_some() {
         if let Ok(mut cache) = icon_cache().lock() {
-            cache.insert(path.to_string(), result.clone());
+            cache.insert(cache_key, result.clone());
         }
     }
     result

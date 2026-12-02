@@ -485,12 +485,24 @@
   border-color: rgb(var(--lens-ink) / 0.16);
 }
 
+/* The picture is a whole, even number of pixels (--dock-icon-art, src/dock/iconArt.ts), never a
+   share of the tile: 74 % of a 34 px tile was 23.68 px, resampled off the pixel grid, which made
+   small icons look squeezed. It never shrinks in the flex row, and the tile is centred exactly. */
 .dock-item img {
-  width: 74%;
-  height: 74%;
+  width: var(--dock-icon-art, 74%);
+  height: var(--dock-icon-art, 74%);
+  flex: none;
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / calc(0.35 * var(--lens-shade-k))));
+}
+
+/* Fallback glyphs (an app with no icon yet) scale with the tile instead of staying 20 px, which
+   crowded a 22 px tile and looked lost in a 52 px one. */
+.dock-item > svg.lucide {
+  width: round(calc(var(--dock-icon-art, 30px) * 0.68), 1px);
+  height: round(calc(var(--dock-icon-art, 30px) * 0.68), 1px);
+  flex: none;
 }
 
 /* Running indicator (docs/SMOOTHNESS.md, G-15). The mark is always laid out at its focused
@@ -1962,8 +1974,8 @@
 
 .dock-stage.is-bar .dock-item.has-label > img,
 .dock-stage.is-bar .dock-item.has-label > svg {
-  width: calc(var(--dock-effective-icon-size, 36px) * 0.74);
-  height: calc(var(--dock-effective-icon-size, 36px) * 0.74);
+  width: var(--dock-icon-art, calc(var(--dock-effective-icon-size, 36px) * 0.74));
+  height: var(--dock-icon-art, calc(var(--dock-effective-icon-size, 36px) * 0.74));
   flex-shrink: 0;
 }
 

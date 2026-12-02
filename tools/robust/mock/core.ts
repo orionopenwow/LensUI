@@ -53,6 +53,15 @@ export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {
     }
   }
   const result = await real.invoke<T>(cmd, args);
+  // ?icons=1: every app gets a real-looking bitmap icon (a 48 px square tile holding a magenta
+  // badge, like SHIL_EXTRALARGE hands back), so suites can check icons stay square and crisp
+  // (tools/robust/dock-icons.mjs). Without it the Dock draws its fallback glyphs.
+  if (params.get("icons") === "1") {
+    if (cmd === "get_icon_for_path") return fakeAppIcon(String(args?.path ?? "")) as T;
+    if (cmd === "get_running_windows" && Array.isArray(result)) {
+      return (result as any[]).map((w) => ({ ...w, iconDataUrl: w.iconDataUrl ?? fakeAppIcon(String(w.exePath ?? w.processName ?? "")) })) as T;
+    }
+  }
   // ?scene=<id>: show a Playground scene as the wallpaper (tools/perf, tools/visual).
   const scene = params.get("scene");
   if (scene && cmd === "get_wallpaper_state_cmd" && result) {
@@ -60,4 +69,15 @@ export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {
     return { ...r, settings: { ...r.settings, enabled: true, scene, playgroundCalm: false } } as T;
   }
   return result;
+}
+
+const ICON_HUES = [8, 38, 128, 196, 228];
+/** A 48 x 48 icon as an SVG data URL: a coloured rounded tile with a magenta disc (no tile hue is
+ * near magenta, so tools/robust/dock-icons.mjs can find the disc on screen). */
+function fakeAppIcon(key: string): string {
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = ICON_HUES[h % ICON_HUES.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="hsl(${hue} 80% 50%)"/><circle cx="24" cy="24" r="12" fill="#f0f"/></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
 }

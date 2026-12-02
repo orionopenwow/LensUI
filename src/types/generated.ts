@@ -6104,7 +6104,7 @@ export interface LensCommands {
   get_dnd_status_cmd: { args: Record<string, never>; returns: DndStatus };
   get_dock_attention: { args: Record<string, never>; returns: AttentionSnapshot };
   get_file_index_status_cmd: { args: Record<string, never>; returns: IndexStatus };
-  get_icon_for_path: { args: { path: string }; returns: string | null };
+  get_icon_for_path: { args: { path: string; size: number | null }; returns: string | null };
   get_keyboard_layouts_cmd: { args: Record<string, never>; returns: KeyboardState };
   get_keyhook_status_cmd: { args: Record<string, never>; returns: KeyhookStatus };
   get_launcher_home_cmd: { args: Record<string, never>; returns: LauncherHomeData };

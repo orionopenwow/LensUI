@@ -83,12 +83,18 @@ pub(crate) async fn get_running_windows() -> Vec<RunningWindow> {
         .unwrap_or_default()
 }
 
+/// An app's icon as a data URL. `size` (device pixels, optional) asks for the icon drawn at that
+/// size, so the Dock shows each app's real small art at small sizes instead of a 32/48 px bitmap
+/// squeezed down (win_windows::extract_icon_for_path_sized). Without it: the classic large icon.
 #[tauri::command]
-pub(crate) async fn get_icon_for_path(path: String) -> Option<String> {
+pub(crate) async fn get_icon_for_path(path: String, size: Option<u32>) -> Option<String> {
     if let Some(icon) = crate::commands::coreapps::pin_icon(&path) {
         return Some(icon);
     }
-    tauri::async_runtime::spawn_blocking(move || extract_icon_for_path(&path))
+    tauri::async_runtime::spawn_blocking(move || match size {
+        Some(px) if px > 0 => crate::win_windows::extract_icon_for_path_sized(&path, px).or_else(|| extract_icon_for_path(&path)),
+        _ => extract_icon_for_path(&path),
+    })
         .await
         .ok()
         .flatten()

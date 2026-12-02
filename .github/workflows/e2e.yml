@@ -114,6 +114,10 @@ jobs:
         if: always()
         run: node tools/robust/dock-layout.mjs
 
+      - name: Dock icons square, crisp and evenly spaced (every style × size × finish × scale)
+        if: always()
+        run: node tools/robust/dock-icons.mjs
+
       - name: Dock search and docked Settings never stay open
         if: always()
         run: node tools/robust/dock-dismiss.mjs

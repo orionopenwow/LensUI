@@ -84,6 +84,7 @@ import {
 } from "../dock/model";
 import { DOCK_RESULT_LIMIT, browseResults, homeRows } from "../dock/searchItems";
 import { hideSurface, logFail, quiet, retryOnce, setDockMenuOpen } from "../failsafe/calls";
+import { iconArtPx, iconFetchPx } from "../dock/iconArt";
 
 
 export const DockSurface: React.FC = () => {
@@ -99,7 +100,11 @@ export const DockSurface: React.FC = () => {
   const runningWindows = useRunningWindows(900);
   // Apps asking for attention (taskbar flash): urgent colour, one bounce, highlight until activated.
   const attention = useAttention(runningWindows);
+  // App icons by path (pins and running apps), fetched at the size the Dock draws them.
   const [pinnedIcons, setPinnedIcons] = useState<Record<string, string | null>>({});
+  // Device-pixel size the icons are fetched at (src/dock/iconArt.ts); 0 until the first layout.
+  const [iconFetchSize, setIconFetchSize] = useState(0);
+  const iconSizeAsked = useRef<Record<string, number>>({});
   const [dockVisible, setDockVisible] = useState(true);
   // Voice: the Dock becomes the voice module while you talk (docs/VOICE.md).
   const voiceDock = useVoiceDock(dockVisible);
@@ -737,19 +742,29 @@ export const DockSurface: React.FC = () => {
     runningWindows.length,
   ]);
 
+  // Each pin's and running app's icon at the size it is drawn. A new size (icon size, crowding,
+  // magnification, display scale) asks again; the old picture stays until the new one lands.
+  const iconPaths = [
+    ...(config?.dock.pinnedApps ?? []).map((a) => a.path),
+    ...runningWindows.map((w) => w.exePath).filter(Boolean),
+  ];
+  const iconPathsKey = Array.from(new Set(iconPaths)).join("\n");
   useEffect(() => {
-    if (!config) return;
-    config.dock.pinnedApps.forEach((app) => {
-      if (pinnedIcons[app.path] !== undefined) return;
-      invoke<string | null>("get_icon_for_path", { path: app.path })
+    if (!iconFetchSize || !iconPathsKey) return;
+    for (const path of iconPathsKey.split("\n")) {
+      if (iconSizeAsked.current[path] === iconFetchSize) continue;
+      iconSizeAsked.current[path] = iconFetchSize;
+      const size = iconFetchSize;
+      invoke<string | null>("get_icon_for_path", { path, size })
         .then((url) => {
-          setPinnedIcons((prev) => ({ ...prev, [app.path]: url }));
+          if (iconSizeAsked.current[path] !== size) return;
+          setPinnedIcons((prev) => (url || prev[path] === undefined ? { ...prev, [path]: url ?? null } : prev));
         })
         .catch(() => {
-          setPinnedIcons((prev) => ({ ...prev, [app.path]: null }));
+          setPinnedIcons((prev) => (prev[path] === undefined ? { ...prev, [path]: null } : prev));
         });
-    });
-  }, [config?.dock.pinnedApps]);
+    }
+  }, [iconPathsKey, iconFetchSize]);
 
   // Same ranking as the Launcher and Command Palette (src/search). Must run before the early return.
   const dockSearch = useUnifiedSearch(dockSearchOpen ? dockSearchQuery : "", {
@@ -957,7 +972,19 @@ export const DockSurface: React.FC = () => {
   const maxAvailable = Math.max(isVertical ? 320 : 480, dockAxisLength - 28 - searchBudget - systemBudget);
   const gapBudget = totalItems * 6 + 34;
   const rawFit = Math.floor((maxAvailable - gapBudget) / Math.max(1, totalItems));
-  const effectiveIconSize = Math.max(22, Math.min(resolveDockIconSize(config.dock, dockStyle), rawFit));
+  // Even, so the even-sized picture inside sits on whole pixels (src/dock/iconArt.ts).
+  const effectiveIconSize = Math.max(22, Math.floor(Math.min(resolveDockIconSize(config.dock, dockStyle), rawFit) / 2) * 2);
+  // The picture inside each tile: a whole, even number of pixels (src/dock/iconArt.ts). The
+  // horizontal Taskbar keeps Windows' 24 px icons in 40 px buttons.
+  const shownIconSize = dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize;
+  const iconArt = dockStyle === "taskbar" && isBar && !isVertical ? 24 : iconArtPx(shownIconSize);
+  const wantIconFetch = iconFetchPx(
+    dockStyle === "taskbar" && isBar && !isVertical ? 24 : iconArtPx(effectiveIconSize),
+    typeof window !== "undefined" ? window.devicePixelRatio : 1,
+    magnification !== "off" ? magScale : 1,
+  );
+  // Adjusting state while rendering (React's documented pattern): one extra render, no effect lag.
+  if (wantIconFetch !== iconFetchSize) setIconFetchSize(wantIconFetch);
   mag.params.current = { enabled: magnification !== "off" && !dockSearchOpen && !ctxMenu, vertical: isVertical, iconSize: effectiveIconSize, scale: magScale, range: magRange };
 
   const closeWindows = (wins: RunningWindow[]) =>
@@ -1060,6 +1087,7 @@ export const DockSurface: React.FC = () => {
           dockSearchOpen && searchIconSize ? searchIconSize : effectiveIconSize
         }px`,
         ["--dock-full-icon-size" as string]: `${effectiveIconSize}px`,
+        ["--dock-icon-art" as string]: `${iconArt}px`,
         ...(isBar && isVertical && topBarEnabled(config)
           ? { ["--dock-topbar-offset" as string]: `${config.topBar?.height ?? 34}px` }
           : {}),
@@ -1384,7 +1412,8 @@ export const DockSurface: React.FC = () => {
 
         {/* Pinned apps (open windows sit on their pinned slot), then running apps that aren't pinned. */}
         {pinnedRows.map(({ app, wins, primaryWin }) => {
-          const iconSrc = primaryWin?.iconDataUrl || pinnedIcons[app.path];
+          // The pin's own icon (fetched at the drawn size) first; the window's icon until it lands.
+          const iconSrc = pinnedIcons[app.path] || primaryWin?.iconDataUrl;
           const itemKey = `pin-${app.id}`;
           const isSpotify =
             app.name.toLowerCase().includes("spotify") ||
@@ -1468,7 +1497,8 @@ export const DockSurface: React.FC = () => {
           const itemKey = `unpin-${key}`;
           const isSpotify = primaryWin.processName.toLowerCase().includes("spotify");
           const cleanLabel = primaryWin.processName.replace(/\.exe$/i, "");
-          itemInfoRef.current.set(itemKey, { title: cleanLabel, isSpotify, wins, iconUrl: primaryWin.iconDataUrl });
+          const winIcon = (primaryWin.exePath && pinnedIcons[primaryWin.exePath]) || primaryWin.iconDataUrl;
+          itemInfoRef.current.set(itemKey, { title: cleanLabel, isSpotify, wins, iconUrl: winIcon });
           return (
             <DockAppItem
               key={key}
@@ -1480,7 +1510,7 @@ export const DockSurface: React.FC = () => {
                 closeName: primaryWin.processName,
                 wins,
                 primaryWin,
-                icon: primaryWin.iconDataUrl ? <img src={primaryWin.iconDataUrl} alt={primaryWin.processName} /> : <AppWindow size={19} strokeWidth={1.8} />,
+                icon: winIcon ? <img src={winIcon} alt={primaryWin.processName} /> : <AppWindow size={19} strokeWidth={1.8} />,
                 barLabel: wins.length === 1 ? primaryWin.title : cleanLabel,
                 hasHoverCard: true,
                 unread: notifBadgeFor(notifCounts, cleanLabel, primaryWin.title),
@@ -1495,7 +1525,7 @@ export const DockSurface: React.FC = () => {
               isBar={isBar}
               onWheel={scrollCycles ? (e) => cycleWindows(itemKey, wins, e.deltaY) : undefined}
               onPointerDown={(e) => beginItemDrag(e, itemKey, false)}
-              onHover={(el) => openHoverCardForItem(el, itemKey, cleanLabel, isSpotify, wins, primaryWin.iconDataUrl)}
+              onHover={(el) => openHoverCardForItem(el, itemKey, cleanLabel, isSpotify, wins, winIcon)}
               onLeave={scheduleHoverClose}
               onCloseAll={() => closeWindows(wins)}
               onActivate={() => {

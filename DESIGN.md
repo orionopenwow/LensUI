@@ -107,6 +107,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 
 - Grounded to its edge (`0px` margin by default) with soft rounded pill geometry, on every display that has one (§6.3).
 - **Auto-fit:** icon and gap sizes scale so any number of pinned and running apps fit without overflowing.
+- **Square and crisp at every size:** an app's picture is a whole, even number of pixels (74 % of the tile's inside, `src/dock/iconArt.ts`) centred exactly in an even tile, and Lens asks Windows for the icon drawn at that size in device pixels (`get_icon_for_path` with `size`), never a 32/48 px bitmap squeezed down. `tools/robust/dock-icons.mjs` checks every style, size, finish, rim and 100–200 % scale in CI.
 - **No dip:** icons magnify on hover with a neighbour wave, stay up on press (**never dip downward**) and animate up from themselves when launching. Dock icons press **medium** on click only; magnification is the Dock's own system (§5.5).
 - **One slot per app:** a running app shows on its pinned slot (no duplicates), with an instance mark and a full right-click menu.
 - **Its pop-outs are its own:** Settings and Quick settings opened from a Dock join that Dock's pill and belong to it (§6.4).
