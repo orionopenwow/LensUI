@@ -197,6 +197,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now
+  lists the app, open windows, Windows Settings pages and Lens actions above every file and folder,
+  however recent the files are or how often you opened them. Microsoft Store apps with no Start-menu
+  shortcut, such as Claude, WhatsApp and Calculator, are now found too, with their real icons. The
+  app list is kept ready in the background, so apps show the moment you type and files follow below.
 - **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
   its overlay over it (that knocked the game out of focus). It snips that screen straight to the
   clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says
