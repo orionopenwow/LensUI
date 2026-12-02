@@ -278,7 +278,7 @@ const handlers: Record<string, (a: any) => any> = {
   list_wallpapers_cmd: () => {
     const wq = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
     if (!wq.get("wpfile")) return [];
-    return ["panorama.jpg", "look-dune-dusk.webp", "look-frost-bloom.webp", "look-aqua-swoosh.webp", "look-ember-coals.webp"].map((name) => ({ name, path: `wp/${name}`, kind: "image", bytes: 1 }));
+    return ["panorama.svg", "look-dune-dusk.webp", "look-frost-bloom.webp", "look-aqua-swoosh.webp", "look-ember-coals.webp"].map((name) => ({ name, path: `wp/${name}`, kind: "image", bytes: 1 }));
   },
   get_battery_cmd: () => ({ hasBattery: true, percent: 76, charging: false, pluggedIn: false, secondsLeft: 12840, batterySaver: false, powerMode: "balanced", powerModeSupported: true, present: true, minutesRemaining: 214 }),
   get_keyboard_layouts_cmd: () => ({ activeId: "04090409", current: "04090409", layouts: [{ id: "04090409", short: "ENG", name: "English (United States)" }, { id: "08090809", short: "ENG", name: "English (United Kingdom)" }] }),
