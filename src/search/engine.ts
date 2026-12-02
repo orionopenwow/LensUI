@@ -64,13 +64,25 @@ const KIND_BOOST: Record<SearchKind, number> = {
 /** Where a setting found by meaning ranks: with word-prefix matches, below exact and prefix ones. */
 const MEANT_SCORE = 780;
 
-export function itemScore(query: string, item: SearchItem, usage: SearchUsage, nowSec: number): number {
-  const base = scoreFields(query, [
+/**
+ * Things you open or run straight away. When one of these matches the name you typed well, it is
+ * listed above every file and folder: typing "Claude" shows the Claude app, not files named Claude.
+ */
+const LAUNCHABLE: ReadonlySet<SearchKind> = new Set<SearchKind>(["window", "app", "action", "setting", "script"]);
+
+/** How well a launchable result must match to go above files: a substring of its name or better (fuzzy.ts bands). */
+export const STRONG_MATCH = 600;
+
+/** The fuzzy match alone (no kind, usage or recency boosts), 0 when it doesn't match. */
+function matchScore(query: string, item: SearchItem): number {
+  return scoreFields(query, [
     [item.title, 1],
     [item.keywords, 0.86],
     [item.subtitle, 0.5],
   ]);
-  if (base <= 0) return 0;
+}
+
+function boostedScore(base: number, query: string, item: SearchItem, usage: SearchUsage, nowSec: number): number {
   let s = base + KIND_BOOST[item.kind] + usageBoost(item.key, query, usage, nowSec);
   if (item.kind === "file" && item.modified) {
     const days = (nowSec - item.modified) / 86400;
@@ -80,7 +92,21 @@ export function itemScore(query: string, item: SearchItem, usage: SearchUsage, n
   return s;
 }
 
-/** Ranks ordinary items; specials go first ("top") or last ("bottom") in their given order. */
+export function itemScore(query: string, item: SearchItem, usage: SearchUsage, nowSec: number): number {
+  const base = matchScore(query, item);
+  return base > 0 ? boostedScore(base, query, item, usage, nowSec) : 0;
+}
+
+/** 0 = apps, windows, settings and Lens actions that match the name well; 1 = everything else. */
+export function resultTier(kind: SearchKind, match: number): 0 | 1 {
+  return LAUNCHABLE.has(kind) && match >= STRONG_MATCH ? 0 : 1;
+}
+
+/**
+ * Ranks ordinary items; specials go first ("top") or last ("bottom") in their given order.
+ * Well-matched apps, windows, settings and actions come before files and folders, whatever the
+ * files' recency or learned boosts; inside each group the score decides.
+ */
 export function rankItems(
   query: string,
   items: SearchItem[],
@@ -94,7 +120,7 @@ export function rankItems(
   const nowSec = opts.nowSec ?? Date.now() / 1000;
   const top: RankedItem[] = [];
   const bottom: RankedItem[] = [];
-  const scored: RankedItem[] = [];
+  const scored: { item: RankedItem; tier: 0 | 1 }[] = [];
   const seen = new Set<string>();
   for (const it of items) {
     if (seen.has(it.key)) continue;
@@ -108,18 +134,21 @@ export function rankItems(
       seen.add(it.key);
       continue;
     }
-    let s = itemScore(q, it, usage, nowSec);
+    let match = matchScore(q, it);
+    let s = match > 0 ? boostedScore(match, q, it, usage, nowSec) : 0;
     if (meant && MEANING_KINDS.has(it.kind) && it.title.toLowerCase() === meant.toLowerCase()) {
+      match = Math.max(match, MEANT_SCORE);
       s = Math.max(s, MEANT_SCORE + KIND_BOOST[it.kind] + usageBoost(it.key, q, usage, nowSec));
     }
     if (s > 0) {
-      scored.push({ ...it, score: s });
+      scored.push({ item: { ...it, score: s }, tier: resultTier(it.kind, match) });
       seen.add(it.key);
     }
   }
-  scored.sort((a, b) => b.score - a.score || a.title.length - b.title.length);
+  scored.sort((a, b) => a.tier - b.tier || b.item.score - a.item.score || a.item.title.length - b.item.title.length);
   const limit = opts.limit ?? 40;
-  return [...top, ...scored.slice(0, Math.max(0, limit - top.length - bottom.length)), ...bottom];
+  const middle = scored.slice(0, Math.max(0, limit - top.length - bottom.length)).map((r) => r.item);
+  return [...top, ...middle, ...bottom];
 }
 
 export type SearchTab = "all" | "apps" | "files" | "folders" | "recent";
