@@ -243,7 +243,7 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 
 <section id="f-browser" class="sec xsec feature bw-sec" aria-labelledby="f-browser-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Your apps up top, Lens chat beside every page. Click around, or let Lens show you.</p></div>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Apps, tabs and Lens chats in one sidebar. Click around, or let Lens show you.</p></div>
     <div class="bw bx" data-exhibit="browser">
       <div class="bw-frame"><div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&home=1&scene=home" data-marker=".lb-root" role="group" aria-label="Lens Browser, the real app, live. Click around to try it."></div></div><div class="bw-ptr" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
       <div class="bw-bar">

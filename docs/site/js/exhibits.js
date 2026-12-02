@@ -247,14 +247,13 @@ function agent(ex) {
 }
 
 // ---- Lens Browser: the real browser with Lens home on, and a Magic demo -----------------------------
-// The real BrowserSurface (browser.html?site=1&home=1): app tiles and Lens chat in the sidebar, the new
-// tab page in the middle. It's the visitor's to click around. "Show me the magic" plays one task: the
-// Lens pointer types the ask into Lens chat, searches, looks over the places and writes the best three
-// into Notes. The browser's states come from the frame (__lensDemo in tools/parity/browser/entry.tsx); the
+// The real BrowserSurface (browser.html?site=1&home=1), Lens home: tiles, tabs, folders and chats in the sidebar, the new
+// tab page in the middle and no right pane. It's the visitor's to click around. "Show me the magic" plays one task: the
+// Lens pointer starts a chat (it opens in the middle), Lens looks over the places, writes the best three
+// into Notes and asks before booking (the card floats over the page). The browser's states come from the frame (__lensDemo in tools/parity/browser/entry.tsx); the
 // pointer and the caption are drawn here. Touching the browser, or Stop, ends it. Reduced motion: no
 // pointer flights, no typing; the states and captions step on their own clock.
 const DEMO_ASK = "Find seafood for Friday and save the best three to Notes";
-const DEMO_SEARCH = "seafood near Harbor Rd";
 function browser(ex) {
   const xs = ex.querySelector(".xstage"), holder = ex.querySelector(".xf"), frame = ex.querySelector(".bw-frame");
   const ptr = ex.querySelector(".bw-ptr"), play = ex.querySelector(".bw-play"), playL = ex.querySelector(".bw-play-l"), cap = ex.querySelector(".bw-cap");
@@ -294,7 +293,7 @@ function browser(ex) {
     put(text);
   };
   // Each step remounts the browser; Lens chat then shows its newest line, as it does while working.
-  const step = async (n, g) => { if (!live(g)) return; win()?.__lensDemo?.step(n); await sleep(140); const t = doc()?.querySelector(".lb-side-chat .lb-thread"); if (t) t.scrollTop = t.scrollHeight; };
+  const step = async (n, g) => { if (!live(g)) return; win()?.__lensDemo?.step(n); await sleep(140); const t = doc()?.querySelector(".lb-chatview .lb-thread"); if (t) t.scrollTop = t.scrollHeight; };
   const idle = () => { ex.classList.remove("is-playing"); playL.textContent = "Show me the magic"; ptr.classList.remove("is-on"); };
   const stop = (msg) => { if (!ex.classList.contains("is-playing")) return; run++; idle(); say(msg ?? "Stopped. The browser is yours to try."); };
 
@@ -302,17 +301,19 @@ function browser(ex) {
     const g = ++run; at = null;
     ex.classList.add("is-playing"); playL.textContent = "Stop";
     await step(0, g);
-    say("You ask Lens in plain words, right in the sidebar.");
-    const box = await find(".lb-side-chat input", g);
+    say("Start a chat with Lens from the sidebar.");
+    const pen = await find('[aria-label="New chat with Lens"]', g);
+    await fly(pen, g); tap();
+    pen?.click();
+    await sleep(260);
+    say("Ask in plain words. The chat opens right where the page is.");
+    const box = await find(".lb-chatview .lb-compose input", g);
     await fly(box, g, { dx: 0.3 }); tap();
     await type(box, DEMO_ASK, g);
     await sleep(reducedMotion() ? 1600 : 420);
     await step(1, g);
-    say("Lens searches for you, in the same box you use.");
-    const q = await find(".lb-newtab-search input", g);
-    await fly(q, g, { dx: 0.25 }); tap();
-    await type(q, DEMO_SEARCH, g);
-    await sleep(reducedMotion() ? 1600 : 380);
+    say("Lens takes it from there and works the browser for you.");
+    await sleep(reducedMotion() ? 1600 : 1300);
     await step(2, g);
     say("It reads the places, keeps the ones that fit and picks the best.");
     for (let i = 0; i < 3 && live(g); i++) { await fly(await find("[data-place]", g, i), g, { dx: 0.3, dy: 0.4 }); await sleep(reducedMotion() ? 900 : 520); }
@@ -325,8 +326,8 @@ function browser(ex) {
     await sleep(3400);
     await step(4, g);
     if (!live(g)) return;
-    await fly(await find(".lb-side-chat .lb-tl-say, .lb-side-chat .lb-msg-say", g, 1) ?? await find(".lb-side-chat input", g), g, { dx: 0.15 });
-    say("Saved to Notes. Booking still waits for your OK. Click around, or play it again.");
+    await fly(await find(".lb-ok-float", g), g, { dx: 0.2, dy: 0.15 });
+    say("Saved to Notes. Booking waits for your OK, right on top of the page. Click around, or play it again.");
     await sleep(1600);
     if (!live(g)) return;
     idle(); playL.textContent = "Play again";

@@ -214,28 +214,70 @@
 .lb-stile.is-active { background: var(--lens-bg-elevated); box-shadow: inset 0 0 0 1px var(--lens-border-strong); }
 .lb-stile.is-bookmark .lb-av { opacity: 0.72; }
 .lb-stile.is-bookmark:hover .lb-av { opacity: 1; }
-/* Lens home (Customise › Sidebar › Lens home): the orb hides and shows the sidebar, pinned apps are big
-   tiles, and Lens chat fills the rest of the sidebar under a short list of open tabs. */
-.lb-orb-btn { padding: 0; display: inline-grid; place-items: center; }
-.lb-orb { position: relative; display: block; width: 20px; height: 20px; border-radius: 50%; overflow: hidden; --lc-bezel: 0px; }
-.lb-orb .lens-cloud, .lb-orb .lens-cloud i { animation-play-state: paused; }
-.lb-orb-btn:hover .lb-orb .lens-cloud, .lb-orb-btn:hover .lb-orb .lens-cloud i { animation-play-state: running; }
-.lb-side-top .lb-orb-btn { margin-left: auto; }
-.lb-htiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Lens home (Customise › Sidebar › Lens home): no right side panel. The sidebar, top to bottom: the space
+   switcher and the Lens logo (hides the sidebar), Search anything, pinned tiles (4 across), Tabs with boxed
+   folders, Chats with times and a new-chat button, then a row of icons. Lens chat opens in the middle, and
+   its "Needs your OK" card and the settings sheets float over the page. Sizes follow the reference layout:
+   29px rows, 13px text, 10.5px section labels, 34px search, 32px tiles. */
+.lb-logo { display: block; flex: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.lb-orb-btn { padding: 0; width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 50%; }
+.lb-orb-btn .lb-logo { filter: drop-shadow(0 2px 6px rgb(139 140 255 / .28)); transition: transform var(--lens-dur-base) var(--lens-ease-out); }
+.lb-orb-btn:hover .lb-logo { transform: rotate(-8deg) scale(1.06); }
+.lb-side.is-home { gap: 8px; padding: 8px 8px 4px; }
+.lb-side.is-home .lb-side-top { gap: 2px; padding-left: 2px; }
+.lb-hspace { font-weight: 600; font-size: 13px; gap: 4px; }
+.lb-hsearch {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 10px; border-radius: 9px; cursor: text;
+  font-size: 13px; color: var(--lens-fg-muted); background: color-mix(in srgb, var(--lens-fg) 5%, transparent); box-shadow: inset 0 0 0 1px var(--lens-border);
+}
+.lb-hsearch:hover { background: var(--lens-bg-hover); color: var(--lens-fg-secondary); }
+.lb-hsearch:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: 2px; }
+.lb-hsearch .lb-kbd { font-size: 10px; }
+.lb-htiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .lb-htile {
-  all: unset; box-sizing: border-box; display: grid; justify-items: center; align-content: center; gap: 6px; min-width: 0; aspect-ratio: 1 / 0.86;
-  border-radius: 16px; background: color-mix(in srgb, var(--lens-fg) 5%, transparent); cursor: default;
-  transition: background var(--lens-dur-fast) var(--lens-ease-out);
+  all: unset; box-sizing: border-box; display: grid; place-items: center; height: 32px; border-radius: 9px; cursor: default;
+  background: color-mix(in srgb, var(--lens-fg) 7%, transparent); box-shadow: inset 0 0 0 1px var(--lens-border); transition: background var(--lens-dur-fast) var(--lens-ease-out);
 }
 .lb-htile:hover { background: var(--lens-bg-hover); }
 .lb-htile:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: 2px; }
 .lb-htile.is-active { background: var(--lens-bg-elevated); box-shadow: inset 0 0 0 1px var(--lens-border-strong); }
-.lb-htile-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; }
-.lb-htile-ic .lb-av { border-radius: 8px; }
-.lb-htile-l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--lens-fg-secondary); }
-.lb-htile:hover .lb-htile-l, .lb-htile.is-active .lb-htile-l { color: var(--lens-fg); }
-.lb-side:has(.lb-side-chat) .lb-scroll { flex: 0 1 auto; max-height: 26%; }
-.lb-side-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 2px -8px 0; border-top: 1px solid var(--lens-border); }
+.lb-htile .lb-av { border-radius: 5px; }
+.lb-hlabel {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 6px; margin-top: 4px;
+  font: 500 10.5px/1 var(--lens-font-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--lens-fg-muted);
+}
+.lb-hlabel .lb-mono { font-size: 10.5px; letter-spacing: 0; }
+.lb-side.is-home .lb-tab { height: 29px; }
+.lb-side.is-home .lb-folder { margin-top: 6px; padding: 2px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--lens-fg) 4%, transparent); box-shadow: inset 0 0 0 1px var(--lens-border); }
+.lb-side.is-home .lb-folders { margin-top: 0; margin-bottom: 4px; }
+.lb-hchats { display: grid; gap: 1px; padding-bottom: 4px; }
+.lb-hchat { all: unset; box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 8px; border-radius: 7px; font-size: 13px; color: var(--lens-fg-secondary); cursor: default; }
+.lb-hchat:hover { background: var(--lens-bg-hover); color: var(--lens-fg); }
+.lb-hchat:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: -2px; }
+.lb-hchat.is-active { background: var(--lens-bg-elevated); color: var(--lens-fg); }
+.lb-hchat.is-active::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--lens-fg); }
+.lb-hchat .lb-tab-title { flex: 1; min-width: 0; }
+.lb-hchat .lb-mono { flex: none; font-size: 10.5px; }
+.lb-hfoot { gap: 2px; height: 36px; padding-top: 4px; border-top: 1px solid var(--lens-border); }
+/* Lens chat in the middle of the window: a centred column, its title top left, the reply box at the bottom. */
+.lb-chatview { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--lens-bg-base); }
+.lb-chatview.is-away { visibility: hidden; pointer-events: none; background: none; }
+.lb-chatview-head { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; font-size: 14px; font-weight: 500; }
+.lb-chatview-col { flex: 1; min-height: 0; display: flex; flex-direction: column; width: min(640px, 100% - 32px); margin: 0 auto; padding-bottom: 14px; }
+.lb-chatview .lb-thread { padding: 8px 2px 16px; gap: 12px; font-size: 13.5px; line-height: 21px; }
+.lb-chatview .lb-compose { min-height: 44px; border-radius: 22px; padding: 0 6px 0 8px; }
+.lb-chatview .lb-taskcan, .lb-chatview .lb-can { margin: 0 2px 8px; }
+/* "Needs your OK" floats over the page, top right, wherever you are. */
+.lb-ok-float {
+  position: absolute; z-index: 30; top: 10px; right: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 20px); overflow: auto;
+  visibility: visible; pointer-events: auto; border-radius: 16px; background: var(--lens-bg-elevated); box-shadow: 0 0 0 1px var(--lens-border-strong), 0 18px 48px rgb(0 0 0 / .45);
+}
+/* The settings sheets float over the page too: Lens home has no docked right pane. */
+.lb-panel.is-float {
+  position: absolute; z-index: 30; top: calc(var(--lb-top, 44px) + 8px); right: 12px; bottom: 12px; width: var(--lb-panel, 360px);
+  border: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--lens-border-strong), 0 18px 48px rgb(0 0 0 / .45);
+}
+.lb-hspace .is-up { transform: rotate(180deg); }
 .lb-stile:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: 1px; }
 .lb-stile-badge {
   position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px;
@@ -1482,6 +1524,7 @@
 /* ---------- Brand mark, backdrops, tab tint (src/browser/themes.ts) ---------- */
 .lb-mark { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 4px; }
 .lb-mark h1 { margin: 0; text-align: center; }
+.lb-mark-logo { filter: drop-shadow(0 14px 32px rgb(139 140 255 / .32)) drop-shadow(0 0 48px rgb(255 107 139 / .1)); }
 .lb-mark-orb { position: relative; display: block; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; --lc-bezel: 2px; box-shadow: 0 6px 28px rgb(0 0 0 / 0.35), 0 0 0 1px var(--lens-border); }
 /* The new tab's backdrop: "halo" is the drifting Lens glow above; the others are still light. */
 .lb-newtab:not([data-backdrop="halo"])::before {

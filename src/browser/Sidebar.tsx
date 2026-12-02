@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronDown, ChevronsLeft, Columns2, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, Pin, PinOff,
-  Plus, Search, Settings, Volume2, VolumeX, X,
+  ChevronDown, ChevronsLeft, Columns2, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, House, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, Pin, PinOff,
+  Plus, Search, Settings, Sparkles, SquarePen, Volume2, VolumeX, X,
 } from "lucide-react";
 import { LensCloud } from "../presence/LensCloud";
+import { LensLogo } from "./LensLogo";
 import { captureFlip, type FlipCapture } from "../ui/motion";
 import { DEFAULT_SIDEBAR, media as mediaCmd, SLEEP_SAVING_MB, type BrowserView, type SidebarPrefs, type Tab } from "./api";
 import { avatar, hostOf, relTime, sidebarModel, tabLabel } from "./model";
@@ -58,8 +59,12 @@ interface Props {
   onPopover?(open: boolean): void;
   /** A tab started (id) or stopped (null) being dragged: the page shows split drop zones. */
   onDragTab?(id: string | null): void;
-  /** Lens home (prefs.home): Lens chat, shown in the sidebar under the app tiles. */
-  chat?: React.ReactNode;
+  /** Lens home (prefs.home): start a new chat with Lens (it opens in the middle, where the page is). */
+  onNewChat?(): void;
+  /** Lens home: the open Lens chat is waiting for your OK (its row shows "approve"). */
+  awaiting?: number;
+  /** Lens home: open the start page. */
+  onHome?(): void;
 }
 
 export function Avatar({ url, title, size = 16 }: { url: string; title?: string; size?: number }) {
@@ -253,7 +258,11 @@ export function Sidebar(props: Props) {
 
   const space = s.spaces.find((x) => x.id === s.activeSpace);
   const openUrls = new Set(m.pinned.map((t) => t.url));
-  const pins = s.bookmarks.filter((b) => !openUrls.has(b.url)).slice(0, Math.max(0, 6 - m.pinned.length));
+  const pins = s.bookmarks.filter((b) => !openUrls.has(b.url)).slice(0, Math.max(0, (home ? 8 : 6) - m.pinned.length));
+  const nextSpace = () => {
+    const i = s.spaces.findIndex((x) => x.id === s.activeSpace);
+    p.onSpace(s.spaces[(i + 1) % s.spaces.length].id);
+  };
   const dropLoose = (e: React.DragEvent) => {
     const id = e.dataTransfer.getData("text/lens-tab");
     if (id) { arm(); props.onDrop(id, null, null); }
@@ -261,9 +270,18 @@ export function Sidebar(props: Props) {
   const foldersShown = m.folders.filter((f) => !q || f.tabs.some(match) || f.folder.name.toLowerCase().includes(q));
 
   return (
-    <nav className={`lb-side${stack ? " is-stack" : ""}`} aria-label="Tabs and spaces">
+    <nav className={`lb-side${stack ? " is-stack" : ""}${home ? " is-home" : ""}`} aria-label="Tabs and spaces">
       <div className="lb-side-top">
-        {stack ? null : (
+        {home ? (
+          <>
+            <button data-weight="medium" className="lb-space-btn lb-hspace" aria-label={`Space: ${space?.name ?? "Space"}. Switch space`} onClick={nextSpace}>
+              <span>{space?.name ?? "Space"}</span>
+              {s.spaces.length > 1 ? <ChevronDown size={14} className="lb-dim" /> : null}
+            </button>
+            <button data-weight="medium" className="lb-icon-btn lb-orb-btn lb-push" aria-label="Hide Lens sidebar" onClick={p.onCollapse}><LensLogo size={22} /></button>
+          </>
+        ) : null}
+        {stack || home ? null : (
           <button data-weight="medium" className="lb-space-btn" aria-label={`Space: ${space?.name ?? "Space"}. Switch space`} onClick={() => {
             const i = s.spaces.findIndex((x) => x.id === s.activeSpace);
             p.onSpace(s.spaces[(i + 1) % s.spaces.length].id);
@@ -273,36 +291,39 @@ export function Sidebar(props: Props) {
             {s.spaces.length > 1 ? <ChevronDown size={14} className="lb-dim" /> : null}
           </button>
         )}
-        {stack ? null : (
+        {stack || home ? null : (
           <button data-weight="medium" className="lb-icon-btn lb-side-quiet" aria-label={space?.locked ? "Unlock space settings" : "Lock this space"} onClick={p.onLock}>
             {space?.locked ? <Lock size={14} /> : <LockOpen size={14} />}
           </button>
         )}
-        {props.onPrefs ? (
+        {props.onPrefs && !home ? (
           <button data-weight="medium" className="lb-icon-btn" aria-label={stack ? "Show tab titles" : "Show icons only"} aria-pressed={stack} onClick={() => props.onPrefs!({ mode: stack ? "full" : "stack" })}>
             {stack ? <ChevronsRight size={14} /> : <ChevronsLeft size={14} />}
           </button>
         ) : null}
-        {stack ? null : home ? (
-          <button data-weight="medium" className="lb-icon-btn lb-orb-btn" aria-label="Hide Lens sidebar" onClick={p.onCollapse}><span className="lb-orb"><LensCloud /></span></button>
-        ) : <button data-weight="medium" className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
+        {stack || home ? null : <button data-weight="medium" className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
       </div>
 
       {home ? (
-        <div className="lb-htiles" aria-label="Apps and pinned">
-          {m.pinned.map((t) => (
-            <button data-weight="medium" key={t.id} className={`lb-htile${t.id === s.activeTab ? " is-active" : ""}`} aria-current={t.id === s.activeTab ? "page" : undefined} data-tile={t.url} onClick={() => p.onActivate(t.id)} onAuxClick={(e) => e.button === 1 && p.onPin(t.id, false)}>
-              <span className="lb-htile-ic"><Avatar url={t.url} title={t.title} size={26} /></span>
-              <span className="lb-htile-l">{tileLabel(tabLabel(t))}</span>
-            </button>
-          ))}
-          {pins.map((b) => (
-            <button data-weight="medium" key={b.id} className="lb-htile" data-tile={b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
-              <span className="lb-htile-ic"><Avatar url={b.url} title={b.title} size={26} /></span>
-              <span className="lb-htile-l">{tileLabel(b.title || hostOf(b.url))}</span>
-            </button>
-          ))}
-        </div>
+        <>
+          <button data-weight="medium" className="lb-hsearch" onClick={p.onSearch}>
+            <Search size={14} aria-hidden />
+            <span>Search anything</span>
+            <kbd className="lb-kbd lb-push">Ctrl L</kbd>
+          </button>
+          <div className="lb-htiles" aria-label="Apps and pinned">
+            {m.pinned.map((t) => (
+              <button data-weight="medium" key={t.id} className={`lb-htile${t.id === s.activeTab ? " is-active" : ""}`} aria-label={tileLabel(tabLabel(t))} aria-current={t.id === s.activeTab ? "page" : undefined} data-tile={t.url} onClick={() => p.onActivate(t.id)} onAuxClick={(e) => e.button === 1 && p.onPin(t.id, false)}>
+                <Avatar url={t.url} title={t.title} size={18} />
+              </button>
+            ))}
+            {pins.map((b) => (
+              <button data-weight="medium" key={b.id} className="lb-htile" aria-label={tileLabel(b.title || hostOf(b.url))} data-tile={b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
+                <Avatar url={b.url} title={b.title} size={18} />
+              </button>
+            ))}
+          </div>
+        </>
       ) : stack ? (
         <button data-weight="medium" className="lb-stile" aria-label="Find a tab (Ctrl Shift A)" onClick={() => props.onPrefs?.({ mode: "full" })}>
           <Search size={15} />
@@ -352,10 +373,17 @@ export function Sidebar(props: Props) {
         </div>
       ) : null}
 
-      {home ? null : <LensRow p={p} duplicates={duplicates} />}
+      {home && !props.proposal ? null : <LensRow p={p} duplicates={duplicates} />}
 
       <div className="lb-scroll" ref={listRef} role="tablist" aria-orientation="vertical" aria-label="Open tabs">
         <div className="lb-tabs-zone" onDragOver={(e) => e.preventDefault()} onDrop={dropLoose}>
+          {home ? (
+            <div className="lb-hlabel">
+              <span>Tabs</span>
+              <span className="lb-mono lb-push">{m.loose.length + m.folders.reduce((n, f) => n + f.tabs.length, 0)}</span>
+              <button data-weight="medium" className="lb-icon-btn sm" aria-label="New tab" onClick={p.onNewTab}><Plus size={13} /></button>
+            </div>
+          ) : null}
           {sections.map((sec) => (
             <div key={sec.id} className="lb-section" role="presentation">
               {sec.label && !stack ? <div className="lb-section-label">{sec.label}</div> : null}
@@ -364,10 +392,12 @@ export function Sidebar(props: Props) {
             </div>
           ))}
           {q && !sections.some((x) => x.tabs.length) && !foldersShown.length ? <p className="lb-find-none">No tab matches “{find}”.</p> : null}
-          <button data-weight="medium" className={stack ? "lb-stile lb-new-tab" : "lb-new-tab"} aria-label="New tab" onClick={p.onNewTab}>
-            <Plus size={14} />
-            {stack ? null : <span>New tab</span>}
-          </button>
+          {home ? null : (
+            <button data-weight="medium" className={stack ? "lb-stile lb-new-tab" : "lb-new-tab"} aria-label="New tab" onClick={p.onNewTab}>
+              <Plus size={14} />
+              {stack ? null : <span>New tab</span>}
+            </button>
+          )}
         </div>
 
         {/* Folders sit at the bottom, one quiet line each. Drop a tab on one to file it. */}
@@ -407,7 +437,7 @@ export function Sidebar(props: Props) {
               </div>
             );
           })}
-          {stack ? null : (
+          {stack || home ? null : (
             <button data-weight="medium" className="lb-folder-add" onClick={props.onNewFolder}>
               <FolderPlus size={13} />
               <span>New folder</span>
@@ -432,9 +462,23 @@ export function Sidebar(props: Props) {
               : null}
           </div>
         ) : null}
-      </div>
 
-      {home && props.chat ? <div className="lb-side-chat" aria-label="Lens chat">{props.chat}</div> : null}
+        {home && props.ai ? (
+          <div className="lb-hchats" aria-label="Chats with Lens">
+            <div className="lb-hlabel">
+              <span>Chats</span>
+              <button data-weight="medium" className="lb-icon-btn sm lb-push" aria-label="New chat with Lens" onClick={props.onNewChat}><SquarePen size={13} /></button>
+            </div>
+            {props.chats.slice(0, 6).map((c) => (
+              <button data-weight="light" key={c.id} className={`lb-hchat${c.id === props.activeChat ? " is-active" : ""}`} aria-current={c.id === props.activeChat ? "page" : undefined} onClick={() => props.onChat(c.id)}>
+                <span className="lb-tab-title">{c.title}</span>
+                {c.id === props.activeChat && props.awaiting ? <span className="lb-pill">approve</span> : null}
+                <span className="lb-mono lb-dim">{relTime(c.at, props.now)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {prefs.showMedia && props.media && !stack ? (
         <div className="lb-mini-player" aria-label="Playing">
@@ -445,6 +489,14 @@ export function Sidebar(props: Props) {
         </div>
       ) : null}
 
+      {home ? (
+        <div className="lb-side-foot lb-hfoot">
+          <button data-weight="medium" className="lb-icon-btn" aria-label="Start page" onClick={props.onHome ?? p.onNewTab}><House size={15} /></button>
+          {props.ai ? <button data-weight="medium" className="lb-icon-btn" aria-label="Tidy tabs with Lens" onClick={() => p.onPropose?.("tidy")}><Sparkles size={15} /></button> : null}
+          <button data-weight="medium" className="lb-icon-btn" aria-label="New folder" onClick={props.onNewFolder}><FolderPlus size={15} /></button>
+          {p.onSettings ? <button data-weight="medium" className="lb-icon-btn lb-push" aria-label="Browser settings" onClick={p.onSettings}><Settings size={15} /></button> : null}
+        </div>
+      ) : (
       <div className="lb-side-foot">
         {prefs.showSpaces && !stack && s.spaces.length > 1
           ? s.spaces.map((sp) => (
@@ -461,6 +513,7 @@ export function Sidebar(props: Props) {
         )}
         {p.onSettings ? <button data-weight="medium" className="lb-icon-btn sm lb-push" aria-label="Browser settings" onClick={p.onSettings}><Settings size={14} /></button> : null}
       </div>
+      )}
     </nav>
   );
 }

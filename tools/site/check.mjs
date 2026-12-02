@@ -464,7 +464,8 @@ async function waitDesk(page, sel = "#lab-desk") {
     return D(() => { const o = window.lensSite.lab.overs.magic; return o.el.hidden ? "" : (o.frame.contentDocument?.body?.textContent ?? ""); });
   };
   {
-    const fr = await D(() => { const r = window.lensSite.lab.byApp("browser").frame.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.5 }; });
+    // Low on the new tab page (its shortcuts), clear of the search box: a right-click in a text box is the box's own.
+    const fr = await D(() => { const r = window.lensSite.lab.byApp("browser").frame.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.8 }; });
     await page.mouse.click(fr.x, fr.y, { button: "right" });
     const txt = await magicText();
     expect(/window/i.test(txt), "right-click in a real window opens the real magic window", txt.slice(0, 80));
@@ -762,18 +763,19 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect((await page.locator("#byo .ag-plan > li").count()) === 5 && (await page.locator("#byo .ag-plan > li.is-ask").count()) >= 1, "the agent exhibit shows an action trail with the risky step waiting for an OK");
     expect(!!(await page.$("#byo #agent-desk .lx-dock")) && (await page.locator("#byo .ag-card .xf").count()) === 1, "the agent exhibit is a real desk and the real approval card");
     expect(!(await D(() => /asks first|AI that asks/i.test([...document.querySelectorAll("main h1, main h2")].map((h) => h.textContent).join(" ")))), "“asks first” is not a headline");
-    // Lens Browser: the real browser with Lens home on (app tiles and Lens chat in the sidebar, no right
-    // panel), opening on the new tab page; "Show me the magic" plays one task through the real states.
+    // Lens Browser: the real browser with Lens home on (tiles, tabs, folders and chats in the sidebar, Lens
+    // chat in the middle, no right pane), opening on the new tab page; "Show me the magic" plays one task through the real states.
     await page.evaluate(() => document.getElementById("f-browser").scrollIntoView({ block: "center" }));
     await page.mouse.move(2, 2);
-    const home = await page.waitForFunction(() => { const d = document.querySelector("#f-browser .xf.is-ready iframe")?.contentDocument; return d && d.querySelectorAll(".lb-htile").length === 6 && d.querySelector(".lb-side-chat input") && d.querySelector(".lb-newtab-search input") && !d.querySelector(".lb-panel:not([aria-hidden])") && d.querySelector(".lb-side-top .lb-orb-btn"); }, null, { timeout: 15000 }).then(() => true, () => false);
-    expect(home, "the browser section opens the real browser on its start page: six app tiles, Lens chat in the sidebar, the orb button, no right panel");
+    const home = await page.waitForFunction(() => { const d = document.querySelector("#f-browser .xf.is-ready iframe")?.contentDocument; return d && d.querySelectorAll(".lb-htile").length === 8 && d.querySelector(".lb-hsearch") && d.querySelectorAll(".lb-hchat").length >= 4 && d.querySelectorAll(".lb-side.is-home .lb-folder").length === 2 && d.querySelector(".lb-newtab-search input") && !d.querySelector(".lb-panel") && !d.querySelector('[aria-label="Show side panel"], [aria-label="Hide side panel"]') && d.querySelector(".lb-side-top .lb-orb-btn img.lb-logo") && d.querySelector(".lb-mark-logo"); }, null, { timeout: 15000 }).then(() => true, () => false);
+    expect(home, "the browser section opens the real browser on its start page laid out like the reference: search, eight tiles, two boxed folders, Chats, the Lens logo button and start-page logo, and no right pane or pane toggle");
     expect(!(await page.$("#f-browser .xbar, #f-browser .why, #f-browser [data-tour], #f-browser .bw-pick")) && /little magic/i.test(await page.textContent("#f-browser-h")), "the browser section is “A little magic in your browser”: no tour, picks, slide bar or tiles");
     await page.click("#f-browser .bw-play");
     const wrote = await page.waitForFunction(() => /Friday dinner/.test(document.querySelector("#f-browser .xf iframe")?.contentDocument?.querySelector("[data-note-title]")?.textContent ?? ""), null, { timeout: 30000 }).then(() => true, () => false);
-    expect(wrote, "Show me the magic: Lens asks, searches and writes the note in the real browser");
+    expect(wrote, "Show me the magic: a chat opens in the middle, Lens looks over the places and writes the note in the real browser");
     await page.waitForFunction(() => !document.querySelector("#f-browser [data-exhibit]")._magic.playing, null, { timeout: 15000 }).catch(() => {});
     expect(/Notes/.test(await page.textContent("#f-browser .bw-cap")) && /again/i.test(await page.textContent("#f-browser .bw-play")), "the demo ends saying what Lens did, with Play again");
+    expect(await page.evaluate(() => { const d = document.querySelector("#f-browser .xf iframe")?.contentDocument; const ok = d?.querySelector(".lb-ok-float"); return !!ok && getComputedStyle(ok).visibility === "visible" && !d.querySelector(".lb-panel"); }), "the demo ends on “Needs your OK” floating over the page, not in a side pane");
   }
   // The Guide: the orb opens it, / too; a chip acts on the desk; Esc collapses it.
   await page.click("#guide-orb");

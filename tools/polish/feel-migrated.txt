@@ -109,6 +109,7 @@ src/browser/BrowserSetup.tsx
 src/browser/BrowserSurface.tsx
 src/browser/CustomisePanel.tsx
 src/browser/ImportPanel.tsx
+src/browser/LensLogo.tsx
 src/browser/Lists.tsx
 src/browser/Pages.tsx
 src/browser/ResultCards.tsx

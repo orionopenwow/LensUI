@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, Bookmark as BookmarkIcon, BookOpen, Captions, ChevronDown, ChevronUp, Download, ExternalLink, Fingerprint, Globe, History as HistoryIcon, Lock,
   Minus, NotebookPen, PanelLeft, PanelRight, PictureInPicture2, Plus, RotateCw, Search, SlidersHorizontal, Sparkles, Star, X,
 } from "lucide-react";
-import { LensCloud } from "../presence/LensCloud";
+import { LensLogo } from "./LensLogo";
 import { glideIn, useLingering, usePresence, type Pose } from "../ui/motion";
 import { useLensState } from "../hooks/useLensState";
 import { useScopedAccent } from "../themes/useScopedAccent";
@@ -59,6 +59,8 @@ export interface BrowserInitial {
   importSeed?: ImportSeed;
   aiStatus?: Parameters<typeof AiPanel>[0]["status"];
   chats?: ChatRef[];
+  /** Parity, Lens home: open on Lens chat in the middle (the chat with this id is the open one). */
+  chatView?: string;
   /** Parity only: draws a stand-in page where the real tab webview would sit. */
   mockPage?: React.ReactNode;
   now?: number;
@@ -343,10 +345,15 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   useEffect(() => {
     if (!aiOn && (panel === "ask" || panel === "transcript")) setPanel(null);
   }, [aiOn, panel]);
-  // Lens home: anything that opens Ask opens the sidebar, where Lens chat lives.
+  // Lens home: Lens chat opens in the middle, where the page is, and anything that opens Ask opens it.
+  // There is no right side panel in Lens home: the settings sheets float over the page instead.
+  const [chatView, setChatView] = useState<string | null>(initial?.chatView ?? null);
   useEffect(() => {
-    if (homeChat && panel === "ask") { setPanel(null); setSideOpen(true); }
+    if (!homeChat || !panel) return;
+    if (panel === "ask") setChatView((c) => c ?? "new");
+    if (panel !== "customise" && panel !== "import" && panel !== "ai") setPanel(null);
   }, [homeChat, panel]);
+  const inChat = homeChat && aiOn && !!chatView;
 
   useEffect(() => {
     if (!live) return;
@@ -424,7 +431,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   // First open (or "Run setup again" in Settings): the setup covers the frame until Done or Skip.
   const [setupDismissed, setSetupDismissed] = useState(false);
   const setupOpen = !setupDismissed && (live ? !!view && view.state.settings.setupSeen === false : !!initial?.setup);
-  const overlay = !!magicAsk || setupOpen || !!dragTab || stripPop || rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
+  const overlay = !!magicAsk || setupOpen || !!dragTab || stripPop || rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || inChat || (homeChat && awaiting > 0) || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
   useEffect(() => {
     if (live) void setOverlay(overlay).catch(quiet);
   }, [overlay, live]);
@@ -958,6 +965,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
       now={initial?.now}
       acting={tab ? { tabId: tab.id, url: tab.url, title: tab.title, kept: Math.max(0, view.live.length - 1) } : null}
       onOpenUrl={(u) => void go(u, true)}
+      floatOk={homeChat}
     />
   );
 
@@ -965,7 +973,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
     <div
       ref={rootRef}
       data-guide-id="browser"
-      className={`lb-root${sideOpen && !horizontal ? "" : " no-side"}${shown ? " has-panel" : ""} lb-${appearance.density}${appearance.scheme === "auto" ? "" : ` lb-scheme-${appearance.scheme}`}${sidePrefs.side === "right" ? " lb-side-right" : ""}${sidePrefs.mode === "stack" ? " lb-side-stack" : ""}${appearance.tabTint ? " lb-tint" : ""}`}
+      className={`lb-root${sideOpen && !horizontal ? "" : " no-side"}${shown && !homeChat ? " has-panel" : ""}${homeChat ? " lb-home" : ""} lb-${appearance.density}${appearance.scheme === "auto" ? "" : ` lb-scheme-${appearance.scheme}`}${sidePrefs.side === "right" ? " lb-side-right" : ""}${sidePrefs.mode === "stack" ? " lb-side-stack" : ""}${appearance.tabTint ? " lb-tint" : ""}`}
       style={rootStyle}
       data-lb-scheme={appearance.scheme}
     >
@@ -973,7 +981,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         <Sidebar
           view={view}
           chats={aiOn ? initial?.chats ?? [] : []}
-          activeChat={null}
+          activeChat={homeChat && chatView ? chatView : null}
           now={initial?.now}
           sleeping={sleeping}
           media={audible ? { id: audible.id, title: audible.title || hostOf(audible.url), url: audible.url, muted: audible.muted } : null}
@@ -982,7 +990,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           onNewSpace={() => void apply(spaceAdd(`Space ${s.spaces.length + 1}`))}
           onNewTab={() => combo("ctrl+t")}
           onNewFolder={() => void apply(folderAdd(s.activeSpace, "New folder"))}
-          onActivate={(id) => void apply(tabActivate(id))}
+          onActivate={(id) => { setChatView(null); void apply(tabActivate(id)); }}
           onClose={(id) => void apply(tabClose(id))}
           onMute={(id, on) => void apply(tabMute(id, on))}
           onPin={(id, on) => void apply(tabPin(id, on))}
@@ -993,8 +1001,10 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
             const d = dropIndex(s, before, folder);
             void apply(tabMove(id, d.index, d.folder));
           }}
-          onOpenUrl={(u, bg) => (bg ? void apply(openBackground(u)) : void go(u, true))}
-          onChat={() => setPanel("ask")}
+          onOpenUrl={(u, bg) => { if (!bg) setChatView(null); return bg ? void apply(openBackground(u)) : void go(u, true); }}
+          onChat={(id) => (homeChat ? setChatView(id) : setPanel("ask"))}
+          onNewChat={() => { setChatView("new"); requestAnimationFrame(() => rootRef.current?.querySelector<HTMLInputElement>(".lb-chatview .lb-compose input")?.focus()); }}
+          onHome={() => { setChatView(null); setStartOpen(true); }}
           onCollapse={() => setSideOpen(false)}
           prefs={sidePrefs}
           onPrefs={(patch) => saveSettings({ appearance: { ...appearance, sidebar: { ...sidePrefs, ...patch } } })}
@@ -1008,7 +1018,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           onDragTab={setDragTab}
           onLock={() => space && void spaceLock(space.id, !space.locked).then(() => browserState().then(setView)).catch((e) => flash(String(e)))}
           onSettings={() => setPanel(inSettings ? null : "customise")}
-          chat={homeChat && aiOn ? agentPanel : undefined}
+          awaiting={awaiting}
         />
       ) : null}
 
@@ -1017,7 +1027,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         <header className={`lb-top lb-top-${geo.mode}`} data-tauri-drag-region>
           {sideOpen && !horizontal ? null : (
             <button data-weight="medium" className={`lb-icon-btn${homeChat ? " lb-orb-btn" : ""}`} aria-label={homeChat ? "Show Lens sidebar" : "Show sidebar"} onClick={() => { setSideOpen(true); if (horizontal) saveSettings({ appearance: { ...appearance, tabsLayout: "vertical" } }); }}>
-              {homeChat ? <span className="lb-orb"><LensCloud /></span> : <PanelLeft size={16} />}
+              {homeChat ? <LensLogo size={22} /> : <PanelLeft size={16} />}
             </button>
           )}
           <button data-weight="medium" className="lb-icon-btn" aria-label="Back" disabled={!nav.canBack} onClick={() => combo("alt+left")}><ArrowLeft size={16} /></button>
@@ -1065,9 +1075,9 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               <Sparkles size={12} /> Approve {awaiting} action{awaiting > 1 ? "s" : ""} <Key k="Ctrl J" />
             </button>
           ) : null}
-          <button data-weight="medium" className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn && !homeChat ? "ask" : "bookmarks")}>
+          {homeChat ? null : <button data-weight="medium" className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn && !homeChat ? "ask" : "bookmarks")}>
             <PanelRight size={15} />
-          </button>
+          </button>}
           {nav.loading ? <span className="lb-loadbar" role="status" aria-label="Loading page" /> : null}
         </header>
 
@@ -1137,7 +1147,18 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         ) : null}
 
         <div className="lb-page" ref={pageRef}>
-          {locked ? (
+          {homeChat && aiOn ? (
+            // Lens chat in the middle: kept mounted while you browse so a task keeps running, and its
+            // "Needs your OK" card floats over the page wherever you are.
+            <section className={`lb-chatview${inChat ? "" : " is-away"}`} aria-label="Lens chat" aria-hidden={inChat ? undefined : true}>
+              <header className="lb-chatview-head">
+                <span className="lb-chatview-title">{(initial?.chats ?? []).find((c) => c.id === chatView)?.title ?? "New chat"}</span>
+                <ChevronDown size={14} className="lb-dim" aria-hidden />
+              </header>
+              <div className="lb-chatview-col">{agentPanel}</div>
+            </section>
+          ) : null}
+          {inChat ? null : locked ? (
             <div className="lb-start lens-dither lens-dither-vignette">
               <Lock size={22} />
               <h1>{space?.name} is locked</h1>
@@ -1233,7 +1254,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
       </main>
 
       {shown ? (
-        <aside className="lb-panel" ref={panelP.ref} aria-label={panelTabs.find((p) => p[0] === shown)?.[1]} aria-hidden={panel ? undefined : true}>
+        <aside className={`lb-panel${homeChat ? " is-float" : ""}`} ref={panelP.ref} aria-label={panelTabs.find((p) => p[0] === shown)?.[1]} aria-hidden={panel ? undefined : true}>
           <div className={`lb-panel-head${panelTabs.length > 4 ? " is-tight" : ""}`} role="tablist" aria-label="Side panel">
             {panelTabs.map(([id, label, Icon]) => (
               <button data-weight="light" key={id} role="tab" aria-selected={shown === id} aria-label={label} className={`lb-ptab${shown === id ? " is-on" : ""}`} onClick={() => setPanel(id)}>

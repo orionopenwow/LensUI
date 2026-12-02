@@ -64,13 +64,15 @@ const TIMELINE = new Set(["group", "say", "action", "blocked", "flag"]);
 
 /** Ask / agent panel with the run timeline. A goal runs as an agent (gated page actions); a quick
  * ask from the Lens right-click menu just answers about the selection or page. */
-export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl }: {
+export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl, floatOk }: {
   seed?: AgentSeed;
   quick?: QuickAsk | null;
   onAwaiting?(n: number): void;
   now?: number;
   acting?: Acting | null;
   onOpenUrl?(url: string): void;
+  /** Lens home: the "Needs your OK" card floats over the page instead of sitting in the thread. */
+  floatOk?: boolean;
 }) {
   const ai = useAiRequest();
   const [items, setItems] = useState<AgentItem[]>(seed?.items ?? []);
@@ -421,6 +423,7 @@ export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl }: 
 
         <SafetyFlagBanners sources={["browser"]} />
         {pending ? (
+          <FloatOk on={!!floatOk}>
           <ApprovalCard
             key={`${pending.element}-${pending.capturedAt}`}
             request={toApprovalRequest(pending, `browser-${pending.element}-${pending.capturedAt}`, [], t)}
@@ -430,6 +433,7 @@ export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl }: 
               return true;
             }}
           />
+          </FloatOk>
         ) : null}
 
         {running && ai.status === "running" && ai.text && mode.current === "quick" ? <div className="lb-msg lb-msg-answer">{ai.text}</div> : null}
@@ -459,4 +463,10 @@ export function AgentPanel({ seed, quick, onAwaiting, now, acting, onOpenUrl }: 
       </form>
     </div>
   );
+}
+
+/** Lens home: the approval floats over the page (top right), where it reads as a question, not a pane. */
+function FloatOk({ on, children }: { on: boolean; children: React.ReactNode }) {
+  if (!on) return <>{children}</>;
+  return <div className="lb-ok-float" role="dialog" aria-label="Needs your OK">{children}</div>;
 }

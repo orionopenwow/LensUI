@@ -9,7 +9,7 @@ import { Key } from "./ApprovalCard";
 import { hostOf, relTime } from "./model";
 import { errorInfo, topSites } from "./nav";
 import { Avatar } from "./Sidebar";
-import { LensCloud } from "../presence/LensCloud";
+import { LensLogo } from "./LensLogo";
 import { backdropCss } from "./themes";
 
 export const SHORTCUTS: [string, string][] = [
@@ -45,9 +45,7 @@ interface StartProps {
 export function LensBrand({ title = "Lens Browser" }: { title?: string }) {
   return (
     <div className="lb-mark">
-      <span className="lb-mark-orb" aria-hidden>
-        <LensCloud />
-      </span>
+      <LensLogo size={104} className="lb-mark-logo" />
       <h1>{title}</h1>
     </div>
   );
