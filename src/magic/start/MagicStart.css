@@ -1,5 +1,5 @@
 /* Lens Magic Start (src/magic/start/MagicStart.tsx). Obsidian monochrome, flush, bold icons. */
-.mstart-window { width: 100vw; height: 100vh; padding: 0; animation: mstart-in var(--lens-dur-base, 180ms) var(--lens-ease-out, ease-out) both; }
+.mstart-window { width: 100vw; height: 100vh; padding: 0; animation: mstart-in var(--lens-dur-open) var(--lens-ease-open) both; }
 @keyframes mstart-in {
   from { opacity: 0; transform: translateY(8px) scale(var(--lens-enter-scale, 0.96)); }
   to { opacity: 1; transform: none; }
@@ -20,7 +20,7 @@
 .mstart-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; font-size: 12px; text-align: center; }
 .mstart-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; font-size: 13px; text-align: left; }
 /* Rows arrive in order: the first six, 30 ms apart (DESIGN.md §5.3). Tiles are the home view and stay still. */
-.mstart-rows > .mstart-row:nth-child(-n + 6) { animation: mstart-row-in var(--lens-dur-base, 180ms) var(--lens-ease-out, ease-out) backwards; }
+.mstart-rows > .mstart-row:nth-child(-n + 6) { animation: mstart-row-in var(--lens-dur-pop) var(--lens-ease-open) backwards; }
 .mstart-rows > .mstart-row:nth-child(2) { animation-delay: calc(1 * var(--lens-stagger, 30ms)); }
 .mstart-rows > .mstart-row:nth-child(3) { animation-delay: calc(2 * var(--lens-stagger, 30ms)); }
 .mstart-rows > .mstart-row:nth-child(4) { animation-delay: calc(3 * var(--lens-stagger, 30ms)); }

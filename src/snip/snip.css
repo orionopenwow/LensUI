@@ -95,7 +95,7 @@
   background: var(--lens-surface-solid, var(--lens-bg-surface));
   border: 1px solid var(--lens-border);
   box-shadow: var(--lens-shadow-panel);
-  animation: snip-drop var(--lens-dur-base) var(--lens-ease-out);
+  animation: snip-drop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-modebar .sep { width: 1px; height: 20px; background: var(--lens-border); margin: 0 4px; }
 .snip-hint {
@@ -193,7 +193,7 @@
   border-radius: calc(var(--lens-radius, 8px) + 6px);
   box-shadow: var(--lens-shadow-panel);
   overflow: hidden;
-  animation: snip-pop var(--lens-dur-base) var(--lens-ease-out);
+  animation: snip-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-studio.no-panel { grid-template-columns: minmax(0, 1fr) 0; }
 
@@ -307,7 +307,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: snip-pop var(--lens-dur-fast) var(--lens-ease-out);
+  animation: snip-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-card .q { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--lens-fg-strong, var(--lens-fg)); }
 .snip-card table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -539,7 +539,7 @@
   color: var(--lens-fg);
   white-space: nowrap;
   transform-origin: 50% 100%;
-  animation: snip-rise var(--lens-dur-fast) var(--lens-ease-out);
+  animation: snip-rise var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-canvas-wrap .snip-live-pill svg { position: static; inset: auto; width: 13px; height: 13px; flex: none; }
 .snip-live-pill.is-below { transform-origin: 50% 0; animation-name: snip-sink; }
@@ -559,7 +559,7 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  animation: snip-rise var(--lens-dur-base) var(--lens-ease-out) backwards;
+  animation: snip-rise var(--lens-dur-pop) var(--lens-ease-open) backwards;
 }
 .snip-entity:hover { background: var(--lens-bg-hover, rgba(255, 255, 255, 0.06)); }
 .snip-entity:focus-visible { outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring); outline-offset: 1px; }
@@ -570,7 +570,7 @@
 /* ---------------------------------------------------------------- history: undo, empty */
 
 /* Lists arrive in order: the first six, one stagger apart; the rest together (DESIGN.md §5.3). */
-.snip-thumb, .snip-entity { animation: snip-rise var(--lens-dur-base) var(--lens-ease-out) backwards; }
+.snip-thumb, .snip-entity { animation: snip-rise var(--lens-dur-pop) var(--lens-ease-open) backwards; }
 .snip-thumb:nth-child(2),
 .snip-entity:nth-child(2) { animation-delay: calc(1 * var(--lens-stagger)); }
 .snip-thumb:nth-child(3),
@@ -598,7 +598,7 @@
   background: var(--lens-surface-solid, #18181b);
   font-size: 12px;
   color: var(--lens-fg);
-  animation: snip-rise var(--lens-dur-base) var(--lens-ease-out);
+  animation: snip-rise var(--lens-dur-pop) var(--lens-ease-open);
 }
 .snip-undo .grow { flex: 1; }
 .snip-empty { display: grid; justify-items: center; gap: 6px; padding: 20px 12px; text-align: center; color: var(--lens-fg-secondary); font-size: 12px; line-height: 18px; }

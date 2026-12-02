@@ -7,6 +7,7 @@ import { wallpaperHandlers } from "./wallpapers";
 import { emitLocal } from "./event";
 import { shellIconFor } from "./shellIcons";
 import { placeholderArt } from "../../../src/music/art";
+import { applyPatch } from "../../../src/hooks/configPatch";
 const params = new URLSearchParams(location.search);
 const preset = params.get("preset") || "obsidian";
 const W = (globalThis as any);
@@ -304,6 +305,7 @@ const handlers: Record<string, (a: any) => any> = {
   search_files_cmd: () => [],
   list_user_scripts_cmd: () => [],
   save_config_cmd: (a) => { config = a.newConfig; emitLocal("lens://config-updated", config); return null; },
+  save_config_patch_cmd: (a) => { config = applyPatch(config, a.patch); emitLocal("lens://config-updated", config); return config; },
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,
   get_icon_for_path: () => null,
@@ -769,6 +771,11 @@ if (params.get("music") === "1") {
   handlers.get_desktop_icons_hidden_cmd = () => params.get("icons") !== "shown";
   handlers.desktop_organise_history = () => [...runs].reverse();
   handlers.desktop_reveal_cmd = () => null;
+  // Keep desktop icons clear (icon_room): ?iconroom=stuck shows a packed desktop.
+  handlers.icon_room_status = () =>
+    params.get("iconroom") === "stuck"
+      ? { on: true, moved: 2, stuck: 5, autoArrange: false, problem: "" }
+      : { on: config.func?.iconsClearOfBars !== false, moved: 3, stuck: 0, autoArrange: false, problem: "" };
   handlers.desktop_organise_apply = (a: any) => {
     const moves = (a?.moves ?? []) as { from: string; folder: string }[];
     const done = moves.map((m) => ({ from: m.from, to: D + m.folder.replace(/^lib:/, "").replace(/\//g, "\\") + "\\" + m.from.split("\\").pop() }));

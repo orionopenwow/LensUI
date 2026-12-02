@@ -52,6 +52,7 @@ const CSS = `
 .tp-slot { padding: 4px 9px; border-radius: 8px; background: #d4383c; color: #fff; font-size: 11.5px; font-weight: 600; }
 .tp-slot.off { background: #f5f5f4; color: #a8a29e; text-decoration: line-through; }
 .tp-book { display: none; }
+.tp-s { display: none; }
 .tp-foot { position: sticky; bottom: 12px; z-index: 2; box-shadow: 0 16px 40px -12px rgb(0 0 0 / .5); display: flex; align-items: center; gap: 12px; margin: 0 16px 18px; padding: 12px 14px; border-radius: 14px; background: #1c1917; color: #fafaf9; }
 .tp-foot div { flex: 1; min-width: 0; font-size: 12.5px; color: #d6d3d1; }
 .tp-foot div b { display: block; color: #fff; font-size: 14px; }
@@ -59,12 +60,14 @@ const CSS = `
 @container (max-width: 440px) {
   .tp-links, .tp-me { display: none; }
   .tp-nav { height: 44px; padding: 0 14px; }
-  .tp-hero { height: 150px; margin: 10px 10px 0; border-radius: 14px; }
-  .tp-hero-t { left: 14px; bottom: 56px; }
+  .tp-hero { height: 128px; margin: 10px 10px 0; border-radius: 14px; }
+  .tp-hero-t { left: 14px; bottom: 52px; }
+  .tp-hero-k { display: none; }
   .tp-hero h1 { font-size: 19px; }
   .tp-search { left: 8px; right: 8px; bottom: 8px; height: 36px; font-size: 11px; }
   .tp-search span { padding: 0 8px; }
-  .tp-search span:nth-child(2) { display: none; }
+  .tp-search span:nth-child(2), .tp-search span:nth-child(3) { display: none; }
+  .tp-search span:first-child { border-right: 0; }
   .tp-chips { padding: 10px 10px 2px; }
   .tp-head { padding: 8px 12px 4px; }
   .tp-list { padding: 0 10px 12px; gap: 8px; }
@@ -72,9 +75,12 @@ const CSS = `
   .tp-pic { height: 84px; }
   .tp-meta { font-size: 11px; }
   .tp-tags .fee { display: none; }
-  .tp-foot { margin: 0 10px 10px; padding: 10px; flex-direction: column; align-items: stretch; gap: 8px; }
-  .tp-foot div { font-size: 11.5px; }
-  .tp-foot div b { font-size: 13px; }
+  .tp-foot { margin: 0 10px 8px; padding: 6px 6px 6px 10px; gap: 8px; border-radius: 12px; }
+  .tp-foot div { font-size: 0; }
+  .tp-foot div b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-foot button { padding: 7px 12px; font-size: 12px; }
+  .tp-l { display: none; }
+  .tp-s { display: inline; }
 }
 @container (min-width: 760px) {
   .tp-hero { height: 230px; }
@@ -235,7 +241,7 @@ export function SitePage() {
       </div>
       <div className="tp-foot">
         <div><b>Harbor &amp; Vine · Fri 8:00 PM · 4</b>Table by the window. $25 a person if no one shows.</div>
-        <button data-book style={{ background: "#d4383c" }}>Complete reservation</button>
+        <button data-book style={{ background: "#d4383c" }}><span className="tp-l">Complete reservation</span><span className="tp-s">Reserve</span></button>
       </div>
     </div>
   );

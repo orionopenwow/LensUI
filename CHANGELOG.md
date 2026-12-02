@@ -8,6 +8,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
+  lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
+  covers to the nearest free spot on the same display, and puts each one back where you had it when
+  the bar moves, when you turn it off, or when Lens closes. Icons you move yourself are left alone,
+  and nothing is ever stacked or sent to another display. On a packed desktop Settings says how many
+  icons are still covered. Settings › Dock & Bar › **Keep desktop icons clear** (on by default).
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
@@ -121,6 +127,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
+  Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
+  and close softly, instead of snapping open and shut. They still feel quick: everything is readable
+  in about a tenth of a second. Reduced motion still turns them off.
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
   against the windows on that display, and its apps, hover cards, menus and live previews open on
@@ -157,6 +167,19 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
+  rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
+  not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a
+  restart (which failed the same way until the build ended). A stuck main thread no longer counts
+  against a page's start-up time, pages get three times as long while Lens is compiling, and after
+  giving up the guard keeps retrying quietly and puts the Dock back by itself.
+- **Lens starts faster.** The Dock and Top Bar load first; the dozen other start-up windows are
+  built once both are ready, instead of all competing at once.
+- **A build that doesn't start never reaches anyone.** A Windows start-up smoke (three starts and
+  one with every core busy, each within its time budget, no load guard retries) runs on every PR,
+  and on the exact exe before the main channel or a release publishes it. Restart to update in a
+  source folder only goes as far as the last commit that passed it. DESIGN.md §9 sets out the
+  quality gate for every merge and update.
 - **Settings stays open while you use it.** Settings opened from the Dock often doesn't take the
   keyboard focus (the app you were in keeps it), and the Dock auto-hid 1.5 s after the pointer left
   it, taking Settings along, even with the pointer on Settings. The Dock now stays while Settings
@@ -180,6 +203,14 @@ up and migrates `%APPDATA%\LensUI` where it can.
   was busy (for example while you hovered it), the list stopped updating and windows opened from
   there never showed up. Lens's own windows are now skipped before any title is read, and restyling
   other apps' windows moved off the tracking thread, so a slow app can't stall it either.
+- **A change in Settings no longer gets undone by another Lens window.** Each window used to save
+  its whole copy of the settings, so the Dock, Top Bar or a flyout holding an older copy could put
+  back a switch you had just flipped. Windows now save only what they changed.
+- **One busy moment no longer reloads the Dock, Top Bar and desktop tab.** When Lens's main thread
+  was held up (after a snip, for example), the load guard took every page for dead and reloaded
+  them, losing their state. It now waits the stall out, and Lens's log names what held the main
+  thread. Stopping a recording, trimming it and listing microphones no longer freeze every Lens
+  window while ffmpeg runs.
 - **No more stray lines behind the window buttons.** Lens's coloured dots on other apps' title
   bars could sit on light lines or a darker band when Lens read the title bar's colour while the
   window was still animating (after a maximise or snap). Lens now checks that read against the title

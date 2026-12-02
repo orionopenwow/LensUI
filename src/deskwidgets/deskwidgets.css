@@ -29,7 +29,7 @@ html.dwg-page #root {
   overflow: hidden;
   cursor: default;
   touch-action: none;
-  animation: dwg-in var(--lens-dur-slow) var(--lens-ease-out) backwards;
+  animation: dwg-in var(--lens-dur-open) var(--lens-ease-open) backwards;
 }
 .dwg-item.is-preview { position: absolute; left: 0; top: 0; transform-origin: 0 0; animation: none; pointer-events: none; }
 .dwg-item.is-lifted {
@@ -90,7 +90,7 @@ html.dwg-page #root {
   background: #0f0f12;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 30px rgb(0 0 0 / 0.5);
   color: #fafafa;
-  animation: dwg-pop var(--lens-dur-fast) var(--lens-ease-out) backwards;
+  animation: dwg-pop var(--lens-dur-pop) var(--lens-ease-open) backwards;
   transform-origin: 0 0;
 }
 @keyframes dwg-pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
@@ -130,7 +130,7 @@ html.dwg-page #root {
   background: #0d0d10;
   color: #fafafa;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 60px rgb(0 0 0 / 0.55);
-  animation: dwg-rise var(--lens-dur-slow) var(--lens-ease-out) backwards;
+  animation: dwg-rise var(--lens-dur-open) var(--lens-ease-open) backwards;
   user-select: none;
 }
 @keyframes dwg-rise { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translateX(-50%); } }

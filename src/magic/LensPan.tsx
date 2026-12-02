@@ -85,7 +85,7 @@ export function LensPan({
     flipRef.current = null;
     if (!flip) return;
     flip.play({ mode: "clip", duration: "base", ease: "out" });
-    glide(paneRef.current, { x: panned ? 22 : -22, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "base", ease: "out" });
+    glide(paneRef.current, { x: panned ? 22 : -22, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "pop", ease: "open" });
     // Focus follows the pan: the first action in, the Lens row back out.
     // `focusVisible` (Chromium/WebView2): a ring only when the pan came from the keyboard.
     const opts = { preventScroll: true, focusVisible: byKeyRef.current } as FocusOptions;

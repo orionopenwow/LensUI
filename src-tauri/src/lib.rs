@@ -81,6 +81,7 @@ mod presence;
 mod coreapps;
 mod commands;
 mod control;
+mod icon_room;
 mod media;
 mod mobile;
 mod gestures;
@@ -582,6 +583,7 @@ pub fn run() {
             commands::rightclick::clipper_write,
             commands::theme::get_config,
             commands::theme::save_config_cmd,
+            commands::theme::save_config_patch_cmd,
             commands::dock::set_dock_pill_width,
             commands::dock::set_dock_pill_rect_cmd,
             commands::dock::set_topbar_hit_rects_cmd,
@@ -652,6 +654,9 @@ pub fn run() {
             commands::desktop_organise::desktop_organise_history,
             commands::desktop_organise::desktop_organise_undo,
             commands::desktop_organise::desktop_reveal_cmd,
+            icon_room::icon_room_status,
+            icon_room::icon_room_probe,
+            icon_room::icon_room_test_move,
             commands::surfaces::get_topbar_visible_cmd,
             commands::surfaces::sync_topbar_search_cmd,
             commands::surfaces::submit_topbar_search_cmd,
@@ -1162,6 +1167,8 @@ pub fn run() {
             mission::commands::mc_apply,
         ]);
         move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            // Sync commands run inside this call, on the main thread: time them (app::mainwatch).
+            let _main = crate::app::mainwatch::command_started(invoke.message.command());
             #[cfg(feature = "admin")]
             if invoke.message.command().starts_with("mc_") {
                 return mission_handler(invoke);

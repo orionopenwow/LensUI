@@ -110,6 +110,15 @@ jobs:
           Set-Content -Path release-override.json -Value $override -Encoding utf8NoBOM
           bun run tauri build --bundles nsis,msi --config release-override.json
 
+      # The quality gate (DESIGN.md "Quality assurance"): a release that doesn't start cleanly is
+      # never published.
+      - name: Start-up smoke on the build that ships (gate)
+        shell: pwsh
+        env:
+          LENS_EXE: src-tauri/target/release/lens-ui.exe
+          LENS_SAFE_MODE_CHOICE: normal
+        run: node tests/e2e/startup.mjs
+
       - name: Mission Control stays out (bundle)
         run: node tools/mission/guard.mjs dist
 

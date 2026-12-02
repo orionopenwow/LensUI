@@ -106,6 +106,8 @@ export interface FuncConfig {
   popoutCloseDelay?: "short" | "normal" | "long" | string;
   /** File lists in flyouts: real Windows icons ("windows", default) or Lens line icons ("minimal"). */
   fileIcons?: "windows" | "minimal" | string;
+  /** Desktop icons under the Dock or a Top Bar move to the nearest free spot, and go back when it moves or Lens quits. Missing = on. */
+  iconsClearOfBars?: boolean;
   /** Legacy in-process window styling (loads a DLL into every app). Off by default. */
   injectedHook?: boolean;
   /** Lens hosts tray icons itself in the Top Bar (experimental). */
