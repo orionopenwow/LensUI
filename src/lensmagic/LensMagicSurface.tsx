@@ -104,6 +104,8 @@ async function runQuick(id: QuickId): Promise<void> {
 
 export const LensMagicSurface: React.FC = () => {
   const { config } = useLensState();
+  // Claude through the person's own Claude app: asks open there, typed, on their Claude plan.
+  const viaClaudeApp = !!config?.ai?.enabled && config.ai.provider === "claude" && (config.ai.claude_via === "app" || config.ai.claude_via === "code");
   const [ctx, setCtx] = useState<LensMagicContext>(NO_CONTEXT);
   const [query, setQuery] = useState("");
   const [progress, setProgress] = useState<GuideProgress | null>(null);
@@ -265,7 +267,7 @@ export const LensMagicSurface: React.FC = () => {
                 onClick={() => {
                   void hide("pick AI");
                   invoke("open_surface", { label: "settings" })
-                    .then(() => emit("lens://settings-tab", "ai#engine"))
+                    .then(() => emit("lens://settings-tab", config?.ai?.provider === "claude" ? "ai#connect" : "ai#engine"))
                     .catch(quiet);
                 }}
               >
@@ -332,8 +334,12 @@ export const LensMagicSurface: React.FC = () => {
                   <LensCloud />
                 </span>
                 <span className="lmg-row-text">
-                  <span className="lmg-row-label">Ask Lens “{query.trim()}”</span>
-                  <span className="lmg-row-hint">Uses your AI in Lens Command, with the usual safety check</span>
+                  <span className="lmg-row-label">{viaClaudeApp ? `Ask Claude “${query.trim()}”` : `Ask Lens “${query.trim()}”`}</span>
+                  <span className="lmg-row-hint">
+                    {viaClaudeApp
+                      ? `Opens ${config?.ai?.claude_via === "code" ? "Claude Code" : "the Claude app"} with it typed · your Claude plan`
+                      : "Uses your AI in Lens Command, with the usual safety check"}
+                  </span>
                 </span>
                 <CornerDownLeft size={14} strokeWidth={2.4} aria-hidden />
               </button>

@@ -101,7 +101,7 @@ export function buildRequest(opts: {
     if (shelfText) context.shelf_text = shelfText;
   }
   return {
-    req: { prompt, context, provider: prov.id, allow_tools: !!opts.allowTools },
+    req: { prompt, context, provider: prov.id, allow_tools: !!opts.allowTools, handoff: true },
     dest,
     dropped,
     sent,

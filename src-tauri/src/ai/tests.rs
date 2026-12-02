@@ -924,3 +924,18 @@ fn starter_routine_steps_are_all_understood() {
         assert!(p.ok && p.tool.is_some(), "starter step not understood: {}", p.text);
     }
 }
+
+#[test]
+fn claude_through_the_app_needs_no_key() {
+    let cfg = AiConfig { enabled: true, provider: "claude".into(), claude_via: "app".into(), ..Default::default() };
+    let st = build_status(&cfg, &|_| false, None);
+    let claude = st.providers.iter().find(|p| p.id == "claude").unwrap();
+    assert!(claude.available && !claude.needs_key && !claude.has_key);
+    assert_eq!(claude.label, "Claude app · your Claude plan");
+    let code = AiConfig { claude_via: "code".into(), ..cfg.clone() };
+    assert_eq!(build_status(&code, &|_| false, None).providers.iter().find(|p| p.id == "claude").unwrap().label, "Claude Code · your Claude plan");
+    assert_eq!(AiConfig { claude_via: "oauth".into(), ..Default::default() }.sanitized().claude_via, "key");
+    assert_eq!(AiConfig::default().claude_via, "key");
+    let key = AiConfig { claude_via: "key".into(), ..cfg };
+    assert!(!build_status(&key, &|_| false, None).providers.iter().find(|p| p.id == "claude").unwrap().available);
+}

@@ -15,6 +15,7 @@ import { useStylePick } from "../../dock/useStylePick";
 import { DockFinishPicker } from "../../dock/DockFinishPicker";
 import { DOCK_STYLES, DockScenePreview, dockAlignmentOf } from "../../dock/styles";
 import { DEFAULT_AI_CONFIG } from "../../ai/contract";
+import { openConnectAi } from "../../lensmagic/ConnectAiHost";
 import { Segmented, Toggle } from "../../ui";
 import { useStartupBlock } from "../../hooks/useStartupBlock";
 import type { PageId } from "../registry";
@@ -295,12 +296,12 @@ const Ai: React.FC<SimpleProps> = ({ config, updateConfig, onMore }) => {
   const engines = [
     { id: "script", label: "Offline", desc: "Instant, no model" },
     { id: "local", label: "On this PC", desc: "Ollama, LM Studio" },
-    { id: "claude", label: "Claude", desc: "Smartest, asks first" },
+    { id: "claude", label: "Claude", desc: "Your Claude plan or a key" },
   ] as const;
   return (
     <div className="ss-grid">
-      <Card title="Lens assistant" desc="Off until you turn it on. Risky actions always ask for your OK." wide>
-        <Toggle label="Turn on the Lens assistant" checked={ai.enabled} onChange={(v) => setAi({ enabled: v })} />
+      <Card title="Lens Magic" desc="Off until you turn it on. Risky actions always ask for your OK." wide>
+        <Toggle label="Turn on Lens Magic" checked={ai.enabled} onChange={(v) => setAi({ enabled: v })} />
         <div className="ss-engines" role="radiogroup" aria-label="Assistant engine">
           {engines.map((e) => (
             <button data-weight="medium"
@@ -310,7 +311,9 @@ const Ai: React.FC<SimpleProps> = ({ config, updateConfig, onMore }) => {
               aria-checked={ai.provider === e.id}
               disabled={!ai.enabled}
               className={`ss-engine eng-${e.id} ${ai.provider === e.id ? "on" : ""}`}
-              onClick={() => setAi({ provider: e.id })}
+              // Claude opens the Connect pop-out first: it only becomes the engine once a way to
+              // reach it is chosen (a Claude app on your plan, or an API key), so asks never fail.
+              onClick={(ev) => (e.id === "claude" ? openConnectAi(ev.currentTarget) : setAi({ provider: e.id }))}
             >
               <span className="ss-engine-art" aria-hidden />
               <span className="ss-engine-name">{e.label}</span>
@@ -319,8 +322,8 @@ const Ai: React.FC<SimpleProps> = ({ config, updateConfig, onMore }) => {
           ))}
         </div>
         {ai.provider === "claude" && (
-          <button data-weight="light" type="button" className="ss-link" onClick={() => onMore("engine")}>
-            Connect Claude ›
+          <button data-weight="light" type="button" className="ss-link" onClick={(ev) => openConnectAi(ev.currentTarget)}>
+            {ai.claude_via === "app" ? "Claude app · your Claude plan" : ai.claude_via === "code" ? "Claude Code · your Claude plan" : "Claude · API key"} · Change ›
           </button>
         )}
       </Card>
