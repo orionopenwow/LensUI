@@ -37,22 +37,19 @@
   padding: 12px 44px 8px 14px;
 }
 .dfo-head-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: rgb(56 189 248 / 0.12);
+  flex-shrink: 0;
+  color: #38bdf8;
 }
 .dfo-head-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 .dfo-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--lens-fg);
   line-height: 1.1;
 }
@@ -162,13 +159,21 @@
 }
 
 /* ---- search and toolbar ------------------------------------------------------------------- */
+.dfo-eye {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+}
 .dfo-tools {
-  padding: 0 12px 8px;
+  padding: 2px 12px 8px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
 }
 .dfo-search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -242,11 +247,20 @@
 .dfo-chip[aria-expanded="true"] {
   background: rgb(var(--lens-ink) / 0.12);
 }
+.dfo-view {
+  height: 32px;
+  border-radius: 9px;
+}
 .dfo-sort-menu {
   position: absolute;
-  top: 32px;
+  top: 36px;
   right: 0;
-  min-width: 210px;
+  min-width: 250px;
+}
+.dfo-menu-rule {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--lens-border);
 }
 .dfo-check {
   width: 14px;
@@ -472,25 +486,26 @@
 .dfo-organise {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
   padding: 0 12px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--lens-on-fg, #09090b);
-  background: var(--lens-fg);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lens-fg);
+  background: rgb(var(--lens-ink) / 0.07);
+  border: 1px solid rgb(var(--lens-ink) / 0.08);
   cursor: pointer;
-  transition: transform var(--lens-dur-fast) var(--lens-ease-out);
+  transition:
+    background var(--lens-dur-fast) var(--lens-ease-out),
+    transform var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfo-organise:hover {
+  background: rgb(var(--lens-ink) / 0.12);
 }
 .dfo-organise:active {
   transform: scale(var(--lens-press-scale, 0.97));
-}
-.dfo-organise-hint {
-  margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 600;
-  opacity: 0.62;
 }
 
 /* ---- Organise view ------------------------------------------------------------------------ */
@@ -1145,8 +1160,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -2px 12px 8px;
-  padding: 2px 4px 2px 6px;
+  margin: 0 12px 6px;
+  padding: 0 2px;
 }
 .dfo-iconroom-text {
   flex: 1;
@@ -1154,10 +1169,52 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--lens-fg-secondary);
 }
 .dfo-iconroom-text .dfo-fine {
   font-weight: 400;
+}
+
+/* ---- calm sections (the drawer's home) ------------------------------------------------------
+   Plain sections on the glass, no box around each group: strong type and spacing do the work
+   (DESIGN.md §2.2). Four tiles a row with names as File Explorer shows them. */
+.dfo-home .df-groups {
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+.dfo-home .df-group {
+  background: none;
+  border: none;
+}
+.dfo-home .df-group-head {
+  padding: 6px 8px 4px;
+  border-radius: 8px;
+}
+.dfo-home .df-group-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lens-fg-secondary);
+}
+.dfo-home .df-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 0 0 6px;
+}
+.dfo-home .df-tile {
+  gap: 6px;
+  padding: 8px 3px 7px;
+}
+.dfo-home .df-tile-name {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgb(var(--lens-ink) / 0.86);
+}
+.dfo-home .dfo-groups-foot {
+  padding: 4px 4px 0;
+}
+.dfo-home .dfo-list {
+  padding: 2px 2px 0;
 }

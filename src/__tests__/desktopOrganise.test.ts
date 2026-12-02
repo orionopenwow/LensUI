@@ -226,3 +226,15 @@ describe("never automatic", () => {
     expect(panel).toContain("allow_tools: false");
   });
 });
+
+describe("drawer tiles", () => {
+  test("names read like File Explorer: no extension on files, folders untouched", async () => {
+    const { tileName } = await import("../surfaces/desktop/DrawerHome");
+    expect(tileName("SteamSetup.exe", false)).toBe("SteamSetup");
+    expect(tileName("Google Chrome.lnk", false)).toBe("Google Chrome");
+    expect(tileName("Essay draft - history.docx", false)).toBe("Essay draft - history");
+    expect(tileName("v1.2 notes", true)).toBe("v1.2 notes");
+    expect(tileName("README", false)).toBe("README");
+    expect(tileName(".gitignore", false)).toBe(".gitignore");
+  });
+});

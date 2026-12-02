@@ -7,10 +7,20 @@ undo).
 
 ## The drawer
 
-- **Icons card.** "Tuck away" hides the Windows desktop icons; they stay in the drawer and nothing
-  moves. "Show icons" brings them back. Right-clicking the tab does the same.
-- **Views.** Groups (your Lens groups), Types (one section per kind) or List (with kind, size and
-  date). Sort by name, date changed, size or kind; the choice is remembered.
+The drawer is kept calm (DESIGN.md P2, P8): a header, one search row, then plain sections of tiles
+with no box around each one, four to a row, names shown as File Explorer shows them (no `.exe` or
+`.lnk`).
+
+- **Icons button (header).** "Tuck away" hides the Windows desktop icons; they stay in the drawer
+  and nothing moves. "Show icons" brings them back. The line under "Desktop" says which. Right-
+  clicking the tab does the same.
+- **Keep icons clear of the Dock.** One line with a switch under the header while the icons are on
+  the desktop; its explanation is a tooltip, and a second line appears only when Lens has something
+  to report (see icon-room.md).
+- **View menu (beside search).** Show as Groups (your Lens groups), Types (one section per kind) or
+  List (with kind, size and date); sort by name, date changed, size or kind; in Groups, "New items
+  join matching groups" and "Show Everything else"; fold or unfold every section. Choices are
+  remembered.
 - **Right-click an item.** Open, Show in File Explorer, Copy path, or show it in a group.
 - **Group editor (the … on a group).** Rename, colour, which kinds it collects, order, remove.
   Groups are only a view: files never move.
