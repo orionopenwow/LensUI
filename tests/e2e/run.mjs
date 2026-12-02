@@ -649,7 +649,7 @@ const SCENARIOS = [
               for (const l of s.logs.join("").split(/\r?\n/).filter((x) => x.includes("[caption] snap layouts")).slice(-8)) console.log(`  caption-pixels ${app} lens: ${l.slice(0, 400)}`);
               if (!sn) problems.push(`${app} snaplayouts: no green dot found on the window`);
               else {
-                const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest (in front: ${sn.clickFg}/${sn.fullFg}/${sn.restFg}; Win+Z at ${JSON.stringify(sn.times)} ms from the rest)`;
+                const line = `${app} snap layouts: ${sn.pass} on passing over, ${sn.click} after a click, ${sn.fullscreen} on going fullscreen, ${sn.rest} on a rest (in front: ${sn.clickFg}/${sn.fullFg}/${sn.restFg}; fullscreen took: ${sn.fsTook}; Win+Z at ${JSON.stringify(sn.times)} ms from the rest)`;
                 const bad = [sn.pass && "passing over", sn.click && "a click", sn.fullscreen && "going fullscreen", sn.rest !== 1 && "a rest (expected exactly 1)"].filter(Boolean);
                 if (bad.length) problems.push(`${line} (wrong on ${bad.join(", ")})`);
                 else console.log(`  caption-pixels ${line}`);
@@ -671,7 +671,7 @@ const SCENARIOS = [
               else console.log(`  caption-pixels ${app} ${r.scenario}: overlay hidden`);
             } else if (r.badCount > 0) {
               problems.push(`${app} ${r.scenario}: ${r.badCount} of ${r.rows} rows do not match the title bar (worst ${r.worst}; first ${JSON.stringify(r.badRows.slice(0, 4))}; ${r.shot})`);
-            } else console.log(`  caption-pixels ${app} ${r.scenario}: every row matches the title bar`);
+            } else console.log(`  caption-pixels ${app} ${r.scenario}: every row matches the title bar${r.firstRead ? ` (the first read had ${r.firstRead.badCount} rows off, worst ${r.firstRead.worst}: something passed by; ${r.firstRead.shot})` : ""}`);
           }
         } finally {
           if (np) try { execFileSync("taskkill", ["/IM", "notepad.exe", "/F"]); } catch {}

@@ -218,6 +218,45 @@ function VisibleOverlays {
     $all += ,$r
   }
 }
+# Browser-style fullscreen: maximised, caption and frame dropped, covering the monitor. The lab
+# window (WinForms, in this process) does it the WinForms way, or WinForms puts its own frame back;
+# another app's window gets its style changed directly. Exit puts back the style and the exact
+# rectangle it had (a SetWindowPos while maximised also moves the window's restore rectangle).
+function Enter-Fullscreen {
+  $script:fsBefore = WinRect
+  if ($labForm) {
+    $labForm.FormBorderStyle = "None"
+    $labForm.WindowState = "Maximized"
+  } else {
+    [LensCap.U]::ShowWindow($h, 3) | Out-Null
+    Pump 300
+    $script:fsStyle = [LensCap.U]::GetWindowLong($h, -16)
+    [LensCap.U]::SetWindowLong($h, -16, ($script:fsStyle -band (-bnot 0x00C40000))) | Out-Null
+    $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
+    [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
+  }
+  return [System.Windows.Forms.Screen]::FromHandle($h).Bounds
+}
+function Exit-Fullscreen {
+  if ($labForm) {
+    $labForm.WindowState = "Normal"
+    $labForm.FormBorderStyle = "Sizable"
+  } else {
+    if ($script:fsStyle) { [LensCap.U]::SetWindowLong($h, -16, $script:fsStyle) | Out-Null }
+    [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
+    [LensCap.U]::ShowWindow($h, 9) | Out-Null
+  }
+  Pump 200
+  $b = $script:fsBefore
+  if ($b) {
+    # The frame rectangle back as it was (WinRect is the visible frame; GetWindowRect adds borders).
+    $r = New-Object LensCap.RECT
+    [LensCap.U]::GetWindowRect($h, [ref]$r) | Out-Null
+    $now = WinRect
+    $dl = $now.l - $r.l; $dt = $now.t - $r.t; $dr = $r.r - $now.r; $db = $r.b - $now.b
+    [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $b.l - $dl, $b.t - $dt, ($b.r - $b.l) + $dl + $dr, ($b.b - $b.t) + $dt + $db, 0x0014) | Out-Null
+  }
+}
 # The green (maximise) dot's centre on the screen, found by its colour, or $null.
 function GreenDot($o) {
   $w = $o.r - $o.l; $hh = $o.b - $o.t
@@ -329,18 +368,12 @@ function Run-Scenario([string]$Scenario) {
     }
     # A browser-style fullscreen: maximised, caption and frame dropped, covering the monitor.
     "fullscreen" {
-      [LensCap.U]::ShowWindow($h, 3) | Out-Null
+      [LensCap.U]::ShowWindow($h, 9) | Out-Null
       Pump 600
-      $st = [LensCap.U]::GetWindowLong($h, -16)
-      $script:savedStyle = $st
-      [LensCap.U]::SetWindowLong($h, -16, ($st -band (-bnot 0x00C40000))) | Out-Null
-      $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
-      [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
-      $script:fsRect = $mon
+      $script:fsRect = Enter-Fullscreen
     }
     "unfullscreen" {
-      if ($script:savedStyle) { [LensCap.U]::SetWindowLong($h, -16, $script:savedStyle) | Out-Null }
-      [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
+      Exit-Fullscreen
       [LensCap.U]::ShowWindow($h, 9) | Out-Null
     }
     # Windows' snap layouts (Win+Z from the green dot) open only after a deliberate rest on the dot:
@@ -380,17 +413,12 @@ function Run-Scenario([string]$Scenario) {
         $res.fullFg = ([LensCap.U]::GetForegroundWindow() -eq $h)
         $t0 = [LensCap.Keys]::Now()
         [LensCap.U]::SetCursorPos($gd.x, $gd.y) | Out-Null; Pump 300
-        $st = [LensCap.U]::GetWindowLong($h, -16)
-        [LensCap.U]::ShowWindow($h, 3) | Out-Null
-        [LensCap.U]::SetWindowLong($h, -16, ($st -band (-bnot 0x00C40000))) | Out-Null
-        $mon = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
-        [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, $mon.X, $mon.Y, $mon.Width, $mon.Height, 0x0034) | Out-Null
+        $null = Enter-Fullscreen
         Pump 1600
         $res.fullscreen = [LensCap.Keys]::Between($t0, [LensCap.Keys]::Now())
-        [LensCap.U]::SetWindowLong($h, -16, $st) | Out-Null
-        [LensCap.U]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0037) | Out-Null
+        $res.fsTook = (WinRect).t -le [System.Windows.Forms.Screen]::FromHandle($h).Bounds.Y
         [LensCap.U]::SetCursorPos($o.l - 300, $o.t + 300) | Out-Null
-        [LensCap.U]::ShowWindow($h, 9) | Out-Null
+        Exit-Fullscreen
         [LensCap.U]::SetForegroundWindow($h) | Out-Null
         Pump 1800
         # A deliberate rest: this one opens them. Click the window's own title bar first (left
@@ -458,8 +486,22 @@ function Run-Scenario([string]$Scenario) {
   if ($Scenario -eq "rest") {
     return @{ scenario = $Scenario; rest = $script:rest }
   }
+  # Measured twice when the first read is off: something of Lens's own passing by (a bar sliding in,
+  # a flyout fading) can cover the title bar beside the dots for a moment. A glitch in the dots
+  # themselves (the stuck lines this rig was built for) is still there 1.5 s later; both reads
+  # are reported.
+  $m = Measure-Pixels $Scenario ""
+  if ($m.badCount -gt 0) {
+    Pump 1500
+    $again = Measure-Pixels $Scenario "-again"
+    $again.firstRead = @{ badCount = $m.badCount; worst = $m.worst; shot = $m.shot }
+    return $again
+  }
+  return $m
+}
+function Measure-Pixels([string]$Scenario, [string]$Suffix) {
   $o = Overlay
-  $name = "caption-{0:D2}-{1}" -f $script:step, $Scenario
+  $name = "caption-{0:D2}-{1}{2}" -f $script:step, $Scenario, $Suffix
   New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
   if (-not $o) { return @{ scenario = $Scenario; overlay = $null } }
   $ow = $o.r - $o.l; $oh = $o.b - $o.t

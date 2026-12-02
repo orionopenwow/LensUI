@@ -246,15 +246,21 @@ unsafe fn minimised_or_fullscreen(h: HWND) -> bool {
     if IsIconic(h).as_bool() {
         return true;
     }
-    let r = rect_of(h);
+    // The same rectangle the target list judges by (DWM's visible frame), so the two never
+    // disagree: a restored window sized to the monitor reads as covering it through
+    // GetWindowRect's invisible borders, but not by its visible frame.
+    let mut fr = RECT::default();
+    let r = if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut fr as *mut RECT as *mut _, std::mem::size_of::<RECT>() as u32).is_ok() {
+        (fr.left, fr.top, fr.right, fr.bottom)
+    } else {
+        rect_of(h)
+    };
     let hmon = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
     let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
     if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
         return false;
     }
     let m = mi.rcMonitor;
-    // GetWindowRect includes the invisible resize borders, so a maximised window reads a few
-    // pixels past the monitor: is_fullscreen's caption test is what tells them apart.
     caption_rules::is_fullscreen(r, (m.left, m.top, m.right, m.bottom), IsZoomed(h).as_bool(), (GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION.0) == WS_CAPTION.0)
 }
 
