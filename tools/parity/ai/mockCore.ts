@@ -115,6 +115,20 @@ const ai: Record<string, (a: any) => any> = {
   shelf_list: () => shelf,
   shelf_as_context: (a) => ({ text: (a.ids ?? []).map((i: string) => `[${i}] shelf text`).join("\n"), approx_tokens: 100 }),
   shelf_add: () => "s9",
+  // Connect AI pop-out (?claude=missing|ready|connected)
+  claude_connect_status: () => {
+    const c = q.get("claude") || "ready";
+    return {
+      serverOn: c === "connected",
+      seen: c === "connected" ? [{ client: "claude-desktop", lastSeenMs: Date.now() - 60000 }] : [],
+      presetDesktop: "ask_before_changes",
+      presetCode: null,
+      state: { desktopInstalled: c !== "missing", desktopConnected: c === "connected", desktopCurrent: c === "connected", codeInstalled: true, codePath: "C:\\x\\claude.exe" },
+    };
+  },
+  get_mcp_status_cmd: () => ({ running: true, port: 0, connections: 0, command: "C:\\Program Files\\Lens UI\\lens-ui.exe", args: ["--mcp-stdio"], claude_desktop_snippet: "", endpoint_file: "" }),
+  mcp_install_claude_desktop: () => ({ path: "", exists: true, changed: false, diff: "", hash: "h", applied: true, backup_path: null, claude_code_command: "", message: "Added." }),
+  claude_app_try: () => null,
 };
 
 export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {

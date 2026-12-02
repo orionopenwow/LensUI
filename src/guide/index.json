@@ -1247,24 +1247,6 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
-   "id": "setting.dock.docktab.keep-desktop-icons-clear",
-   "kind": "setting",
-   "title": "Keep desktop icons clear",
-   "text": "",
-   "path": [
-    "Settings",
-    "Dock & Bar",
-    "Keep desktop icons clear"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "card": "DockTab",
-    "label": "Keep desktop icons clear"
-   },
-   "source": "src/themeux/DockTab.tsx"
-  },
-  {
    "id": "setting.dock.docktab.live-window-previews",
    "kind": "setting",
    "title": "Live window previews",
@@ -12452,7 +12434,7 @@
    "id": "doc.lens-magic.3",
    "kind": "doc",
    "title": "Lens Magic: Choose your AI",
-   "text": "Settings › Lens Magic › AI engine. - Built in. An offline helper with no model and no network. It runs desktop commands (\"dark mode\", \"volume 30\", \"do not disturb for an hour\") and does maths and conversions. - A local model. Lens finds Ollama, LM Studio or a llama.cpp server on this PC by itself. Nothing leaves your PC. - Claude. The Anthropic API with your own key. - Other AI, with your own key. OpenAI, Google Gemini, OpenRouter, Groq or Mistral. Each has a fixed address in Lens and its own encrypted key. Type any model name the service offers, or leave it empty for a sensible default. The privacy setting decides what may go to a cloud AI: Keep everything on this PC (the default), Ask me before sending , or Allow cloud without asking .",
+   "text": "Settings › Lens Magic › AI engine. - Built in. An offline helper with no model and no network. It runs desktop commands (\"dark mode\", \"volume 30\", \"do not disturb for an hour\") and does maths and conversions. - A local model. Lens finds Ollama, LM Studio or a llama.cpp server on this PC by itself. Nothing leaves your PC. - Claude. Picking Claude opens the Connect AI pop-out, which shows three ways and how each one connects: - Claude app, on your Claude plan (recommended). Lens adds its connector (MCP) to Claude for Windows in one press. After that, anything you ask Lens Magic opens Claude with the question typed (Claude's own claude:// link); you press Enter there, Claude answers on your plan and uses Lens to see and arrange your desktop, with Lens's approval card on every change. - Claude Code, on your Claude plan. The same, in Claude Code ( claude-cli:// link). - Inside Lens, with an A",
    "path": [
     "Docs",
     "Lens Magic",
@@ -17686,7 +17668,7 @@
    "id": "doc.network.2",
    "kind": "doc",
    "title": "Every network address in Lens: Opened only when you click (in your browser or Lens Browser)",
-   "text": "Host What When --- --- --- aistudio.google.com Get a Google Gemini API key When you click app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click console.anthropic.com Get a Claude API key When you click console.groq.com Get a Groq API key When you click console.mistral.ai Get a Mistral API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the picture's address) When you choose Find similar on a picture mail.google.com Messages hub web app When you",
+   "text": "Host What When --- --- --- aistudio.google.com Get a Google Gemini API key When you click app.element.io Messages hub web app When you open it app.slack.com Messages hub web app When you open it bsky.app Bluesky post links When you open a post chat.google.com Messages hub web app When you open it claude.ai Open Claude When you click code.claude.com Connect Claude: Claude Code docs and Anthropic's policy on Claude plans When you click console.anthropic.com Get a Claude API key When you click console.groq.com Get a Groq API key When you click console.mistral.ai Get a Mistral API key When you click developer.spotify.com Make a Spotify app ID When you click discord.com Messages hub web app When you open it duckduckgo.com Search engine choice in Lens Browser When you search in Lens Browser with it chosen lens.google.com Find similar in Lens Browser's Magic snip (opens Google Lens with the pic",
    "path": [
     "Docs",
     "Every network address in Lens",

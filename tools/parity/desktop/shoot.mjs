@@ -25,25 +25,34 @@ async function open(name, { preset = "obsidian", size = DRAWER, query = "", sche
   };
   return p;
 }
-async function organise(p) {
+async function organise(p, mode = "advanced") {
   await p.setViewportSize({ width: WIDE[0], height: WIDE[1] });
   await p.click(".dfo-organise");
   await p.waitForTimeout(900);
+  // Simple is the default; most shots below are of Advanced.
+  await p.click(`.dfo-mode .lens-seg-btn:has-text("${mode === "simple" ? "Simple" : "Advanced"}")`);
+  await p.waitForTimeout(400);
 }
 
-// Drawer: groups, types, list, sort menu, item menu, group editor, light theme, icons shown.
+/** Pick Groups, Types or List from the drawer's View menu. */
+async function view(p, name) {
+  await p.click(".dfo-view");
+  await p.click(`button[role="menuitemradio"]:has-text("${name}")`);
+}
+
+// Drawer: groups, types, list, view menu, item menu, group editor, light theme, icons shown.
 let p = await open("home");
 await p.shot("01-drawer-groups");
 await p.click(".dfo-chip");
 await p.shot("02-drawer-sort-menu");
 await p.keyboard.press("Escape");
-await p.click('.lens-seg-btn:has-text("Types")');
+await view(p, "Types");
 await p.shot("03-drawer-types");
-await p.click('.lens-seg-btn:has-text("List")');
-await p.click(".dfo-chip");
+await view(p, "List");
+await p.click(".dfo-view");
 await p.click('button[role="menuitemradio"]:has-text("Size")');
 await p.shot("04-drawer-list-by-size");
-await p.click('.lens-seg-btn:has-text("Groups")');
+await view(p, "Groups");
 await p.click(".df-tile", { button: "right" });
 await p.shot("05-drawer-item-menu");
 await p.keyboard.press("Escape");
@@ -57,6 +66,22 @@ await p.context().close();
 
 p = await open("light", { preset: "alabaster-daylight", scheme: "light" });
 await p.shot("08-drawer-light");
+await p.context().close();
+
+// Organise, Simple: the one-tap tidy-up, a folder left out, done; light theme.
+p = await open("organise-simple");
+await organise(p, "simple");
+await p.shot("09-organise-simple");
+await p.click(".dfo-easy-tile >> nth=1");
+await p.shot("09b-organise-simple-skip");
+await p.click(".dfo-easy .dfo-approve .dfo-btn-primary");
+await p.waitForTimeout(400);
+await p.shot("09c-organise-simple-done");
+await p.context().close();
+
+p = await open("organise-simple-light", { preset: "alabaster-daylight", scheme: "light" });
+await organise(p, "simple");
+await p.shot("09d-organise-simple-light");
 await p.context().close();
 
 // Organise: by type into Desktop folders, edited, approved, undone; by date into Windows folders.
@@ -77,9 +102,9 @@ await p.context().close();
 p = await open("organise-date");
 await organise(p);
 await p.click('.dfo-method:has-text("By date")');
-await p.click('.lens-seg-btn:has-text("Windows")');
+await p.click('.dfo-target:has-text("Your Windows folders")');
 await p.shot("14-organise-by-date-windows-folders");
-await p.click('.lens-seg-btn:has-text("Groups")');
+await p.click('.dfo-target:has-text("Lens groups")');
 await p.click('.dfo-method:has-text("By file type")');
 await p.shot("15-organise-groups-only");
 await p.context().close();
