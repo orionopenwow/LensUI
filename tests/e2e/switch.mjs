@@ -161,7 +161,19 @@ try {
   if (!replaced) fail("update switch: the new Lens did not replace the old one within 70 s");
   else pass(`update switch: new Lens took over in ${((replaced.t - asked) / 1000).toFixed(1)} s`);
   const popped = new Set(during.flatMap((x) => named(x.lens)).filter((t) => !SURFACES.has(t)));
-  if (popped.size) fail(`update switch: windows opened on the way: ${describe(during, (t) => !SURFACES.has(t), asked)}`);
+  if (popped.size) {
+    fail(`update switch: windows opened on the way: ${describe(during, (t) => !SURFACES.has(t), asked)}`);
+    // Say what a notification pop-up was showing (Lens keeps its history in notifications.json).
+    if (popped.has("Lens Notifications")) {
+      try {
+        const hist = JSON.parse(readFileSync(join(process.env.APPDATA || "", "LensUI", "notifications.json"), "utf8"));
+        const items = Array.isArray(hist) ? hist : hist.items || [];
+        console.log(`note: last notifications: ${JSON.stringify(items.slice(-3))}`);
+      } catch (e) {
+        console.log(`note: no notification history to show (${e.message})`);
+      }
+    }
+  }
   else pass("update switch: nothing else opened or closed on screen");
   checkWindowsStayed(sw, "update switch");
 } finally {
