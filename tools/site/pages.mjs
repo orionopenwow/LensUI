@@ -38,10 +38,10 @@ const AGENT_STEPS = [
 // (no layout shift); js/home.js wires them from the cards' data attributes. The styles are the app's
 // own list (src/dock/styles.ts via lib/dockstyles.mjs), each drawn with the app's DockStylePreview,
 // so a new style gets a card here with no site change. Accents follow the lab's ACCENTS.
-const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Under the top bar, across the top."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
+const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Across the top of the screen."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
 /** A tiny screen with the dock on one edge, in the same drawing language as the style cards. */
 function edgeSvg(edge) {
-  const W = 112, H = 64, T = 5, side = edge === "left" || edge === "right";
+  const W = 112, H = 64, T = 0, side = edge === "left" || edge === "right";
   let dock;
   if (side) {
     const h = 6 * 6 + 5 * 2 + 8, y = T + (H - T - h) / 2, x = edge === "left" ? 3 : W - 3 - 11;
@@ -51,8 +51,17 @@ function edgeSvg(edge) {
     dock = `<rect class="dsp-pill" x="${x}" y="${y}" width="${w}" height="11" rx="3"/>` + Array.from({ length: 6 }, (_, i) => `<rect class="dsp-icon" x="${x + 4 + i * 8}" y="${y + 2.5}" width="6" height="6" rx="1.5"/>`).join("");
   }
   const arrow = { bottom: "M56 40v8m-3-3 3 3 3-3", top: "M56 32v-8m-3 3 3-3 3 3", left: "M42 34.5h-8m3-3-3 3 3 3", right: "M70 34.5h8m-3-3 3 3-3 3" }[edge];
-  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><rect class="dsp-topbar" x="0.5" y="0.5" width="111" height="${T}"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
+  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
 }
+// The Dock flow's steps: [tab name, panel heading]. One step shows at a time, under the live dock.
+const DK_STEPS = [["Type", "Pick a dock type"], ["Finish", "Choose a finish"], ["Size", "Size and place"], ["Feel", "How it feels"]];
+const DK_SIZES = [["s", "Small", "Smaller icons, a slimmer dock."], ["m", "Medium", "The type's own size."], ["l", "Large", "Bigger icons, easy to hit."]];
+const DK_SPACING = [["compact", "Compact", "Icons close together."], ["normal", "Normal", "The usual room between icons."], ["roomy", "Roomy", "More air between icons."]];
+const DK_MAG = [["off", "Off", "A gentle lift on hover, no zoom."], ["subtle", "Subtle", "Icons grow a little under the pointer."], ["classic", "Big", "Icons swell under the pointer, neighbours too."]];
+const DK_LAUNCH = [["lift", "Lift", "The icon rises as the app opens."], ["bounce", "Bounce", "The icon bounces as the app opens."], ["jelly", "Jelly", "The icon wobbles as the app opens."]];
+const DK_MARKS = [["line", "Line", "A short line under running apps."], ["dot", "Dot", "A dot under running apps."], ["none", "None", "No mark under running apps."]];
+/** A row of text options (one radio group with a sliding ring): [value, name, line] each. */
+const seg = (id, label, opts, pick, key = "v") => `<div class="dk-row"><p class="dk-rl" id="${id}-l">${esc(label)}</p><div class="dk-seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l"><span class="dw-ind" aria-hidden="true"></span>${opts.map(([v, n, line]) => `<button type="button" role="radio" class="dk-opt" data-${key}="${v}" data-label="${esc(n)}" data-line="${esc(line)}" aria-checked="${v === pick}" tabindex="${v === pick ? 0 : -1}">${esc(n)}</button>`).join("")}</div></div>`;
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 const word = (n) => WORDS[n] ?? String(n);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -219,32 +228,45 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 <link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
-    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
-    <div class="dockw" id="dockw">
-      <div class="dockw-frame"><div id="dock-desk" class="desk-host"></div></div>
-      <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b> on the bottom edge. ${esc(dockStyles[0]?.description ?? "")}</span></p>
-      <div class="dockw-ctl" role="group" aria-label="Dock controls">
-        <div class="dw-step dw-step-style">
-          <div class="dw-h"><span class="dw-n" aria-hidden="true">1</span><p class="dw-l" id="dw-style-l">Style</p><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
-          <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
-          <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
-        </div>
-        <div class="dw-side">
-          <div class="dw-step dw-step-edge">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">2</span><p class="dw-l" id="dw-edge-l">Position</p></div>
-            <div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>Pick a type, then a finish, a size and how it feels. This is the real Lens dock, live.</p></div>
+    <div class="dk" id="dockw">
+      <div class="dk-stage"><div id="dock-desk" class="desk-host"></div></div>
+      <div class="dk-flow">
+        <div class="dk-steps" role="tablist" aria-label="Dock steps">${DK_STEPS.map(([n], i) => `<button type="button" role="tab" class="dk-st" id="dk-t-${i}" aria-controls="dk-p-${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="dk-sn" aria-hidden="true"><b>${i + 1}</b>${CHECK_SVG}</span><span class="dk-sl">${esc(n)}</span></button>`).join("")}</div>
+        <div class="dk-panels">
+          <div class="dk-p" role="tabpanel" id="dk-p-0" aria-labelledby="dk-t-0" data-step="0">
+            <div class="dk-ph"><h3 id="dw-style-l">${esc(DK_STEPS[0][1])}</h3><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
+            <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}" data-rec="${d.recommendedIconSize ?? 40}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
+            <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
           </div>
-          <div class="dw-step dw-step-acc">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">3</span><p class="dw-l" id="dw-acc-l">Accent</p><p class="dw-hint" id="dw-acc-name" aria-hidden="true">Theme's own</p></div>
-            <div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div>
+          <div class="dk-p" role="tabpanel" id="dk-p-1" aria-labelledby="dk-t-1" data-step="1" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[1][1])}</h3><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any type</p></div>
+            <div class="dw-tabs" id="dw-fin-tabs" role="tablist" aria-label="Finish families">${dockFinishes.families.map((fam, i) => `<button type="button" role="tab" class="dw-tab" id="dw-tab-${fam.id}" aria-controls="dw-fam-${fam.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-fam="${fam.id}">${esc(fam.label)}<span class="dw-tab-dot" aria-hidden="true"></span></button>`).join("")}</div>
+            <div class="dw-fins" id="dw-fins">${dockFinishes.families.map((fam, i) => `<div class="dw-tiles" role="radiogroup" id="dw-fam-${fam.id}" aria-labelledby="dw-tab-${fam.id}" data-fam="${fam.id}"${i === 0 ? "" : " hidden"}>${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-tile" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "matte"}" tabindex="${f.id === "matte" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}<span class="dw-tile-l">${esc(f.label)}</span></button>`).join("")}</div>`).join("")}</div>
+            ${seg("dw-rims", "Rim", dockFinishes.edges.map((e) => [e.id, e.id === "none" ? "None" : e.label, e.id === "none" ? "No extra rim." : e.description]), "none", "rim")}
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-2" aria-labelledby="dk-t-2" data-step="2" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[2][1])}</h3></div>
+            ${seg("dw-size", "Icons", DK_SIZES, "m")}
+            ${seg("dw-space", "Spacing", DK_SPACING, "normal")}
+            <div class="dk-row"><p class="dk-rl" id="dw-edge-l">Edge</p><div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-3" aria-labelledby="dk-t-3" data-step="3" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[3][1])}</h3><p class="dw-hint">Every change shows on the dock above.</p></div>
+            ${seg("dw-mag", "Magnify", DK_MAG, "subtle")}
+            ${seg("dw-launch", "On click", DK_LAUNCH, "bounce")}
+            ${seg("dw-run", "Running", DK_MARKS, "line")}
+            <div class="dk-row"><p class="dk-rl" id="dw-acc-l">Accent</p><div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p dk-done" id="dk-p-4" data-step="4" role="region" aria-labelledby="dk-done-h" hidden>
+            <div class="dk-ph"><h3 id="dk-done-h">That's your dock.</h3><p class="dw-hint">Every pick here is a setting in Lens, under Dock &amp; Bar.</p></div>
+            <ul class="dk-sum" id="dk-sum" aria-label="Your picks"></ul>
+            <div class="dk-done-go"><a class="btn primary" href="download.html">Get Lens</a><button type="button" class="btn ghost" id="dk-again">Start over</button></div>
           </div>
         </div>
-        <div class="dw-step dw-step-finish">
-          <div class="dw-h"><span class="dw-n" aria-hidden="true">4</span><p class="dw-l" id="dw-fin-l">Finish</p><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any style</p></div>
-          <div class="dw-tabs" id="dw-fin-tabs" role="tablist" aria-label="Finish families">${dockFinishes.families.map((fam, i) => `<button type="button" role="tab" class="dw-tab" id="dw-tab-${fam.id}" aria-controls="dw-fam-${fam.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-fam="${fam.id}">${esc(fam.label)}<span class="dw-tab-dot" aria-hidden="true"></span></button>`).join("")}</div>
-          <div class="dw-fins" id="dw-fins">${dockFinishes.families.map((fam, i) => `<div class="dw-tiles" role="radiogroup" id="dw-fam-${fam.id}" aria-labelledby="dw-tab-${fam.id}" data-fam="${fam.id}"${i === 0 ? "" : " hidden"}>${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-tile" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "matte"}" tabindex="${f.id === "matte" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}<span class="dw-tile-l">${esc(f.label)}</span></button>`).join("")}</div>`).join("")}</div>
-          <div class="dw-h dw-h-rim"><p class="dw-l" id="dw-rim-l">Rim</p></div>
-          <div class="dw-tiles" id="dw-rims" role="radiogroup" aria-labelledby="dw-rim-l">${dockFinishes.edges.map((e) => `<button type="button" role="radio" class="dw-tile" data-rim="${e.id}" data-label="${esc(e.id === "none" ? "No extra rim" : e.label)}" data-line="${esc(e.description)}" aria-checked="${e.id === "none"}" tabindex="${e.id === "none" ? 0 : -1}">${finChip(`df-on df-matte${e.id === "none" ? "" : ` de-on de-${e.id}`}`, "rim")}<span class="dw-tile-l">${esc(e.id === "none" ? "None" : e.label)}</span></button>`).join("")}</div>
+        <div class="dk-foot">
+          <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b>. ${esc(dockStyles[0]?.description ?? "")}</span></p>
+          <div class="dk-nav"><button type="button" class="btn ghost dk-back" disabled>Back</button><button type="button" class="btn primary dk-next">Next: ${esc(DK_STEPS[1][0])}</button></div>
         </div>
       </div>
     </div>

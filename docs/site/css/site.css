@@ -996,31 +996,66 @@ button.ov-media { border: 0; padding: 0; cursor: pointer; aspect-ratio: 5 / 3; }
 .x-pause[aria-pressed="true"] .i-play, .sc-play[aria-pressed="true"] .i-play { display: block; }
 @media (prefers-reduced-motion: reduce) { .xdots, .x-pause, .sc-dots, .sc-play { display: none; } .xcap { transition: none; } }
 
-/* ---- the Dock widget: the real top bar and dock on a strip of desktop, then three steps ------------
-   1 Style, 2 Edge, 3 Accent. Each option is a card with a small drawing of the real thing (the app's own
-   DockStylePreview geometry), matte and monochrome; the accent appears only on the picked card. */
-.dockw { --dw-acc: var(--hue); --dw-on: #09090b; --dw-spring: cubic-bezier(.3, 1.35, .5, 1); display: grid; gap: 14px; max-width: 1180px; margin: 8px auto 0; }
-.dockw-frame { padding: 8px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line-2), 0 40px 100px -40px rgb(0 0 0 / .55); }
-.dockw-frame .desk-host { border-radius: 16px; }
-/* The live caption: what just changed, in plain words. Old and new lines share one cell and crossfade. */
-.dw-info { display: grid; margin: 0 auto; max-width: 100%; min-height: 3em; align-items: start; justify-items: center; text-align: center; font-size: 0.98rem; color: var(--fg-2); }
-.dw-info-t { grid-area: 1 / 1; max-width: 760px; }
+/* ---- the Dock widget: the real dock, live, on a short strip of desktop (no top bar), with one step at
+   a time under it: Type, Finish, Size, Feel, then a summary. Options are matte and monochrome; the accent
+   appears only on what is picked. */
+.dk { --dw-acc: var(--hue); --dw-on: #09090b; --dw-spring: cubic-bezier(.3, 1.35, .5, 1); max-width: 1040px; margin: 8px auto 0; padding: 8px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 1px var(--line-2), 0 40px 100px -40px rgb(0 0 0 / .55); }
+.dk-stage .desk-host { border-radius: 16px; clip-path: inset(0 round 16px); transition: height var(--lens-dur-slow) var(--lens-ease-out); }
+@media (prefers-reduced-motion: reduce) { .dk-stage .desk-host { transition: none; } }
+.dk-flow { display: grid; gap: 14px; padding: 16px 14px 10px; }
+/* The steps: numbered tabs; done steps get a check, the current one the ink. */
+.dk-steps { display: flex; gap: 4px; padding: 4px; justify-self: center; max-width: 100%; border-radius: 999px; background: rgb(var(--ink) / .04); box-shadow: inset 0 0 0 1px var(--line); }
+.dk-st { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: none; font: 600 0.86rem/1.2 var(--sans); color: var(--fg-3); cursor: pointer; transition: background-color var(--lens-dur-fast) var(--lens-ease-out), color var(--lens-dur-fast) var(--lens-ease-out); }
+.dk-st:hover { color: var(--fg); }
+.dk-st[aria-selected="true"] { color: var(--fg); background: rgb(var(--ink) / .1); }
+.dk-st:focus { outline: none; }
+.dk-st:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
+.dk-sn { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.74rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line-2); }
+.dk-sn svg { position: absolute; width: 12px; height: 12px; opacity: 0; }
+.dk-st[aria-selected="true"] .dk-sn { background: var(--fg); color: var(--bg); box-shadow: none; }
+.dk-st.is-done .dk-sn { background: var(--dw-acc); color: var(--dw-on); box-shadow: none; }
+.dk-st.is-done .dk-sn b { opacity: 0; }
+.dk-st.is-done .dk-sn svg { opacity: 1; }
+/* One step shows at a time; each keeps to a row or two of options. */
+.dk-panels { display: grid; min-height: 236px; align-content: start; }
+.dk-p { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.dk-p[hidden] { display: none; }
+.dk-ph { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dk-ph h3 { margin: 0; font-size: 1.06rem; flex: none; }
+.dk-ph h3:focus { outline: none; }
+.dw-hint { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; color: var(--fg-3); }
+.dk-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; }
+.dk-rl { margin: 0; font-size: 0.78rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3); }
+/* Text options: a segmented row with the same sliding ring as the cards. */
+.dk-seg { position: relative; display: flex; flex-wrap: wrap; gap: 4px; justify-self: start; max-width: 100%; padding: 3px; border-radius: 12px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); }
+.dk-opt { position: relative; z-index: 1; min-width: 72px; padding: 7px 14px; border: 0; border-radius: 9px; background: none; font: 600 0.86rem/1.2 var(--sans); color: var(--fg-2); cursor: pointer; transition: transform 220ms var(--dw-spring), background-color var(--lens-dur-fast) var(--lens-ease-out), color var(--lens-dur-fast) var(--lens-ease-out); }
+.dk-opt:hover { color: var(--fg); background: rgb(var(--ink) / .05); }
+.dk-opt:active, .dk-opt.is-pressed { transform: scale(.96); transition: transform 70ms var(--lens-ease-out); }
+.dk-opt[aria-checked="true"] { color: var(--fg); background: rgb(var(--ink) / .08); }
+.dk-opt:focus { outline: none; }
+.dk-opt:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
+.dk-seg .dw-ind { border-radius: 9px; }
+.dk-seg:not(:has(.dw-ind.is-on)) .dk-opt[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dw-acc) 55%, transparent); }
+/* The caption (what just changed, in plain words) beside Back and Next. Old and new lines share one cell and crossfade. */
+.dk-foot { display: flex; align-items: center; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dw-info { display: grid; flex: 1; min-width: 0; min-height: 2.8em; margin: 0; align-items: center; font-size: 0.92rem; line-height: 1.4; color: var(--fg-2); }
+.dw-info-t { grid-area: 1 / 1; }
 .dw-info b { color: var(--fg); }
-.dw-now { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: 0.8rem; color: var(--fg-3); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
-
-.dockw-ctl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px 20px 20px; border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.dw-side { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px 28px; align-items: start; }
-.dw-step { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.dw-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dw-n { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
-.dw-l { margin: 0; font-size: 0.78rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-2); }
-.dw-hint { margin: 0 0 0 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; color: var(--fg-3); }
+.dk-nav { display: flex; gap: 8px; flex: none; }
+.dk-nav .btn { min-width: 92px; justify-content: center; }
+.dk-nav .btn[hidden] { display: none; }
+/* The summary: every pick, as the setting names it. */
+.dk-sum { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; }
+.dk-sum li { display: grid; gap: 2px; min-width: 0; padding: 9px 12px; border-radius: 12px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); }
+.dk-sum span { font-size: 0.74rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-3); }
+.dk-sum b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.dk-done-go { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Cards: a drawing and a name. Hover steps the fill; a press sinks (medium weight, DESIGN §5.2) and
    springs back; the ring (.dw-ind) slides to the picked card; the picked card gets the accent. */
 .dw-cards { position: relative; display: grid; gap: 8px; }
 .dw-styles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.dw-edges { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dw-edges { grid-template-columns: repeat(4, 96px); justify-content: start; }
 .dw-card { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 10px 8px 8px; border: 0; border-radius: 14px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font: 600 0.86rem var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform 220ms var(--dw-spring), background-color var(--lens-dur-fast) var(--lens-ease-out), color var(--lens-dur-fast) var(--lens-ease-out); }
 .dw-card:hover { background: rgb(var(--ink) / .07); color: var(--fg); }
@@ -1029,9 +1064,9 @@ button.ov-media { border: 0; padding: 0; cursor: pointer; aspect-ratio: 5 / 3; }
 .dw-card:focus { outline: none; }
 .dw-card:focus-visible { outline: 2px solid var(--hue); outline-offset: 3px; }
 .dw-pic { display: block; width: 100%; max-width: 200px; aspect-ratio: 112 / 38; overflow: hidden; border-radius: 6px; }
-.dw-edges .dw-pic { aspect-ratio: 112 / 64; }
-.dw-edges .dw-pic { max-width: 112px; }
-.dw-name { line-height: 1.2; white-space: nowrap; }
+.dw-edges .dw-pic { aspect-ratio: 112 / 64; max-width: 64px; }
+.dw-edges .dw-card { padding: 8px 6px 6px; font-size: 0.82rem; }
+.dw-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; white-space: nowrap; }
 .dw-mark { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--dw-acc); color: var(--dw-on); opacity: 0; transform: scale(.5); transition: opacity var(--lens-dur-fast) var(--lens-ease-out), transform 220ms var(--dw-spring); }
 .dw-mark svg { width: 12px; height: 12px; }
 .dw-card[aria-checked="true"] .dw-mark { opacity: 1; transform: none; }
@@ -1058,33 +1093,42 @@ button.ov-media { border: 0; padding: 0; cursor: pointer; aspect-ratio: 5 / 3; }
 .dw-card[aria-checked="true"] .dsp-arrow { fill: none; stroke: var(--dw-acc); }
 
 /* Accent swatches, aligned with the cards: no scale on hover (DESIGN §5.2), a medium press. */
-.dockw .dw-acc { gap: 8px; padding: 4px 2px; }
-.dockw .dw-acc button { width: 32px; height: 32px; cursor: pointer; transition: transform 220ms var(--dw-spring), box-shadow var(--lens-dur-fast) var(--lens-ease-out); }
-.dockw .dw-acc button:hover { transform: none; box-shadow: inset 0 0 0 1px rgb(127 127 127 / .35), 0 0 0 2px var(--card), 0 0 0 3px var(--line-2); }
-.dockw .dw-acc button:active, .dockw .dw-acc button.is-pressed { transform: translateY(1px) scale(.94); transition: transform 70ms var(--lens-ease-out); }
-.dockw .dw-acc button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fg); }
-.dockw .dw-acc button:focus { outline: none; }
-.dockw .dw-acc button:focus-visible { outline: 2px solid var(--hue); outline-offset: 5px; }
+.dk .dw-acc { gap: 8px; padding: 4px 2px; }
+.dk .dw-acc button { width: 32px; height: 32px; cursor: pointer; transition: transform 220ms var(--dw-spring), box-shadow var(--lens-dur-fast) var(--lens-ease-out); }
+.dk .dw-acc button:hover { transform: none; box-shadow: inset 0 0 0 1px rgb(127 127 127 / .35), 0 0 0 2px var(--card), 0 0 0 3px var(--line-2); }
+.dk .dw-acc button:active, .dk .dw-acc button.is-pressed { transform: translateY(1px) scale(.94); transition: transform 70ms var(--lens-ease-out); }
+.dk .dw-acc button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fg); }
+.dk .dw-acc button:focus { outline: none; }
+.dk .dw-acc button:focus-visible { outline: 2px solid var(--hue); outline-offset: 5px; }
 
 .dw-chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px auto 0; padding: 0; max-width: 900px; }
 .dw-chips li { padding: 6px 12px; border-radius: 999px; font-size: 0.86rem; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line); }
 
-@media (max-width: 1040px) {
-  .dw-side { grid-template-columns: 1fr; }
+@media (max-width: 860px) {
+  .dk-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* Phones: each step's cards become a strip that scrolls sideways and snaps; nothing wider than the page. */
-@media (max-width: 760px) {
-  .dockw-ctl { padding: 14px 0 16px; gap: 16px; }
-  .dw-h, .dw-step-acc .dw-acc { padding-inline: 14px; }
-  .dw-side { gap: 16px; }
-  .dw-step-style .dw-hint { display: none; }
-  .dw-cards { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 14px; padding: 2px 14px 6px; scrollbar-width: none; }
-  .dw-cards::-webkit-scrollbar { display: none; }
-  .dw-card { flex: 0 0 auto; width: 132px; scroll-snap-align: start; }
-  .dw-edges .dw-card { width: 96px; }
-  .dw-ind { display: none; }
-  .dw-cards .dw-card[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dw-acc) 55%, transparent); }
-  .dw-info { min-height: 4.5em; font-size: 0.92rem; padding-inline: 4px; }
+/* Phones: the steps' names fold to numbers but the current one, options wrap, nothing is wider than the page. */
+@media (max-width: 640px) {
+  .dk { padding: 6px; border-radius: 20px; }
+  .dk-flow { padding: 12px 6px 6px; gap: 12px; }
+  .dk-steps { justify-self: stretch; justify-content: space-between; }
+  .dk-st { padding: 5px; }
+  .dk-st[aria-selected="true"] { padding-right: 12px; }
+  .dk-st:not([aria-selected="true"]) .dk-sl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dk-panels { min-height: 0; }
+  .dk-ph { display: grid; gap: 2px; }
+  .dw-hint { white-space: normal; }
+  .dw-styles { gap: 6px; }
+  .dw-styles .dw-card { padding: 7px 4px 6px; font-size: 0.74rem; border-radius: 11px; }
+  .dk-row { grid-template-columns: 1fr; gap: 6px; }
+  .dk-seg { justify-self: stretch; }
+  .dk-opt { flex: 1; min-width: 0; padding: 8px 6px; }
+  .dw-edges { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dk-foot { flex-wrap: wrap; gap: 10px; }
+  .dw-info { flex-basis: 100%; min-height: 4.2em; align-items: start; }
+  .dk-nav { flex: 1; }
+  .dk-nav .btn { flex: 1; }
+  .dk-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- Magic Mouse: the Lens cloud pointer, its hold ring, and the grabbed area ---- */
@@ -1175,9 +1219,9 @@ button.mini, a.mini { cursor: pointer; }
 #apps .apt-t h3 { margin: 0; font-size: 1rem; }
 .dw-acc button, .dw-acc button:active { cursor: pointer; }
 /* Reserve each desk's room before its script sizes it (no layout shift): the same ratios js/desk.js uses. */
-#dock-desk { aspect-ratio: 25 / 9; }
+#dock-desk { aspect-ratio: 4 / 1; }
 #agent-desk { aspect-ratio: 16 / 9; }
-@media (max-width: 767px) { #dock-desk { aspect-ratio: 10 / 7; } }
+@media (max-width: 767px) { #dock-desk { aspect-ratio: 25 / 14; } }
 @media (max-width: 700px) { #agent-desk { aspect-ratio: 1 / 1; } }
 .mx-snip[hidden] { display: none; }
 .mx-snip { z-index: 2; }
@@ -1208,7 +1252,6 @@ button.mini, a.mini { cursor: pointer; }
 
 /* The Dock widget's Finish step: five families of eight as tabs over one even grid of tiles, then the
  * eight rims in the same grid. Each tile is a tiny real Dock plate (the app's finishes.css paints it). */
-.dw-step-finish { margin-top: 6px; }
 .dw-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; justify-self: start; max-width: 100%; border-radius: 999px; background: rgb(var(--ink) / 0.04); box-shadow: inset 0 0 0 1px var(--line); }
 .dw-tab { position: relative; padding: 8px 16px; border: 0; border-radius: 999px; background: none; font: 600 0.82rem/1.2 var(--sans); color: var(--fg-3); cursor: pointer; transition: background-color .15s, color .15s; }
 .dw-tab:hover { color: var(--fg); }
@@ -1217,9 +1260,9 @@ button.mini, a.mini { cursor: pointer; }
 /* The family the dock is wearing right now, so a pick is never lost behind another tab. */
 .dw-tab-dot { position: absolute; top: 5px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--dw-acc); opacity: 0; transition: opacity .15s; }
 .dw-tab.has-pick .dw-tab-dot { opacity: 1; }
-.dw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dw-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .dw-tiles[hidden] { display: none; }
-.dw-tile { display: grid; justify-items: center; gap: 10px; min-width: 0; padding: 16px 10px 12px; border: 0; border-radius: 14px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); font: 600 0.88rem/1.2 var(--sans); color: var(--fg-2); cursor: pointer; transition: background-color .15s, box-shadow .15s, color .15s; }
+.dw-tile { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 10px 8px 8px; border: 0; border-radius: 14px; background: rgb(var(--ink) / .035); box-shadow: inset 0 0 0 1px var(--line); font: 600 0.88rem/1.2 var(--sans); color: var(--fg-2); cursor: pointer; transition: background-color .15s, box-shadow .15s, color .15s; }
 .dw-tile:hover { color: var(--fg); background: rgb(var(--ink) / .07); }
 .dw-tile[aria-checked="true"] { color: var(--fg); background: rgb(var(--ink) / .08); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dw-acc) 55%, transparent); }
 .dw-tile:focus { outline: none; }
@@ -1233,33 +1276,19 @@ button.mini, a.mini { cursor: pointer; }
   --lens-glass-opacity-pct: 96%; --lens-accent-ui: #7c8cff; --lens-accent: #7c8cff; --lens-radius: 8px;
   --lens-tile-top: #23242a; --lens-tile-bot: #101014; --lens-shadow-dock: 0 4px 10px rgb(0 0 0 / 0.5);
   --dock-effective-icon-size: 20px; --dock-full-icon-size: 20px;
-  display: flex; width: 100%; max-width: 168px; height: 60px; align-items: center; justify-content: center; border-radius: 9px;
+  display: flex; width: 100%; max-width: 168px; height: 46px; align-items: center; justify-content: center; border-radius: 9px;
   background: radial-gradient(90% 120% at 12% 0%, rgb(96 132 230 / 0.75), transparent 62%), radial-gradient(80% 110% at 100% 100%, rgb(236 132 92 / 0.6), transparent 62%), linear-gradient(135deg, #2c2f5a, #5b3a6e 55%, #3a2a3c);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 .dw-tile .dw-chip .dfp-plate { gap: 4px; padding: 4px 6px; border-radius: 9px; }
 .dw-tile .dw-chip .dfp-tile { border-radius: 5px; }
-/* Rims are inset shadows a few pixels deep: a bigger, tile-less plate shows the profile. */
-.dw-tile .dw-chip-rim .dfp-plate { width: 84px; height: 30px; padding: 0; border-radius: 7px; box-sizing: border-box; }
-.dw-tile .dw-chip-rim .dfp-tile { display: none; }
-.dw-h-rim { margin-top: 14px; }
-/* Rims are the smaller choice: one row of six lighter tiles under the finishes. */
-#dw-rims { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-#dw-rims .dw-tile { padding: 12px 6px 10px; gap: 8px; font-size: 0.82rem; }
-#dw-rims .dw-chip { height: 44px; }
-#dw-rims .dw-chip-rim .dfp-plate { width: 62px; height: 24px; }
-@media (max-width: 1040px) { #dw-rims { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.dw-step-finish { gap: 14px; }
-@media (max-width: 760px) {
-  .dw-tabs, .dw-tiles { margin-inline: 14px; }
-  .dw-tabs { border-radius: 14px; }
-  .dw-tab { padding: 6px 11px; }
-  .dw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .dw-tile { padding: 12px 8px 10px; font-size: 0.82rem; }
-  .dw-tile .dw-chip { height: 50px; }
-  #dw-rims { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  #dw-rims .dw-tile { font-size: 0.74rem; }
-  #dw-rims .dw-chip-rim .dfp-plate { width: 44px; height: 20px; }
+.dw-tabs { justify-self: start; }
+@media (max-width: 860px) { .dw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .dw-tabs { border-radius: 14px; justify-self: stretch; }
+  .dw-tab { flex: 1; padding: 6px 8px; }
+  .dw-tile { padding: 8px 6px 7px; font-size: 0.8rem; }
+  .dw-tile .dw-chip { height: 40px; }
 }
 
 /* The agentic desktop, larger and one step at a time: the desk full width, the trail as five steps under it. */
