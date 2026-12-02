@@ -229,7 +229,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
           $out = '{"ok":true}'
         } else {
           $src = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = "Lens Test Game"; $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.BackColor = [System.Drawing.Color]::FromArgb(30, 120, 60); $f.Add_Shown({ $f.Activate() }); [System.Windows.Forms.Application]::Run($f)'
-          $game = Start-Process powershell -ArgumentList @("-NoProfile", "-STA", "-Command", $src) -PassThru -WindowStyle Hidden
+          # Encoded, so Start-Process doesn't split the script on its spaces.
+          $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($src))
+          $game = Start-Process powershell -ArgumentList @("-NoProfile", "-STA", "-EncodedCommand", $enc) -PassThru -WindowStyle Hidden
           $h = [IntPtr]::Zero
           for ($i = 0; $i -lt 80 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = [Desk]::FindWindowW($null, "Lens Test Game") }
           if ($h -ne [IntPtr]::Zero) { [void][Desk]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300; $out = '{"ok":true}' } else { $out = '{"ok":false,"error":"no game window"}' }

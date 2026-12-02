@@ -668,6 +668,9 @@ fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
     let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
     let _ = win.show();
     let _ = win.set_focus();
+    // The window in front is not enough: the page inside must have the keyboard too, or a real
+    // Esc (and Ctrl+C, the tool keys) goes nowhere (Campton's PC and the E2E, 2026-12-02).
+    let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
     // Moving to a display with a different DPI may make Windows resize the window; put it back
     // once the move has settled.
     std::thread::spawn(move || {
@@ -675,6 +678,7 @@ fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
         let _ = win.set_position(PhysicalPosition::new(place.x, place.y));
         let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
         // The editor must have the keyboard (Esc, Ctrl+C, the tool keys) like Snipping Tool's.
+        let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
         #[cfg(windows)]
         if let Ok(th) = win.hwnd() {
             use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
@@ -683,6 +687,7 @@ fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
             let front = unsafe { GetForegroundWindow() } == h;
             if !front {
                 let _ = win.set_focus();
+                let _ = AsRef::<tauri::Webview<_>>::as_ref(&win).set_focus();
                 std::thread::sleep(Duration::from_millis(50));
                 let again = unsafe { GetForegroundWindow() } == h || unsafe { SetForegroundWindow(h) }.as_bool();
                 eprintln!("Lens Snip: the editor was not in front after opening; asked again ({})", if again { "now in front" } else { "Windows refused" });
