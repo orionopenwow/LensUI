@@ -33,6 +33,7 @@ desktop.ini
 # Parity harness output
 tools/parity/out/
 tools/parity/shots/
+tools/parity/screens/shots/
 tools/parity/ai/out/
 tools/parity/ai/shots/
 tools/parity/approval/out/

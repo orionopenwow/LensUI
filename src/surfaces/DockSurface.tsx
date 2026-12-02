@@ -9,7 +9,6 @@ import { PluginSlot } from "../components/PluginSlot";
 import { McpBridge } from "../components/McpBridge";
 import { AiApplyBridge } from "../components/AiApplyBridge";
 import { AskDockPopover, AskModeToggle, useAskMode } from "../dock/ai/AskDock";
-import { DropSparkle, DropToAiMenu } from "../dock/ai/DropToAi";
 import { SuggestedApps, recordDockLaunch } from "../dock/ai/SuggestedApps";
 import { VoiceDockView, DockMicButton, useVoiceDock } from "../dock/voice/VoiceDock";
 import { MiniPlayer } from "../music/MiniPlayer";
@@ -65,6 +64,8 @@ import { openMagicForDockItem } from "../dock/LensMenuHost";
 import { useDockBadges } from "../dock/hooks/useDockBadges";
 import { useDockKeys } from "../dock/hooks/useDockKeys";
 import { useFileDrop } from "../dock/hooks/useFileDrop";
+import { isBrowserPin, useBrowserOpen } from "../dock/browserPin";
+import { lensAppIconUrl } from "../icons/lensApps";
 import { useMagnification } from "../dock/hooks/useMagnification";
 import { useMinimizePulse } from "../dock/hooks/useMinimizePulse";
 import { usePillReport } from "../dock/hooks/usePillReport";
@@ -88,15 +89,17 @@ import { hideSurface, logFail, quiet, retryOnce, setDockMenuOpen } from "../fail
 
 export const DockSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
-  // Lens Magic in the Dock (all off until AI is turned on; docs/AI_SURFACES.md §3).
+  // Ask in the Dock's search field and suggested apps (off until AI is turned on). The Dock has
+  // no Lens Magic button of its own (DESIGN.md §3.8).
   const aiOn = !!config?.ai?.enabled;
   const askMode = useAskMode(aiOn);
   const [askPrompt, setAskPrompt] = useState<string | null>(null);
   const [askCtx, setAskCtx] = useState<AiContext | undefined>(undefined);
-  const [aiDropPaths, setAiDropPaths] = useState<string[] | null>(null);
   // Day/night theme schedule runs from the Dock only, so exactly one window applies it.
   useThemeSchedule(config, updateConfig, true);
   const runningWindows = useRunningWindows(900);
+  // Lens Browser is a Lens window, so it never shows in runningWindows: its pin asks the browser.
+  const browserOpen = useBrowserOpen();
   // Apps asking for attention (taskbar flash): urgent colour, one bounce, highlight until activated.
   const attention = useAttention(runningWindows);
   const [pinnedIcons, setPinnedIcons] = useState<Record<string, string | null>>({});
@@ -729,7 +732,7 @@ export const DockSurface: React.FC = () => {
   }, []);
 
   const pulseHwnds = useMinimizePulse(runningWindows, (config?.dock as DockExtras | undefined)?.minimizeFeedback === true);
-  const dropKey = useFileDrop((config?.dock as DockExtras | undefined)?.fileDropOpen === true, aiOn, setAiDropPaths);
+  const dropKey = useFileDrop((config?.dock as DockExtras | undefined)?.fileDropOpen === true);
 
   usePillReport(pillRef, splitPillRef, dockSearchOpenRef, config?.dock as (DockExtras & { iconSize?: number }) | undefined, [
     dockVisible,
@@ -1314,31 +1317,8 @@ export const DockSurface: React.FC = () => {
             </div>
           </div>
 
-          {aiOn && !dockSearchOpen && (
-            <div
-              className="dock-item-wrap"
-              data-dock-drag-key="ai-drop"
-              data-dock-ai-drop="true"
-              onContextMenu={(e) => {
-                // Right-click the sparkle: Lens Mini anchored above the Dock (docs/COMMAND.md (b)).
-                e.preventDefault();
-                const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                // Physical pixels from the window's own position: right on every display's Dock.
-                void screenPoint(r.left + r.width / 2, r.top)
-                  .then((p) => invoke("show_command_cmd", { payload: { layout: "mini", anchor: `dock:${p.x}:${p.y}` } }))
-                  .catch(dockFail("open Lens Mini"));
-              }}
-            >
-              <DropSparkle
-                active={dropKey === "ai-drop"}
-                onClick={() => {
-                  askMode.setMode("ask");
-                  openInDockLauncher();
-                }}
-              />
-            </div>
-          )}
-
+          {/* No Lens Magic button on the Dock: Magic is the Top Bar orb, its shortcut and Lens Browser
+              (DESIGN.md §3.8). Ask still lives inside the Dock's search field (Tab). */}
           <div className="dock-divider" />
 
           {aiOn && (
@@ -1368,23 +1348,10 @@ export const DockSurface: React.FC = () => {
             />
           )}
 
-          {aiDropPaths && (
-            <div className="dock-ai-drop-anchor">
-              <DropToAiMenu
-                paths={aiDropPaths}
-                onClose={() => setAiDropPaths(null)}
-                onAsk={(prompt, ctx) => {
-                  setAiDropPaths(null);
-                  setAskCtx(ctx);
-                  setAskPrompt(prompt);
-                }}
-              />
-            </div>
-          )}
-
         {/* Pinned apps (open windows sit on their pinned slot), then running apps that aren't pinned. */}
         {pinnedRows.map(({ app, wins, primaryWin }) => {
-          const iconSrc = primaryWin?.iconDataUrl || pinnedIcons[app.path];
+          const browserPin = isBrowserPin(app.path);
+          const iconSrc = browserPin ? lensAppIconUrl("browser") : primaryWin?.iconDataUrl || pinnedIcons[app.path];
           const itemKey = `pin-${app.id}`;
           const isSpotify =
             app.name.toLowerCase().includes("spotify") ||
@@ -1413,6 +1380,7 @@ export const DockSurface: React.FC = () => {
                 unread: notifBadgeFor(notifCounts, app.name, primaryWin?.processName, app.path.split(/[\\/]/).pop()),
                 urgent: attentionFor(attention, app.path, ...wins.map((w) => w.exePath), ...wins.map((w) => w.processName)),
                 coreBadge: coreBadges[app.path],
+                lensOpen: browserPin && browserOpen,
               }}
               dragging={dragKey === itemKey}
               dragOver={dragOverKey === itemKey}

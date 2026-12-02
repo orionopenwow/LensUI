@@ -156,6 +156,8 @@ pub struct BrowserView {
     pub glance: Option<String>,
     /// The tab playing in the mini player, if Lens popped one out.
     pub pip: Option<String>,
+    /// The Lens Browser window is open (its Dock pin shows the running mark; DESIGN.md §3.8).
+    pub open: bool,
 }
 
 pub fn view_of(r: &Runtime) -> BrowserView {
@@ -167,6 +169,7 @@ pub fn view_of(r: &Runtime) -> BrowserView {
         unlocked: r.unlocked.iter().cloned().collect(),
         glance: r.glance.as_ref().map(|(u, _)| u.clone()),
         pip: r.pip_tab.clone(),
+        open: r.window.is_some(),
         state: r.state.clone(),
     }
 }
@@ -221,6 +224,8 @@ pub fn open_frame(app: &AppHandle) -> Result<Window, String> {
         }
     });
     rt().window = Some(window.clone());
+    // Tell the Dock (Lens Browser's pin) the window is open, also when it opened by itself.
+    emit_state(app);
     Ok(window)
 }
 

@@ -89,13 +89,13 @@
     "Theme": 16,
     "Theme schedule": 1,
     "Top bar": 8,
-    "Wallpaper & Playground": 19,
+    "Wallpaper & Playground": 21,
     "Widgets": 2,
     "Window frames": 8,
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 239,
+  "count": 241,
   "entries": [
     {
       "capability": "change_settings",
@@ -625,9 +625,9 @@
     {
       "capability": "destructive",
       "category": "Internal",
-      "default": 5,
+      "default": 6,
       "description": "Sets the config version option under Internal.",
-      "example": "{\"args\":{\"changes\":{\"configVersion\":6}},\"tool\":\"lens_set\"}",
+      "example": "{\"args\":{\"changes\":{\"configVersion\":7}},\"tool\":\"lens_set\"}",
       "label": "Config version",
       "path": "configVersion",
       "reversible": true,
@@ -3615,6 +3615,21 @@
     {
       "capability": "change_look",
       "category": "Wallpaper & Playground",
+      "default": {},
+      "description": "Sets the per screen option under Wallpaper & Playground.",
+      "example": "{\"args\":{\"changes\":{\"wallpaper.perScreen\":{}}},\"tool\":\"lens_set\"}",
+      "label": "Per screen",
+      "path": "wallpaper.perScreen",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "type": "object"
+      },
+      "store": "wallpaper"
+    },
+    {
+      "capability": "change_look",
+      "category": "Wallpaper & Playground",
       "default": false,
       "description": "Sets the ripples option under Wallpaper & Playground.",
       "example": "{\"args\":{\"changes\":{\"wallpaper.ripples\":true}},\"tool\":\"lens_set\"}",
@@ -3684,6 +3699,22 @@
       "risk": "low",
       "schema": {
         "type": "object"
+      },
+      "store": "wallpaper"
+    },
+    {
+      "capability": "change_look",
+      "category": "Wallpaper & Playground",
+      "default": "same",
+      "description": "Sets the screens option under Wallpaper & Playground.",
+      "example": "{\"args\":{\"changes\":{\"wallpaper.screens\":\"same\"}},\"tool\":\"lens_set\"}",
+      "label": "Screens",
+      "path": "wallpaper.screens",
+      "reversible": true,
+      "risk": "low",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
       },
       "store": "wallpaper"
     },

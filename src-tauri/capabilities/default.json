@@ -15,6 +15,7 @@
     "launcher",
     "overview",
     "wallpaper",
+    "wallpaper-*",
     "cursorfx",
     "playground-idle",
     "command",

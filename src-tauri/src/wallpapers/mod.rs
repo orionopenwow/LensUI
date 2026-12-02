@@ -696,6 +696,18 @@ fn link_into_wallpapers(item: &LibraryItem) -> Result<String, String> {
     Ok(name)
 }
 
+/// Library ids of the linked copies (`lib-<id>.<ext>`) that other screens show.
+pub(crate) fn screen_linked_ids(s: &win_wallpaper::WallpaperSettings) -> Vec<String> {
+    s.per_screen
+        .values()
+        .filter(|c| c.show == "file")
+        .filter_map(|c| c.file.strip_prefix("lib-"))
+        .filter_map(|rest| rest.split('.').next())
+        .filter(|id| is_item_id(id))
+        .map(str::to_string)
+        .collect()
+}
+
 /// Removes linked copies the history no longer needs. Only `lib-<id>.<ext>` files in our own
 /// wallpapers folder are ever touched.
 fn prune_linked(keep: &[String]) {
@@ -745,7 +757,9 @@ pub fn set_current(id: &str) -> Result<Switched, String> {
     }
     lib.last_change_ms = now_ms();
     save(&lib)?;
-    let keep: Vec<String> = lib.history.iter().rev().take(KEEP_LINKED).cloned().collect();
+    let mut keep: Vec<String> = lib.history.iter().rev().take(KEEP_LINKED).cloned().collect();
+    // Pictures another screen shows ("Different on each") stay too.
+    keep.extend(screen_linked_ids(&win_wallpaper::load_settings()));
     prune_linked(&keep);
     Ok(Switched { id: item.id, name: item.name, file, crossfade_ms: lib.settings.auto.crossfade_ms })
 }

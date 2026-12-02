@@ -176,6 +176,17 @@ pub fn is_store_pin(path: &str) -> bool {
     path.trim().eq_ignore_ascii_case(STORE_PIN)
 }
 
+/// The Dock pin for Lens Browser: it opens Lens Browser. Pinned by default (config.rs) and added
+/// once to existing Docks by the config v6 migration (win_backup.rs), so the browser is one click
+/// away after install (DESIGN.md §3.8). Mirrors BROWSER_PIN in src/dock/browserPin.ts.
+pub const BROWSER_PIN: &str = "lens-surface:browser";
+pub const BROWSER_PIN_ID: &str = "lens-browser";
+pub const BROWSER_PIN_NAME: &str = "Lens Browser";
+
+pub fn is_browser_pin(path: &str) -> bool {
+    path.trim().eq_ignore_ascii_case(BROWSER_PIN)
+}
+
 pub fn store_icon_data_url() -> String {
     format!("data:image/svg+xml,{}", percent_encode(&format!("{ICON_OPEN}<path d='{STORE_GLYPH}'/>{ICON_CLOSE}")))
 }
@@ -294,6 +305,7 @@ mod tests {
     fn pins_resolve_only_known_apps() {
         assert_eq!(pin_target("lens-app:timer"), Some("timer"));
         assert!(is_store_pin("lens-surface:apps") && !is_store_pin("lens-app:apps"));
+        assert!(is_browser_pin("lens-surface:browser") && is_browser_pin(" LENS-SURFACE:Browser ") && !is_browser_pin("lens-surface:apps"));
         assert!(store_icon_data_url().starts_with("data:image/svg+xml,"));
         assert_eq!(pin_target("lens-app:nope"), None);
         assert_eq!(pin_target("C:\\Windows\\notepad.exe"), None);
