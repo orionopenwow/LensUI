@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Lens Browser is one click away after install.** It is pinned first on the Dock (new installs,
+  and once on existing Docks; unpin it like any app and it stays gone), and the installer adds a
+  "Lens Browser" shortcut to the Start menu and, on a fresh install, the desktop. The Dock pin shows
+  the running mark while the browser is open. `lens-ui.exe --open-browser` opens it from anywhere.
 - **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
   gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
   Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,
@@ -139,6 +143,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **No Lens Magic button on the Dock.** Lens Magic lives in the Top Bar orb, its keyboard shortcut
+  and Lens Browser; the Dock's sparkle (and dropping files on it) is gone, also from existing Docks.
+  Ask in the Dock's search field (Tab) still works.
 - **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
   Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
   and close softly, instead of snapping open and shut. They still feel quick: everything is readable
@@ -179,6 +186,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Links from other apps open in a running Lens Browser.** With Lens Browser picked as the Windows
+  default browser and Lens already running, a link was refused instead of opening in a new tab.
 - **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
   its overlay over it (that knocked the game out of focus). It snips that screen straight to the
   clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says

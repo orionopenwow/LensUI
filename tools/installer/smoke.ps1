@@ -27,6 +27,12 @@ $UninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Product
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$Product.lnk"
 $DataDir = Join-Path $env:APPDATA "LensUI"
 $UninstLog = Join-Path $env:TEMP "LensUI-uninstall.log"
+# Lens Browser's shortcuts (src-tauri/windows/hooks.nsh, DESIGN.md §3.8).
+$BrowserStart = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Lens Browser.lnk"
+$BrowserDesk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Lens Browser.lnk"
+function LnkArgs([string]$path) {
+  try { (New-Object -ComObject WScript.Shell).CreateShortcut($path).Arguments } catch { "" }
+}
 $Probe = Join-Path $PSScriptRoot "..\e2e\probe.ps1"
 $env:LENS_SAFE_MODE_CHOICE = "normal"
 
@@ -85,6 +91,8 @@ Install-Silent "install"
 Check "lens-ui.exe installed" (Test-Path (Join-Path $InstallDir $Exe)) $InstallDir
 Check "uninstaller installed" (Test-Path (Join-Path $InstallDir "uninstall.exe"))
 Check "Start menu entry" (Test-Path $StartMenu) $StartMenu
+Check "Lens Browser Start menu shortcut" ((Test-Path $BrowserStart) -and ((LnkArgs $BrowserStart) -eq "--open-browser")) $BrowserStart
+Check "Lens Browser desktop shortcut" ((Test-Path $BrowserDesk) -and ((LnkArgs $BrowserDesk) -eq "--open-browser")) $BrowserDesk
 Check "Apps & features entry" (Test-Path $UninstKey)
 $ver = (Get-ItemProperty $UninstKey -ErrorAction SilentlyContinue).DisplayVersion
 Check "entry has a version" ([bool]$ver) "$ver"
@@ -112,6 +120,7 @@ Start-Process -FilePath (Join-Path $InstallDir "uninstall.exe") -ArgumentList "/
 Check "uninstall removes the Apps & features entry" (Wait-Until { -not (Test-Path $UninstKey) } 120)
 Check "uninstall removes lens-ui.exe" (Wait-Until { -not (Test-Path (Join-Path $InstallDir $Exe)) } 30)
 Check "uninstall removes the Start menu entry" (-not (Test-Path $StartMenu))
+Check "uninstall removes the Lens Browser shortcuts" (-not (Test-Path $BrowserStart) -and -not (Test-Path $BrowserDesk))
 Check "no Lens process left" (Wait-Until { -not (Running) } 10)
 Check "taskbar visible" (TaskbarVisible)
 $hasLog = Wait-Until { Test-Path $UninstLog } 10

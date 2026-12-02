@@ -1,5 +1,5 @@
 /**
- * The Dock's sparkle as a drop target: drop files on it and pick Summarise, Transcribe, Suggest better
+ * A sparkle drop target (no longer mounted on the Dock, DESIGN.md §3.8; kept for the AI gallery): drop files on it and pick Summarise, Transcribe, Suggest better
  * names, Ask about it, or Add to Shelf. Transcription runs through W6-C's transcribe_file and shows live
  * progress; the other actions open the compact Ask panel with the files attached as chips.
  *
@@ -17,7 +17,7 @@ import "./aiDock.css";
 import { fillStyle } from "../../ui/motion";
 
 export const DropSparkle: React.FC<{ active: boolean; onClick?: () => void; label?: string }> = ({ active, onClick, label = "Ask AI" }) => (
-  <button type="button" data-guide-id="dock.sparkle" className={`ai-sparkle ${active ? "is-drop" : ""}`} aria-label={active ? "Drop files to use them with AI" : label} onClick={onClick}>
+  <button type="button" className={`ai-sparkle ${active ? "is-drop" : ""}`} aria-label={active ? "Drop files to use them with AI" : label} onClick={onClick}>
     <Sparkles size={18} strokeWidth={2.3} aria-hidden="true" />
   </button>
 );

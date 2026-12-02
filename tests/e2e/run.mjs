@@ -847,6 +847,35 @@ const SCENARIOS = [
     },
   },
   {
+    id: "dock-browser-pin",
+    title: "the Dock has no Lens Magic button (AI on), and its Lens Browser pin opens the browser and shows it running (DESIGN.md §3.8)",
+    async run(s) {
+      const dock = surfaces(s).dock;
+      const prev = await invoke(dock, "get_config");
+      const pinSel = '[data-dock-launch-path="lens-surface:browser"]';
+      try {
+        await updateConfig(dock, (c) => { c.ai = { ...(c.ai || {}), enabled: true }; c.dock.autoHide = "never"; });
+        await sleep(1200);
+        // Magic's doors are the Top Bar orb, its shortcut and Lens Browser: never the Dock.
+        const magic = await dock.locator(".ai-sparkle, [data-dock-ai-drop]").count();
+        if (magic) throw new Error(`the Dock shows a Lens Magic button (${magic})`);
+        // A fresh profile has Lens Browser pinned first.
+        if (!prev.dock.pinnedApps.some((p) => p.path === "lens-surface:browser")) throw new Error(`Lens Browser is not pinned by default: ${JSON.stringify(prev.dock.pinnedApps.map((p) => p.path))}`);
+        const pin = dock.locator(pinSel);
+        await pin.waitFor({ state: "attached", timeout: 5000 }).catch(() => { throw new Error("no Lens Browser pin on the Dock"); });
+        await shot(dock, "dock-browser-pin");
+        await domClick(pin.locator("button.dock-item"));
+        const br = await waitForSurface(s, "browser", 30000);
+        await pin.locator(".dock-indicator").waitFor({ state: "attached", timeout: 8000 }).catch(() => { throw new Error("the Lens Browser pin shows no running mark while the browser is open"); });
+        await shot(dock, "dock-browser-pin-running");
+        await br.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "browser" }).catch(() => null)).catch(() => {});
+        await pin.locator(".dock-indicator").waitFor({ state: "detached", timeout: 8000 }).catch(() => { throw new Error("the running mark stayed after the browser closed"); });
+      } finally {
+        await updateConfig(dock, (c) => { c.ai = prev.ai; c.dock.autoHide = prev.dock.autoHide; });
+      }
+    },
+  },
+  {
     id: "magic-dashboard",
     title: "Magic Dashboard: off by default, opens from Command when on, shows its lanes, closes every way",
     async run(s) {
