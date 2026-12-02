@@ -1103,7 +1103,11 @@ unsafe fn sync_all_windows(mode: Resample) {
                 // Checked on every sync, not only while settling: a title bar that stops showing
                 // Lens's colour (an app repainting, a theme or DPI change) hides the dots on the
                 // next tick (220 ms), and every focus, move, resize or maximise syncs at once.
-                chk = chk.record(check_known(target, x, y, colour));
+                // Not while the window is still changing size (a maximise or snap animation): the
+                // screen there is mid-flight; the dots are hidden until it settles anyway.
+                if !quiet {
+                    chk = chk.record(check_known(target, x, y, colour), now);
+                }
                 CHECKS.with(|c| c.borrow_mut().insert(key, (chk, tw, th, dpi)));
                 let rows = vec![colour; target.cap_h.max(1) as usize];
                 (rows, !quiet && chk.may_show(now.saturating_sub(slot.created_ms)))

@@ -142,10 +142,12 @@ pub fn judge(known: u32, rows: &[Vec<Option<u32>>]) -> Seen {
     }
 }
 
-/// Mismatching reads in a row before Lens gives up on a window (about 0.7 s of settle ticks):
-/// long enough for a fade or an open animation to finish, short enough that a title bar Lens
-/// can't colour never carries dots for long.
+/// Lens gives up on a window's known colour only after at least this many mismatching reads in a
+/// row that span at least [`GIVE_UP_AFTER_MS`]: a burst of reads during a maximise, snap or open
+/// animation (many syncs within a few hundred ms) must never give up on a window whose title bar
+/// is simply still moving. The dots are hidden from the first mismatch either way.
 pub const GIVE_UP_AFTER: u8 = 3;
+pub const GIVE_UP_AFTER_MS: u64 = 1_500;
 /// A new overlay with nothing readable beside it shows after this long anyway (the colour is
 /// known; only the check was impossible).
 pub const SHOW_UNCHECKED_AFTER_MS: u64 = 400;
@@ -154,19 +156,23 @@ pub const SHOW_UNCHECKED_AFTER_MS: u64 = 400;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Check {
     pub misses: u8,
+    /// When the current run of mismatches started.
+    pub first_miss_ms: u64,
     pub confirmed: bool,
     pub gave_up: bool,
 }
 
 impl Check {
-    /// Folds one read in.
-    pub fn record(self, seen: Seen) -> Check {
+    /// Folds one read, taken at `now_ms`, in.
+    pub fn record(self, seen: Seen, now_ms: u64) -> Check {
         match seen {
-            Seen::Match => Check { misses: 0, confirmed: true, gave_up: false },
+            Seen::Match => Check { misses: 0, first_miss_ms: 0, confirmed: true, gave_up: false },
             Seen::Unknown => self,
             Seen::Mismatch => {
                 let misses = self.misses.saturating_add(1);
-                Check { misses, confirmed: self.confirmed && misses < 2, gave_up: self.gave_up || misses >= GIVE_UP_AFTER }
+                let first_miss_ms = if self.misses == 0 { now_ms } else { self.first_miss_ms };
+                let long = now_ms.saturating_sub(first_miss_ms) >= GIVE_UP_AFTER_MS;
+                Check { misses, first_miss_ms, confirmed: self.confirmed && misses < 2, gave_up: self.gave_up || (misses >= GIVE_UP_AFTER && long) }
             }
         }
     }
@@ -363,27 +369,35 @@ mod tests {
         let c = Check::default();
         assert!(!c.may_show(0), "a new overlay waits for a check");
         assert!(c.may_show(SHOW_UNCHECKED_AFTER_MS), "nothing readable: the known colour shows after a short wait");
-        let c = c.record(Seen::Match);
+        let c = c.record(Seen::Match, 0);
         assert!(c.may_show(0));
-        let c = c.record(Seen::Unknown);
+        let c = c.record(Seen::Unknown, 0);
         assert!(c.may_show(0), "a covered strip changes nothing");
-        let c = c.record(Seen::Mismatch);
+        let c = c.record(Seen::Mismatch, 0);
         assert!(!c.may_show(10_000), "hidden at once while the screen disagrees");
-        let c = c.record(Seen::Match);
+        let c = c.record(Seen::Match, 0);
         assert!(c.may_show(0), "a fade that ends in the right colour shows again");
     }
 
     #[test]
     fn check_gives_up_after_repeated_disagreement() {
+        // A burst of mismatches during a maximise or snap animation: hidden, never given up.
         let mut c = Check::default();
-        for i in 0..GIVE_UP_AFTER {
-            assert!(!c.gave_up, "not before {GIVE_UP_AFTER} misses ({i})");
-            c = c.record(Seen::Mismatch);
+        for i in 0..20u64 {
+            c = c.record(Seen::Mismatch, 10_000 + i * 50);
+            assert!(!c.gave_up, "a 1 s burst must not give up ({i})");
+            assert!(!c.may_show(10_000));
         }
-        assert!(c.gave_up);
-        assert!(!c.record(Seen::Unknown).may_show(10_000));
+        assert!(c.record(Seen::Match, 11_100).may_show(0), "the animation ends: the dots show again");
+        // Disagreement that lasts: given up.
+        let mut c = Check::default();
+        for i in 0..8u64 {
+            c = c.record(Seen::Mismatch, 20_000 + i * 220);
+        }
+        assert!(c.gave_up, "1.5 s of disagreement gives up");
+        assert!(!c.record(Seen::Unknown, 0).may_show(10_000));
         // A later match revives it (a window that finally painted its caption).
-        assert!(c.record(Seen::Match).may_show(0));
+        assert!(c.record(Seen::Match, 0).may_show(0));
     }
 
     #[test]
