@@ -20,6 +20,12 @@ pub fn crop(img: &Img, r: &Rect) -> Option<Img> {
     Some(out)
 }
 
+/// True when every pixel is (nearly) black: what a screen read gives for a game Windows won't let
+/// other apps capture (exclusive full screen, some anti-cheat).
+pub fn is_blank(img: &Img) -> bool {
+    img.px.chunks_exact(4).all(|p| p[0] < 8 && p[1] < 8 && p[2] < 8)
+}
+
 pub fn encode_png(img: &Img, fast: bool) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     {
@@ -133,6 +139,17 @@ pub fn to_dib(img: &Img) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_black_screen_read_is_blank_and_a_real_one_is_not() {
+        let mut img = Img::new(4, 3);
+        for p in img.px.chunks_exact_mut(4) {
+            p.copy_from_slice(&[3, 2, 5, 255]);
+        }
+        assert!(is_blank(&img));
+        img.px[4] = 40;
+        assert!(!is_blank(&img));
+    }
 
     fn checker(w: u32, h: u32) -> Img {
         let mut img = Img::new(w, h);

@@ -167,6 +167,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
+  its overlay over it (that knocked the game out of focus). It snips that screen straight to the
+  clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says
+  so instead. The Snip editor also makes sure it has the keyboard when it opens, so Esc closes it
+  straight away.
 - **Snip no longer freezes the desktop; it now works like Snipping Tool.** Snip used to put a web
   page over the whole screen, and on multi-display PCs with mixed scaling that locked up Lens,
   stopped every Lens window and the mouse. The selection is now a native overlay, one window per

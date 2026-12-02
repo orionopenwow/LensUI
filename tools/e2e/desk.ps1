@@ -23,6 +23,7 @@
 #   key VK                      -> taps a virtual key (27 Esc, 13 Enter)
 #   hotkey                      -> Ctrl+Alt+X (Lens Snip's default shortcut)
 #   overlays                    -> {"count":n} visible Lens Snip overlay windows (one per display)
+#   game | game close           -> a borderless window over the primary display (a full-screen game)
 #   overlayinfo                 -> {"windows":[{hwnd,tid,pid,x,y,w,h}]} the visible overlay windows, for failure reports
 #   clip                        -> {"image":bool,"w":..,"h":..} image on the clipboard
 #   clipclear                   -> empties the clipboard
@@ -164,6 +165,7 @@ public static class Desk {
 }
 "@
 $notepad = $null
+$game = $null
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   $a = $line.Trim().Split(" ", 3)
   try {
@@ -218,6 +220,19 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
             [void][Desk]::SetForegroundWindow($h)
             $out = '{"ok":true}'
           } else { $out = '{"ok":false,"error":"no notepad window"}' }
+        }
+      }
+      "game" {
+        # A stand-in for a full-screen game: a borderless window covering the primary display.
+        if ($a[1] -eq "close") {
+          if ($game) { Stop-Process -Id $game.Id -Force -ErrorAction SilentlyContinue; $game = $null }
+          $out = '{"ok":true}'
+        } else {
+          $src = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = "Lens Test Game"; $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.BackColor = [System.Drawing.Color]::FromArgb(30, 120, 60); $f.Add_Shown({ $f.Activate() }); [System.Windows.Forms.Application]::Run($f)'
+          $game = Start-Process powershell -ArgumentList @("-NoProfile", "-STA", "-Command", $src) -PassThru -WindowStyle Hidden
+          $h = [IntPtr]::Zero
+          for ($i = 0; $i -lt 80 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $h = [Desk]::FindWindowW($null, "Lens Test Game") }
+          if ($h -ne [IntPtr]::Zero) { [void][Desk]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300; $out = '{"ok":true}' } else { $out = '{"ok":false,"error":"no game window"}' }
         }
       }
       "virtual" { $v = [System.Windows.Forms.SystemInformation]::VirtualScreen; $out = "{`"x`":$($v.X),`"y`":$($v.Y),`"w`":$($v.Width),`"h`":$($v.Height)}" }
