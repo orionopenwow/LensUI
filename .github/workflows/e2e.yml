@@ -312,7 +312,16 @@ jobs:
         shell: pwsh
         run: node tests/e2e/snip.mjs
 
-      - name: Window buttons on real apps (browsers left alone, no strip on classic apps)
+      - name: VS Code for the window-button test (an Electron app)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://update.code.visualstudio.com/latest/win32-x64-archive/stable" -OutFile "$env:RUNNER_TEMP\code.zip"
+          Expand-Archive "$env:RUNNER_TEMP\code.zip" "$env:RUNNER_TEMP\vscode" -Force
+          "CODE_EXE=$env:RUNNER_TEMP\vscode\Code.exe" >> $env:GITHUB_ENV
+
+      - name: Window buttons on real apps (look and clicks on classic apps, browsers, VS Code)
         if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
         shell: pwsh
         run: node tests/e2e/caption.mjs

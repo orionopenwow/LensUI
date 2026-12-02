@@ -12,6 +12,10 @@
 #       against the real title bar just left of the overlay on that row. `worst` is the largest
 #       channel difference over all rows, `badRows` how many rows differ by more than 2.
 #   shot PATH X Y W H         -> PNG of a screen rectangle (for the failure report)
+#   state HWND                -> {"exists","visible","iconic","zoomed","dpi"}
+#   restore HWND              -> un-minimises / un-maximises the window
+#   move X Y                  -> moves the real cursor
+#   click X Y                 -> left click with the real cursor at X,Y
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -35,6 +39,16 @@ public static class Cap {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint f, IntPtr e);
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
+  public static string State(IntPtr h) {
+    bool e = IsWindow(h);
+    return "{\"exists\":" + (e ? "true" : "false") + ",\"visible\":" + (e && IsWindowVisible(h) ? "true" : "false") + ",\"iconic\":" + (e && IsIconic(h) ? "true" : "false") + ",\"zoomed\":" + (e && IsZoomed(h) ? "true" : "false") + ",\"dpi\":" + (e ? GetDpiForWindow(h) : 0) + "}";
+  }
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(120); mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int n);
 
   public static RECT Frame(IntPtr h) {
@@ -132,6 +146,10 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       "front" { [Cap]::Front([IntPtr][int64]$a[1]); "{""ok"":true}" }
       "info" { [Cap]::Info([IntPtr][int64]$a[1]) }
       "scan" { [Cap]::Scan() }
+      "state" { [Cap]::State([IntPtr][int64]$a[1]) }
+      "restore" { [Cap]::ShowWindow([IntPtr][int64]$a[1], 9) | Out-Null; "{""ok"":true}" }
+      "move" { [Cap]::SetCursorPos([int]$a[1], [int]$a[2]) | Out-Null; "{""ok"":true}" }
+      "click" { [Cap]::Click([int]$a[1], [int]$a[2]); "{""ok"":true}" }
       "shot" { [Cap]::Shot($a[1], [int]$a[2], [int]$a[3], [int]$a[4], [int]$a[5]); "{""ok"":true}" }
       default { "{""error"":""unknown command""}" }
     }

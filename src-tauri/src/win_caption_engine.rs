@@ -15,6 +15,7 @@ use windows::Win32::Graphics::Gdi::{
     BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS, MONITORINFO,
     MONITOR_DEFAULTTONEAREST, SRCCOPY,
 };
+use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -41,6 +42,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_APP_SYNC: u32 = WM_USER + 42;
+const WM_NULL_MSG: u32 = 0x0000;
+/// `PrintWindow` flag: the window as Windows composes it (GPU content included).
+const PW_RENDERFULLCONTENT: u32 = 2;
 const MAX_POOL_SLOTS: usize = 12;
 
 use crate::caption_paint::{self as paint, BASE_H};
@@ -69,8 +73,6 @@ static EXCLUDED: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::ne
 /// window lets the overlay follow the caption until it settles.
 const SETTLE_AFTER_EVENT_MS: u64 = 1_400;
 const SETTLE_AFTER_CONFIG_MS: u64 = 2_500;
-/// A new overlay stays hidden (the native buttons show) until two reads agree or this passes.
-const SHOW_NEW_AFTER_MS: u64 = 900;
 
 fn now_ms() -> u64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
@@ -179,9 +181,10 @@ thread_local! {
     static COVERS: RefCell<HashSet<isize>> = RefCell::new(HashSet::new());
     /// A press on the green dot that may become a hold, per overlay.
     static PRESSES: RefCell<HashMap<isize, crate::size_flyout::Press>> = RefCell::new(HashMap::new());
-    /// Per window and overlay row: which candidate strip beside the overlay shows the title bar's
-    /// own colour (`caption_paint::calibrate`), from the last read taken while the overlay was hidden.
-    static CALIB: RefCell<HashMap<isize, Vec<Option<u8>>>> = RefCell::new(HashMap::new());
+    /// Per app-drawn title bar: the rows from the last trusted window picture (`None` after an
+    /// untrusted one), when it was taken, and the screen beside the dots at that moment (a change
+    /// there takes a new picture at once).
+    static PICS: RefCell<HashMap<isize, (Option<Vec<u32>>, u64, Vec<Vec<Option<u32>>>)>> = RefCell::new(HashMap::new());
     /// Per window: the screen check of the colour Lens set (`caption_known::Check`), and the
     /// window size it was made at (a resize starts it afresh).
     static CHECKS: RefCell<HashMap<isize, (known::Check, i32, i32, u32)>> = RefCell::new(HashMap::new());
@@ -341,109 +344,143 @@ unsafe fn owns(target: HWND, x: i32, y: i32) -> bool {
     !hit.0.is_null() && (hit == target || GetAncestor(hit, GA_ROOT) == target)
 }
 
-/// Reads the title bar's colour for each overlay row (see "Calibrated colour sampling" in
-/// `caption_paint`). One screen capture covers the candidate strips beside the overlay and, while
-/// the overlay is hidden, the area under it. `hidden`: the overlay is not on screen, so the area
-/// under it shows the native buttons on the title bar's own colour; that read is the truth for
-/// every row and recalibrates which strip to follow. Otherwise the calibrated strips are followed.
-#[allow(clippy::too_many_arguments)]
-unsafe fn read_title_rows(key: isize, target: &EnumTarget, ov_x: i32, ov_y: i32, prev: &[u32], fallback: u32, hidden: bool) -> Vec<u32> {
-    let (w, h, pad, side) = (target.cap_w, target.cap_h.max(1), target.pad, target.side);
-    let base_w = w - pad;
-    let (_, cols) = paint::sample_strip(base_w);
-    // Title bar beside the overlay on its outer side (on the left, the cover owns the right end).
-    let room = if side == SIDE_LEFT { (target.rect.right - w) - (ov_x + w) } else { ov_x - target.rect.left };
-    let strips = paint::candidate_strips(base_w, room);
-    let far = strips.last().map(|d| d + cols).unwrap_or(0);
-    // The captured block, in screen x.
-    let (bx0, bx1) = if side == SIDE_LEFT {
-        (if hidden { ov_x } else { ov_x + w }, ov_x + w + far)
-    } else {
-        (ov_x - far, if hidden { ov_x + w } else { ov_x })
-    };
-    if !hidden && strips.is_empty() {
-        // No title bar beside the overlay to read: keep the colours of the last hidden read.
-        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
-    }
-    let bw = bx1 - bx0;
-    let Some(block) = capture(bx0, ov_y, bw, h) else {
-        return vec![fallback; h as usize];
-    };
-    let bwu = bw as usize;
-    // Strip i's first screen column.
-    let strip_x = |i: usize| -> i32 {
-        let d = strips[i];
-        if side == SIDE_LEFT { ov_x + w + d } else { ov_x - d - cols }
-    };
-    let mut owned_cache: HashMap<(usize, usize), bool> = HashMap::new();
-    let mut strip = |y: usize, i: usize| -> Option<u32> {
-        if i >= strips.len() {
-            return None;
-        }
-        let sx = strip_x(i);
-        let mine = *owned_cache.entry((y, i)).or_insert_with(|| owns(target.hwnd, sx + cols / 2, ov_y + y as i32));
-        if !mine {
-            return None;
-        }
-        paint::row_median(&block, bwu, y, (sx - bx0) as usize, cols as usize)
-    };
-
-    if hidden {
-        let ox = (ov_x - bx0) as usize;
-        let mid = ov_x + w / 2;
-        let truth: Vec<Option<u32>> = (0..h as usize)
-            .map(|y| if owns(target.hwnd, mid, ov_y + y as i32) { paint::row_median(&block, bwu, y, ox, w as usize) } else { None })
-            .collect();
-        let map = paint::calibrate(&truth, strips.len(), &mut strip);
-        // Only rows the strips beside the overlay agree with (or that sit in line with them) are
-        // painted: the screen may not have shown the title bar under the overlay at that moment.
-        let truth = paint::checked_truth(&truth, &map, |y| (0..strips.len()).any(|i| strip(y, i).is_some()));
-        CALIB.with(|c| c.borrow_mut().insert(key, map));
-        return paint::fill_rows(&truth, fallback);
-    }
-
-    let mut map = CALIB.with(|c| c.borrow().get(&key).cloned()).unwrap_or_default();
-    if map.len() != h as usize || prev.len() != h as usize {
-        // Calibrated for another size: keep the colours until the next hidden read.
-        return if prev.len() == h as usize { prev.to_vec() } else { vec![fallback; h as usize] };
-    }
-    let rows = paint::follow(prev, &mut map, &mut strip);
-    CALIB.with(|c| c.borrow_mut().insert(key, map));
-    rows
+/// The title bar beside the overlay on screen: up to four strips on its outer side, middle rows
+/// of the caption, as medians (`None` where another window covers a strip).
+struct StripRead {
+    /// Each strip's first screen column.
+    xs: Vec<i32>,
+    cols: i32,
+    /// Overlay rows read, `y0..y0 + rows.len()`.
+    y0: i32,
+    rows: Vec<Vec<Option<u32>>>,
 }
 
-/// Checks the colour Lens set against the screen: the title bar in up to four strips beside the
-/// overlay, on the middle rows of the caption (away from the window border). Only strips that
-/// belong to the window count. Never paints anything; `caption_known::judge` decides.
-unsafe fn check_known(target: &EnumTarget, ov_x: i32, ov_y: i32, colour: u32) -> known::Seen {
+unsafe fn screen_strips(target: &EnumTarget, ov_x: i32, ov_y: i32) -> Option<StripRead> {
     let (w, h, pad, side) = (target.cap_w, target.cap_h.max(1), target.pad, target.side);
     let base_w = w - pad;
     let (_, cols) = paint::sample_strip(base_w);
     let room = if side == SIDE_LEFT { (target.rect.right - w) - (ov_x + w) } else { ov_x - target.rect.left };
     let mut strips = paint::candidate_strips(base_w, room);
     strips.truncate(4);
-    let Some(&last) = strips.last() else {
-        return known::Seen::Unknown;
-    };
-    let far = last + cols;
+    let far = strips.last()? + cols;
     let bx0 = if side == SIDE_LEFT { ov_x + w } else { ov_x - far };
-    let Some(block) = capture(bx0, ov_y, far, h) else {
-        return known::Seen::Unknown;
-    };
-    let strip_x = |d: i32| if side == SIDE_LEFT { ov_x + w + d } else { ov_x - d - cols };
+    let block = capture(bx0, ov_y, far, h)?;
+    let xs: Vec<i32> = strips.iter().map(|&d| if side == SIDE_LEFT { ov_x + w + d } else { ov_x - d - cols }).collect();
     let mid_y = ov_y + h / 2;
-    let owned: Vec<bool> = strips.iter().map(|&d| owns(target.hwnd, strip_x(d) + cols / 2, mid_y)).collect();
-    let (y0, y1) = ((h * 3 / 10) as usize, ((h * 7 / 10) as usize).max((h * 3 / 10) as usize + 1));
-    let rows: Vec<Vec<Option<u32>>> = (y0..y1.min(h as usize))
+    let owned: Vec<bool> = xs.iter().map(|&x| owns(target.hwnd, x + cols / 2, mid_y)).collect();
+    let (y0, y1) = (h * 3 / 10, (h * 7 / 10).max(h * 3 / 10 + 1).min(h));
+    let rows = (y0..y1)
         .map(|y| {
-            strips
-                .iter()
+            xs.iter()
                 .zip(&owned)
-                .map(|(&d, &mine)| if mine { paint::row_median(&block, far as usize, y, (strip_x(d) - bx0) as usize, cols as usize) } else { None })
+                .map(|(&x, &mine)| if mine { paint::row_median(&block, far as usize, y as usize, (x - bx0) as usize, cols as usize) } else { None })
                 .collect()
         })
         .collect();
-    known::judge(colour, &rows)
+    Some(StripRead { xs, cols, y0, rows })
+}
+
+/// Checks the colour Lens set against the screen beside the overlay. Never paints anything;
+/// `caption_known::judge` decides.
+unsafe fn check_known(target: &EnumTarget, ov_x: i32, ov_y: i32, colour: u32) -> known::Seen {
+    match screen_strips(target, ov_x, ov_y) {
+        Some(read) => known::judge(colour, &read.rows),
+        None => known::Seen::Unknown,
+    }
+}
+
+/// What a window picture gave.
+enum Picture {
+    /// The title bar's colour on every overlay row, confirmed against the screen.
+    Rows(Vec<u32>),
+    /// The picture can't be trusted (not plain under the dots, or it disagrees with the screen).
+    Unreliable,
+    /// The app didn't answer in time or the picture failed: try again later.
+    Busy,
+}
+
+/// Reads an app-drawn title bar from a picture of just that window (`PrintWindow` with
+/// `PW_RENDERFULLCONTENT`), so neither Lens's dots nor anything else on screen is in it, and
+/// checks it against the screen beside the dots (`caption_known::picture_rows`,
+/// `caption_known::picture_agrees`).
+unsafe fn picture_read(target: &EnumTarget, ov_x: i32, ov_y: i32) -> Picture {
+    let hwnd = target.hwnd;
+    // A hung app would hold this thread inside PrintWindow: ask it first, with a short timeout.
+    let mut res = 0usize;
+    if SendMessageTimeoutW(hwnd, WM_NULL_MSG, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 60, Some(&mut res)).0 == 0 {
+        return Picture::Busy;
+    }
+    let mut wr = RECT::default();
+    if GetWindowRect(hwnd, &mut wr).is_err() {
+        return Picture::Busy;
+    }
+    let (pw, ph) = (wr.right - wr.left, wr.bottom - wr.top);
+    if pw <= 0 || ph <= 0 || pw > 10_000 || ph > 10_000 {
+        return Picture::Busy;
+    }
+    let screen_dc = GetDC(None);
+    if screen_dc.is_invalid() {
+        return Picture::Busy;
+    }
+    let mem_dc = CreateCompatibleDC(screen_dc);
+    let bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: pw,
+            biHeight: -ph,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+    let mut pic: Option<Vec<u32>> = None;
+    if let Ok(hbmp) = CreateDIBSection(mem_dc, &bmi, DIB_RGB_COLORS, &mut bits, None, 0) {
+        if !bits.is_null() {
+            let old = SelectObject(mem_dc, hbmp);
+            if PrintWindow(hwnd, mem_dc, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool() {
+                pic = Some(std::slice::from_raw_parts(bits as *const u32, (pw * ph) as usize).iter().map(|c| c & 0x00FF_FFFF).collect());
+            }
+            SelectObject(mem_dc, old);
+        }
+        let _ = DeleteObject(hbmp);
+    }
+    let _ = DeleteDC(mem_dc);
+    let _ = ReleaseDC(None, screen_dc);
+    let Some(pic) = pic else { return Picture::Busy };
+
+    // The picture must show what the screen shows beside the dots.
+    if let Some(read) = screen_strips(target, ov_x, ov_y) {
+        let in_pic: Vec<Vec<Option<u32>>> = read
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(k, row)| {
+                let y = ov_y + read.y0 + k as i32 - wr.top;
+                read.xs
+                    .iter()
+                    .zip(row)
+                    .map(|(&x, seen)| {
+                        let px = x - wr.left;
+                        if seen.is_none() || y < 0 || y >= ph || px < 0 || px + read.cols > pw {
+                            None
+                        } else {
+                            paint::row_median(&pic, pw as usize, y as usize, px as usize, read.cols as usize)
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        if known::picture_agrees(&in_pic, &read.rows) == known::Seen::Mismatch {
+            return Picture::Unreliable;
+        }
+    }
+    match known::picture_rows(&pic, pw as usize, ov_x - wr.left, ov_y - wr.top, target.cap_w, target.cap_h.max(1)) {
+        Ok(rows) => Picture::Rows(rows),
+        Err(_) => Picture::Unreliable,
+    }
 }
 
 /// Median of the row colours (for the slot's summary colour and the fallback of the next read).
@@ -795,7 +832,7 @@ unsafe fn clear_all_slots() {
             ROWS.with(|r| r.borrow_mut().clear());
             PROBES.with(|p| p.borrow_mut().clear());
             LEFT_FREE.with(|p| p.borrow_mut().clear());
-            CALIB.with(|p| p.borrow_mut().clear());
+            PICS.with(|p| p.borrow_mut().clear());
             CHECKS.with(|p| p.borrow_mut().clear());
         });
     });
@@ -928,7 +965,7 @@ unsafe fn sync_all_windows(mode: Resample) {
                 ROWS.with(|r| r.borrow_mut().remove(&key));
                 PROBES.with(|p| p.borrow_mut().remove(&key));
                 LEFT_FREE.with(|p| p.borrow_mut().remove(&key));
-                CALIB.with(|p| p.borrow_mut().remove(&key));
+                PICS.with(|p| p.borrow_mut().remove(&key));
             }
             // A window Lens gave up on stays given up (no overlay, no re-checking) until it
             // closes, changes size or a setting/theme changes; every other check goes.
@@ -1072,18 +1109,27 @@ unsafe fn sync_all_windows(mode: Resample) {
                 (rows, !quiet && chk.may_show(now.saturating_sub(slot.created_ms)))
             }
             _ => {
-                let rows = if read_now {
-                    let prev = old_rows.clone().unwrap_or_default();
-                    read_title_rows(key, target, x, y, &prev, slot.bg_rgb, hidden)
-                } else {
-                    old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize])
-                };
-                let rows_changed = old_rows.as_deref() != Some(rows.as_slice());
-                // A new overlay waits until two reads agree (the app has painted its caption) or
-                // a short time has passed, so it never appears in a colour the title bar is only
-                // passing through.
-                let show = !quiet && (slot.shown || (!is_new_slot && !rows_changed) || now >= slot.created_ms + SHOW_NEW_AFTER_MS);
-                (rows, show)
+                // An app-drawn title bar: rows from a picture of just that window, checked
+                // against the screen beside the dots. A new picture after every event, whenever
+                // the screen beside the dots changes, and at least every 0.7 s; any doubt hides.
+                let beside = screen_strips(target, x, y).map(|r| r.rows).unwrap_or_default();
+                let (mut pic_rows, last_at, last_beside) = PICS.with(|p| p.borrow().get(&key).cloned()).unwrap_or((None, 0, Vec::new()));
+                let due = read_now || beside != last_beside || now >= last_at + known::PICTURE_EVERY_MS;
+                let mut taken = last_at;
+                if due && (now >= last_at + known::PICTURE_MIN_GAP_MS || last_at == 0) {
+                    taken = now;
+                    match picture_read(target, x, y) {
+                        Picture::Rows(r) if r.len() == target.cap_h.max(1) as usize => pic_rows = Some(r),
+                        Picture::Rows(_) | Picture::Unreliable => pic_rows = None,
+                        Picture::Busy => {}
+                    }
+                }
+                PICS.with(|p| p.borrow_mut().insert(key, (pic_rows.clone(), taken, beside)));
+                let _ = hidden;
+                match pic_rows {
+                    Some(rows) if rows.len() == target.cap_h.max(1) as usize => (rows, !quiet),
+                    _ => (old_rows.clone().unwrap_or_else(|| vec![slot.bg_rgb; target.cap_h.max(1) as usize]), false),
+                }
             }
         };
         let rows_changed = old_rows.as_deref() != Some(rows.as_slice());

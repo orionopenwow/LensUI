@@ -1,13 +1,13 @@
 // Window buttons on real windows (docs/WINDOW_STYLING.md, "Lens sets the colour, then paints").
 //
-// Starts the E2E build of Lens with window buttons on, opens real apps on the Windows runner and
-// samples every Lens window-button overlay on screen, active and inactive:
-//   1. Browsers and other apps that draw their own title bar (Chrome, Edge, Firefox) never get an
-//      overlay (with "Also on apps with their own title bar" off, the default).
-//   2. Every overlay that is on screen matches the real title bar beside it on every row: its
-//      background differs from the title bar by at most 2 per channel (no strip, no lines, no
-//      missing border).
-//   3. Classic apps get their buttons (at least Notepad), so the feature is really on.
+// Starts the E2E build of Lens with window buttons on, opens real apps on the Windows runner
+// (classic apps, Chrome, Edge and Firefox in light, dark and private windows, VS Code when the job
+// installed it) and checks, active and inactive:
+//   1. Visual: every app gets Lens's buttons, and every overlay on screen matches the real title
+//      bar beside it on every row: its background differs by at most 2 per channel (no strip, no
+//      lines, no missing border).
+//   2. Function: the real cursor clicks each dot: yellow minimises, green maximises and green
+//      again restores, red closes the window.
 // Writes tests/e2e/out/caption-report.json and a screenshot of every failure.
 //
 // Run on Windows after the E2E build: node tests/e2e/caption.mjs
@@ -51,15 +51,25 @@ const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
 const first = (...paths) => paths.find((p) => existsSync(p));
 const profile = () => mkdtempSync(join(tmpdir(), "lens-cap-"));
 
-// [name, exe, args, appDrawn]. appDrawn: the app draws its own title bar, so no overlay may show.
+const chromium = (extra = []) => () => ["--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile()}`, ...extra, "--new-window", "about:blank"];
+const chromeExe = first(join(pf, "Google/Chrome/Application/chrome.exe"), join(pf86, "Google/Chrome/Application/chrome.exe"));
+const edgeExe = first(join(pf86, "Microsoft/Edge/Application/msedge.exe"), join(pf, "Microsoft/Edge/Application/msedge.exe"));
+const firefoxExe = first(join(pf, "Mozilla Firefox/firefox.exe"), join(pf86, "Mozilla Firefox/firefox.exe"));
+const codeExe = process.env.CODE_EXE && existsSync(process.env.CODE_EXE) ? process.env.CODE_EXE : null;
+// [name, exe, args, window class to find it by (apps that hand off to another process), image to end]
 const APPS = [
-  ["Notepad", "notepad.exe", [], false],
-  ["Registry Editor", "regedit.exe", [], false],
-  ["Console", "conhost.exe", ["cmd.exe", "/k", "title Lens caption test"], false],
-  ["System Information", "msinfo32.exe", [], false],
-  ["Chrome", first(join(pf, "Google/Chrome/Application/chrome.exe"), join(pf86, "Google/Chrome/Application/chrome.exe")), () => ["--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile()}`, "--new-window", "about:blank"], true],
-  ["Edge", first(join(pf86, "Microsoft/Edge/Application/msedge.exe"), join(pf, "Microsoft/Edge/Application/msedge.exe")), () => ["--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile()}`, "--new-window", "about:blank"], true],
-  ["Firefox", first(join(pf, "Mozilla Firefox/firefox.exe"), join(pf86, "Mozilla Firefox/firefox.exe")), () => ["-new-instance", "-profile", profile(), "about:blank"], true],
+  ["Notepad", "notepad.exe", [], null, null],
+  ["Registry Editor", "regedit.exe", [], null, "regedit.exe"],
+  ["Console", "conhost.exe", ["cmd.exe", "/k", "title Lens caption test"], "ConsoleWindowClass", null],
+  ["System Information", "msinfo32.exe", [], null, "msinfo32.exe"],
+  ["Chrome", chromeExe, chromium(), "Chrome_WidgetWin_1", "chrome.exe"],
+  ["Chrome dark", chromeExe, chromium(["--force-dark-mode", "--enable-features=WebUIDarkMode"]), "Chrome_WidgetWin_1", "chrome.exe"],
+  ["Chrome incognito", chromeExe, chromium(["--incognito"]), "Chrome_WidgetWin_1", "chrome.exe"],
+  ["Edge", edgeExe, chromium(), "Chrome_WidgetWin_1", "msedge.exe"],
+  ["Edge InPrivate", edgeExe, chromium(["--inprivate"]), "Chrome_WidgetWin_1", "msedge.exe"],
+  ["Firefox", firefoxExe, () => ["-new-instance", "-profile", profile(), "about:blank"], "MozillaWindowClass", "firefox.exe"],
+  ["Firefox private", firefoxExe, () => ["-new-instance", "-profile", profile(), "-private-window", "about:blank"], "MozillaWindowClass", "firefox.exe"],
+  ["VS Code", codeExe, () => ["--new-window", "--user-data-dir", profile(), "--extensions-dir", profile(), "--disable-workspace-trust"], "Chrome_WidgetWin_1", "Code.exe"],
 ];
 
 const results = [];
@@ -73,7 +83,7 @@ try {
   s = await startLens();
   await page(s, "dock");
   await setConfig(s, (cfg) => {
-    cfg.windowControls = { ...cfg.windowControls, enabled: true, customTitleBars: false, position: "top-right" };
+    cfg.windowControls = { ...cfg.windowControls, enabled: true, customTitleBars: true, position: "top-right", order: "yellow-green-red" };
   });
   await sleep(1500);
 
@@ -82,67 +92,96 @@ try {
   for (let i = 0; i < 40 && !anchor; i++) { anchor = (await h(`find ${anchorProc.pid}`)).hwnd || undefined; if (!anchor) await sleep(250); }
   if (anchor) await h(`place ${anchor} 120 470 620 220`);
 
-  for (const [name, exe, argsOrFn, appDrawn] of APPS) {
+  const overlayOf = async (win) => (await h("scan")).overlays.find((o) => o.target === win);
+  const waitState = async (win, ok, ms) => {
+    let st;
+    for (let t0 = Date.now(); Date.now() - t0 < ms; await sleep(100)) { st = await h(`state ${win}`); if (ok(st)) return st; }
+    return null;
+  };
+  const waitOverlay = async (win, ms) => {
+    for (let t0 = Date.now(); Date.now() - t0 < ms; await sleep(120)) { const o = await overlayOf(win); if (o) return o; }
+    return null;
+  };
+  // A dot's centre on screen (caption_paint::button_centres: 58, 38 and 18 px in from the right
+  // edge at 96 DPI; order yellow, green, red).
+  const dot = (o, dpi, k) => ({ x: Math.round(o.x + o.w - [58, 38, 18][k] * (dpi / 96)), y: Math.round(o.y + o.h / 2) });
+
+  for (const [name, exe, argsOrFn, cls, image] of APPS) {
     if (!exe) { console.log(`skip ${name}: not installed on this runner`); results.push({ name, skipped: true }); continue; }
     const args = typeof argsOrFn === "function" ? argsOrFn() : argsOrFn;
     const proc = spawn(exe, args, { detached: true, stdio: "ignore" });
-    // Browsers hand off to another process: find the window by class when the pid has none.
-    const cls = { Chrome: "Chrome_WidgetWin_1", Edge: "Chrome_WidgetWin_1", Firefox: "MozillaWindowClass", Console: "ConsoleWindowClass" }[name];
     let win = 0;
-    for (let t0 = Date.now(); !win && Date.now() - t0 < 20000; await sleep(300)) {
+    for (let t0 = Date.now(); !win && Date.now() - t0 < 25000; await sleep(300)) {
       win = (await h(`find ${proc.pid}`)).hwnd || (cls ? (await h(`findclass ${cls}`)).hwnd : 0);
     }
     if (!win) { fail(`${name}: its window never appeared`); continue; }
     await h(`place ${win} 120 60 760 380`);
-    await sleep(400);
+    await sleep(600);
     const info = await h(`info ${win}`);
-    const r = { name, class: info.class, appDrawn, states: {} };
+    const r = { name, class: info.class, states: {}, clicks: {} };
+    const shot = async (o, tag) => h(`shot ${join(outDir, `caption-${name.replace(/\W+/g, "-")}-${tag}.png`)} ${o.x - 220} ${o.y - 4} ${o.w + 240} ${o.h + 12}`).catch(() => {});
 
+    // 1. Visual, active then inactive.
     for (const state of ["active", "inactive"]) {
       await h(`front ${state === "active" ? win : anchor}`);
       const t0 = Date.now();
       let seenAt = null;
       let worst = 0;
+      let bad = 0;
       let samples = 0;
-      let shotDone = false;
-      while (Date.now() - t0 < SAMPLE_MS + (appDrawn ? 0 : APPEAR_MS)) {
-        const { overlays } = await h("scan");
-        const mine = overlays.filter((o) => o.target === win);
+      while (Date.now() - t0 < APPEAR_MS + SAMPLE_MS) {
+        const o = await overlayOf(win);
         samples++;
-        for (const o of mine) {
+        if (o) {
           if (seenAt === null) seenAt = Date.now() - t0;
           worst = Math.max(worst, o.worst);
-          if (appDrawn) {
-            fail(`${name} (${state}): Lens laid buttons over a title bar the app draws itself (${info.class})`);
-          } else if (o.badRows > 0) {
+          if (o.badRows > 0 && bad++ === 0) {
             fail(`${name} (${state}): ${o.badRows} of ${o.rows} overlay rows differ from the title bar by up to ${o.worst}`);
-          }
-          if ((appDrawn || o.badRows > 0) && !shotDone) {
-            shotDone = true;
-            await h(`shot ${join(outDir, `caption-${name.replace(/\W+/g, "-")}-${state}.png`)} ${o.x - 220} ${o.y - 4} ${o.w + 240} ${o.h + 12}`);
+            await shot(o, state);
           }
         }
-        if (appDrawn || seenAt === null || Date.now() - t0 - seenAt < SAMPLE_MS) {
-          await sleep(120);
-          continue;
-        }
-        break;
+        if (seenAt !== null && Date.now() - t0 - seenAt >= SAMPLE_MS) break;
+        await sleep(120);
       }
       r.states[state] = { overlay: seenAt !== null, appearedMs: seenAt, worst, samples };
-      console.log(`${seenAt === null ? "    " : "ok  "} ${name} ${state}: ${appDrawn ? (seenAt === null ? "Windows' own buttons, as it must" : "OVERLAID") : seenAt === null ? "no overlay (Windows' own buttons)" : `buttons in ${seenAt} ms, worst row difference ${worst}`}`);
+      if (seenAt === null) fail(`${name} (${state}): Lens's buttons never appeared (${info.class})`);
+      console.log(`${seenAt === null ? "FAIL" : "ok  "} ${name} ${state}: ${seenAt === null ? "no buttons" : `buttons in ${seenAt} ms, worst row difference ${worst}`}`);
     }
+
+    // 2. Function: click each dot with the real cursor.
+    await h(`front ${win}`);
+    const click = async (k, label, ok, ms = 2500) => {
+      const o = await waitOverlay(win, 3000);
+      if (!o) { r.clicks[label] = "no buttons to click"; fail(`${name}: no buttons to click for ${label}`); return false; }
+      const st0 = await h(`state ${win}`);
+      const p = dot(o, st0.dpi || 96, k);
+      await h(`click ${p.x} ${p.y}`);
+      const st = await waitState(win, ok, ms);
+      r.clicks[label] = st ? "ok" : "no effect";
+      if (!st) { fail(`${name}: clicking ${label} did nothing`); await shot(o, `click-${label}`); }
+      return !!st;
+    };
+    if (await click(0, "minimise", (st) => st.iconic)) {
+      await h(`restore ${win}`);
+      await waitState(win, (st) => !st.iconic, 2000);
+      await h(`front ${win}`);
+      await sleep(400);
+    }
+    if (await click(1, "maximise", (st) => st.zoomed)) {
+      await sleep(600);
+      await click(1, "restore", (st) => !st.zoomed);
+      await sleep(400);
+    }
+    await click(2, "close", (st) => !st.exists || !st.visible, 5000);
+    console.log(`     ${name} clicks: ${Object.entries(r.clicks).map(([k, v]) => `${k} ${v}`).join(", ")}`);
     results.push(r);
+
     try { execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" }); } catch {}
-    if (appDrawn) {
-      const image = { Chrome: "chrome.exe", Edge: "msedge.exe", Firefox: "firefox.exe" }[name];
-      try { execFileSync("taskkill", ["/IM", image, "/T", "/F"], { stdio: "ignore" }); } catch {}
-    }
+    if (image) { try { execFileSync("taskkill", ["/IM", image, "/T", "/F"], { stdio: "ignore" }); } catch {} }
     if (name === "Console") { try { execFileSync("taskkill", ["/FI", "WINDOWTITLE eq Lens caption test*", "/T", "/F"], { stdio: "ignore" }); } catch {} }
-    await sleep(500);
+    await sleep(600);
   }
 
-  const notepad = results.find((r) => r.name === "Notepad");
-  if (!notepad?.states?.active?.overlay) fail("Notepad never got Lens's buttons: the window-button engine is off or broken");
 } catch (e) {
   fail(`the run stopped: ${e.message}`);
 } finally {
@@ -152,8 +191,8 @@ try {
 }
 
 writeFileSync(join(outDir, "caption-report.json"), JSON.stringify({ results, failures }, null, 2));
-const shown = results.filter((r) => !r.skipped && !r.appDrawn && r.states?.active?.overlay).length;
-const classic = results.filter((r) => !r.skipped && !r.appDrawn).length;
-const drawn = results.filter((r) => !r.skipped && r.appDrawn).length;
-console.log(`[e2e:caption] ${classic} classic apps (${shown} with Lens's buttons), ${drawn} apps that draw their own title bar, active and inactive; ${failures.length} failure(s)`);
+const ran = results.filter((r) => !r.skipped);
+const shown = ran.filter((r) => r.states?.active?.overlay && r.states?.inactive?.overlay).length;
+const clicked = ran.filter((r) => Object.values(r.clicks || {}).every((v) => v === "ok") && Object.keys(r.clicks || {}).length === 4).length;
+console.log(`[e2e:caption] ${ran.length} apps (${results.length - ran.length} not installed): buttons on ${shown}, every click worked on ${clicked}; ${failures.length} failure(s)`);
 process.exit(failures.length ? 1 : 0);

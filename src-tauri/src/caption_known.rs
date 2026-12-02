@@ -182,6 +182,87 @@ impl Check {
     }
 }
 
+// ---- Title bars the app draws itself: read from the window's own picture -----------------------
+//
+// Lens can't set these colours, so it reads them, but never from the screen under the dots (which
+// shows the dots, or whatever the screen was passing through). It asks Windows for a picture of
+// just that window (`PrintWindow` with `PW_RENDERFULLCONTENT`: what the app drew, with no other
+// window and no Lens overlay in it) and takes each row under the dots from there. The picture is
+// trusted only when (a) every row under the dots is one plain colour apart from the native
+// glyphs, and (b) the picture agrees with the screen beside the dots, where nothing of Lens is.
+// Otherwise the dots hide and Windows' own buttons show.
+
+/// Share of a row that must be its median colour (within [`PLAIN_TOLERANCE`]) for the row to
+/// count as plain title bar. Native caption glyphs cover well under a fifth of a row.
+pub const PLAIN_SHARE: f32 = 0.7;
+/// How close a pixel must be to its row's colour to count as that colour.
+pub const PLAIN_TOLERANCE: u32 = 4;
+
+/// Why a picture can't be used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PictureFail {
+    /// The block isn't inside the picture.
+    Outside,
+    /// This row under the dots is not one plain colour (an image theme, a hovered native button).
+    NotPlain(usize),
+}
+
+/// The title bar's colour on each row under the overlay, from a window picture. `pic` is the
+/// whole picture (0x00RRGGBB, row-major, `pic_w` wide); the overlay covers `w` × `h` pixels from
+/// (`x0`, `y0`) in picture coordinates.
+pub fn picture_rows(pic: &[u32], pic_w: usize, x0: i32, y0: i32, w: i32, h: i32) -> Result<Vec<u32>, PictureFail> {
+    if x0 < 0 || y0 < 0 || w <= 0 || h <= 0 || (x0 + w) as usize > pic_w || pic.len() < (y0 + h) as usize * pic_w {
+        return Err(PictureFail::Outside);
+    }
+    let mut rows = Vec::with_capacity(h as usize);
+    for y in 0..h as usize {
+        let start = (y0 as usize + y) * pic_w + x0 as usize;
+        let row: Vec<u32> = pic[start..start + w as usize].iter().map(|c| c & 0x00FF_FFFF).collect();
+        let mut sorted = row.clone();
+        sorted.sort_by_key(|c| ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255));
+        let median = sorted[sorted.len() / 2];
+        let plain = row.iter().filter(|&&c| delta(c, median) <= PLAIN_TOLERANCE).count();
+        if (plain as f32) < PLAIN_SHARE * row.len() as f32 {
+            return Err(PictureFail::NotPlain(y));
+        }
+        rows.push(median);
+    }
+    Ok(rows)
+}
+
+/// How close the picture and the screen must be beside the overlay.
+pub const AGREE_TOLERANCE: u32 = 3;
+
+/// Whether a window picture shows what the screen shows beside the overlay. `picture[y][i]` and
+/// `screen[y][i]` are the same strip on the same row (`None` where it can't be read, e.g. another
+/// window covers it on screen). Some apps hand back a blank or stale picture; this is what keeps
+/// those from colouring the dots.
+pub fn picture_agrees(picture: &[Vec<Option<u32>>], screen: &[Vec<Option<u32>>]) -> Seen {
+    let (mut compared, mut agree) = (0, 0);
+    for (p, s) in picture.iter().zip(screen) {
+        for (a, b) in p.iter().zip(s) {
+            if let (Some(a), Some(b)) = (a, b) {
+                compared += 1;
+                if delta(*a, *b) <= AGREE_TOLERANCE {
+                    agree += 1;
+                }
+            }
+        }
+    }
+    if compared == 0 {
+        Seen::Unknown
+    } else if agree * 4 >= compared * 3 {
+        Seen::Match
+    } else {
+        Seen::Mismatch
+    }
+}
+
+/// A fresh picture is taken at most this often per window, and at least this often while the
+/// dots show (on top of one after every focus, move, resize or change beside the dots).
+pub const PICTURE_MIN_GAP_MS: u64 = 150;
+pub const PICTURE_EVERY_MS: u64 = 700;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,6 +397,71 @@ mod tests {
             assert!(!app_draws_title_bar(class), "{class}");
             assert_eq!(title_bar_kind_for(class, 0, 31, 96), TitleBar::Native, "{class}");
         }
+    }
+
+    /// A picture `w` × `h` of one colour with native glyph strokes drawn on rows 4..8.
+    fn pic(w: usize, h: usize, bar: u32) -> Vec<u32> {
+        let mut v = vec![bar; w * h];
+        for y in 4..8.min(h) {
+            for x in (10..w).step_by(23).take(3) {
+                v[y * w + x] = 0xE6E6E6;
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn picture_rows_reads_each_row_and_ignores_glyphs() {
+        let (w, h) = (300usize, 40usize);
+        let p = pic(w, h, 0x202124);
+        let rows = picture_rows(&p, w, 150, 2, 138, 30).unwrap();
+        assert_eq!(rows, vec![0x202124; 30]);
+        // A tab strip that darkens down the rows: each row keeps its own colour.
+        let mut g = vec![0u32; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                g[y * w + x] = 0x101010 + y as u32 * 0x010101;
+            }
+        }
+        let rows = picture_rows(&g, w, 150, 0, 138, 30).unwrap();
+        assert_eq!(rows[0], 0x101010);
+        assert_eq!(rows[29], 0x101010 + 29 * 0x010101);
+    }
+
+    #[test]
+    fn picture_rows_refuses_what_is_not_plain_title_bar() {
+        let (w, h) = (300usize, 40usize);
+        // A hovered native Close button: a red block over a third of the overlay.
+        let mut p = pic(w, h, 0x202124);
+        for y in 0..30 {
+            for x in 240..288 {
+                p[y * w + x] = 0xC42B1C;
+            }
+        }
+        assert_eq!(picture_rows(&p, w, 150, 0, 138, 30), Err(PictureFail::NotPlain(0)));
+        // An image theme: noise.
+        let n: Vec<u32> = (0..w * h).map(|i| (i as u32).wrapping_mul(2654435761) & 0xFFFFFF).collect();
+        assert!(matches!(picture_rows(&n, w, 150, 0, 138, 30), Err(PictureFail::NotPlain(_))));
+        // Outside the picture.
+        assert_eq!(picture_rows(&p, w, 200, 0, 138, 30), Err(PictureFail::Outside));
+        assert_eq!(picture_rows(&p, w, -1, 0, 138, 30), Err(PictureFail::Outside));
+    }
+
+    #[test]
+    fn picture_must_agree_with_the_screen_beside_the_dots() {
+        let row = |v: &[Option<u32>]| v.to_vec();
+        let pic = vec![row(&[Some(0x202124), Some(0x202124)]); 6];
+        assert_eq!(picture_agrees(&pic, &pic), Seen::Match);
+        // A blank picture (some apps): black where the screen shows the title bar.
+        let blank = vec![row(&[Some(0), Some(0)]); 6];
+        assert_eq!(picture_agrees(&blank, &pic), Seen::Mismatch);
+        // Covered on screen: nothing to compare.
+        let covered = vec![row(&[None, None]); 6];
+        assert_eq!(picture_agrees(&pic, &covered), Seen::Unknown);
+        // One strip differs (a tab moved between picture and screen read): still agrees.
+        let mut moved = pic.clone();
+        moved[0][1] = Some(0x35363A);
+        assert_eq!(picture_agrees(&pic, &moved), Seen::Match);
     }
 
     // The paint side needs no test here: with a known colour every row is that colour, and

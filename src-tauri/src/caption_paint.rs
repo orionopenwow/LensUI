@@ -293,11 +293,13 @@ pub fn row_backgrounds(block: &[u32], cols: usize, rows: usize, owned: &[bool], 
 // ---------------------------------------------------------------------------------------------
 
 /// Largest per-channel difference at which two title-bar colours count as the same.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub const MATCH_TOL: u32 = 3;
 /// How many candidate strips beside the overlay are tried, nearest first.
 pub const MAX_CANDIDATES: i32 = 10;
 
 /// Whether two 0x00RRGGBB colours are the same within `tol` per channel.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub fn close_rgb(a: u32, b: u32, tol: u32) -> bool {
     (0..3).all(|k| {
         let sh = k * 8;
@@ -331,6 +333,7 @@ pub fn candidate_strips(w: i32, room: i32) -> Vec<i32> {
 /// `strip(y, i)` is candidate `i`'s colour on row `y` (`None` where the pixel is not the target's).
 /// Candidates are tried nearest first and `strip` is only asked until one matches, so a clean
 /// title bar costs one read per row.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<Option<u8>> {
     truth
         .iter()
@@ -345,6 +348,7 @@ pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(us
 /// How far (per channel) a row read under the overlay may sit from its checked neighbours and still
 /// be believed when no strip beside the overlay confirms it. Gradients and Mica move a row or two
 /// at most; a frame caught mid-animation, the app's own content or a stale overlay is far off.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub const TRUTH_TOL: u32 = 6;
 
 /// Checks the read under the overlay before it is painted (the "light lines behind the dots"
@@ -356,6 +360,7 @@ pub const TRUTH_TOL: u32 = 6;
 /// (`readable(y)` false: a window in front), or when it lies within [`TRUTH_TOL`] of the checked
 /// rows around it. Any other row takes the colour between its checked neighbours. With no row
 /// checked there is nothing to compare against, and the read is kept as it is.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub fn checked_truth(truth: &[Option<u32>], map: &[Option<u8>], mut readable: impl FnMut(usize) -> bool) -> Vec<Option<u32>> {
     let ok: Vec<Option<u32>> = (0..truth.len()).map(|y| if map.get(y).copied().flatten().is_some() { truth[y] } else { None }).collect();
     if ok.iter().all(Option::is_none) {
@@ -411,6 +416,7 @@ pub fn fill_rows(rows: &[Option<u32>], fallback: u32) -> Vec<u32> {
         .collect()
 }
 
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 fn shift_rgb(c: u32, d: [i32; 3]) -> u32 {
     let ch = |sh: u32, dv: i32| ((((c >> sh) & 0xFF) as i32 + dv).clamp(0, 255) as u32) << sh;
     ch(16, d[0]) | ch(8, d[1]) | ch(0, d[2])
@@ -419,6 +425,7 @@ fn shift_rgb(c: u32, d: [i32; 3]) -> u32 {
 /// One live read while the overlay shows. `prev` is what the overlay paints now (one colour per
 /// row), `map` the calibration from [`calibrate`] (updated: rows whose strip turned out to be app
 /// content lose it), `strip(y, i)` as in `calibrate`. Returns the new colour per row.
+#[allow(dead_code)] // the old screen-reading overlay, kept for the parity rig (tools/parity/caption)
 pub fn follow(prev: &[u32], map: &mut [Option<u8>], mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<u32> {
     let n = prev.len().min(map.len());
     // (row, colour now) for every calibrated row whose strip is readable now.

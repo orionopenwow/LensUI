@@ -2197,7 +2197,7 @@
    "id": "setting.system.windowappscard.also-on-apps-with-their-own-title-bar",
    "kind": "setting",
    "title": "Also on apps with their own title bar",
-   "text": "Lens colours standard title bars itself, so its buttons match them exactly. Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar, so Lens can only guess its colour and a strip may show. Off keeps Windows' own buttons on those apps.",
+   "text": "Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar. Lens reads its colour from a picture of that app's window and hides its buttons the moment anything doesn't match. Off keeps Windows' own buttons on those apps.",
    "path": [
     "Settings",
     "Windows & Keys",
@@ -17588,7 +17588,7 @@
    "id": "doc.window-styling.9",
    "kind": "doc",
    "title": "Window styling 2.0: Lens sets the colour, then paints (the window-button makeover)",
-   "text": "The overlay used to guess each title bar's colour by reading the screen, and every wrong guess (a fade, an open animation, title text, Mica, a repaint) showed as a strip or lines around the dots. On Windows 11 Lens already sets every standard title bar's colour itself ( DWMWA CAPTION COLOR , win dwm engine::style hwnd ), so the guess was never needed there. caption known.rs (pure, unit-tested) now decides per window: Title bar Lens's colour known? What happens --- --- --- Drawn by Windows ( caption known::title bar kind : the client area starts at least 18 px × scale below the frame) Yes (Windows 11, frame styling on) win dwm engine::overlay caption rgb sets DWMWA CAPTION COLOR and the overlay paints exactly that colour. No screen reading for colour. Drawn by the app (browsers, Electron, VS Code, Terminal, Store/WinUI apps, the new File Explorer) No: apps ignore DWMWA CAPTION COLOR Windo",
+   "text": "The overlay used to guess each title bar's colour by reading the screen, and every wrong guess (a fade, an open animation, title text, Mica, a repaint) showed as a strip or lines around the dots. On Windows 11 Lens already sets every standard title bar's colour itself ( DWMWA CAPTION COLOR , win dwm engine::style hwnd ), so the guess was never needed there. caption known.rs (pure, unit-tested) now decides per window: Title bar Lens's colour known? What happens --- --- --- Drawn by Windows ( caption known::title bar kind : the client area starts at least 18 px × scale below the frame) Yes (Windows 11, frame styling on) win dwm engine::overlay caption rgb sets DWMWA CAPTION COLOR and the overlay paints exactly that colour. No screen reading for colour. Drawn by the app (browsers, Electron, VS Code, Terminal, Store/WinUI apps, the new File Explorer) No: apps ignore DWMWA CAPTION COLOR Read ",
    "path": [
     "Docs",
     "Window styling 2.0",

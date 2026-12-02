@@ -5589,8 +5589,8 @@ export interface WindowControlsConfig {
   holdToSize: boolean;
   /**
    * Also put Lens's buttons on apps that draw their own title bar (browsers, Electron, Store
-   * apps). Lens can't set those colours, only guess them from the screen, so this is off by
-   * default and those apps keep Windows' own buttons (docs/WINDOW_STYLING.md).
+   * apps). Their colour is read from a picture of the app's own window and checked against the
+   * screen; any doubt hides the buttons (docs/WINDOW_STYLING.md). On by default.
    */
   customTitleBars: boolean;
 }

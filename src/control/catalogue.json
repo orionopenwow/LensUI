@@ -3742,8 +3742,8 @@
     {
       "capability": "change_look",
       "category": "Window frames",
-      "default": false,
-      "description": "Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar, so Lens can only guess its colour and a strip may show. Off keeps Windows' own buttons on those apps.",
+      "default": true,
+      "description": "Browsers, VS Code, Terminal, Store apps and the new File Explorer draw their own title bar. Lens reads its colour from a picture of that app's window and hides its buttons the moment anything doesn't match. Off keeps Windows' own buttons on those apps.",
       "example": "{\"args\":{\"changes\":{\"windowControls.customTitleBars\":true}},\"tool\":\"lens_set\"}",
       "label": "Window buttons on apps with their own title bar",
       "path": "windowControls.customTitleBars",
