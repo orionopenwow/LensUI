@@ -87,7 +87,7 @@ for (const preset of PRESETS) {
     }
     // Edges over Classic and one material finish, default theme only.
     if (scene === "floating" && preset === PRESETS[0]) {
-      for (const fin of ["classic", "matte", "brushed"]) {
+      for (const fin of ["classic", "slate", "brushed"]) {
         for (const e of EDGES) {
           await setConfig(pg, new Function("c", `c.dock.finish='${fin}'; c.dock.edge='${e}';`));
           await pg.waitForTimeout(100);

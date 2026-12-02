@@ -1,9 +1,9 @@
-// What each Accent strength would do, shown before it is chosen (IDENTITY §4, "Show, then ask"):
-// three small samples (a switch that is on, a selected chip, a running mark and a selected row),
-// each painted with the tokens that strength would give this accent on this theme. Decorative: the
-// choice itself is the segmented control above, so this is hidden from assistive technology.
+// What the chosen Accent strength does, as one live sample beside the control (a switch that is
+// on, a selected chip, a selected row and a running mark), painted with the tokens that strength
+// gives this accent on this theme. One sample, not three cards (Campton: "more efficient").
+// Decorative: the choice itself is the segmented control, so this is hidden from assistive technology.
 import React from "react";
-import { ACCENT_STRENGTHS, ACCENT_VARIABLES, accentCssVariables, accentTokens, type AccentInput, type AccentStrength } from "../themes/accentTokens";
+import { ACCENT_VARIABLES, accentCssVariables, accentTokens, type AccentInput, type AccentStrength } from "../themes/accentTokens";
 
 /** The monochrome defaults (tokens.css), for a sample whose strength shows no colour. */
 const PLAIN: Record<string, string> = {
@@ -26,19 +26,15 @@ export function sampleVariables(input: Omit<AccentInput, "strength">, strength: 
 
 export function AccentStrengthPreview({ input, value }: { input: Omit<AccentInput, "strength">; value: AccentStrength }) {
   return (
-    <div className="tux-accent-demo" aria-hidden="true">
-      {ACCENT_STRENGTHS.map((s) => (
-        <div key={s.id} className={`tux-accent-sample ${s.id === value ? "is-current" : ""}`} data-strength={s.id} style={sampleVariables(input, s.id) as React.CSSProperties}>
-          <span className="tux-accent-sample-row">
-            <span className="tux-accent-sample-switch" />
-            <span className="tux-accent-sample-chip">On</span>
-          </span>
-          <span className="tux-accent-sample-item">
-            <span className="tux-accent-sample-line" />
-          </span>
-          <span className="tux-accent-sample-mark" />
-        </div>
-      ))}
-    </div>
+    <span className="tux-accent-demo" aria-hidden="true">
+      <span className="tux-accent-sample is-current" data-strength={value} style={sampleVariables(input, value) as React.CSSProperties}>
+        <span className="tux-accent-sample-switch" />
+        <span className="tux-accent-sample-chip">On</span>
+        <span className="tux-accent-sample-item">
+          <span className="tux-accent-sample-line" />
+        </span>
+        <span className="tux-accent-sample-mark" />
+      </span>
+    </span>
   );
 }

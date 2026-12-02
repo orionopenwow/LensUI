@@ -3,6 +3,7 @@
   "identifier": "default",
   "description": "Default capabilities for all Lens surfaces",
   "windows": [
+    "boot",
     "dock",
     "topbar",
     "settings",

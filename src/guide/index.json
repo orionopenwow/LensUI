@@ -500,6 +500,24 @@
    "source": "src/themeux/ThemeTab.tsx"
   },
   {
+   "id": "setting.theme.themetab.in-windows",
+   "kind": "setting",
+   "title": "In Windows",
+   "text": "",
+   "path": [
+    "Settings",
+    "Appearance",
+    "In Windows"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "theme",
+    "card": "ThemeTab",
+    "label": "In Windows"
+   },
+   "source": "src/themeux/ThemeTab.tsx"
+  },
+  {
    "id": "card.theme.themeschedulecard",
    "kind": "card",
    "title": "Day & night themes",
@@ -1142,7 +1160,7 @@
    "id": "setting.dock.docktab.dock-style",
    "kind": "setting",
    "title": "Dock style",
-   "text": "Picking a style also sets a matching icon size. You can change it below.",
+   "text": "",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1157,38 +1175,20 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
-   "id": "setting.dock.docktab.finish",
+   "id": "setting.dock.docktab.finish-and-rim",
    "kind": "setting",
-   "title": "Finish",
-   "text": "What the Dock is made of. Works with every style, both light and dark themes.",
+   "title": "Finish and rim",
+   "text": "What the Dock is made of. Works with every style.",
    "path": [
     "Settings",
     "Dock & Bar",
-    "Finish"
+    "Finish and rim"
    ],
    "target": {
     "surface": "settings",
     "tab": "dock",
     "card": "DockTab",
-    "label": "Finish"
-   },
-   "source": "src/themeux/DockTab.tsx"
-  },
-  {
-   "id": "setting.dock.docktab.size",
-   "kind": "setting",
-   "title": "Size",
-   "text": "",
-   "path": [
-    "Settings",
-    "Dock & Bar",
-    "Size"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "card": "DockTab",
-    "label": "Size"
+    "label": "Finish and rim"
    },
    "source": "src/themeux/DockTab.tsx"
   },
@@ -1265,28 +1265,10 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
-   "id": "setting.dock.docktab.hide-the-windows-taskbar",
-   "kind": "setting",
-   "title": "Hide the Windows taskbar",
-   "text": "Off by default. Lens always brings the taskbar back when it closes, even after a crash.",
-   "path": [
-    "Settings",
-    "Dock & Bar",
-    "Hide the Windows taskbar"
-   ],
-   "target": {
-    "surface": "settings",
-    "tab": "dock",
-    "card": "DockTab",
-    "label": "Hide the Windows taskbar"
-   },
-   "source": "src/themeux/DockTab.tsx"
-  },
-  {
    "id": "setting.dock.docktab.live-window-previews",
    "kind": "setting",
    "title": "Live window previews",
-   "text": "Hovering a running app shows live pictures of its windows.",
+   "text": "Hover a running app to see its windows.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1304,7 +1286,7 @@
    "id": "setting.dock.docktab.lock-the-dock",
    "kind": "setting",
    "title": "Lock the Dock",
-   "text": "Stops apps being dragged, unpinned or removed by accident.",
+   "text": "Stops apps being dragged or unpinned by accident.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -1319,10 +1301,28 @@
    "source": "src/themeux/DockTab.tsx"
   },
   {
+   "id": "setting.dock.docktab.hide-the-windows-taskbar",
+   "kind": "setting",
+   "title": "Hide the Windows taskbar",
+   "text": "Lens always brings it back when it closes, even after a crash.",
+   "path": [
+    "Settings",
+    "Dock & Bar",
+    "Hide the Windows taskbar"
+   ],
+   "target": {
+    "surface": "settings",
+    "tab": "dock",
+    "card": "DockTab",
+    "label": "Hide the Windows taskbar"
+   },
+   "source": "src/themeux/DockTab.tsx"
+  },
+  {
    "id": "setting.dock.docktab.suggest-apps-you-usually-open-now",
    "kind": "setting",
    "title": "Suggest apps you usually open now",
-   "text": "Learned on this PC from your Dock launches; no AI model and nothing sent anywhere. Shows while Lens AI is on.",
+   "text": "Learned on this PC, nothing sent anywhere. Shows while Lens AI is on.",
    "path": [
     "Settings",
     "Dock & Bar",
@@ -6674,7 +6674,7 @@
    "id": "setting.theme.customise.icons",
    "kind": "setting",
    "title": "Dock and app icons",
-   "text": "The tile behind each app icon on the Dock and in the launcher, its shape, the colour of Dock folders, and whether file lists show Windows' own file icons. Called Icons & folders before Lens 0.6.",
+   "text": "Icon tiles and shapes, Dock folder colour and file icons. Called Icons & folders before Lens 0.6.",
    "path": [
     "Settings",
     "Appearance",
@@ -15643,7 +15643,7 @@
    "id": "doc.snip.1",
    "kind": "doc",
    "title": "Lens Snip: What's in it",
-   "text": "Area What it does --- --- Capture Region (with snapping to windows and UI Automation element edges), window (rendered on its own with PrintWindow , even when covered), screen, all screens, last region, freeform lasso, 3/5/10 s delay, optional pointer. Frozen-screen overlay with a loupe (8×, pixel grid, coordinates, hex colour), size label with the monitor's scale, arrow-key nudge (Alt+arrows resize), Tab to switch modes. Studio (before save) Arrow, box, highlight, text, numbered steps (renumber on delete), pixelate, blur, spotlight, pen, crop; 7 colours, 4 widths; undo/redo (100 steps); select + Delete. Hide sensitive details Windows OCR on this PC → suggestions for emails, phone numbers, card numbers (Luhn), API keys/tokens (known prefixes, key=value , Bearer x , high-entropy strings), IPv4/IPv6, links with secrets. Each one ticks on/off; Hide all takes the likely ones. Hidden areas are",
+   "text": "Area What it does --- --- Capture Works like Windows Snipping Tool: the screen freezes and dims at once, a toolbar at the top of the display under the pointer picks Rectangle , Window , Full screen (click a screen, Enter for all) or Freeform , plus Lens's Scrolling and Record . Esc, a right-click or ✕ cancels. The snip goes straight to the clipboard and opens in the editor. Also: last region, 3/5/10 s delay, optional pointer, Tab or 1–6 to switch modes. See the overlay. Studio (before save) Arrow, box, highlight, text, numbered steps (renumber on delete), pixelate, blur, spotlight, pen, crop; 7 colours, 4 widths; undo/redo (100 steps); select + Delete. Hide sensitive details Windows OCR on this PC → suggestions for emails, phone numbers, card numbers (Luhn), API keys/tokens (known prefixes, key=value , Bearer x , high-entropy strings), IPv4/IPv6, links with secrets. Each one ticks on/off",
    "path": [
     "Docs",
     "Lens Snip",
@@ -15658,6 +15658,23 @@
   },
   {
    "id": "doc.snip.2",
+   "kind": "doc",
+   "title": "Lens Snip: The selection overlay (native)",
+   "text": "Since 0.6 the selection is not a web page. Snip used to open a transparent, top-most WebView over the screen; on Campton's multi-display, mixed-DPI PC that froze Lens's main thread, every Lens window stopped answering and Windows dropped Lens's mouse hook, so the whole desktop seized (B-151). Now it works the way Snipping Tool does: 1. Freeze. One BitBlt of the virtual desktop (no CAPTUREBLT ), on a worker thread. 2. Overlay. snip/overlay win.rs opens one plain Win32 popup per display at its exact physical rect, on its own thread with its own message loop, per-monitor-DPI aware, ignoring WM DPICHANGED . It draws the frozen frame dimmed (GDI), the selection bright with a white outline and a size label, and the toolbar. No WebView, no Tauri, no main-thread calls, nothing sent to other apps. 3. Pick. All the logic is pure ( snip/overlay.rs , unit tested): Rectangle (drag), Window (click; cu",
+   "path": [
+    "Docs",
+    "Lens Snip",
+    "The selection overlay (native)"
+   ],
+   "target": {
+    "surface": "doc",
+    "doc": "docs/SNIP.md",
+    "heading": "The selection overlay (native)"
+   },
+   "source": "docs/SNIP.md"
+  },
+  {
+   "id": "doc.snip.3",
    "kind": "doc",
    "title": "Lens Snip: Live text: where it comes from",
    "text": "Rewrite-light of an idea several tools share, built from their public behaviour and docs only (no code copied): Live Text in macOS, Text actions in the Windows Snipping Tool, and PowerToys Text Extractor (MIT, microsoft/PowerToys). Lens goes further in two places: a selection can be highlighted or hidden exactly, and it follows the studio's rules (hidden words stay hidden, cropped words are gone). Model: src/snip/liveText.ts ; UI: src/snip/LiveTextLayer.tsx . Windows OCR runs on this PC; nothing is sent.",
@@ -15674,7 +15691,7 @@
    "source": "docs/SNIP.md"
   },
   {
-   "id": "doc.snip.3",
+   "id": "doc.snip.4",
    "kind": "doc",
    "title": "Lens Snip: What Lens Snip won't do",
    "text": "- Upload anything, make links, or send messages on its own. - Capture in the background or on a timer you didn't start. - Work around windows that protect themselves from capture ( SetWindowDisplayAffinity ) — they come out black or missing, as Windows intends. - Keep an unredacted copy of a snip you redacted (history stores what you exported).",
@@ -15691,7 +15708,7 @@
    "source": "docs/SNIP.md"
   },
   {
-   "id": "doc.snip.5",
+   "id": "doc.snip.6",
    "kind": "doc",
    "title": "Lens Snip: Shared-file edits made in this PR (kept minimal)",
    "text": "File Change Why --- --- --- src-tauri/Cargo.toml windows features: ApplicationModel DataTransfer , Globalization , Graphics Imaging , Media Ocr , Storage , Win32 Storage Xps , Win32 System DataExchange , Win32 System SystemInformation Share sheet, OCR, PrintWindow, clipboard, local time. No new crates. src-tauri/src/lib.rs mod snip; + 32 commands::snip:: entries Registration. src-tauri/src/commands/mod.rs pub(crate) mod snip; Registration. src-tauri/src/app/integration.rs commands::snip::init(&handle) in setup ; commands::snip::shutdown() in shutdown Hotkey at startup; Print Screen handed back and recording stopped on exit. src-tauri/capabilities/default.json windows \"snip\" , \"snip- \" The overlay, pins and recording frame call commands. src/main.tsx snip surface Route for the Snip windows. src/types/generated.ts regenerated IPC types. .github/workflows/build.yml \"Render Lens Snip scenes\"",
@@ -15708,10 +15725,10 @@
    "source": "docs/SNIP.md"
   },
   {
-   "id": "doc.snip.7",
+   "id": "doc.snip.8",
    "kind": "doc",
    "title": "Lens Snip: Needs real hardware",
-   "text": "- Capture on mixed-DPI multi-monitor setups (the overlay covers only the display under the pointer, so it has one DPI; All screens still captures every display), negative coordinates, HDR displays (BitBlt returns SDR). - PrintWindow(PW RENDERFULLCONTENT) on Chromium, UWP and DirectX apps; fallback to on-screen pixels. - UI Automation element snapping latency (150 ms budget) on heavy apps. - Live text: OCR word boxes line up with the words at 100 %, 150 % and 200 % scale; drag-select across two columns; highlight and hide land on the words. - Windows OCR language packs and accuracy on small text; auto-redact false positives in real screenshots. - Clipboard image paste into Office, Discord, Slack, Claude Desktop (CF DIB + PNG). - Share sheet from the overlay window (desktop-app IDataTransferManagerInterop ), targets that only accept files. - Print Screen takeover with and without the \"Make",
+   "text": "- The native overlay on mixed-DPI multi-monitor setups (one window per display, physical pixels), drags across displays, negative coordinates, HDR displays (BitBlt returns SDR). - PrintWindow(PW RENDERFULLCONTENT) on Chromium, UWP and DirectX apps; fallback to on-screen pixels. - UI Automation element snapping latency (150 ms budget) on heavy apps. - Live text: OCR word boxes line up with the words at 100 %, 150 % and 200 % scale; drag-select across two columns; highlight and hide land on the words. - Windows OCR language packs and accuracy on small text; auto-redact false positives in real screenshots. - Clipboard image paste into Office, Discord, Slack, Claude Desktop (CF DIB + PNG). - Share sheet from the overlay window (desktop-app IDataTransferManagerInterop ), targets that only accept files. - Print Screen takeover with and without the \"Make Print Screen key yieldable\" policy. - ff",
    "path": [
     "Docs",
     "Lens Snip",

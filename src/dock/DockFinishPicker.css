@@ -1,6 +1,7 @@
 .dfk {
   display: grid;
   gap: 20px;
+  container-type: inline-size;
 }
 .dfk-family {
   display: grid;
@@ -12,15 +13,22 @@
   letter-spacing: 0.02em;
   color: var(--lens-fg-secondary);
 }
-/* Every family and the edges hold eight, so one even 4 x 2 grid fits them all. */
+/* Every family and the edges hold six, so one even 3 x 2 grid fits them all, with room to see each. */
 .dfk-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 @media (max-width: 520px) {
   .dfk-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Rims are the smaller choice: one row of six wherever there is room for it. */
+@container (min-width: 640px) {
+  .dfk-grid-edges {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 .dfk-tabs {

@@ -302,10 +302,10 @@ describe("Make your desktop", () => {
     const base = sampleConfig();
     const next = applyChoices(
       base,
-      { ...NO_CHOICES, dockFinish: "matte", dockRim: "chamfer", monitor: "primary", topBar: { floating: true, autoHide: "never" } },
+      { ...NO_CHOICES, dockFinish: "paper", dockRim: "chamfer", monitor: "primary", topBar: { floating: true, autoHide: "never" } },
       "0.6.0",
     );
-    expect(next.dock.finish).toBe("matte");
+    expect(next.dock.finish).toBe("paper");
     expect(next.dock.edge).toBe("chamfer");
     expect((next.func as { targetMonitor?: string }).targetMonitor).toBe("primary");
     expect(next.topBar.floating).toBe(true);

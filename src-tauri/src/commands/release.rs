@@ -59,6 +59,14 @@ pub(crate) async fn restart_to_update_cmd(app: AppHandle) -> Result<String, Stri
     win_update::restart_to_update(&app).await
 }
 
+/// Restarts Lens without the desktop going empty: the same switch as Restart to update, into this
+/// same exe. The new Lens loads hidden and takes over in one step; the windows of other apps don't
+/// move (DESIGN.md §9.4). The Windows E2E runs the update switch through this.
+#[tauri::command]
+pub(crate) async fn restart_lens_cmd(app: AppHandle) -> Result<String, String> {
+    crate::source_update::restart_into_build(&app)
+}
+
 #[tauri::command]
 pub(crate) async fn install_update_cmd(app: AppHandle) -> Result<String, String> {
     win_update::install(&app).await
