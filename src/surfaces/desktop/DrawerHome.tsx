@@ -38,6 +38,7 @@ import {
   type DesktopGroupsConfig,
 } from "../../utils/desktopGroups";
 import { ItemIcon } from "./ItemIcon";
+import { IconsClear } from "./IconsClear";
 import {
   SORTS,
   SWATCHES,
@@ -94,9 +95,12 @@ interface Props {
   onOpen: (item: DItem) => void;
   onOrganise: () => void;
   undo: UndoOffer | null;
+  /** "Keep icons clear of the Dock" (off by default). */
+  keepIconsClear: boolean;
+  onKeepIconsClear: (on: boolean) => void;
 }
 
-export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden, groups, onGroups, onOpen, onOrganise, undo }) => {
+export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden, groups, onGroups, onOpen, onOrganise, undo, keepIconsClear, onKeepIconsClear }) => {
   const [view, setViewState] = useState<DrawerView>(() => readPref("lens.desktop.view", ["groups", "types", "list"] as const, "groups"));
   const [sort, setSortState] = useState<SortKey>(() => readPref("lens.desktop.sort", ["name", "modified", "size", "kind"] as const, "name"));
   const [query, setQuery] = useState("");
@@ -216,6 +220,7 @@ export const DrawerHome: React.FC<Props> = ({ items, iconsHidden, onIconsHidden,
           {iconsHidden ? "Show icons" : "Tuck away"}
         </button>
       </section>
+      {!iconsHidden && <IconsClear on={keepIconsClear} onChange={onKeepIconsClear} />}
 
       <div className="dfo-tools">
         <label className="dfo-search">

@@ -1544,21 +1544,6 @@
       "store": "config"
     },
     {
-      "capability": "change_settings",
-      "category": "Behaviour",
-      "default": true,
-      "description": "Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display, and go back when the bar moves, this is turned off, or Lens quits.",
-      "example": "{\"args\":{\"changes\":{\"func.iconsClearOfBars\":false}},\"tool\":\"lens_set\"}",
-      "label": "Keep desktop icons clear",
-      "path": "func.iconsClearOfBars",
-      "reversible": true,
-      "risk": "low",
-      "schema": {
-        "type": "boolean"
-      },
-      "store": "config"
-    },
-    {
       "capability": "destructive",
       "category": "Internal",
       "default": false,
@@ -1568,6 +1553,21 @@
       "path": "func.injectedHook",
       "reversible": true,
       "risk": "blocked",
+      "schema": {
+        "type": "boolean"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "change_settings",
+      "category": "Behaviour",
+      "default": false,
+      "description": "Off by default. Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display, and go back when the bar moves, this is turned off, or Lens quits.",
+      "example": "{\"args\":{\"changes\":{\"func.keepIconsClear\":true}},\"tool\":\"lens_set\"}",
+      "label": "Keep icons clear of the Dock",
+      "path": "func.keepIconsClear",
+      "reversible": true,
+      "risk": "low",
       "schema": {
         "type": "boolean"
       },

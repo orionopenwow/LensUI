@@ -1560,7 +1560,7 @@ const SCENARIOS = [
         });
       };
       try {
-        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = true; });
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = true; });
         ps(`Set-Content -LiteralPath '${file}' -Value 'Lens end-to-end test file; safe to delete.'`);
         let p = await until((q) => !!find(q) && q.blocks.length > 0, 20000, "the test icon or the Dock never showed up");
         if (p.autoArrange) {
@@ -1594,10 +1594,10 @@ const SCENARIOS = [
         if (p.status.moved < 1) throw new Error(`status does not count the move: ${JSON.stringify(p.status)}`);
         console.log(`note  icon-room: moved to ${JSON.stringify(to)}`);
         // Off: it goes back exactly where it was.
-        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = false; });
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = false; });
         await until((q) => { const i = find(q); return i && Math.abs(i[1][0] - from[0]) <= 4 && Math.abs(i[1][1] - from[1]) <= 4; }, 15000, "turning it off did not put the icon back");
       } finally {
-        await updateConfig(dock, (c) => { c.func.iconsClearOfBars = true; }).catch(() => {});
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = false; }).catch(() => {}); // back to the default
         try { ps(`Remove-Item -LiteralPath '${file}' -ErrorAction SilentlyContinue`); } catch {}
       }
     },
