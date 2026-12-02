@@ -97,26 +97,23 @@ export function freshTop<T>(c: T): T {
 }
 
 /**
- * The copy in `shownCopies` (oldest first) that `next` was built from: the one whose top-level
- * objects `next` still holds the most of, newest on a tie. Null when `next` holds none of them (a
- * deep copy): the caller then falls back to the newest copy.
+ * The copy in `shownCopies` (oldest first) that `next` was built from: the newest copy that holds
+ * every top-level object `next` shares with any shown copy. Null when no single copy does (a deep
+ * copy, or an edit that puts back objects from an older copy on purpose, as "go back to the first
+ * theme" does): the caller then falls back to the newest copy.
  */
 export function pickBase<T>(next: T, shownCopies: readonly T[]): T | null {
   if (!isObject(next)) return null;
-  let best: T | null = null;
-  let bestScore = 0;
-  for (const copy of shownCopies) {
-    if (!isObject(copy)) continue;
-    let score = 0;
-    for (const [k, v] of Object.entries(next)) {
-      if (typeof v === "object" && v !== null && copy[k] === v) score++;
-    }
-    if (score > 0 && score >= bestScore) {
-      best = copy;
-      bestScore = score;
-    }
+  const copies = shownCopies.filter(isObject);
+  const shared = Object.entries(next).filter(
+    ([k, v]) => typeof v === "object" && v !== null && copies.some((c) => c[k] === v),
+  );
+  if (!shared.length) return null;
+  for (let i = copies.length - 1; i >= 0; i--) {
+    const c = copies[i];
+    if (shared.every(([k, v]) => c[k] === v)) return c as T;
   }
-  return best;
+  return null;
 }
 
 /**

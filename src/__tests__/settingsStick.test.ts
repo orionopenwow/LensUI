@@ -5,6 +5,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { diffConfig, freshTop, pickBase, rebaseEdit } from "../hooks/configPatch";
+import { chooseTheme, type ThemeChoiceRun } from "../themes/choiceUndo";
+import { applyThemePack } from "../themes/packs";
+import type { LensConfig } from "../types/lens";
+import { sampleConfig } from "./fixtures";
 
 type Cfg = { dock: { autoHide: boolean; iconSize: number }; topBar: { enabled: boolean; hideDelayMs: number }; theme: { preset: string } };
 const root = join(import.meta.dir, "../..");
@@ -62,6 +66,26 @@ describe("settings stick", () => {
     w.update({ ...w.config, dock: { ...w.config.dock, iconSize: 60 } });
     w.update({ ...w.config, dock: { autoHide: false, iconSize: 48 }, theme: { preset: "obsidian" } });
     expect(w.config.dock.iconSize).toBe(48);
+  });
+
+  test("putting back objects from an older copy (going back to the first theme) is kept", () => {
+    const w = windowWith(structuredClone(start));
+    const first = w.config;
+    w.update({ ...w.config, theme: { preset: "catppuccin-mocha" } });
+    w.update({ ...w.config, theme: first.theme });
+    expect(w.config.theme.preset).toBe("obsidian");
+  });
+
+  test("theme picks then back to the first restore it, even when copies share objects", () => {
+    const copies: LensConfig[] = [freshTop(applyThemePack(sampleConfig(), "obsidian"))];
+    const run = { run: null as ThemeChoiceRun | null };
+    for (const id of ["catppuccin-mocha", "alabaster-daylight", "obsidian"]) {
+      const prev = copies[copies.length - 1];
+      copies.push(freshTop(rebaseEdit(chooseTheme(prev, (c) => applyThemePack(c, id), run), prev, copies)));
+      // A backend echo that shares untouched objects with the first copy (the headless mock does).
+      copies.push(freshTop({ ...copies[0], theme: copies[copies.length - 1].theme }));
+    }
+    expect(copies[copies.length - 1].theme.preset).toBe("obsidian");
   });
 
   test("a deep copy falls back to the newest settings", () => {

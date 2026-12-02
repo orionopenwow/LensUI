@@ -289,7 +289,7 @@ export function useLensState() {
       const theme = await invoke<WindowsThemeInfo>("get_windows_theme").catch(() => null);
       await loadCustomPacksFromDisk().catch(() => {});
       if (!mounted) return;
-      setConfig(cfg);
+      setConfig(freshTop(cfg));
       if (theme) setWinTheme(theme);
       lastThemeKey = themeKey(cfg, theme ?? winTheme);
       applyThemeToDocument(cfg, theme ?? winTheme);
@@ -300,7 +300,7 @@ export function useLensState() {
       ensurePackLoaded(event.payload.theme.preset).finally(() => {
         // Never dropped: another window's change is taken in, with this window's own unsaved
         // change kept on top (dropping it, then saving the whole old copy, undid it).
-        if (mounted) setConfig(withLocalChanges({ ...event.payload }));
+        if (mounted) setConfig(freshTop(withLocalChanges({ ...event.payload })));
       });
     });
     const unlistenTheme = listen<WindowsThemeInfo>("lens://windows-theme", (event) => {
