@@ -1067,6 +1067,10 @@ pub(crate) fn spawn_watcher(
                         if key != displays_key {
                             if !displays_key.is_empty() {
                                 crate::app::extra_docks::sync(&watcher_handle, &cfg);
+                                // Every screen's wallpaper follows the screens too (one window each).
+                                // Off this loop: finding the desktop layer can wait on Explorer.
+                                let h = watcher_handle.clone();
+                                std::thread::spawn(move || crate::commands::wallpaper::sync_wallpaper(&h));
                             }
                             displays_key = key;
                         }

@@ -4,7 +4,8 @@ const noop = async () => {};
  *  behaves differently on the main Dock ("dock") than on a Dock on another display. */
 function harnessLabel(): string {
   try {
-    return new URLSearchParams(location.search).get("surface") || "harness";
+    const q = new URLSearchParams(location.search);
+    return q.get("label") || q.get("surface") || "harness";
   } catch {
     return "harness";
   }

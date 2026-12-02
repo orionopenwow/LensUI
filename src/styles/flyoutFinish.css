@@ -1,0 +1,327 @@
+/*
+ * Flyouts in the Dock's style (DESIGN.md §3.9, src/shell/flyoutFinish.ts). In the desktop's own
+ * windows <body> carries the Dock's finish classes, so every flyout inherits the finish tokens of
+ * src/dock/finishes.css; these rules paint the flyouts' panels with them.
+ *
+ * Two kinds of surface:
+ *   panels  flyouts joined to a bar, the Dock or a screen edge (Quick settings, the launcher,
+ *           search, the widget drawer, the desktop drawer, Overview, the edge shelf, Magic's
+ *           panels). They take the material and the rim; their borders stay their own (drawn per
+ *           side so they meet the bar or the screen edge flush, §3.1).
+ *   menus   free-floating cards and menus (notifications, the size flyout, the selection bar,
+ *           Magic at the pointer, context and sort menus). They take the plate's border and inner
+ *           line (stitching, inlay) as well.
+ *
+ * Every surface sits on a solid base under the material: glass finishes show their sheen over the
+ * theme's surface (or the material's own colour), never a see-through panel, so text stays readable
+ * over any wallpaper. Materials with their own colour (ink dark / light) also bring that material's
+ * text, hairline and card tokens, and flyoutFinish.ts writes accent tokens fitted to it.
+ *
+ * Classic (no `df-on`) and Bare change nothing: the theme (and a theme look) keeps its panels.
+ * Performance: the same gradients as the Dock plate, no backdrop blur at all (cheaper than before).
+ */
+
+/* ---------- The material ---------- */
+/* A scrim over mid-tone materials, so a panel full of small text stays readable (4.5:1) while the
+ * Dock plate keeps the material's full depth: a little darker under light text, a little lighter
+ * under dark text. Measured by tools/parity/finishes/surfaces.mjs. */
+body.lens-fx {
+  --fx-scrim: transparent;
+}
+body.lens-fx:is(.df-shelf, .df-saddle, .df-carbon, .df-plum) {
+  --fx-scrim: rgb(0 0 0 / 0.16);
+}
+/* Glass and accent washes over a dark theme sit lighter than its surface. */
+:root:not([data-scheme="light"]) body.lens-fx:is(.df-tint, .df-frost) {
+  --fx-scrim: rgb(0 0 0 / 0.32);
+}
+/* Slate is a mid stone grey under light text. */
+body.lens-fx.df-slate {
+  --fx-scrim: rgb(0 0 0 / 0.3);
+}
+body.lens-fx:is(.df-grove, .df-enamel, .df-brushed, .df-clay, .df-gel) {
+  --fx-scrim: rgb(255 255 255 / 0.2);
+}
+:root body.lens-fx.df-on:not(.df-bare) .qs-panel,
+:root body.lens-fx.df-on:not(.df-bare) .ln-shell,
+:root body.lens-fx.df-on:not(.df-bare) .pal-shell,
+:root body.lens-fx.df-on:not(.df-bare) .dfo-panel,
+:root body.lens-fx.df-on:not(.df-bare) .lens-glass.lens-flyout-host,
+:root body.lens-fx.df-on:not(.df-bare) .ov-shell,
+:root body.lens-fx.df-on:not(.df-bare) .edge-panel,
+:root body.lens-fx.df-on:not(.df-bare) .mini,
+:root body.lens-fx.df-on:not(.df-bare) .lmg,
+:root body.lens-fx.df-on:not(.df-bare) .msearch,
+:root body.lens-fx.df-on:not(.df-bare) .mstart-window > .mstart,
+:root body.lens-fx.df-on:not(.df-bare) .nt-toast,
+:root body.lens-fx.df-on:not(.df-bare) .szf,
+:root body.lens-fx.df-on:not(.df-bare) .sbar,
+:root body.lens-fx.df-on:not(.df-bare) .magic,
+:root body.lens-fx.df-on:not(.df-bare) .df-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lens-ctx-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lm-menu,
+:root body.lens-fx.df-on:not(.df-bare) .dwg-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lmg-ctx,
+:root body.lens-fx.df-on:not(.df-bare) .ai-provider-menu {
+  background: linear-gradient(var(--fx-scrim), var(--fx-scrim)), var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  text-shadow: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--df-flyout-shadow);
+}
+/* Menus take the plate's border and inner line too. */
+:root body.lens-fx.df-on:not(.df-bare) .nt-toast,
+:root body.lens-fx.df-on:not(.df-bare) .szf,
+:root body.lens-fx.df-on:not(.df-bare) .sbar,
+:root body.lens-fx.df-on:not(.df-bare) .magic,
+:root body.lens-fx.df-on:not(.df-bare) .df-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lens-ctx-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lm-menu,
+:root body.lens-fx.df-on:not(.df-bare) .dwg-menu,
+:root body.lens-fx.df-on:not(.df-bare) .lmg-ctx,
+:root body.lens-fx.df-on:not(.df-bare) .ai-provider-menu {
+  border: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+}
+/* Classic with a rim: the theme's own panels, with the rim. */
+:root body.lens-fx.df-classic.de-on .qs-panel,
+:root body.lens-fx.df-classic.de-on .ln-shell,
+:root body.lens-fx.df-classic.de-on .pal-shell,
+:root body.lens-fx.df-classic.de-on .dfo-panel,
+:root body.lens-fx.df-classic.de-on .lens-glass.lens-flyout-host,
+:root body.lens-fx.df-classic.de-on .ov-shell,
+:root body.lens-fx.df-classic.de-on .edge-panel,
+:root body.lens-fx.df-classic.de-on .mini,
+:root body.lens-fx.df-classic.de-on .lmg,
+:root body.lens-fx.df-classic.de-on .msearch,
+:root body.lens-fx.df-classic.de-on .mstart-window > .mstart,
+:root body.lens-fx.df-classic.de-on .nt-toast,
+:root body.lens-fx.df-classic.de-on .szf,
+:root body.lens-fx.df-classic.de-on .sbar,
+:root body.lens-fx.df-classic.de-on .magic,
+:root body.lens-fx.df-classic.de-on .df-menu,
+:root body.lens-fx.df-classic.de-on .lens-ctx-menu,
+:root body.lens-fx.df-classic.de-on .lm-menu,
+:root body.lens-fx.df-classic.de-on .dwg-menu,
+:root body.lens-fx.df-classic.de-on .lmg-ctx,
+:root body.lens-fx.df-classic.de-on .ai-provider-menu {
+  box-shadow: var(--de-shadow), var(--lens-shadow-panel);
+}
+
+/* Lens Mini's caret towards the Dock sparkle is the panel's base colour. */
+:root body.lens-fx.df-on:not(.df-bare) .mini.is-dock::after {
+  background: var(--df-flyout-base);
+}
+
+/* Quick settings from the Top Bar or the Dock, in every finish (it used to be the Dock anchor only). */
+:root body.lens-fx.df-on:not(.df-bare) .qs-shell .qs-panel {
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--lens-shadow-panel);
+}
+
+/* The Top Bar's own menus (inside the bar) wear the finish too, instead of the theme's look. */
+:root body.lens-fx.df-on:not(.df-bare) .topbar.df-on [role="menu"],
+:root body.lens-fx.df-on:not(.df-bare) .topbar.df-on [role="listbox"] {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border: var(--df-flyout-border, var(--df-plate-border));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ---------- Ink: materials that keep their colour in every theme ---------- */
+
+/* A material that follows the theme but sits lighter (Matte, Slate, Tint, Clay, Frost…) or darker
+ * than the theme's own surface: the theme's secondary and muted text are tuned for that surface, so
+ * on the material they move a little towards the body text to stay readable (4.5:1). */
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .qs-panel,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ln-shell,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .pal-shell,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .dfo-panel,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lens-glass.lens-flyout-host,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ov-shell,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .edge-panel,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .mini,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lmg,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .msearch,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .mstart-window > .mstart,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .nt-toast,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .szf,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .sbar,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .magic,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .df-menu,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lens-ctx-menu,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lm-menu,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .dwg-menu,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .lmg-ctx,
+:root body.lens-fx.df-on:not(.df-bare):not(.df-ink-dark):not(.df-ink-light) .ai-provider-menu {
+  --lens-fg-secondary: color-mix(in srgb, var(--df-t-fg-secondary), var(--df-t-fg) 55%);
+  --lens-fg-muted: color-mix(in srgb, var(--df-t-fg-muted), var(--df-t-fg) 55%);
+  --lens-link: color-mix(in srgb, var(--df-t-link), var(--df-t-fg) 25%);
+}
+
+/* A light material (Paper, Daylight, Prism, Brushed, Porcelain…): dark text and hairlines, light
+ * cards, and the light scheme's tiles and shadows. */
+:root body.lens-fx.df-ink-dark:not(.df-bare) .qs-panel,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .ln-shell,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .pal-shell,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .dfo-panel,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lens-glass.lens-flyout-host,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .ov-shell,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .edge-panel,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .mini,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lmg,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .msearch,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .mstart-window > .mstart,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .nt-toast,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .szf,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .sbar,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .magic,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .df-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lens-ctx-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lm-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .dwg-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .lmg-ctx,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .ai-provider-menu,
+:root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on [role="menu"],
+:root body.lens-fx.df-ink-dark:not(.df-bare) .topbar.df-on [role="listbox"] {
+  --lens-ink: 0 0 0;
+  --lens-on-fg: #fafafa;
+  --cc-accent: #18181b;
+  --lens-fg: #18181b;
+  --lens-fg-strong: #09090b;
+  --lens-fg-2: #27272a;
+  --lens-fg-3: #3f3f46;
+  /* Mid-tone materials (Concrete, Enamel, Beige) need firmer secondary text than a white sheet. */
+  --lens-fg-secondary: #2e2e34;
+  --lens-fg-muted: #3a3a41;
+  --lens-shade-k: 0.22;
+  --lens-well-k: 0.12;
+  --lens-border: rgb(0 0 0 / 0.12);
+  --lens-border-strong: rgb(0 0 0 / 0.22);
+  --lens-bg-hover: rgb(0 0 0 / 0.05);
+  --lens-focus-ring: rgb(0 0 0 / 0.92);
+  --lens-positive: #15803d;
+  --lens-danger: #be123c;
+  --lens-link: #1e40af;
+  --lens-link-hover: #1e3a8a;
+  --lens-badge-active: #065f46;
+  --lens-badge-open: #1d4ed8;
+  --lens-tile-top: #ffffff;
+  --lens-tile-bot: #ececf0;
+  --lens-tile-flat: #f1f1f3;
+  --lens-tile-duo-top: #ffffff;
+  --lens-tile-duo-bot: #f0f0f3;
+  /* Cards inside the panel: a lighter sheet of the material, never the dark theme's cards. */
+  --lens-pack-base: var(--df-sample);
+  --lens-pack-elevated: color-mix(in srgb, var(--df-sample), #ffffff 55%);
+  --lens-surface-solid: var(--df-sample);
+  --lens-bg-base: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-surface: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
+  --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 20px 52px rgb(0 0 0 / 0.2), 0 5px 14px rgb(0 0 0 / 0.1);
+  --df-flyout-shadow: 0 14px 34px rgb(0 0 0 / 0.16);
+  /* A theme look's controls (bevel buttons, outlined chips) are drawn in the material's colours
+   * too, so their text (the material's ink) stays readable (docs/THEME_LOOKS.md). */
+  --look-panel-from: var(--lens-pack-elevated);
+  --look-panel-to: var(--df-sample);
+  --look-fg: var(--lens-fg);
+  color: var(--lens-fg);
+  color-scheme: light;
+}
+/* A dark material (Charcoal, Navy, Neon, Gunmetal, Saddle, Grove…): light text and hairlines, and
+ * cards a shade lighter than the material. */
+:root body.lens-fx.df-ink-light:not(.df-bare) .qs-panel,
+:root body.lens-fx.df-ink-light:not(.df-bare) .ln-shell,
+:root body.lens-fx.df-ink-light:not(.df-bare) .pal-shell,
+:root body.lens-fx.df-ink-light:not(.df-bare) .dfo-panel,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lens-glass.lens-flyout-host,
+:root body.lens-fx.df-ink-light:not(.df-bare) .ov-shell,
+:root body.lens-fx.df-ink-light:not(.df-bare) .edge-panel,
+:root body.lens-fx.df-ink-light:not(.df-bare) .mini,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lmg,
+:root body.lens-fx.df-ink-light:not(.df-bare) .msearch,
+:root body.lens-fx.df-ink-light:not(.df-bare) .mstart-window > .mstart,
+:root body.lens-fx.df-ink-light:not(.df-bare) .nt-toast,
+:root body.lens-fx.df-ink-light:not(.df-bare) .szf,
+:root body.lens-fx.df-ink-light:not(.df-bare) .sbar,
+:root body.lens-fx.df-ink-light:not(.df-bare) .magic,
+:root body.lens-fx.df-ink-light:not(.df-bare) .df-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lens-ctx-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lm-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .dwg-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .lmg-ctx,
+:root body.lens-fx.df-ink-light:not(.df-bare) .ai-provider-menu,
+:root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on [role="menu"],
+:root body.lens-fx.df-ink-light:not(.df-bare) .topbar.df-on [role="listbox"] {
+  --lens-ink: 255 255 255;
+  --lens-on-fg: #09090b;
+  --cc-accent: #fafafa;
+  --lens-fg: #fafafa;
+  --lens-fg-strong: #ffffff;
+  --lens-fg-2: #e4e4e7;
+  --lens-fg-3: #d4d4d8;
+  /* Mid-tone materials (Grove, Anodized, Linen) need firmer secondary text than near-black. */
+  --lens-fg-secondary: #e2e2e6;
+  --lens-fg-muted: #d0d0d6;
+  --lens-shade-k: 1;
+  --lens-well-k: 1;
+  --lens-border: rgb(255 255 255 / 0.11);
+  --lens-border-strong: rgb(255 255 255 / 0.2);
+  --lens-bg-hover: rgb(255 255 255 / 0.06);
+  --lens-focus-ring: rgb(255 255 255 / 0.92);
+  --lens-positive: #4ade80;
+  --lens-danger: #fb7185;
+  --lens-link: #93c5fd;
+  --lens-link-hover: #bfdbfe;
+  --lens-badge-active: #34d399;
+  --lens-badge-open: #93c5fd;
+  --lens-tile-top: #23242a;
+  --lens-tile-bot: #101014;
+  --lens-tile-flat: #17171b;
+  --lens-tile-duo-top: #1e1f26;
+  --lens-tile-duo-bot: #0d0e12;
+  --lens-pack-base: var(--df-sample);
+  --lens-pack-elevated: color-mix(in srgb, var(--df-sample), #ffffff 7%);
+  --lens-surface-solid: var(--df-sample);
+  --lens-bg-base: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-surface: color-mix(in srgb, var(--df-sample) var(--lens-glass-opacity-pct), transparent);
+  --lens-bg-elevated: color-mix(in srgb, var(--lens-pack-elevated) var(--lens-glass-opacity-pct), transparent);
+  --lens-shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 26px 68px rgb(0 0 0 / 0.82), 0 6px 18px rgb(0 0 0 / 0.55);
+  /* A theme look's controls (bevel buttons, outlined chips) are drawn in the material's colours
+   * too, so their text (the material's ink) stays readable (docs/THEME_LOOKS.md). */
+  --look-panel-from: var(--lens-pack-elevated);
+  --look-panel-to: var(--df-sample);
+  --look-fg: var(--lens-fg);
+  color: var(--lens-fg);
+  color-scheme: dark;
+}
+
+/* ---------- Forced colours: the system draws every flyout ---------- */
+@media (forced-colors: active) {
+  :root body.lens-fx .qs-panel,
+  :root body.lens-fx .ln-shell,
+  :root body.lens-fx .pal-shell,
+  :root body.lens-fx .dfo-panel,
+  :root body.lens-fx .lens-glass.lens-flyout-host,
+  :root body.lens-fx .ov-shell,
+  :root body.lens-fx .edge-panel,
+  :root body.lens-fx .mini,
+  :root body.lens-fx .lmg,
+  :root body.lens-fx .msearch,
+  :root body.lens-fx .mstart-window > .mstart,
+  :root body.lens-fx .nt-toast,
+  :root body.lens-fx .szf,
+  :root body.lens-fx .sbar,
+  :root body.lens-fx .magic,
+  :root body.lens-fx .df-menu,
+  :root body.lens-fx .lens-ctx-menu,
+  :root body.lens-fx .lm-menu,
+  :root body.lens-fx .dwg-menu,
+  :root body.lens-fx .lmg-ctx,
+  :root body.lens-fx .ai-provider-menu {
+    outline: none;
+    box-shadow: none;
+  }
+}

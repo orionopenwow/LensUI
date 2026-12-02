@@ -1,0 +1,113 @@
+/* Settings › Appearance › Wallpaper: "Your screens" (ScreensPicker.tsx). A small map of the
+   screens as they sit on the desk; monochrome chrome, the accent only on the selected screen. */
+.wps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wps-map {
+  position: relative;
+  margin: 2px auto 0;
+  max-height: 150px;
+}
+
+.wps-screen {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  /* A hair of room between screens that touch, so each reads as its own display. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: rgb(var(--lens-ink) / 0.06);
+  box-shadow: inset 0 0 0 1px var(--lens-border);
+  color: var(--lens-fg-secondary);
+  font: inherit;
+}
+
+button.wps-screen {
+  cursor: pointer;
+  transition: box-shadow 160ms var(--lens-ease-open, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+button.wps-screen:hover {
+  box-shadow: inset 0 0 0 1px var(--lens-fg-secondary);
+}
+
+button.wps-screen:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--lens-focus-ring, var(--lens-fg));
+}
+
+.wps-screen.is-selected {
+  box-shadow: inset 0 0 0 2px var(--lens-accent-ui, var(--lens-fg));
+}
+
+.wps-pic {
+  position: absolute;
+  max-width: none;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.wps-pic-fill {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.wps-blank {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wps-blank.is-windows {
+  background: repeating-linear-gradient(135deg, rgb(var(--lens-ink) / 0.05) 0 6px, transparent 6px 12px);
+}
+
+.wps-tag {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.wps-num,
+.wps-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  border-radius: 8px;
+  background: rgb(9 9 11 / 0.72);
+  color: #fafafa;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.wps-num {
+  min-width: 16px;
+}
+
+.wps-main {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.wps-target {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

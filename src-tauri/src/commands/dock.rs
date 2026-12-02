@@ -130,6 +130,10 @@ pub(crate) async fn launch_app_cmd(app: AppHandle, path: String) -> Result<(), S
     if let Some(id) = crate::coreapps::pin_target(&path) {
         return crate::commands::coreapps::open_core_app(&app, id, None);
     }
+    // The Lens Browser pin ("lens-surface:browser") opens or focuses Lens Browser.
+    if crate::coreapps::is_browser_pin(&path) {
+        return crate::commands::browser::browser_open(app, None, Some("dock".into())).await.map(|_| ());
+    }
     // The Lens Apps pin ("lens-surface:apps") opens the Lens Apps window.
     if crate::coreapps::is_store_pin(&path) {
         let h = app.clone();

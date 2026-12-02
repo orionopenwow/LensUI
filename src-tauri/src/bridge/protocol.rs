@@ -53,7 +53,8 @@ pub const ACTIONS: &[(&str, ActionKind)] = &[
     ("command_open", ActionKind::Ui),
     // lens://settings/<page>#<section>; the page id travels in `selection` (docs/SETTINGS_HUB.md).
     ("settings_open", ActionKind::Ui),
-    // Windows handing a link to Lens Browser (`lens-ui.exe --open-url`); scripts on this PC only.
+    // Windows handing a link to Lens Browser (`lens-ui.exe --open-url`), or the Lens Browser
+    // shortcuts opening it (`--open-browser`, no link); programs on this PC only.
     ("browser_open", ActionKind::Meta),
 ];
 
@@ -432,6 +433,9 @@ fn check_has_content(r: &BridgeRequest) -> Result<(), String> {
         "pack_add" => r.item.is_some() || has_text || r.url.is_some(),
         "context_add" => has_text || r.url.is_some(),
         "settings_open" => r.selection.as_deref().is_some_and(|s| !s.is_empty() && s.len() <= 64),
+        // A web link (`--open-url`, already checked as one) or none: just open Lens Browser
+        // (`--open-browser`, the Start menu and desktop shortcuts).
+        "browser_open" => true,
         _ => false,
     };
     if ok {
@@ -531,6 +535,16 @@ mod tests {
 
     fn b(json: &str) -> Result<BridgeRequest, String> {
         parse_request(json, Origin::Browser)
+    }
+
+    #[test]
+    fn browser_open_takes_a_web_link_or_none() {
+        // `--open-url` with a link, and `--open-browser` with none (the Lens Browser shortcuts).
+        let with = parse_request(r#"{"v":1,"action":"browser_open","url":"https://example.com/"}"#, Origin::Cli).unwrap();
+        assert_eq!(with.url.as_deref(), Some("https://example.com/"));
+        let none = parse_request(r#"{"v":1,"action":"browser_open"}"#, Origin::Cli).unwrap();
+        assert!(none.url.is_none());
+        assert!(parse_request(r#"{"v":1,"action":"browser_open","url":"javascript:alert(1)"}"#, Origin::Cli).is_err());
     }
 
     #[test]
