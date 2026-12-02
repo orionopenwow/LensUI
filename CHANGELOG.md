@@ -8,6 +8,18 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Simple and Advanced desktop cleanup.** Organise your desktop now opens in Simple mode: one
+  tidy-up that puts loose files into a folder for each type on your Desktop, shown as folder tiles
+  with a before and after count. Tap a folder to leave it out, then Tidy. Advanced keeps every
+  choice, now in plain steps (Sort by, Put them in, Leave where they are), with full file names and
+  long folders folded. Nothing moves until you press the button, and Undo puts everything back.
+- **Desktop icons can stay clear of the Dock and Top Bar.** With the Windows taskbar hidden,
+  Windows lays desktop icons out under the Dock and the Top Bar. Turn on **Keep icons clear of the
+  Dock** in the Desktop drawer and Lens moves only the icons a bar really covers to the nearest free
+  spot on the same display, and puts each one back where you had it when the bar moves, when you
+  turn it off, or when Lens closes. It is off by default, so your own icon layout is never touched
+  unless you ask. Icons you move yourself are left alone, and nothing is ever stacked or sent to
+  another display.
 - **Connect AI to Lens Magic in one pop-out.** Picking Claude (Settings › Lens Magic, Simple or
   Advanced, or the engine name in the Magic flyout) opens a pop-out that shows each way to reach
   Claude, who pays and exactly how it connects: the **Claude app on your Claude plan** (one press
@@ -27,12 +39,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   custom CSS. See docs/THEME_LOOKS.md.
 - **Six new Backdrop Lab looks:** Layered hills, Print wave, Sunset grid, Night skyline, Silk ribbon
   and Phosphor screen, plus a Looks preset group.
-- **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
-  lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
-  covers to the nearest free spot on the same display, and puts each one back where you had it when
-  the bar moves, when you turn it off, or when Lens closes. Icons you move yourself are left alone,
-  and nothing is ever stacked or sent to another display. On a packed desktop Settings says how many
-  icons are still covered. Settings › Dock & Bar › **Keep desktop icons clear** (on by default).
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.

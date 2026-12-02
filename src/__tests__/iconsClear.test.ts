@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { iconsClearDesc } from "../themeux/DockTab";
+import { iconsClearDesc } from "../surfaces/desktop/IconsClear";
 
 const s = (p: Partial<{ on: boolean; moved: number; stuck: number; autoArrange: boolean; problem: string }>) => ({ on: true, moved: 0, stuck: 0, autoArrange: false, problem: "", ...p });
 
 describe("Keep desktop icons clear: the Settings line", () => {
   test("off, or nothing to say, explains what it does", () => {
-    expect(iconsClearDesc(false, s({ moved: 3 }))).toContain("nearest free spot");
+    expect(iconsClearDesc(false, s({ moved: 3 }))).toContain("stay exactly where you put them");
     expect(iconsClearDesc(true, null)).toContain("nearest free spot");
     expect(iconsClearDesc(true, s({}))).toContain("nearest free spot");
   });
