@@ -157,7 +157,7 @@ pub(crate) fn apps_lens_installed() -> Vec<String> {
     read_json::<LensInstalled>("installed.json").apps
 }
 
-#[tauri::command]
+#[tauri::command(async)] // runs winget / reads shortcuts: never on the main thread
 pub(crate) fn apps_audit(limit: Option<usize>) -> Vec<Value> {
     audit::read_recent(&audit_path(), limit.unwrap_or(200).min(2000))
         .into_iter()

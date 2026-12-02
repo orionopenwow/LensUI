@@ -18,8 +18,8 @@ import "./DockFinishPicker.css";
 export const FINISH_SETTLE_MS = 160;
 
 /**
- * Finish and Edge pickers for the Dock: five families of eight as tabs over one even grid of live
- * thumbnails (opening on the family the Dock wears), then the eight edges in the same grid.
+ * Finish and Edge pickers for the Dock: four families of six as tabs over one even grid of live
+ * thumbnails (opening on the family the Dock wears), then the six edges in the same grid.
  * Used by Settings > Dock and by Customise. Applies once clicks settle, so running the pointer
  * along the grid does not repaint the Dock on every click.
  */
@@ -129,8 +129,8 @@ export const DockFinishPicker: React.FC<{
         </div>
       </div>
       <div className="dfk-family">
-        <div className="dfk-family-label">Edge</div>
-        <div className="dfk-grid" role="radiogroup" aria-label="Dock edge">
+        <div className="dfk-family-label">Rim</div>
+        <div className="dfk-grid dfk-grid-edges" role="radiogroup" aria-label="Dock edge">
           {DOCK_EDGES.map((e) => (
             <button
               data-weight="light"

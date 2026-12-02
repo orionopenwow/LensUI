@@ -249,6 +249,14 @@ jobs:
         shell: pwsh
         run: node tests/e2e/startup.mjs
 
+      # The person's view of starting and updating (DESIGN.md §9.4): only the loading bar before
+      # the switch, no other app's window moving or hanging, and an update switch (the Restart to
+      # update path) with a Dock on screen the whole time and nothing else opening on the way.
+      - name: Start-up and update switch (nothing moves, nothing pops, no gap)
+        if: always() && hashFiles('src-tauri/target/debug/lens-ui.exe') != ''
+        shell: pwsh
+        run: node tests/e2e/switch.mjs
+
       - name: Snapshot Windows state
         shell: pwsh
         run: pwsh tools/e2e/probe.ps1 snapshot tests/e2e/out/before.json
