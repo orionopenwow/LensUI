@@ -199,7 +199,7 @@ pub const FIELDS: &[(&str, &str, &str, &str)] = &[
     ("func.runOnStartup", "Start with Windows", "Starts Lens when you sign in.", "{}"),
     ("func.clipboardHistory", "Clipboard history", "Keeps a private clipboard history on this PC.", "{}"),
     ("func.fileIcons", "File and folder icons", "Icons in Lens file lists (Desktop drawer, search, recent files): Windows' own icons and thumbnails, or Lens's minimal line icons.", r#"{"enum":["windows","minimal"]}"#),
-    ("func.iconsClearOfBars", "Keep desktop icons clear", "Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display, and go back when the bar moves, this is turned off, or Lens quits.", "{}"),
+    ("func.keepIconsClear", "Keep icons clear of the Dock", "Off by default. Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display, and go back when the bar moves, this is turned off, or Lens quits.", "{}"),
     ("func.popoutCloseDelay", "Pop-out close delay", "How long Quick Settings and Settings on the Dock wait before closing when the pointer leaves.", r#"{"enum":["short","normal","long"]}"#),
     ("wallpaper.scene", "Playground scene", "The live wallpaper (empty = show the wallpaper image). Since 0.6 every animated wallpaper is Backdrop Lab (backdrop); older scene names become the closest Backdrop Lab look unless you chose Undo for now.", r#"{"enum":["","backdrop","sand","ink","flow","constellation","aurora","rain","starfield","sky-clock"]}"#),
     ("wallpaper.fit", "Wallpaper fit", "How the wallpaper image fills the screen.", r#"{"enum":["cover","contain","fill","center"]}"#),

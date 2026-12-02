@@ -37,22 +37,19 @@
   padding: 12px 44px 8px 14px;
 }
 .dfo-head-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: rgb(56 189 248 / 0.12);
+  flex-shrink: 0;
+  color: #38bdf8;
 }
 .dfo-head-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 .dfo-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--lens-fg);
   line-height: 1.1;
 }
@@ -162,13 +159,21 @@
 }
 
 /* ---- search and toolbar ------------------------------------------------------------------- */
+.dfo-eye {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+}
 .dfo-tools {
-  padding: 0 12px 8px;
+  padding: 2px 12px 8px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
 }
 .dfo-search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -242,11 +247,20 @@
 .dfo-chip[aria-expanded="true"] {
   background: rgb(var(--lens-ink) / 0.12);
 }
+.dfo-view {
+  height: 32px;
+  border-radius: 9px;
+}
 .dfo-sort-menu {
   position: absolute;
-  top: 32px;
+  top: 36px;
   right: 0;
-  min-width: 210px;
+  min-width: 250px;
+}
+.dfo-menu-rule {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--lens-border);
 }
 .dfo-check {
   width: 14px;
@@ -472,25 +486,26 @@
 .dfo-organise {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
   padding: 0 12px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--lens-on-fg, #09090b);
-  background: var(--lens-fg);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lens-fg);
+  background: rgb(var(--lens-ink) / 0.07);
+  border: 1px solid rgb(var(--lens-ink) / 0.08);
   cursor: pointer;
-  transition: transform var(--lens-dur-fast) var(--lens-ease-out);
+  transition:
+    background var(--lens-dur-fast) var(--lens-ease-out),
+    transform var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfo-organise:hover {
+  background: rgb(var(--lens-ink) / 0.12);
 }
 .dfo-organise:active {
   transform: scale(var(--lens-press-scale, 0.97));
-}
-.dfo-organise-hint {
-  margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 600;
-  opacity: 0.62;
 }
 
 /* ---- Organise view ------------------------------------------------------------------------ */
@@ -914,4 +929,291 @@
   .dfo-spin {
     animation: none;
   }
+}
+
+/* ---- Organise modes: Simple and Advanced ---------------------------------------------------- */
+.dfo-mode {
+  flex: none;
+  width: 168px;
+}
+.dfo-org-promise + .dfo-mode {
+  margin-left: 4px;
+}
+.dfo-org-body-simple {
+  grid-template-columns: 1fr;
+}
+.dfo-easy-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dfo-easy-intro h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--lens-fg);
+  font-variant-numeric: tabular-nums;
+}
+.dfo-easy-intro p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lens-fg-secondary);
+}
+.dfo-easy-ba {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dfo-easy-count {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--lens-ink) / 0.08);
+  background: rgb(var(--lens-ink) / 0.035);
+}
+.dfo-easy-count > span:first-child {
+  grid-column: 1 / -1;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lens-fg-muted);
+}
+.dfo-easy-count b {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--lens-fg);
+  font-variant-numeric: tabular-nums;
+}
+.dfo-easy-count > span:last-child {
+  font-size: 11.5px;
+  color: var(--lens-fg-secondary);
+}
+.dfo-easy-count[data-after="true"] {
+  border-color: rgb(var(--lens-ink) / 0.22);
+  background: rgb(var(--lens-ink) / 0.07);
+}
+.dfo-easy-arrow {
+  flex-shrink: 0;
+  color: var(--lens-fg-muted);
+}
+.dfo-easy-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lens-fg-muted);
+}
+.dfo-easy-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: -6px;
+}
+.dfo-easy-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px 9px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid rgb(var(--lens-ink) / 0.1);
+  background: rgb(var(--lens-ink) / 0.04);
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    opacity var(--lens-dur-fast) var(--lens-ease-out),
+    transform var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfo-easy-tile:hover {
+  background: rgb(var(--lens-ink) / 0.07);
+}
+.dfo-easy-tile:active {
+  transform: scale(var(--lens-press-scale, 0.97));
+}
+.dfo-easy-tile[aria-checked="false"] {
+  opacity: 0.55;
+  border-style: dashed;
+  background: transparent;
+}
+.dfo-easy-tile[aria-checked="true"] .dfo-tick {
+  background: var(--lens-fg);
+  border-color: transparent;
+}
+.dfo-easy-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dfo-easy-tile-head::after {
+  content: "";
+  order: -1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dfo-c);
+  flex-shrink: 0;
+}
+.dfo-easy-tile-head .dfo-tick {
+  order: -2;
+}
+.dfo-easy-tile-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lens-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dfo-easy-tile-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dfo-easy-file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--lens-fg-secondary);
+}
+.dfo-easy-file > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dfo-easy-more {
+  padding-left: 21px;
+  font-size: 11px;
+  color: var(--lens-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dfo-easy-tile-foot {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--lens-fg-muted);
+}
+.dfo-easy-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: var(--lens-fg-secondary);
+  background: rgb(var(--lens-ink) / 0.04);
+}
+.dfo-easy-last > span {
+  flex: 1;
+  min-width: 0;
+}
+.dfo-easy-last b {
+  color: var(--lens-fg);
+}
+
+/* Advanced: names wrap to two lines instead of being cut short; long cards fold. */
+.dfo-org-body:not(.dfo-org-body-simple) .dfo-prow-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+.dfo-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin: 2px 0 0 4px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lens-fg-secondary);
+  cursor: pointer;
+}
+.dfo-card-more:hover {
+  background: rgb(var(--lens-ink) / 0.06);
+}
+.dfo-card-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Keep icons clear of the Dock (off by default) */
+.dfo-iconroom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 6px;
+  padding: 0 2px;
+}
+.dfo-iconroom-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--lens-fg-secondary);
+}
+.dfo-iconroom-text .dfo-fine {
+  font-weight: 400;
+}
+
+/* ---- calm sections (the drawer's home) ------------------------------------------------------
+   Plain sections on the glass, no box around each group: strong type and spacing do the work
+   (DESIGN.md §2.2). Four tiles a row with names as File Explorer shows them. */
+.dfo-home .df-groups {
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+.dfo-home .df-group {
+  background: none;
+  border: none;
+}
+.dfo-home .df-group-head {
+  padding: 6px 8px 4px;
+  border-radius: 8px;
+}
+.dfo-home .df-group-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lens-fg-secondary);
+}
+.dfo-home .df-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 0 0 6px;
+}
+.dfo-home .df-tile {
+  gap: 6px;
+  padding: 8px 3px 7px;
+}
+.dfo-home .df-tile-name {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgb(var(--lens-ink) / 0.86);
+}
+.dfo-home .dfo-groups-foot {
+  padding: 4px 4px 0;
+}
+.dfo-home .dfo-list {
+  padding: 2px 2px 0;
 }

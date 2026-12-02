@@ -1,6 +1,9 @@
 # Keep desktop icons clear
 
-Settings › Dock & Bar › **Keep desktop icons clear** (`func.iconsClearOfBars`, on by default).
+Desktop drawer › **Keep icons clear of the Dock** (`func.keepIconsClear`, **off by default**: Lens never
+touches someone's own icon layout unless they ask). 0.6 first shipped it on by default as
+`iconsClearOfBars`; that field is ignored now, so everyone starts with it off and Lens puts back any
+icons it had moved.
 
 ## The problem
 

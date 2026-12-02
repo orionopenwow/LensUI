@@ -459,6 +459,8 @@ export const DesktopFolderSurface: React.FC = () => {
             onOpen={openItem}
             onOrganise={() => switchMode("organise")}
             undo={undoOffer}
+            keepIconsClear={config?.func.keepIconsClear === true}
+            onKeepIconsClear={(on) => config && updateConfig({ ...config, func: { ...config.func, keepIconsClear: on } })}
           />
         ) : (
           <OrganisePanel

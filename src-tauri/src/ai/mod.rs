@@ -94,6 +94,10 @@ pub struct AiConfig {
     pub cloud_preset: String,
     /// "" = the preset's default model.
     pub cloud_model: String,
+    /// How the "claude" provider reaches Claude: "key" (Anthropic API with your own key, answers
+    /// inside Lens), "app" (opens Claude for Windows on your Claude plan) or "code" (opens
+    /// Claude Code on your Claude plan). See providers::claude_app.
+    pub claude_via: String,
 }
 
 impl Default for AiConfig {
@@ -112,6 +116,7 @@ impl Default for AiConfig {
             usage_log: true,
             cloud_preset: providers::cloud::DEFAULT_PRESET.into(),
             cloud_model: String::new(),
+            claude_via: "key".into(),
         }
     }
 }
@@ -142,6 +147,9 @@ impl AiConfig {
             self.cloud_preset = providers::cloud::DEFAULT_PRESET.into();
         }
         self.cloud_model = providers::cloud::clean_model(&self.cloud_model);
+        if !["key", "app", "code"].contains(&self.claude_via.as_str()) {
+            self.claude_via = "key".into();
+        }
         self
     }
 }
@@ -251,6 +259,11 @@ pub struct AiRequest {
     pub provider: Option<String>,
     #[serde(default)]
     pub allow_tools: bool,
+    /// The person typed this ask and may answer it in their Claude app. Only then does Claude
+    /// through the Claude app (`claude_via` app/code) hand off; callers that need the answer back
+    /// in Lens leave it false and get a plain error instead of a Claude window opening.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub handoff: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -504,14 +517,23 @@ pub fn build_status(cfg: &AiConfig, has_key: &dyn Fn(&str) -> bool, detected: Op
         has_key: has_key("local"),
     });
     let claude_key = has_key("claude");
+    let claude_app = providers::claude_app::ClaudeApp::from_via(&cfg.claude_via);
     list.push(ProviderInfo {
         id: "claude".into(),
         kind: "claude".into(),
-        label: "Claude (Anthropic)".into(),
-        available: claude_key,
-        model: cfg.claude_model.clone(),
+        label: match claude_app {
+            Some(providers::claude_app::ClaudeApp::Desktop) => "Claude app · your Claude plan".into(),
+            Some(providers::claude_app::ClaudeApp::Code) => "Claude Code · your Claude plan".into(),
+            None => "Claude (Anthropic)".into(),
+        },
+        // Through an app there's no key to wait for: Lens opens the app and the person sends.
+        available: claude_app.is_some() || claude_key,
+        model: match claude_app {
+            Some(_) => String::new(),
+            None => cfg.claude_model.clone(),
+        },
         is_local: false,
-        needs_key: true,
+        needs_key: claude_app.is_none(),
         has_key: claude_key,
     });
     let preset = providers::cloud::preset(&cfg.cloud_preset).unwrap_or(&providers::cloud::PRESETS[0]);

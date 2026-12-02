@@ -67,6 +67,7 @@ import {
   providerBadge,
   removeContext,
   sendGate,
+  type SendGate,
   type ContextKind,
 } from "./context";
 import { MarkdownLite } from "./MarkdownLite";
@@ -227,7 +228,7 @@ export const AskPanel: React.FC<AskPanelProps> = ({
   const [ctx, setCtx] = useState<AiContext>(initialContext ?? {});
   const [chosen, setChosen] = useState<string | undefined>(providerId);
   const [consentFor, setConsentFor] = useState<string | null>(null);
-  const [gateCard, setGateCard] = useState<"consent" | "blocked" | "no-provider" | "needs-key" | null>(null);
+  const [gateCard, setGateCard] = useState<Exclude<SendGate, "ok" | "handoff"> | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [lastSent, setLastSent] = useState<{ prompt: string; ctx: AiContext } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -321,8 +322,8 @@ export const AskPanel: React.FC<AskPanelProps> = ({
     async (p: string, c: AiContext, consented: boolean) => {
       const text = p.trim();
       if (!text || !status) return;
-      const gate = sendGate(privacy, provider, consented || consentFor === text);
-      if (gate !== "ok") {
+      const gate = sendGate(privacy, provider, consented || consentFor === text, true);
+      if (gate !== "ok" && gate !== "handoff") {
         setGateCard(gate);
         return;
       }
@@ -342,6 +343,7 @@ export const AskPanel: React.FC<AskPanelProps> = ({
         context: contextForProvider(full, provider, privacy),
         provider: provider?.id,
         allow_tools: allowTools,
+        handoff: true,
       });
     },
     [status, privacy, provider, consentFor, ask, compact, turns, allowTools, shelfIds]
