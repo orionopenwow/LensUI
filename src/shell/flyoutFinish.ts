@@ -43,9 +43,19 @@ export const FINISH_SURFACES: ReadonlySet<string> = new Set([
   "voicehud",
 ]);
 
+/**
+ * The finish the flyouts wear. Under a theme look (data-look on <html>) the default Matte defers to
+ * the look's own panels, as the Dock and Top Bar do (src/themes/looks/looks.css); a material the
+ * person picked still wins.
+ */
+export function flyoutFinishId(finish?: string | null, look = false): string {
+  const id = dockFinishInfo(finish).id;
+  return look && id === "matte" ? "classic" : id;
+}
+
 /** Classes <body> carries in a desktop window: empty in Classic with no rim, and outside the desktop. */
-export function flyoutFinishClasses(finish?: string | null, edge?: string | null): string {
-  const f = dockFinishClasses(finish);
+export function flyoutFinishClasses(finish?: string | null, edge?: string | null, look = false): string {
+  const f = dockFinishClasses(flyoutFinishId(finish, look));
   const e = dockEdgeClasses(edge);
   return ["lens-fx", f, e].filter(Boolean).join(" ");
 }
@@ -67,8 +77,9 @@ export function applyFlyoutFinish(finish?: string | null, edge?: string | null, 
   if (typeof document === "undefined" || !document.body) return;
   const body = document.body;
   const on = FINISH_SURFACES.has(surface);
-  const classes = on ? flyoutFinishClasses(finish, edge).split(" ") : [];
-  const info = dockFinishInfo(finish);
+  const look = !!document.documentElement.dataset.look;
+  const classes = on ? flyoutFinishClasses(finish, edge, look).split(" ") : [];
+  const info = dockFinishInfo(flyoutFinishId(finish, look));
   const accent = wornAccent() ?? "";
   const key = `${classes.join(" ")}|${on ? info.ink : ""}|${accent}|${document.documentElement.dataset.scheme ?? ""}`;
   if (key === lastKey && classes.every((c) => body.classList.contains(c))) return;

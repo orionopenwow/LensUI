@@ -52,6 +52,13 @@ describe("Flyouts in the Dock's style", () => {
     expect(flyoutFinishClasses("classic", "groove")).toBe("lens-fx df-classic de-on de-groove");
   });
 
+  test("under a theme look the default Matte keeps the look's panels; a picked material still wins", () => {
+    expect(flyoutFinishClasses("matte", "none", true)).toBe("lens-fx df-classic");
+    expect(flyoutFinishClasses("matte", "groove", true)).toBe("lens-fx df-classic de-on de-groove");
+    expect(flyoutFinishClasses("paper", "none", true)).toBe("lens-fx df-on df-paper df-ink-dark");
+    expect(flyoutFinishClasses("matte", "none", false)).toBe(`lens-fx ${dockFinishClasses("matte")}`);
+  });
+
   test("every finish surface is a real window that applies the theme (else it never gets the finish)", () => {
     for (const s of FINISH_SURFACES) {
       const m = main.match(new RegExp(`\\n\\s*${s}: lazy\\(\\(\\) =>\\s*import\\("([^"]+)"\\)`));
