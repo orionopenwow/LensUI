@@ -658,10 +658,17 @@ fn guard_overlay(win: &tauri::WebviewWindow, hwnd: isize, gen: u64) {
             let pressed = esc && !esc_was_down;
             esc_was_down = esc;
             if let Some(why) = overlay_close_reason(pressed, shown.elapsed(), crate::app::mainwatch::stalled_for()) {
+                // Off screen first: ending the session and logging can wait on locks that a busy
+                // snip (encoding the frozen frame) holds.
+                for h in snip_windows_up(hwnd) {
+                    hide_native(h);
+                }
                 eprintln!("[Lens Snip] Closing the snip overlay ({why}).");
-                crate::tester::log("warn", "snip", &format!("overlay closed by its guard: {why}"));
-                service::end_session();
                 hide_overlay_now(&win, hwnd);
+                std::thread::spawn(move || {
+                    crate::tester::log("warn", "snip", &format!("overlay closed by its guard: {why}"));
+                    service::end_session();
+                });
                 make_sure_hidden(&win, hwnd, gen);
                 return;
             }
@@ -858,25 +865,37 @@ pub(crate) fn snip_session() -> Result<Option<SessionInfo>, String> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let res = service::with_session(|s| -> Result<SessionInfo, String> {
+    let res = service::with_session(|s| -> Result<(crate::snip::stitch::Img, SessionInfo), String> {
         // Only the display the overlay covers goes to the page.
         let full = Rect::new(s.origin.0, s.origin.1, s.frame.w as i32, s.frame.h as i32);
         let view = if s.view.is_empty() { full } else { s.view.intersect(&full) };
         let local = Rect::new(view.x - full.x, view.y - full.y, view.w, view.h);
         let shown = image::crop(&s.frame, &local).ok_or("The display is outside the capture.")?;
-        let png = image::encode_png(&shown, true)?;
-        Ok(SessionInfo {
-            id: s.id.clone(),
-            mode: mode.clone(),
-            origin: view,
-            monitors: s.monitors.clone(),
-            windows: s.windows.clone(),
-            frame: image::data_url(&png),
-            source_app: s.source_app.clone(),
-            last_region: service::last_region(),
-        })
+        // Only copied here: the PNG is encoded after the session lock is let go. Encoding under
+        // it (seconds in a debug build) held up `snip_close` on Lens's main thread, so Esc froze
+        // every Lens window and the overlay stayed over the desktop (Campton's PC, 2026-12-01).
+        Ok((
+            shown,
+            SessionInfo {
+                id: s.id.clone(),
+                mode: mode.clone(),
+                origin: view,
+                monitors: s.monitors.clone(),
+                windows: s.windows.clone(),
+                frame: String::new(),
+                source_app: s.source_app.clone(),
+                last_region: None,
+            },
+        ))
     });
-    let res = res.transpose()?;
+    let res = match res.transpose()? {
+        Some((shown, mut info)) => {
+            info.frame = image::data_url(&image::encode_png(&shown, true)?);
+            info.last_region = service::last_region();
+            Some(info)
+        }
+        None => None,
+    };
     if res.is_some() {
         mark_overlay_alive();
     }
@@ -973,14 +992,16 @@ pub(crate) fn snip_commit(req: CommitRequest) -> Result<SnipInfo, String> {
     Ok(info)
 }
 
-/// Closes the overlay (Esc, or after an action that ends the snip).
-#[tauri::command]
+/// Closes the overlay (Esc, or after an action that ends the snip). Async, and the window goes
+/// first: the snip's locks can be held for a moment, and Lens's main thread must never wait on
+/// them with a full-screen window up.
+#[tauri::command(async)]
 pub(crate) fn snip_close(app: AppHandle) {
-    service::end_session();
-    *pending_studio().lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(w) = app.get_webview_window(OVERLAY) {
         let _ = w.hide();
     }
+    service::end_session();
+    *pending_studio().lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 // ============================================================================ studio
