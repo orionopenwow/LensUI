@@ -188,6 +188,9 @@ jobs:
       - name: Render every surface
         run: node tools/parity/shoot.mjs
 
+      - name: Wallpaper on every screen (picker + one picture across three screens)
+        run: node tools/parity/screens/shoot.mjs
+
       - name: Render every Lens setup page (first launch and What's new, dark and light)
         run: node tools/parity/setup/shoot.mjs
 

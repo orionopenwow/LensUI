@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Runner } from "../playground/runner";
 import { useLensState } from "../hooks/useLensState";
 import { accentFromElement } from "../themes/accentFromImage";
@@ -34,6 +35,50 @@ function useActiveWorkspace(): string | null {
 }
 
 const IDLE_MODE = typeof location !== "undefined" && new URLSearchParams(location.search).get("idle") === "1";
+
+/** This window's label: "wallpaper" on the main screen, "wallpaper-<corner>" on the others. */
+function ownLabel(): string {
+  try {
+    return getCurrentWindow().label;
+  } catch {
+    return "wallpaper";
+  }
+}
+
+/**
+ * "One picture across all screens": where the picture's box sits in this window, in CSS px. The
+ * picture is laid over the box around every screen and this screen shows its own part. Worked
+ * out from the window's real CSS size, so any scaling (175 % beside 100 %) lines up.
+ */
+export function spanBox(
+  span: { x: number; y: number; w: number; h: number; boxW: number; boxH: number },
+  cssW: number,
+  cssH: number
+): React.CSSProperties {
+  const kx = span.w > 0 ? cssW / span.w : 1;
+  const ky = span.h > 0 ? cssH / span.h : 1;
+  return {
+    position: "absolute",
+    left: -span.x * kx,
+    top: -span.y * ky,
+    width: span.boxW * kx,
+    height: span.boxH * ky,
+  };
+}
+
+/** The window's CSS size, kept current. */
+function useViewport(): { w: number; h: number } {
+  const [vp, setVp] = useState(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 0,
+    h: typeof window !== "undefined" ? window.innerHeight : 0,
+  }));
+  useEffect(() => {
+    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return vp;
+}
 
 /** Which Playground scene this window shows ("" = none, use the image/video/HTML file). */
 export function effectiveScene(
@@ -72,6 +117,11 @@ const IdleClock: React.FC = () => {
  */
 export const WallpaperSurface: React.FC = () => {
   const { config, updateConfig } = useLensState();
+  // One wallpaper window per screen. Only the main screen's window reports the accent, runs the
+  // auto-change clock, sends scene stats, saves scene state and takes desktop input.
+  const label = useRef(IDLE_MODE ? "playground-idle" : ownLabel()).current;
+  const isMain = IDLE_MODE || label === "wallpaper";
+  const viewport = useViewport();
   const [state, setState] = useState<WallpaperState | null>(null);
   const [paused, setPaused] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -89,7 +139,7 @@ export const WallpaperSurface: React.FC = () => {
   const lastAccentRef = useRef<string>("");
 
   const refresh = useCallback(() => {
-    invoke<WallpaperState>("get_wallpaper_state_cmd")
+    invoke<WallpaperState>("get_wallpaper_state_cmd", IDLE_MODE ? {} : { label })
       .then((s) => {
         setState((prev) => {
           if (prev?.path !== s.path) setLoaded(false);
@@ -97,7 +147,7 @@ export const WallpaperSurface: React.FC = () => {
         });
       })
       .catch(() => {});
-  }, []);
+  }, [label]);
 
   useEffect(() => {
     refresh();
@@ -119,7 +169,7 @@ export const WallpaperSurface: React.FC = () => {
   // asks once shortly after start ("change when Lens starts") and then every minute, and says
   // whether the wallpaper's own pause rules (fullscreen, covered, battery) are holding it.
   useEffect(() => {
-    if (IDLE_MODE) return;
+    if (IDLE_MODE || !isMain) return;
     let started = true;
     const tick = () => {
       invoke("wallpapers_tick_cmd", { paused: !!pausedRef.current, started, hour: new Date().getHours() }).catch(() => {});
@@ -131,7 +181,7 @@ export const WallpaperSurface: React.FC = () => {
       window.clearTimeout(first);
       window.clearInterval(every);
     };
-  }, []);
+  }, [isMain]);
 
   // Pause / resume video without reloading it.
   useEffect(() => {
@@ -143,6 +193,7 @@ export const WallpaperSurface: React.FC = () => {
 
   const reportAccent = useCallback(
     (el: HTMLImageElement | HTMLVideoElement) => {
+      if (!isMain) return;
       const res = accentFromElement(el);
       if (!res) return;
       if (res.accent !== lastAccentRef.current) {
@@ -159,7 +210,7 @@ export const WallpaperSurface: React.FC = () => {
         updateConfig({ ...cfg, theme: { ...cfg.theme, accentMode: "custom", customAccent: res.accent } });
       }
     },
-    [state?.settings.followAccent, updateConfig]
+    [state?.settings.followAccent, updateConfig, isMain]
   );
 
   const workspaceId = useActiveWorkspace();
@@ -229,8 +280,8 @@ export const WallpaperSurface: React.FC = () => {
             sceneId={outgoing}
             options={s.sceneOptions?.[outgoing]}
             fps={s.fps}
-            desktopInput={!IDLE_MODE}
-            persist={!IDLE_MODE}
+            desktopInput={!IDLE_MODE && isMain}
+            persist={!IDLE_MODE && isMain}
           />
         )}
         <PlaygroundView
@@ -241,12 +292,12 @@ export const WallpaperSurface: React.FC = () => {
           fps={s.fps}
           paused={!IDLE_MODE && !!paused}
           still={(s.calm || (sceneId === AMBIENT_SCENE_ID && s.sceneOptions?.[sceneId]?.motion === "still")) && !IDLE_MODE}
-          ripples={s.ripples && !IDLE_MODE}
-          desktopInput={!IDLE_MODE}
-          persist={!IDLE_MODE}
+          ripples={s.ripples && !IDLE_MODE && isMain}
+          desktopInput={!IDLE_MODE && isMain}
+          persist={!IDLE_MODE && isMain}
           onRunner={(r) => (sceneRunner.current = r)}
           onStats={(st) => {
-            if (!IDLE_MODE) emit("lens://playground-stats", { ...st, scene: sceneId, fpsCap: s.fps }).catch(() => {});
+            if (!IDLE_MODE && isMain) emit("lens://playground-stats", { ...st, scene: sceneId, fpsCap: s.fps }).catch(() => {});
           }}
         />
         {IDLE_MODE && <IdleClock />}
@@ -276,8 +327,9 @@ export const WallpaperSurface: React.FC = () => {
     bump((n) => n + 1);
   };
 
-  return (
-    <div className="wp-root" ref={rootRef} aria-hidden="true" data-guide-id="wallpaper">
+  const span = state.span && (state.kind === "image" || state.kind === "video") ? state.span : null;
+  const media = (
+    <>
       {before &&
         (before.kind === "video" ? (
           // Same attributes as when it was the wallpaper, so the element is kept and nothing reloads.
@@ -338,6 +390,18 @@ export const WallpaperSurface: React.FC = () => {
           tabIndex={-1}
           onLoad={() => setLoaded(true)}
         />
+      )}
+    </>
+  );
+
+  return (
+    <div className="wp-root" ref={rootRef} aria-hidden="true" data-guide-id="wallpaper" data-span={span ? "" : undefined}>
+      {span ? (
+        <div className="wp-span" style={spanBox(span, viewport.w, viewport.h)}>
+          {media}
+        </div>
+      ) : (
+        media
       )}
       <div className="wp-dim" style={{ opacity: Math.max(0, Math.min(80, s.dim)) / 100 }} />
     </div>
