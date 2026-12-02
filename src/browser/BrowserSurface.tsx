@@ -132,7 +132,7 @@ const FRAME_KEYS = new Set([
 function useEnter<T extends HTMLElement>(on: boolean, from: Pose = { y: -4, opacity: 0 }) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
-    if (on) glideIn(ref.current, from, { duration: "fast" });
+    if (on) glideIn(ref.current, from, { duration: "pop" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   return ref;

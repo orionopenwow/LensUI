@@ -4,9 +4,9 @@
 //! Nothing runs until Lens Snip is turned on (Settings › Theme & Look… › Snip). Every action is one
 //! the user picks: nothing is uploaded, shared or sent on its own.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -21,10 +21,13 @@ use crate::snip::history::SnipEntry;
 use crate::snip::ocr::OcrResult;
 use crate::snip::recent::{self, RecentTarget};
 use crate::snip::redact::{self, Suggestion};
-use crate::snip::service::{self, Session, Snip, WindowInfo};
+use crate::snip::overlay::{Mode, Pick, Target};
+use crate::snip::service::{self, Snip, WindowInfo};
 use crate::snip::stitch::{Img, Push, Stitcher};
 use crate::snip::{image, printscreen, record, template};
 
+/// The old WebView selection page listens for this; the native overlay (B-151) no longer sends it.
+#[allow(dead_code)]
 pub const EVT_BEGIN: &str = "lens://snip/begin";
 pub const EVT_STUDIO: &str = "lens://snip/studio";
 pub const EVT_RECORD: &str = "lens://snip/record";
@@ -187,6 +190,34 @@ fn apply_print_screen(on: bool) {
 pub(crate) fn init(app: &AppHandle) {
     let s = service::load_settings();
     sync_snip(app, &s);
+    if s.enabled {
+        // After the start-up windows, which are built right after the Dock and Top Bar.
+        prewarm_editor(app, Duration::from_secs(8));
+    }
+}
+
+/// Builds the (hidden) editor window once the Dock and Top Bar are up, so the first snip opens
+/// its editor at once instead of building a WebView right after the overlay closes.
+fn prewarm_editor(app: &AppHandle, after: Duration) {
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("lens-snip-prewarm".into()).spawn(move || {
+        let t0 = std::time::Instant::now();
+        while !crate::app::setup::core_surfaces_ready() && t0.elapsed() < Duration::from_secs(90) {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        std::thread::sleep(after);
+        // One throwaway capture of the whole desktop, so the first real snip doesn't pay for the
+        // first screen read-back (it stalled the CI desktop for ~450 ms once).
+        let mons = monitors();
+        if !mons.is_empty() {
+            let _ = capture(&geom::virtual_bounds(&mons), false);
+        }
+        if app.get_webview_window(OVERLAY).is_none() {
+            if let Err(e) = build_overlay(&app) {
+                eprintln!("[Lens Snip] could not prepare the editor: {e}");
+            }
+        }
+    });
 }
 
 /// Exit and "Remove all Lens changes": hands Print Screen back to Windows.
@@ -200,7 +231,7 @@ pub(crate) fn shutdown() {
     let _ = stop_recording();
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_status() -> SnipStatus {
     status(service::load_settings())
 }
@@ -212,6 +243,9 @@ pub(crate) fn snip_set_settings(
 ) -> Result<SnipStatus, String> {
     let saved = service::save_settings(&settings)?;
     sync_snip(&app, &saved);
+    if saved.enabled {
+        prewarm_editor(&app, Duration::from_millis(500));
+    }
     Ok(status(saved))
 }
 
@@ -297,7 +331,6 @@ fn open_studio(app: &AppHandle, info: &SnipInfo) {
 /// The overlay page asks for this on load: a studio hand-off it may have missed.
 #[tauri::command]
 pub(crate) fn snip_take_pending() -> Option<SnipInfo> {
-    mark_overlay_alive();
     pending_studio()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -326,8 +359,33 @@ fn foreground() -> Option<WindowInfo> {
     }
 }
 
-/// Freezes the screen and opens the selection overlay. `mode = "last"` re-captures the previous
-/// region straight into the studio.
+/// One snip at a time: a second press of the hotkey while the overlay is up does nothing.
+static OVERLAY_UP: AtomicBool = AtomicBool::new(false);
+
+struct OverlayUp;
+
+impl OverlayUp {
+    fn take() -> Option<OverlayUp> {
+        // `then`, not `then_some`: `then_some(OverlayUp)` builds the guard even when the flag was
+        // already set, and dropping that spare guard cleared the flag under the open overlay, so a
+        // burst of shortcut presses stacked overlays (E2E "one-at-a-time").
+        (!OVERLAY_UP.swap(true, Ordering::SeqCst)).then(|| OverlayUp)
+    }
+}
+
+impl Drop for OverlayUp {
+    fn drop(&mut self) {
+        OVERLAY_UP.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Freezes the screen, lets the person snip on the native overlay (`snip::overlay_win`, its own
+/// thread, no WebView), copies the snip to the clipboard and opens it in the editor window, like
+/// Snipping Tool. `mode = "last"` re-captures the previous region straight into the editor.
+///
+/// Runs on a worker thread (never Tauri's main thread): the overlay's message loop blocks it until
+/// the person snips or cancels. Lens's main thread is not touched until the editor opens, after
+/// the overlay is gone, so a busy main thread can never leave a frozen screen up (B-151).
 fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
     if delay > 0 {
         std::thread::sleep(Duration::from_secs(delay.min(10) as u64));
@@ -341,7 +399,6 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
     let vb = geom::virtual_bounds(&mons);
     if mode == "last" {
         if let Some(r) = service::last_region() {
-            let view = overlay_monitor(&mons, Some(&r));
             let img = capture(&geom::clamp(&r, &vb), s.include_cursor)?;
             let snip = Snip {
                 id: service::new_id("snip"),
@@ -351,38 +408,143 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
                 source_title: fg.as_ref().map(|w| w.title.clone()).unwrap_or_default(),
                 created_ms: service::now_ms(),
             };
-            let info = info_of(&snip)?;
-            service::put_snip(snip);
-            show_overlay(app, &view)?;
-            open_studio(app, &info);
-            return Ok(());
+            return deliver(app, snip);
         }
     }
-    // The whole desktop is frozen (so "All screens" still has every display), but the overlay
-    // covers only the display under the pointer: one window per display keeps a single DPI, and a
-    // window spanning every display was what froze Campton's PC.
-    let view = overlay_monitor(&mons, None);
+    let Some(up) = OverlayUp::take() else {
+        eprintln!("Lens Snip: a snip is already open; this press did nothing");
+        return Ok(());
+    };
+    // The whole desktop, frozen before the overlay appears.
     let frame = capture(&vb, s.include_cursor)?;
-    let session = Session {
-        id: service::new_id("session"),
-        frame,
-        origin: (vb.x, vb.y),
-        view,
-        monitors: mons,
-        windows: windows_list(),
-        source_app: fg.as_ref().map(|w| w.app.clone()).unwrap_or_default(),
-        source_title: fg.map(|w| w.title).unwrap_or_default(),
+    let windows = windows_list();
+    let pick = pick_on_overlay(&frame, &vb, &mons, &windows, mode);
+    drop(up);
+    match pick {
+        Ok(Some(p)) => {
+            let kind = p.kind();
+            let t = Instant::now();
+            let r = finish_pick(app, p, &frame, (vb.x, vb.y), &windows, fg);
+            if r.is_ok() {
+                eprintln!("Lens Snip: {kind} snip finished in {} ms", t.elapsed().as_millis());
+            }
+            r
+        }
+        Ok(None) => Ok(()),
+        Err(e) => {
+            // The overlay could not open: hand over to Windows' own Snipping Tool rather than
+            // leave the person with nothing.
+            eprintln!("[Lens Snip] {e}; opening Snipping Tool instead");
+            open_screenclip();
+            Err(e)
+        }
+    }
+}
+
+/// Shows the native overlay and waits for a pick (`None`: cancelled).
+fn pick_on_overlay(frame: &Img, vb: &Rect, mons: &[Monitor], windows: &[WindowInfo], mode: &str) -> Result<Option<Pick>, String> {
+    #[cfg(windows)]
+    {
+        let targets = windows.iter().map(|w| Target { hwnd: w.hwnd, rect: w.rect }).collect();
+        crate::snip::overlay_win::run(frame, (vb.x, vb.y), mons, targets, Mode::from_setting(mode))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (frame, vb, mons, windows, Mode::from_setting(mode), Target { hwnd: 0, rect: Rect::default() });
+        Err("Screen capture is only available on Windows.".into())
+    }
+}
+
+/// Windows' Snipping Tool, as a fallback when Lens's overlay can't open.
+fn open_screenclip() {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer.exe").arg("ms-screenclip:").spawn();
+    }
+}
+
+/// Turns what the person picked on the overlay into a snip (cut from the frozen frame, so a hung
+/// app can't hold it up), or starts the recording or scrolling capture they asked for.
+fn finish_pick(app: &AppHandle, pick: Pick, frame: &Img, origin: (i32, i32), windows: &[WindowInfo], fg: Option<WindowInfo>) -> Result<(), String> {
+    let full = Rect::new(origin.0, origin.1, frame.w as i32, frame.h as i32);
+    let cut = |r: &Rect| -> Result<(Img, Rect), String> {
+        let r = r.intersect(&full);
+        let local = Rect::new(r.x - full.x, r.y - full.y, r.w, r.h);
+        image::crop(frame, &local).map(|i| (i, r)).ok_or_else(|| "The selection is outside the screen.".to_string())
     };
-    let id = session.id.clone();
-    service::set_session(session);
-    *current_mode().lock().unwrap_or_else(|e| e.into_inner()) = if mode == "last" {
-        "region".into()
-    } else {
-        mode.to_string()
+    let window = |hwnd: i64| windows.iter().find(|w| w.hwnd == hwnd).cloned();
+    let (img, rect, source) = match pick {
+        Pick::Record(r) => {
+            snip_record_start(app.clone(), r)?;
+            return Ok(());
+        }
+        Pick::Scroll { hwnd, .. } => {
+            let w = window(hwnd).ok_or("Choose a window to scroll.")?;
+            let snip = scroll_capture(app, &w)?;
+            return deliver(app, snip);
+        }
+        Pick::Window { hwnd, rect } => {
+            let (img, r) = cut(&rect)?;
+            (img, r, window(hwnd))
+        }
+        Pick::Freeform { bounds, points } => {
+            let (mut img, r) = cut(&bounds)?;
+            crate::snip::overlay::apply_lasso(&mut img, &points, &r);
+            (img, r, fg)
+        }
+        Pick::Region(r) => {
+            let (img, r) = cut(&r)?;
+            service::set_last_region(r);
+            (img, r, fg)
+        }
+        Pick::Screen(r) | Pick::AllScreens(r) => {
+            let (img, r) = cut(&r)?;
+            (img, r, fg)
+        }
     };
-    show_overlay(app, &view)?;
-    let _ = app.emit(EVT_BEGIN, serde_json::json!({ "id": id, "mode": mode }));
-    Ok(())
+    let snip = Snip {
+        id: service::new_id("snip"),
+        img,
+        screen_rect: rect,
+        source_app: source.as_ref().map(|w| w.app.clone()).unwrap_or_default(),
+        source_title: source.map(|w| w.title).unwrap_or_default(),
+        created_ms: service::now_ms(),
+    };
+    deliver(app, snip)
+}
+
+/// Like Snipping Tool: the snip goes on the clipboard straight away, then opens in the editor.
+fn deliver(app: &AppHandle, snip: Snip) -> Result<(), String> {
+    let t = Instant::now();
+    let png = image::encode_png(&snip.img, true)?;
+    // The clipboard on a thread of its own: emptying it waits on whichever app owned it last, and
+    // a slow or hung owner must never hold up the editor (Snipping Tool opens at once too).
+    {
+        let (img, png) = (snip.img.clone(), png.clone());
+        let spawned = std::thread::Builder::new().name("lens-snip-clip".into()).spawn(move || match set_clipboard(&img, &png) {
+            Ok(()) => eprintln!("Lens Snip: {}×{} on the clipboard after {} ms", img.w, img.h, t.elapsed().as_millis()),
+            Err(e) => eprintln!("[Lens Snip] could not copy the snip: {e}"),
+        });
+        if let Err(e) = spawned {
+            eprintln!("[Lens Snip] could not copy the snip: {e}");
+        }
+    }
+    let info = SnipInfo {
+        id: snip.id.clone(),
+        w: snip.img.w,
+        h: snip.img.h,
+        png: image::data_url(&png),
+        screen_rect: snip.screen_rect,
+        source_app: snip.source_app.clone(),
+        source_title: snip.source_title.clone(),
+    };
+    service::put_snip(snip);
+    let r = open_studio_window(app, &info);
+    match &r {
+        Ok(()) => eprintln!("Lens Snip: editor shown after {} ms", t.elapsed().as_millis()),
+        Err(e) => eprintln!("[Lens Snip] could not open the editor: {e}"),
+    }
+    r
 }
 
 /// Magic Mouse (wave M3): captures `r` (physical px) at the end of a hold-and-drag gesture and
@@ -392,10 +554,7 @@ fn start(app: &AppHandle, mode: &str, delay: u32) -> Result<(), String> {
 /// `source` names the app and title the snip came from (`None`: the foreground window).
 pub(crate) fn capture_into_studio(app: &AppHandle, r: Rect, source: Option<(String, String)>) -> Result<(), String> {
     let info = capture_region(r, source)?;
-    let view = overlay_monitor(&monitors(), Some(&info.screen_rect));
-    show_overlay(app, &view)?;
-    open_studio(app, &info);
-    Ok(())
+    open_studio_window(app, &info)
 }
 
 /// Captures `r` (physical px) into an open snip without showing the studio, for callers that
@@ -433,45 +592,26 @@ pub(crate) fn capture_region(r: Rect, source: Option<(String, String)>) -> Resul
     Ok(info)
 }
 
-/// The display the overlay covers: the one holding most of `hint` (a snip's screen rect), else
-/// the one under the pointer, else the primary display.
-fn overlay_monitor(mons: &[Monitor], hint: Option<&Rect>) -> Rect {
-    let at = |x: i32, y: i32| geom::monitor_at(mons, x, y).map(|m| m.rect);
-    hint.and_then(|r| at(r.x + r.w / 2, r.y + r.h / 2))
-        .or_else(|| crate::win_traffic::get_cursor_pos().and_then(|(x, y)| at(x, y)))
-        .or_else(|| mons.iter().find(|m| m.primary).map(|m| m.rect))
-        .or_else(|| mons.first().map(|m| m.rect))
-        .unwrap_or_default()
-}
-
-/// Bumped every time the overlay is shown; the page answering (`snip_session` with a session, or
-/// `snip_take_pending`) marks that showing as alive.
-static OVERLAY_SHOWN: AtomicU64 = AtomicU64::new(0);
-static OVERLAY_ALIVE: AtomicU64 = AtomicU64::new(0);
-/// How long the page has to answer before the overlay takes itself down.
-const OVERLAY_WATCHDOG: Duration = Duration::from_secs(6);
-
-fn mark_overlay_alive() {
-    OVERLAY_ALIVE.store(OVERLAY_SHOWN.load(Ordering::SeqCst), Ordering::SeqCst);
-}
-
-/// Builds (first time) and shows the overlay window over one display (`area`, physical px).
-/// A watchdog hides it again if its page never answers, so a stuck page can never leave an
-/// always-on-top window eating every click.
-fn show_overlay(app: &AppHandle, area: &Rect) -> Result<(), String> {
+/// Opens the editor (the `snip` window) on the display that holds the snip: an ordinary window,
+/// not top-most and not full screen, sized to the snip. Called from worker threads only.
+fn open_studio_window(app: &AppHandle, info: &SnipInfo) -> Result<(), String> {
     let win = match app.get_webview_window(OVERLAY) {
         Some(w) => w,
-        None => build_overlay_on_main(app)?,
+        None => build_overlay(app)?,
     };
-    let gen = OVERLAY_SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
-    place_overlay(&win, area);
+    open_studio(app, info);
+    let place = geom::studio_placement(&monitors(), &info.screen_rect, info.w, info.h);
+    let _ = win.unminimize();
+    let _ = win.set_position(PhysicalPosition::new(place.x, place.y));
+    let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
+    let _ = win.show();
+    let _ = win.set_focus();
+    // Moving to a display with a different DPI may make Windows resize the window; put it back
+    // once the move has settled.
     std::thread::spawn(move || {
-        std::thread::sleep(OVERLAY_WATCHDOG);
-        if OVERLAY_SHOWN.load(Ordering::SeqCst) == gen && OVERLAY_ALIVE.load(Ordering::SeqCst) < gen {
-            eprintln!("[Lens Snip] the overlay page did not answer; hiding it");
-            service::end_session();
-            let _ = win.hide();
-        }
+        std::thread::sleep(Duration::from_millis(150));
+        let _ = win.set_position(PhysicalPosition::new(place.x, place.y));
+        let _ = win.set_size(PhysicalSize::new(place.w as u32, place.h as u32));
     });
     Ok(())
 }
@@ -481,10 +621,6 @@ fn show_overlay(app: &AppHandle, area: &Rect) -> Result<(), String> {
 /// with different options (the E2E build adds a DevTools port to every configured window) is
 /// refused by WebView2 with 0x8007139F. Never call this from the main thread inside a sync command
 /// (see `build_window_from_config`); Snip's callers run on worker threads.
-fn build_overlay_on_main(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
-    build_overlay(app)
-}
-
 fn build_overlay(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     match build_overlay_once(app) {
         Ok(w) => Ok(w),
@@ -514,29 +650,11 @@ fn build_overlay_once(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     .title("Lens Snip")
     .decorations(false)
     .transparent(true)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .resizable(false)
-    .shadow(false)
+    .resizable(true)
+    .shadow(true)
     .visible(false)
     .build()
     .map_err(|e| e.to_string())
-}
-
-fn place_overlay(win: &tauri::WebviewWindow, vb: &Rect) {
-    let _ = win.set_position(PhysicalPosition::new(vb.x, vb.y));
-    let _ = win.set_size(PhysicalSize::new(vb.w as u32, vb.h as u32));
-    let _ = win.show();
-    let _ = win.set_focus();
-    // Moving to a display with a different DPI may make Windows resize the window; put it back
-    // once the move has settled.
-    let w2 = win.clone();
-    let (x, y, w, h) = (vb.x, vb.y, vb.w as u32, vb.h as u32);
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(120));
-        let _ = w2.set_position(PhysicalPosition::new(x, y));
-        let _ = w2.set_size(PhysicalSize::new(w, h));
-    });
 }
 
 #[tauri::command]
@@ -548,12 +666,16 @@ pub(crate) fn snip_start(
     let s = service::load_settings();
     let mode = mode.unwrap_or(s.default_mode);
     let delay = delay.unwrap_or(s.delay_seconds);
-    // Off the IPC thread: the delay sleeps, and capture takes a moment on big desktops.
-    std::thread::spawn(move || {
-        if let Err(e) = start(&app, &mode, delay) {
-            let _ = app.emit("lens://snip/error", e);
-        }
-    });
+    // Off the IPC thread: the delay sleeps, and the overlay's message loop runs on this thread.
+    std::thread::Builder::new()
+        .name("lens-snip".into())
+        .spawn(move || {
+            if let Err(e) = start(&app, &mode, delay) {
+                eprintln!("[Lens Snip] {e}");
+                let _ = app.emit("lens://snip/error", e);
+            }
+        })
+        .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -583,11 +705,7 @@ pub(crate) fn snip_session() -> Result<Option<SessionInfo>, String> {
             last_region: service::last_region(),
         })
     });
-    let res = res.transpose()?;
-    if res.is_some() {
-        mark_overlay_alive();
-    }
-    Ok(res)
+    res.transpose()
 }
 
 /// UI Automation element rects under a point in a window, for snapping (150 ms budget).
@@ -918,7 +1036,7 @@ pub struct ClaudeRequest {
 /// "Paste to Claude": either puts the image on the clipboard and brings Claude Desktop forward
 /// (the user presses Ctrl+V), or opens Lens Command with the snip attached. Nothing is sent here;
 /// Lens Command applies the AI privacy settings before anything leaves the PC.
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_to_claude(app: AppHandle, req: ClaudeRequest) -> Result<ExportResult, String> {
     let snip = service::get_snip(&req.id).ok_or("This snip is no longer open.")?;
     let png = image::from_data_url(&req.png)?;
@@ -1061,7 +1179,7 @@ pub(crate) fn snip_share(app: AppHandle, id: String, png: String) -> Result<Expo
     Ok(ok("Choose where to share it", None))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_recent() -> Vec<RecentTarget> {
     service::load_recent()
 }
@@ -1072,7 +1190,7 @@ pub(crate) fn snip_recent_clear() -> Result<(), String> {
 }
 
 /// Running apps the snip can be handed to ("Open in…"), one per app.
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_running_apps() -> Vec<WindowInfo> {
     let mut seen: Vec<String> = Vec::new();
     windows_list()
@@ -1101,7 +1219,7 @@ pub struct OpenInRequest {
 
 /// Puts the image on the clipboard and brings the app forward (starting it if needed). The user
 /// pastes and presses Send — Lens never sends anything.
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_open_in(req: OpenInRequest) -> Result<ExportResult, String> {
     let _ = service::get_snip(&req.id).ok_or("This snip is no longer open.")?;
     let png = image::from_data_url(&req.png)?;
@@ -1247,7 +1365,7 @@ pub(crate) fn snip_pins_release(app: AppHandle) {
 
 // ============================================================================ history
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn snip_history(query: Option<String>) -> Vec<SnipEntry> {
     let q = query.unwrap_or_default();
     service::with_library(|lib| (lib.search(&q).into_iter().cloned().collect(), false))
@@ -1273,11 +1391,7 @@ pub(crate) fn snip_history_open(app: AppHandle, id: String) -> Result<SnipInfo, 
     };
     let info = info_of(&snip)?;
     service::put_snip(snip);
-    let view = overlay_monitor(&monitors(), None);
-    if !view.is_empty() {
-        show_overlay(&app, &view)?;
-    }
-    open_studio(&app, &info);
+    open_studio_window(&app, &info)?;
     Ok(info)
 }
 
@@ -1644,7 +1758,6 @@ pub(crate) async fn snip_scroll_capture(app: AppHandle, hwnd: i64) -> Result<Sni
     let info = service::with_session(|s| s.windows.iter().find(|w| w.hwnd == hwnd).cloned())
         .flatten()
         .ok_or("Choose a window to scroll.")?;
-    let info_rect = info.rect;
     if let Some(w) = app.get_webview_window(OVERLAY) {
         let _ = w.hide();
     }
@@ -1652,13 +1765,11 @@ pub(crate) async fn snip_scroll_capture(app: AppHandle, hwnd: i64) -> Result<Sni
     let res = tauri::async_runtime::spawn_blocking(move || scroll_capture(&app2, &info))
         .await
         .map_err(|e| e.to_string())?;
-    let view = overlay_monitor(&monitors(), Some(&info_rect));
-    show_overlay(&app, &view)?;
     let snip = res?;
     let out = info_of(&snip)?;
     service::put_snip(snip);
     service::end_session();
-    open_studio(&app, &out);
+    open_studio_window(&app, &out)?;
     Ok(out)
 }
 
@@ -1701,5 +1812,20 @@ fn scroll_capture(app: &AppHandle, w: &WindowInfo) -> Result<Snip, String> {
     {
         let _ = (app, w, Stitcher::new(1), Push::End);
         Err("Scrolling capture is only available on Windows.".into())
+    }
+}
+
+#[cfg(test)]
+mod overlay_guard_tests {
+    use super::OverlayUp;
+
+    /// A press while a snip is open must not free the slot of the open one (stacked overlays).
+    #[test]
+    fn a_refused_press_keeps_the_open_snip_slot() {
+        let first = OverlayUp::take().expect("the first snip gets the slot");
+        assert!(OverlayUp::take().is_none(), "a second press is refused");
+        assert!(OverlayUp::take().is_none(), "and so is a third: the refusal didn't free the slot");
+        drop(first);
+        assert!(OverlayUp::take().is_some(), "the slot is free once the snip ends");
     }
 }

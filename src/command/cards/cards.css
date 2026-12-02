@@ -8,7 +8,7 @@
   color: var(--lens-fg);
   font-size: 13px;
   line-height: 20px;
-  animation: ct-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ct-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 .ct::before {
   content: "";

@@ -133,12 +133,14 @@ export function clearPose(el: Element | null | undefined) {
   for (const prop of ["transform", "translate", "scale", "opacity", "clip-path"]) style.removeProperty(prop);
 }
 
-/** Enter: from slightly offset and transparent to rest. `from` defaults to the standard entry pose. */
+/** Enter (DESIGN.md §5.0): from slightly offset and transparent to rest, on the gentle opening
+ * spring. `from` defaults to the standard entry pose; pass `{ duration: "pop" }` for small things. */
 export function glideIn(el: Element | null | undefined, from: Pose = { y: 6, scale: 0.96, opacity: 0 }, opts: GlideOptions = {}): GlideHandle {
-  return glide(el, { opacity: 0, ...from }, { opacity: 1 }, { duration: "base", ease: "out", ...opts });
+  return glide(el, { opacity: 0, ...from }, { opacity: 1 }, { duration: "open", ease: "open", ...opts });
 }
 
-/** Exit: quicker than entering, ends transparent. Await `.finished`, then unmount or hide. */
+/** Exit: quicker than entering and soft at both ends, ends transparent. Await `.finished`, then
+ * unmount or hide. Panels close over `close` (the default); small things can pass `exit`. */
 export function glideOut(el: Element | null | undefined, to: Pose = { scale: 0.98, opacity: 0 }, opts: GlideOptions = {}): GlideHandle {
-  return glide(el, { opacity: 1 }, { opacity: 0, ...to }, { duration: "exit", ease: "exit", hold: true, ...opts });
+  return glide(el, { opacity: 1 }, { opacity: 0, ...to }, { duration: "close", ease: "close", hold: true, ...opts });
 }

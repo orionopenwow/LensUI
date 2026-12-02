@@ -1,18 +1,35 @@
 // Motion tokens for the engine: read from the CSS tokens (src/styles/motion.css) so code-driven
 // motion and CSS transitions share one vocabulary and one reduced-motion switch.
 
-export type DurationToken = "instant" | "fast" | "base" | "slow" | "slower" | "exit";
-export type EaseToken = "out" | "in-out" | "exit" | "drawer" | "spring";
+export type DurationToken = "instant" | "fast" | "base" | "slow" | "slower" | "exit" | "open" | "pop" | "close";
+export type EaseToken = "out" | "in-out" | "exit" | "drawer" | "spring" | "open" | "close";
 
 /** Fallbacks match motion.css; used where there is no document (tests) or the token is missing. */
-export const DURATION_MS: Record<DurationToken, number> = { instant: 80, fast: 140, base: 180, slow: 240, slower: 360, exit: 120 };
+export const DURATION_MS: Record<DurationToken, number> = {
+  instant: 80,
+  fast: 140,
+  base: 180,
+  slow: 240,
+  slower: 360,
+  exit: 150,
+  // Open and close (DESIGN.md §5.0): panels open over `open`, small things over `pop`.
+  open: 360,
+  pop: 260,
+  close: 200,
+};
 export const EASE: Record<EaseToken, string> = {
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
   "in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
-  exit: "cubic-bezier(0.4, 0, 1, 1)",
+  exit: "cubic-bezier(0.4, 0, 0.2, 1)",
   drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
   spring: "cubic-bezier(0.22, 1, 0.36, 1)", // replaced by a sampled spring (spring.ts) when used
+  // Fallback only: motion.css has the real gentle spring as a linear() curve (OPEN_SPRING below).
+  open: "cubic-bezier(0.2, 0.9, 0.3, 1)",
+  close: "cubic-bezier(0.4, 0, 0.2, 1)",
 };
+
+/** The spring `--lens-ease-open` is sampled from (motion.css): about 1 % overshoot, settles in ~360 ms. */
+export const OPEN_SPRING = { stiffness: 520, damping: 37 } as const;
 
 export type PressWeight = "light" | "medium" | "heavy";
 export type PressToken = "press-in" | "press-release" | "press-release-heavy" | "press-hold-min" | "pending-delay";

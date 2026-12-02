@@ -240,7 +240,7 @@ pub(crate) fn has_glide_page(label: &str) -> bool {
 }
 
 /// How long to wait for a closing surface before hiding it anyway. A glide page normally answers
-/// in about 130 ms; other windows have no exit to wait for and keep the old fixed delay.
+/// in about 210 ms (--lens-dur-close); other windows have no exit to wait for and keep the old fixed delay.
 pub(crate) fn exit_fallback_ms(label: &str) -> u64 {
     if has_glide_page(label) {
         400

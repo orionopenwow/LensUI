@@ -51,19 +51,135 @@ fn set_failed(label: &str, value: bool) {
     }
 }
 
-/// Pure decision used by [`may_show`]: guarded surfaces show only once ready and not failed.
-pub(crate) fn may_show_with(label: &str, ready: bool, failed: bool) -> bool {
+/// Pure decision used by [`may_show`]: guarded surfaces show only once Lens took over the desktop
+/// (`revealed`), their page is ready and it has not failed.
+pub(crate) fn may_show_with(label: &str, ready: bool, failed: bool, revealed: bool) -> bool {
     if !GUARDED.contains(&label) {
         return true;
     }
-    ready && !failed
+    revealed && ready && !failed
 }
 
 /// True when Lens may show this surface window. Every `show()` of a guarded surface goes
-/// through this, so an unloaded page is never put on screen.
+/// through this, so an unloaded page is never put on screen, and nothing shows piecemeal before
+/// the start-up reveal.
 pub(crate) fn may_show(label: &str) -> bool {
     let failed = failed().lock().unwrap_or_else(|e| e.into_inner()).contains(label);
-    may_show_with(label, is_ready(label), failed)
+    may_show_with(label, is_ready(label), failed, revealed())
+}
+
+// ---------------------------------------------------------------------------------------------
+// The start-up reveal (DESIGN.md §9.4): while Lens starts, Windows stays exactly as it was and only
+// the centred loading bar (app::boot) is on screen. Every page loads hidden. Once the Dock, Top Bar
+// and desktop tab are all ready, they are shown together and the taskbar is hidden in the same
+// moment, so the desktop switches from Windows to Lens in one step. A page that is not ready by
+// the end of its budget is left to the load guard, and the rest are revealed without it.
+// ---------------------------------------------------------------------------------------------
+
+static REVEALED: AtomicBool = AtomicBool::new(false);
+
+type RevealTask = Box<dyn FnOnce(&AppHandle) + Send>;
+fn reveal_tasks() -> &'static Mutex<Vec<RevealTask>> {
+    static TASKS: OnceLock<Mutex<Vec<RevealTask>>> = OnceLock::new();
+    TASKS.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+/// Runs `f` the moment Lens takes over the desktop (at once if it already has). For work that
+/// must not show before then, like restyling every window during an update switch.
+pub(crate) fn on_reveal(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
+    {
+        let mut tasks = reveal_tasks().lock().unwrap_or_else(|e| e.into_inner());
+        if !revealed() {
+            tasks.push(Box::new(f));
+            return;
+        }
+    }
+    f(app);
+}
+
+/// Whether Lens has taken over the desktop in this run.
+pub(crate) fn revealed() -> bool {
+    REVEALED.load(Ordering::SeqCst)
+}
+
+/// How long the reveal waits for every page (stalls of the main thread don't count, as for
+/// [`wait_ready`]); after that, whatever is ready is revealed.
+const REVEAL_BUDGET: Duration = Duration::from_secs(20);
+
+/// Pure: the loading bar's position for how many guarded pages are ready.
+pub(crate) fn boot_percent(ready: usize, total: usize) -> u8 {
+    let total = total.max(1);
+    (20 + 75 * ready.min(total) / total) as u8
+}
+
+fn ready_count() -> usize {
+    GUARDED.iter().filter(|l| is_ready(l)).count()
+}
+
+fn reveal_when_ready(app: AppHandle) {
+    let started = Instant::now();
+    let mut last = started;
+    let mut counted = Duration::ZERO;
+    let mut shown_pct = 0u8;
+    while ready_count() < GUARDED.len() && started.elapsed() < REVEAL_BUDGET * PATIENCE_CAP {
+        let pct = boot_percent(ready_count(), GUARDED.len());
+        if pct != shown_pct {
+            shown_pct = pct;
+            crate::app::boot::progress(&app, pct);
+        }
+        thread::sleep(Duration::from_millis(50));
+        let now = Instant::now();
+        counted = count_wait(counted, now - last, crate::app::mainwatch::stalled_for().is_some());
+        last = now;
+        if counted >= ready_budget(REVEAL_BUDGET, crate::source_update::compiling()) {
+            break;
+        }
+    }
+    reveal(&app, started.elapsed());
+}
+
+fn reveal(app: &AppHandle, took: Duration) {
+    let tasks: Vec<RevealTask> = {
+        let mut tasks = reveal_tasks().lock().unwrap_or_else(|e| e.into_inner());
+        if REVEALED.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        std::mem::take(&mut *tasks)
+    };
+    let ready: Vec<&str> = GUARDED.iter().copied().filter(|l| is_ready(l)).collect();
+    eprintln!("[Lens UI] Lens takes over the desktop after {:.1}s ({} of {} pages ready).", took.as_secs_f64(), ready.len(), GUARDED.len());
+    crate::tester::log("info", "startup", &format!("revealed after {} ms", took.as_millis()));
+    let hide_taskbar = app
+        .state::<crate::app::AppState>()
+        .config
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .func
+        .hide_native_taskbar;
+    // Shown and hidden in one go: the Dock appears as the taskbar goes.
+    show_now(app);
+    if hide_taskbar && ready.contains(&"dock") {
+        crate::win_taskbar::set_native_taskbar_hidden(true);
+    }
+    // The Docks on other displays follow on the watcher's next pass (app::extra_docks).
+    crate::app::boot::finish(app);
+    // An update switch: the old Lens steps aside once this Dock is really on screen (the show is
+    // posted to the main thread, which can be busy for a moment), so the desktop never goes
+    // empty and nothing moves.
+    let dock = app.get_webview_window("dock");
+    std::thread::spawn(move || {
+        let t0 = std::time::Instant::now();
+        while t0.elapsed() < Duration::from_secs(5) {
+            if dock.as_ref().map_or(true, |d| d.is_visible().unwrap_or(false)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        crate::source_update::signal_swap_ready();
+    });
+    for task in tasks {
+        task(app);
+    }
 }
 
 /// Waits for `label` to report ready. Only time in which the page *could* have loaded counts
@@ -167,6 +283,10 @@ impl Drop for Running {
 /// Starts one watch thread per guarded surface. Call once from setup, after the windows exist.
 pub(crate) fn start(app: &AppHandle) {
     let _ = app_handle().set(app.clone());
+    {
+        let app = app.clone();
+        thread::spawn(move || reveal_when_ready(app));
+    }
     for label in GUARDED {
         let app = app.clone();
         thread::spawn(move || watch(app, label));
@@ -671,16 +791,31 @@ mod tests {
 
     #[test]
     fn guarded_surfaces_wait_for_ready() {
-        assert!(!may_show_with("dock", false, false));
-        assert!(may_show_with("dock", true, false));
-        assert!(!may_show_with("topbar", true, true));
-        assert!(!may_show_with("desktopfolder", false, true));
+        assert!(!may_show_with("dock", false, false, true));
+        assert!(may_show_with("dock", true, false, true));
+        assert!(!may_show_with("topbar", true, true, true));
+        assert!(!may_show_with("desktopfolder", false, true, true));
+    }
+
+    #[test]
+    fn nothing_guarded_shows_before_the_start_up_reveal() {
+        assert!(!may_show_with("dock", true, false, false));
+        assert!(!may_show_with("topbar", true, false, false));
+        assert!(may_show_with("settings", false, false, false));
+    }
+
+    #[test]
+    fn the_loading_bar_moves_with_each_page_and_never_reaches_the_end_early() {
+        assert_eq!(boot_percent(0, 3), 20);
+        assert!(boot_percent(1, 3) < boot_percent(2, 3));
+        assert_eq!(boot_percent(3, 3), 95);
+        assert_eq!(boot_percent(5, 3), 95);
     }
 
     #[test]
     fn other_surfaces_are_not_gated() {
-        assert!(may_show_with("settings", false, false));
-        assert!(may_show_with("command", false, true));
+        assert!(may_show_with("settings", false, false, true));
+        assert!(may_show_with("command", false, true, true));
     }
 
     #[test]

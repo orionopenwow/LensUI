@@ -25,12 +25,12 @@ interface GlideEvent {
 /** After the exit has had its time, wait for one more painted frame, then tell the backend. */
 function acknowledgeExit(label: string, generation: number, timer: { current: number }) {
   window.clearTimeout(timer.current);
-  // The exit runs for --lens-dur-exit; the extra frame lets the last, see-through frame paint.
+  // The exit runs for --lens-dur-close; the extra frame lets the last, see-through frame paint.
   timer.current = window.setTimeout(() => {
     requestAnimationFrame(() => {
       invoke("surface_exit_done_cmd", { label, generation }).catch(() => {});
     });
-  }, duration("exit") + 8);
+  }, duration("close") + 8);
 }
 
 /**

@@ -4,7 +4,7 @@
 >
 > **How to read it.** Start with §1, the ten principles: they decide every case this document doesn't spell out. §2 to §7 are the rules for each part, and §8 is the check before you ship. Mission, brand and the promises Lens keeps are in [`docs/brain/IDENTITY.md`](docs/brain/IDENTITY.md); where the two disagree, IDENTITY wins and this file gets fixed. Agents also obey [`AGENTS.md`](AGENTS.md).
 >
-> **How to change it.** Change this file in the same PR as the decision or the code that sets a new rule. Keep section numbers stable: code and tests cite them (`§3.7`, `§4.1`, `§5.1`–`§5.5`).
+> **How to change it.** Change this file in the same PR as the decision or the code that sets a new rule. Keep section numbers stable: code and tests cite them (`§3.7`, `§4.1`, `§5.0`–`§5.5`).
 
 ## Contents
 
@@ -111,6 +111,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - **No dip:** icons magnify on hover with a neighbour wave, stay up on press (**never dip downward**) and animate up from themselves when launching. Dock icons press **medium** on click only; magnification is the Dock's own system (§5.5).
 - **One slot per app:** a running app shows on its pinned slot (no duplicates), with an instance mark and a full right-click menu.
 - **Its pop-outs are its own:** Settings and Quick settings opened from a Dock join that Dock's pill and belong to it (§6.4).
+- **Never on top of a desktop icon:** an icon the Dock or a Top Bar covers moves to the nearest free spot on its own display, and goes back where the person had it when the bar moves, the setting ("Keep desktop icons clear", on by default) is turned off, or Lens quits. Only covered icons move, never onto another icon or another display; an icon the person moves afterwards is theirs. `src-tauri/src/icon_room/`, docs/features/icon-room.md.
 
 ### 3.5 Window Controls (Traffic Lights)
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).
@@ -162,10 +163,38 @@ A subtree that paints its own accent or scheme computes its own tokens and write
 
 ## 5. Motion & Feel
 
-The motion tokens live in `src/styles/motion.css` and `src/ui/motion/tokens.ts`. Use them, never raw values (the `polishGuardrails` test and `bun run lint:motion` enforce this).
+The motion tokens live in `src/styles/motion.css` and `src/ui/motion/tokens.ts`. Use them, never raw values (the `polishGuardrails` and `motionOpenClose` tests and `bun run lint:motion` enforce this).
 
-- **Primary easing:** `--lens-ease-out` = `cubic-bezier(0.22, 1, 0.36, 1)` (fast, crisp start, silky stop, no overshoot) for entering and changing state; `--lens-ease-in-out` for moving across the screen; `--lens-ease-exit` for leaving; `--lens-ease-spring` only for the release of a press (§5.2) and signature moments.
-- **Durations:** hover and micro-scale `--lens-dur-fast` (140 ms); panel flow-out `--lens-dur-base`–`--lens-dur-slow` (180–240 ms); auto-hide slide 220 ms; leaving is always quicker than arriving (`--lens-dur-exit`, 120 ms).
+### 5.0 Open and close: smooth is a must
+
+**Every animation in Lens is smooth. This is a design must, not a polish item:** a surface that snaps open or snaps shut is a bug, the same as a wrong colour. On 2026-12-01 the Desktop drawer, and with it most pop-outs, menus and toasts, opened in 140–200 ms on a curve that covered ~70 % of the distance in the first quarter of the time, and closed on a curve that hit the end at full speed. Both read as a snap. The rules below replace that.
+
+| Token | Value | Use for |
+|---|---|---|
+| `--lens-ease-open` | a sampled spring (stiffness 520, damping 37: ~1 % overshoot, 90 % there in about 130 ms) as `linear()` | **every** opening: pop-outs, flyouts, drawers, panels, dialogs, menus, toasts, tooltips, rows arriving, content swaps, the Dock and Top Bar sliding back in |
+| `--lens-dur-open` | 360 ms (the spring's full settle) | panels and pop-outs: Quick settings, Search, Settings, the Desktop drawer, Magic, Command, the Guide, dialogs |
+| `--lens-dur-pop` | 260 ms | small things: menus, toasts, tooltips, hover cards, list rows, page and step swaps, auto-hide reveal |
+| `--lens-ease-close` | `cubic-bezier(0.4, 0, 0.2, 1)` | every closing: starts softly, lands softly, never ends at full speed |
+| `--lens-dur-close` | 200 ms | panels and pop-outs closing, the Dock and Top Bar hiding |
+| `--lens-ease-exit` / `--lens-dur-exit` | the same soft curve / 150 ms | small things leaving (a toast, a row, a menu) |
+
+Rules:
+
+1. **Open on the spring, close softly.** Opening uses `--lens-ease-open`; closing uses `--lens-ease-close` (or `--lens-ease-exit` for small things). In code, `glideIn` / `growFrom` / `staggerIn` / `swapIn` already do this and `glideOut` / `returnTo` close softly; in CSS, the shared `.lens-glide-*`, `.lens-enter` / `.lens-exit` and `data-swap` classes do. Use them before writing a keyframe.
+2. **Responsive, not sluggish.** The spring is 90 % of the way there in about 130 ms, so a surface is readable almost at once and the rest is a soft landing. Nothing opens slower than 400 ms or closes slower than 250 ms, except the signature moments in §5.3 (setup Done, Immersive, the first-run tour).
+3. **Closing is quicker than opening,** and always reaches a finished, see-through frame before a window hides (`useSurfaceTransition` reports when the exit is done).
+4. **Small moves.** Things open from 6–12 px away and from `--lens-enter-scale` (0.96), never from scale 0 and never from far off screen. The spring's overshoot is then a fraction of a pixel: it reads as weight, never as a bounce.
+5. **One curve per kind of moment.** State changes (a hover, a colour, a selected tab) stay on `--lens-ease-out` with `--lens-dur-fast`; moving something across the screen uses `--lens-ease-in-out`; `--lens-ease-spring` stays for the release of a press (§5.2). Don't invent a curve for one surface.
+6. **Interruptible.** Reopening while closing reverses from where it is (§5.3); rapid toggling never queues.
+7. **Off the main thread, GPU only.** Animate `transform` and `opacity` (colours for state). Use CSS transitions and keyframes or the Web Animations API through `glide()`, which run on the compositor; never a JavaScript animation loop, a timer standing in for an animation, or a layout property (`width`, `height`, `top`, `left`, `margin`, `padding`). Never resize a native window while its page animates (`docs/SMOOTHNESS.md`).
+8. **Reduced motion** (Windows "Animation effects" off, or the Lens setting) collapses every open and close token to 1 ms. Feedback stays through colour and depth (§5.4).
+
+Enforced by `src/__tests__/motionOpenClose.test.ts`: the tokens keep their order and limits, `--lens-ease-open` stays the sampled spring, closing curves land softly, reduced motion collapses them, and every CSS keyframe animation named `*-in`, `*-pop`, `*-rise`, `*-drop`, `*-grow` or `*-expand` outside first-run setup and the Cleaner uses `--lens-ease-open` with `--lens-dur-open` or `--lens-dur-pop`.
+
+### 5.0.1 Other motion tokens
+
+- **State and moves:** `--lens-ease-out` = `cubic-bezier(0.22, 1, 0.36, 1)` (fast, crisp start, silky stop, no overshoot) for changing state; `--lens-ease-in-out` for moving across the screen; `--lens-ease-spring` only for the release of a press (§5.2) and signature moments.
+- **Durations:** hover and micro-scale `--lens-dur-fast` (140 ms); `--lens-dur-base`–`--lens-dur-slow` (180–240 ms) for state changes that move something; leaving is always quicker than arriving.
 - **Feedback:** every clickable element has an immediate hover state and the right cursor (`pointer` / `grab` / `grabbing`). No dead clicks, no layout shifts, no native `title="..."` tooltips (use `aria-label`, or custom Obsidian pills only where needed).
 
 ### 5.1 The feel: light to look at, weighty to touch
@@ -205,7 +234,7 @@ Every interactive element declares one weight (`data-weight` or the UI-kit prop)
   Closing returns it to the same place, quicker.
 - **One shape.** Flow-outs that leave a bar or dock are one shape with it during the motion too: no seam appears mid-animation (§3.1, P5).
 - **Lists arrive in order.** Items stagger by `--lens-stagger` (30 ms), first 6 items only, then the rest appear together. Leaving lists don't stagger.
-- **Content swaps** (a page change in Settings, a step in a setup flow) crossfade with a 6 px slide in the direction of travel (forward → from the right, back → from the left), using `--lens-dur-base`.
+- **Content swaps** (a page change in Settings, a step in a setup flow) crossfade with a 6 px slide in the direction of travel (forward → from the right, back → from the left), on `--lens-ease-open` over `--lens-dur-pop` (§5.0).
 - **Interruptible.** Any animation can be reversed mid-way from where it is (glide/Presence), never restarted from the end. Rapid toggling never queues animations.
 - **Nothing moves the layout.** Only transform, opacity and colour animate. Width, height and position changes are measured and expressed as transforms (FLIP), or happen instantly while hidden.
 - **Calm by default.** Things used 100+ times a day (dock hover, list hover, tab switch) get the shortest durations or none. Signature moments (setup Done, Immersive mode, Magic opening) may use `--lens-dur-slower` and the spring.
@@ -300,13 +329,14 @@ A surface or change is ready when every line holds:
 - [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers (§2, §4.1).
 - [ ] **Shape:** pop-outs flush and one shape with their bar or Dock, the same ×, closes on `Escape` and click-outside (§3.1).
 - [ ] **Feel:** every control declares a press weight; opens grow from their trigger; only transform and opacity animate; reduced motion respected (§5).
+- [ ] **Smooth:** every open runs on `--lens-ease-open` (`--lens-dur-open` / `--lens-dur-pop`) and every close on `--lens-ease-close` / `--lens-ease-exit`; nothing snaps open or shut, nothing feels sluggish, and the `motionOpenClose` test passes. Open and close it ten times fast on a real PC: no stutter, no queued animations, no flash on the last frame (§5.0).
 - [ ] **Displays:** opened from another display's Dock, a bar, a key and a Lens window, it appears on that display, joined to that display's Dock; settings apply on every display; nothing jumps to the main display afterwards (§6).
 - [ ] **Light and dark,** and at least one light theme and one dark theme from the packs.
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
 - [ ] **Visual parity:** anything Lens paints over Windows or another app (window dots, covers, borders, dimming, snip frames) passes its live pixel check on real Windows in CI, causes no churn while the pointer rests on it, opens nothing on its own after a click or a fullscreen change, hides for fullscreen and minimised windows, and a bug report with a screenshot first becomes a failing scene in that rig, then a fix (§10).
-- [ ] **Starts clean:** the Windows start-up smoke passes and start-up stays inside its budget (§9).
+- [ ] **Starts clean:** the Windows start-up smoke passes, start-up stays inside its budget, and nothing new shows before the switch (§9, §9.4).
 
 ---
 
@@ -333,6 +363,11 @@ reaching anyone again.
   start-up either waits until the Dock and Top Bar are ready (`build_lazy_windows`) or runs off the
   main thread. A sync `#[tauri::command]` never waits on a process, the network, a sleep or a
   channel (`app::mainwatch` names offenders in `lens.log`).
+- [ ] **No window can trap the person.** Anything full-screen or top-most closes on Esc read
+  from the keyboard itself (not only from its page, which may not have the focus), closes by
+  itself when Lens's main thread is stuck or after a time limit, and never covers the desktop
+  before its content is drawn. `tests/e2e/switch.mjs` fails if a Lens window catches clicks in the
+  middle of the screen after start-up or after a snip is escaped.
 - [ ] **A new window label has its capability** in `capabilities/default.json` (PR 201), and a
   settings change keeps old `config.json` files loading (defaults for every new field).
 - [ ] **The QA pass for the area** (§8 for looks, the feature's own checklist) is done and the PR
@@ -341,8 +376,11 @@ reaching anyone again.
 ### 9.2 Before an update reaches anyone (enforced by CI)
 
 - **Main channel** (`main-channel.yml`): the exact release exe that ships is started by the
-  start-up smoke before anything is published. If it fails, nothing is uploaded and the
-  `main-build` tag stays on the last good commit.
+  start-up smoke, and publishing then waits for the same commit's **full Windows feature run**
+  (End-to-end on Windows: start-up smoke, start-up and update switch, every scenario on the real app, Windows put back after
+  quit, Remove all leaves nothing, failsafe chaos, auto-hide with the real cursor, command intents)
+  on a clean Windows runner, a fresh virtual machine each run. Unless both pass, nothing is
+  uploaded and the `main-build` tag stays on the last good commit.
 - **Source folders** (`source_update.rs`): Restart to update follows main only as far as the
   `main-build` tag, so a source folder never builds a commit CI has not seen start. A folder that is
   already past it (a hand pull) stays where it is until CI catches up.
@@ -356,11 +394,41 @@ reaching anyone again.
 | Dock and Top Bar ready, exe start to ready, normal start | 20 s on CI (the load guard's own ready timeout) |
 | Same, every core busy | 60 s, and never a give-up |
 | Main thread stalls at start-up | none over 2 s in `lens.log` |
+| Pages ready at the reveal | all of them (Dock, Top Bar, desktop tab) |
 
 The budgets start generous and only ever get tighter: when main is comfortably under one for a
 week, lower it in its own PR.
 
-### 9.4 When the desktop still breaks
+### 9.4 Starting Lens: one bar, then one switch
+
+Starting Lens should feel as quiet as Windows Explorer starting. Nobody sees Lens's work:
+
+- **Windows stays as it was** while Lens starts: the taskbar, the desktop, the open apps. The only
+  thing Lens puts on screen is one small centred loading bar in Lens's look
+  (`public/boot.html`, `app/boot.rs`), static so it paints at once. It never takes focus.
+- **Every page loads hidden.** The Dock, Top Bar and desktop tab load behind the bar; the other
+  windows (Settings, Apps, Launcher, Overview and the rest) are built hidden only once those three
+  are ready, so they never slow them down. Docks on other displays wait too.
+- **One switch.** When all three are ready, the bar fills and fades, and in the same moment the
+  Dock, Top Bar and desktop tab appear together and the Windows taskbar goes (if it is set to
+  hide). No pop-in, no window appearing on its own, no flash of an empty page.
+- **Nothing opens by itself afterwards.** Settings no longer opens on every start; first-run
+  setup opens only after the switch.
+- **If a page is late** (a busy PC), the bar keeps moving, a stuck main thread doesn't count, and
+  after the budget Lens switches with what is ready while the load guard brings the rest; the
+  taskbar stays until the Dock is there. An update switch shows no bar: the old Lens stays on
+  screen until the new one is ready.
+- **Restart to update is the same switch.** The new Lens loads hidden while the old one stays on
+  screen untouched (its window styling too); when the new one is ready it appears in the same
+  place and the old one steps aside. Other apps' windows keep their place: Lens changes the
+  taskbar only when it isn't already as asked, because every change makes Windows re-lay-out
+  maximised windows.
+- **Proof:** the start-up smoke fails a start that reveals with any page missing or late, and
+  `tests/e2e/switch.mjs` (Windows E2E) samples the screen every 100 ms through a cold start and an
+  update switch: anything shown before the switch other than the bar, any other app's window that
+  moves or hangs, any moment without a Dock, or any window opening on the way is a failure.
+
+### 9.5 When the desktop still breaks
 
 The load guard never leaves someone without a desktop: it brings the Windows taskbar back, says so
 once, and keeps retrying in the background, so the Dock returns by itself once the PC is less

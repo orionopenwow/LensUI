@@ -8,6 +8,12 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
+  lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
+  covers to the nearest free spot on the same display, and puts each one back where you had it when
+  the bar moves, when you turn it off, or when Lens closes. Icons you move yourself are left alone,
+  and nothing is ever stacked or sent to another display. On a packed desktop Settings says how many
+  icons are still covered. Settings › Dock & Bar › **Keep desktop icons clear** (on by default).
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
@@ -65,22 +71,25 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Help along the way.** Short first-time hints in Lens Magic, Command and Settings that show once
   and can all be turned off with one switch, styled tooltips, and empty screens that say how they
   fill up.
-- **Dock finishes.** A new Finish setting (Settings > Dock) changes what the Dock is made of, with
-  any Dock style: 39 original finishes plus Classic, in five even families of eight. Everyday
-  (Matte, Charcoal, Slate, Sharp, Navy, Paper, Flat), Depth & shape (Trench, Soft Bevel, Lifted,
-  Bezel, Bare, Soft Clay, Hairline, Pods), Glass & glow (Tint, Glare, Halo, Prism, Frost, Daylight,
-  Glass Shelf, Neon), Metal & retro (Gunmetal, Beige Box, Brushed, Gel, Machined, Carbon, Anodized,
-  Ribbed) and Crafted (Mesh, Concrete, Linen, Grove wood, Saddle leather, Porcelain with gold inlay,
-  Enamel pins, Foundry cast iron). The picker shows one family at a time as a tidy grid, with a dot
-  on the family the Dock is wearing. Each has light and dark versions and keeps app icons in
-  full colour. Classic, today's look, stays the default.
+- **Dock finishes, with flat Matte as the new default.** A new Finish setting (Settings > Dock)
+  changes what the Dock is made of, with any Dock style: 24 original finishes in four even families
+  of six, each clearly different at a glance. Everyday (Matte, Classic, Paper, Slate, Navy,
+  Plum), Glass & light (Frost, Smoked Glass, Bare, Hairline, Sky, Prism), Bold (Neon, Pods, Bezel,
+  Soft Clay, Tint, Gel) and Materials (Brushed, Carbon, Oak, Saddle leather, Porcelain with gold
+  inlay, Enamel pins). New installs start on Matte, a flat plate in the theme's colours (Make your
+  desktop still offers every finish on first run); anyone already on Classic, the original glossy
+  look, keeps it. The picker shows one family at a time over a colourful stand-in wallpaper, so
+  glass and plate-less finishes show what they do. App icons always stay in full colour.
 - **Dock finishes everywhere.** The finish picker sits near the top of Appearance, under Current
   theme, and in Simple mode (Appearance and Dock & Bar), as well as in Dock & Bar.
-- **Dock icon spacing and running-app marks.** Dock & Bar › Size adds Icon spacing (compact, normal,
-  roomy) and Running app marks (a line, a dot, or none; an app asking for attention still shows its
+- **Dock & Bar, tidied for new users.** Four quick looks (Lens, Glass, Taskbar, Minimal) with live
+  previews come first, then Look (style, finish and rim) is open, and Layout and Behaviour fold
+  away behind a one-line summary, with Advanced last. Every setting is still there.
+- **Dock icon spacing and running-app marks.** Dock & Bar › Layout adds Icon spacing (compact, normal,
+  roomy) and Behaviour adds Running app marks (a line, a dot, or none; an app asking for attention still shows its
   mark). Lens Magic and Command can change both.
-- **Dock edges.** Seven rim treatments (Chamfer, Pillow, Trench, Stepped, Lip, Groove, Razor) that
-  layer over any finish, Classic included.
+- **Dock rims.** Five rim treatments (Chamfer, Pillow, Trench, Groove, Razor) that layer over any
+  finish.
 - **Dock finishes reach the Dock's flyouts.** Tooltips, the app menu, window and music previews,
   notices, the find chip, the AI drop menu, the voice Dock's cards, the joined search panel and
   Quick Settings opened from the Dock now wear the Dock's finish, edge and text colours, always on a
@@ -118,6 +127,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
+  Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
+  and close softly, instead of snapping open and shut. They still feel quick: everything is readable
+  in about a tenth of a second. Reduced motion still turns them off.
 - **Every display now means a Dock on every monitor.** Instead of one Dock that flies to whichever
   screen the pointer is on, each display has its own Dock that works there by itself: it auto-hides
   against the windows on that display, and its apps, hover cards, menus and live previews open on
@@ -171,6 +184,29 @@ up and migrates `%APPDATA%\LensUI` where it can.
   could turn into a dark grey box when Lens couldn't read the title bar, or slowly get darker after
   hovers and light flyouts passed over it. Lens now takes the colour from the title bar beside the
   buttons, keeps the native buttons showing until it knows the colour, and no longer drifts.
+- **Snip no longer freezes the desktop; it now works like Snipping Tool.** Snip used to put a web
+  page over the whole screen, and on multi-display PCs with mixed scaling that locked up Lens,
+  stopped every Lens window and the mouse. The selection is now a native overlay, one window per
+  display on its own thread: the screen freezes and dims at once, pick Rectangle, Window, Full
+  screen or Freeform (plus Scrolling and Record) from the toolbar, and Esc, right-click or ✕ always
+  gets out. The snip goes straight to the clipboard and opens in the editor, now an ordinary window
+  you can move, with blur, markup, send and a new **Magic** section (copy text, summarise,
+  translate, explain code, open links, copy tables as CSV). If the overlay can't open, Windows'
+  Snipping Tool opens instead.
+- **Opening Lens no longer freezes every Lens window for seconds.** Checking which catalogue
+  apps are installed ran winget on Lens's main thread at start-up (5.6 s on Campton's PC); it and
+  the installed-app icon lookups now run in the background.
+- **Starting Lens is one quiet step.** Windows stays as it was while Lens starts, with only a small
+  centred loading bar on screen; every Lens window loads hidden. When the Dock, Top Bar and desktop
+  tab are all ready they appear together and the taskbar goes in the same moment, with no pop-in.
+  Settings no longer opens by itself on every start, and first-run setup waits for the switch. Each
+  update to the main channel now also waits for the full Windows feature run on that commit.
+- **Restart to update no longer shakes the desktop.** The new Lens loads hidden while the old one
+  stays as it was, then takes its place in one step. Other apps' windows stop jumping: Lens only
+  touches the taskbar when it isn't already as asked (each change made Windows re-lay-out every
+  maximised window, also on every settings save), and windows keep their styling across the
+  switch instead of being restyled twice. A Windows test runs the switch (`restart_lens_cmd`) and
+  fails on any moved window, pop-in or gap.
 - **Lens no longer gives up on the Dock and Top Bar while the PC is busy.** While a source folder
   rebuilt itself for an update, Lens's main thread stalled, the Dock, Top Bar and desktop tab could
   not answer, and the load guard gave up on them, brought the Windows taskbar back and asked for a

@@ -1043,7 +1043,7 @@
   background: var(--lens-surface-raised, rgb(var(--lens-ink) / 0.1));
   border: 1px solid var(--lens-border);
   font-size: 12px;
-  animation: lens-tab-glide-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: lens-tab-glide-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 /* Settings › Gaming / Accessibility › Use a controller (ThumbDesk). */

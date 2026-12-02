@@ -79,7 +79,7 @@ export function BrowserSetup({ settings, seed, live, onFinish }: { settings: Bro
 
   // Directional crossfade, then focus the new step's heading for screen readers.
   useLayoutEffect(() => {
-    glideIn(body.current, { x: 6 * dir.current, opacity: 0 }, { duration: "base" });
+    glideIn(body.current, { x: 6 * dir.current, opacity: 0 }, { duration: "pop" });
     heading.current?.focus({ preventScroll: true });
   }, [step, tour]);
 
