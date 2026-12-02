@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { AlertTriangle, Check, Info } from "lucide-react";
 import { useLingering } from "../ui/motion";
 import { listen } from "@tauri-apps/api/event";
+import { quiet } from "../failsafe/calls";
 import { TOAST_MS, toastBus, type ToastItem, type ToastKind } from "../ui/toastBus";
 import "./DockNotice.css";
 
@@ -18,7 +19,7 @@ export function DockNotice() {
   useEffect(() => {
     const un = listen<{ kind: ToastKind; text: string }>("lens://snip/notice", (e) => toastBus.show(e.payload.text, { kind: e.payload.kind }));
     return () => {
-      void un.then((f) => f()).catch(() => {});
+      void un.then((f) => f()).catch(quiet);
     };
   }, []);
   useEffect(() => {
