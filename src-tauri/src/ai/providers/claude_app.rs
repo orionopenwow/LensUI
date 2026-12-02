@@ -84,6 +84,7 @@ pub fn ask_link(app: ClaudeApp, prompt: &str) -> String {
 }
 
 /// Only these two link shapes are ever opened.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn link_is_allowed(link: &str) -> bool {
     (link.starts_with("claude://claude.ai/new?q=") || link.starts_with("claude-cli://open?q="))
         && link.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b'&' | b'<' | b'>' | b'|' | b'^'))

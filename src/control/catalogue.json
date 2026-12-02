@@ -66,7 +66,7 @@
     }
   ],
   "categories": {
-    "AI access": 15,
+    "AI access": 16,
     "Alt+drag": 6,
     "Behaviour": 20,
     "Camera gestures": 4,
@@ -95,7 +95,7 @@
     "Window styling": 9,
     "Workspaces & tiling": 10
   },
-  "count": 238,
+  "count": 239,
   "entries": [
     {
       "capability": "change_settings",
@@ -136,6 +136,22 @@
       "example": "{\"args\":{\"changes\":{\"ai.claude_model\":\"claude-sonnet-5-5\"}},\"tool\":\"lens_set\"}",
       "label": "Claude_model",
       "path": "ai.claude_model",
+      "reversible": true,
+      "risk": "blocked",
+      "schema": {
+        "maxLength": 400,
+        "type": "string"
+      },
+      "store": "config"
+    },
+    {
+      "capability": "destructive",
+      "category": "AI access",
+      "default": "key",
+      "description": "Sets the claude_via option under AI access.",
+      "example": "{\"args\":{\"changes\":{\"ai.claude_via\":\"key\"}},\"tool\":\"lens_set\"}",
+      "label": "Claude_via",
+      "path": "ai.claude_via",
       "reversible": true,
       "risk": "blocked",
       "schema": {
