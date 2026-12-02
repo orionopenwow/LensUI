@@ -493,7 +493,7 @@ fn undo_taskbar(config: &mut LensConfig) -> Result<String, String> {
 
 fn undo_icon_room(config: &mut LensConfig) -> Result<String, String> {
     // Off first, so the owner thread puts every icon back on its next look.
-    config.func.icons_clear_of_bars = false;
+    config.func.keep_icons_clear = false;
     Ok("Desktop icons go back where you had them.".to_string())
 }
 

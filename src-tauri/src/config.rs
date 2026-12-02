@@ -279,9 +279,12 @@ pub struct FuncConfig {
     #[serde(default = "default_file_icons")]
     pub file_icons: String,
     /// Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display,
-    /// and go back when the bar moves, this is turned off, or Lens quits (icon_room). ON by default.
-    #[serde(default = "default_true")]
-    pub icons_clear_of_bars: bool,
+    /// and go back when the bar moves, this is turned off, or Lens quits (icon_room). OFF by
+    /// default: the person's own icon layout is theirs (Desktop drawer › "Keep icons clear of the
+    /// Dock"). Replaces 0.6's `iconsClearOfBars`, which was on by default and is ignored now, so
+    /// everyone starts with it off and Lens puts back what it moved.
+    #[serde(default)]
+    pub keep_icons_clear: bool,
 }
 
 fn default_file_icons() -> String {
@@ -607,7 +610,7 @@ impl Default for LensConfig {
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
                 file_icons: default_file_icons(),
-                icons_clear_of_bars: true,
+                keep_icons_clear: false,
             },
             window_controls: WindowControlsConfig {
                 enabled: true,

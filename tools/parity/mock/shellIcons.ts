@@ -46,6 +46,9 @@ export function shellIconFor(path: string): string | null {
   const name = path.split("\\").pop() ?? "";
   const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
   if (ext === "lnk") {
+    // The same stand-in for the same app every run (the order icons are asked for varies).
+    const known = [/chrome/i, /spotify/i, /code/i, /steam/i].findIndex((re) => re.test(name));
+    if (known >= 0) return ICONS[`app${known}`];
     if (!appFor.has(path)) appFor.set(path, ICONS[`app${appSeq++ % 4}`]);
     return appFor.get(path)!;
   }

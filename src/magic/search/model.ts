@@ -40,6 +40,8 @@ export function answerGate(status: AiStatus | null, pref: ProviderPref, consente
   const line =
     gate === "no-provider"
       ? "No AI is set up, so there's no quick answer. Results below are still here."
+      : gate === "handoff"
+        ? "Your Lens Magic answers in the Claude app, so there's no quick answer here. Results below are still here."
       : gate === "needs-key"
         ? `${provider?.label ?? "The AI"} needs a key in Settings › Lens Magic before it can answer.`
         : gate === "blocked"

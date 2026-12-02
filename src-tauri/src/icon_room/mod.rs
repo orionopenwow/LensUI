@@ -1,5 +1,5 @@
-//! Keep desktop icons clear of the Dock and Top Bar (Settings › Dock & Bar › "Keep desktop icons
-//! clear"). On by default; DESIGN.md §6 and docs/features/icon-room.md.
+//! Keep desktop icons clear of the Dock and Top Bar (Desktop drawer › "Keep icons clear of the
+//! Dock"). Off by default; docs/features/icon-room.md.
 //!
 //! Windows lays the desktop's icons out over the whole screen once the taskbar is hidden, so the
 //! Dock and the Top Bar sit on top of the first and last rows. Lens moves only the icons a bar
@@ -149,7 +149,7 @@ impl Bars {
 fn wanted(app: &AppHandle) -> (bool, bool) {
     let st = app.state::<crate::AppState>();
     let cfg = st.config.lock().unwrap_or_else(|e| e.into_inner());
-    (cfg.func.icons_clear_of_bars, cfg.top_bar.enabled)
+    (cfg.func.keep_icons_clear, cfg.top_bar.enabled)
 }
 
 /// Reads the desktop, plans and moves. Returns the new journal.
