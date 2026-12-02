@@ -1766,9 +1766,12 @@ export interface FuncConfig {
   fileIcons: string;
   /**
    * Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display,
-   * and go back when the bar moves, this is turned off, or Lens quits (icon_room). ON by default.
+   * and go back when the bar moves, this is turned off, or Lens quits (icon_room). OFF by
+   * default: the person's own icon layout is theirs (Desktop drawer › "Keep icons clear of the
+   * Dock"). Replaces 0.6's `iconsClearOfBars`, which was on by default and is ignored now, so
+   * everyone starts with it off and Lens puts back what it moved.
    */
-  iconsClearOfBars: boolean;
+  keepIconsClear: boolean;
 }
 
 /** Rust: `syssettings::GamingState` */

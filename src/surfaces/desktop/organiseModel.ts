@@ -426,3 +426,62 @@ export function removeGroup(cfg: DesktopGroupsConfig, id: string): DesktopGroups
 }
 
 export const SWATCHES = GROUP_COLORS;
+
+// ---- Simple cleanup -----------------------------------------------------------------------------
+//
+// One tap with a sensible default: loose files into a folder per type on the Desktop, shortcuts
+// and folders left where they are. The person can skip whole folders; nothing finer than that
+// (Advanced has every choice and per-item ticks).
+
+export type OrganiseMode = "simple" | "advanced";
+
+/** The Simple plan: by file type, into folders on the Desktop, shortcuts and folders stay. */
+export function simplePlan(items: DItem[]): Plan {
+  return planByType(items, DEFAULT_OPTIONS, "desktop");
+}
+
+/** The plan with every item bound for a skipped folder staying where it is. */
+export function withoutFolders(plan: Plan, skipped: ReadonlySet<string>): Plan {
+  if (skipped.size === 0) return plan;
+  return { ...plan, entries: plan.entries.map((e) => (e.dest && skipped.has(e.dest) ? { ...e, dest: null } : e)) };
+}
+
+export interface SimpleTile {
+  name: string;
+  count: number;
+  /** A few of its items, for the tile's preview. */
+  sample: DItem[];
+  /** True when a folder of this name is already on the Desktop (items join it). */
+  exists: boolean;
+  skipped: boolean;
+}
+
+export interface SimpleView {
+  tiles: SimpleTile[];
+  /** Files that would move (skipped folders left out). */
+  moving: number;
+  /** Folders that would get items. */
+  folders: number;
+  /** Items on the Desktop now. */
+  before: number;
+  /** Items on the Desktop after the tidy, new folders counted as one item each. */
+  after: number;
+  /** Folders the tidy would make (not on the Desktop yet). */
+  newFolders: number;
+}
+
+export function simpleView(plan: Plan, items: DItem[], skipped: ReadonlySet<string>, sampleSize = 3): SimpleView {
+  const byPath = new Map(items.map((i) => [i.path, i]));
+  const dirs = new Set(items.filter((i) => i.isDir).map((i) => i.name.toLowerCase()));
+  const tiles: SimpleTile[] = plan.folders.map((f) => {
+    const mine = plan.entries.filter((e) => e.dest === f.name).map((e) => byPath.get(e.path)).filter(Boolean) as DItem[];
+    return { name: f.name, count: mine.length, sample: mine.slice(0, sampleSize), exists: dirs.has(f.name.toLowerCase()), skipped: skipped.has(f.name) };
+  });
+  const live = tiles.filter((t) => !t.skipped && t.count > 0);
+  const moving = live.reduce((n, t) => n + t.count, 0);
+  const newFolders = live.filter((t) => !t.exists).length;
+  return { tiles, moving, folders: live.length, before: items.length, after: items.length - moving + newFolders, newFolders };
+}
+
+/** "17 files" / "1 file". */
+export const files = (n: number) => (n === 1 ? "1 file" : `${n} files`);
