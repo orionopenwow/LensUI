@@ -88,14 +88,16 @@ for (const [preset, tag] of [["", "dark"], ["alabaster-daylight", "light"]]) {
 }
 
 // 2. One picture across three screens: each screen's own window, at its own size.
+// A quarter of each screen's CSS size is enough to check the slices line up (spanBox works from
+// the window's own size), and keeps this step quick.
 const wins = [
-  ["wallpaper-m2560_m517", 2560, 1440, 1],
-  ["wallpaper", 1920, 1080, 1],
-  ["wallpaper-1920_0", Math.round(3840 / 1.75), Math.round(2160 / 1.75), 1.75],
+  ["wallpaper-m2560_m517", 2560 / 4, 1440 / 4, 1],
+  ["wallpaper", 1920 / 4, 1080 / 4, 1],
+  ["wallpaper-1920_0", Math.round(3840 / 1.75 / 4), Math.round(2160 / 1.75 / 4), 1.75],
 ];
 for (const [label, w, h, scale] of wins) {
   const { p, ctx } = await page(`surface=wallpaper&label=${label}&wpfile=panorama.svg&wpmode=span`, w, h, scale);
-  await p.waitForTimeout(600);
+  await p.waitForTimeout(300);
   await p.screenshot({ path: join(shots, `span-${label}.png`) });
   await ctx.close();
 }

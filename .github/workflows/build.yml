@@ -164,7 +164,8 @@ jobs:
   parity:
     name: Visual parity (headless render)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Main already takes 18-20 minutes here, so 20 cancelled runs on slow runners.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
