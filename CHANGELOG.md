@@ -8,6 +8,10 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Lens Browser is one click away after install.** It is pinned first on the Dock (new installs,
+  and once on existing Docks; unpin it like any app and it stays gone), and the installer adds a
+  "Lens Browser" shortcut to the Start menu and, on a fresh install, the desktop. The Dock pin shows
+  the running mark while the browser is open. `lens-ui.exe --open-browser` opens it from anywhere.
 - **Simple and Advanced desktop cleanup.** Organise your desktop now opens in Simple mode: one
   tidy-up that puts loose files into a folder for each type on your Desktop, shown as folder tiles
   with a before and after count. Tap a folder to leave it out, then Tidy. Advanced keeps every
@@ -152,6 +156,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **No Lens Magic button on the Dock.** Lens Magic lives in the Top Bar orb, its keyboard shortcut
+  and Lens Browser; the Dock's sparkle (and dropping files on it) is gone, also from existing Docks.
+  Ask in the Dock's search field (Tab) still works.
 - **Lens Magic wears the Lens orb.** "Let Lens Magic suggest folders" in the Desktop drawer, its
   method tile, the Magic Search pop-out header, the Ask panel header and the "Lens Magic is on" card
   now show Lens's own orb instead of a generic purple bubble with a white sparkle. The Organise
@@ -202,6 +209,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Links from other apps open in a running Lens Browser.** With Lens Browser picked as the Windows
+  default browser and Lens already running, a link was refused instead of opening in a new tab.
 - **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now
   lists the app, open windows, Windows Settings pages and Lens actions above every file and folder,
   however recent the files are or how often you opened them. Microsoft Store apps with no Start-menu

@@ -67,6 +67,10 @@ pub fn early_exit_code() -> Option<i32> {
     if args.iter().any(|a| a == crate::browser::default_browser::OPEN_URL_FLAG) {
         return crate::browser::default_browser::early_open_url(&args);
     }
+    // The Lens Browser Start menu and desktop shortcuts (windows/hooks.nsh).
+    if args.iter().any(|a| a.eq_ignore_ascii_case(crate::browser::default_browser::OPEN_BROWSER_FLAG)) {
+        return crate::browser::default_browser::early_open_browser();
+    }
     if let Some(caller) = native_host::detect(&args) {
         return Some(native_host::run(caller));
     }

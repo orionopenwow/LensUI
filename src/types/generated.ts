@@ -742,6 +742,8 @@ export interface BrowserView {
   unlocked: string[];
   /** URL of the Glance preview, when one is open. */
   glance: string | null;
+  /** The Lens Browser window is open (its Dock pin shows the running mark; DESIGN.md §3.8). */
+  open: boolean;
 }
 
 /** Rust: `commands::coreapps::CalcAnswer` */

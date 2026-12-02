@@ -195,6 +195,10 @@ recordDockLaunch({ key: app.path.toLowerCase(), name: app.name, path: app.path }
 
 ### 3c. Drop-to-AI — `src/dock/ai/DropToAi.tsx`
 
+> **Not mounted on the Dock since 2026-12-02.** Lens Magic has three doors only: the Top Bar orb,
+> its shortcut and Lens Browser (DESIGN.md §3.8). The component stays for the AI gallery
+> (`tools/parity/ai/gallery.tsx`); the snippet below is historical.
+
 ```tsx
 import { DropSparkle, DropToAiMenu } from "../dock/ai/DropToAi";
 // next to the search button (or as the last item when AI is on):

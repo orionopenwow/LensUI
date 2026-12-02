@@ -148,6 +148,8 @@ pub struct BrowserView {
     pub unlocked: Vec<String>,
     /// URL of the Glance preview, when one is open.
     pub glance: Option<String>,
+    /// The Lens Browser window is open (its Dock pin shows the running mark; DESIGN.md §3.8).
+    pub open: bool,
 }
 
 pub fn view_of(r: &Runtime) -> BrowserView {
@@ -158,6 +160,7 @@ pub fn view_of(r: &Runtime) -> BrowserView {
         downloads: r.downloads.clone(),
         unlocked: r.unlocked.iter().cloned().collect(),
         glance: r.glance.as_ref().map(|(u, _)| u.clone()),
+        open: r.window.is_some(),
         state: r.state.clone(),
     }
 }
@@ -212,6 +215,8 @@ pub fn open_frame(app: &AppHandle) -> Result<Window, String> {
         }
     });
     rt().window = Some(window.clone());
+    // Tell the Dock (Lens Browser's pin) the window is open, also when it opened by itself.
+    emit_state(app);
     Ok(window)
 }
 
