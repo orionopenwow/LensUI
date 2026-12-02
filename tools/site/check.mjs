@@ -762,21 +762,18 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect((await page.locator("#byo .ag-plan > li").count()) === 5 && (await page.locator("#byo .ag-plan > li.is-ask").count()) >= 1, "the agent exhibit shows an action trail with the risky step waiting for an OK");
     expect(!!(await page.$("#byo #agent-desk .lx-dock")) && (await page.locator("#byo .ag-card .xf").count()) === 1, "the agent exhibit is a real desk and the real approval card");
     expect(!(await D(() => /asks first|AI that asks/i.test([...document.querySelectorAll("main h1, main h2")].map((h) => h.textContent).join(" ")))), "“asks first” is not a headline");
-    // Lens Browser: the steps are states of the real BrowserSurface.
+    // Lens Browser: the real browser with Lens home on (app tiles and Lens chat in the sidebar, no right
+    // panel), opening on the new tab page; "Show me the magic" plays one task through the real states.
     await page.evaluate(() => document.getElementById("f-browser").scrollIntoView({ block: "center" }));
     await page.mouse.move(2, 2);
-    expect(await page.waitForFunction(() => { const h = document.querySelector("#f-browser .xf"); return h.classList.contains("is-ready") && h.querySelector("iframe").contentDocument?.querySelector(".lb-root .tp [data-place]"); }, null, { timeout: 15000 }).then(() => true, () => false), "the browser exhibit is the real browser on the rich example site");
-    // No tour and no tiles: five picks like the Dock's. A pick swaps the live browser to its scene and the
-    // line under it; arrow keys move through the picks.
-    expect(!(await page.$("#f-browser .xbar, #f-browser .why, #f-browser [data-tour], #f-browser .bt-pop")) && (await page.locator("#f-browser .bw-pick").count()) === 5, "the browser section is the live browser and five picks: no tour, no slide bar, no tiles");
-    expect(/little magic/i.test(await page.textContent("#f-browser-h")), "the browser section's title is “A little magic in your browser”");
-    await page.click('#f-browser .bw-pick[data-pick="move"]');
-    const swapped = await page.waitForFunction(() => { const fs = [...document.querySelectorAll("#f-browser .xf iframe")]; return fs.length === 1 && /Bring everything with you/.test(fs[0].contentDocument?.body?.textContent ?? ""); }, null, { timeout: 15000 }).then(() => true, () => false);
-    const line = await page.textContent("#f-browser .bw-info");
-    expect(swapped && /any browser/i.test(line), "picking Move in swaps the real browser to its import panel, and the line says so", line);
-    await page.focus('#f-browser .bw-pick[data-pick="move"]');
-    await page.keyboard.press("ArrowRight");
-    expect(await page.waitForFunction(() => document.querySelector("#f-browser [data-exhibit]")._picks?.current === "light", null, { timeout: 3000 }).then(() => true, () => false), "arrow keys move through the browser picks");
+    const home = await page.waitForFunction(() => { const d = document.querySelector("#f-browser .xf.is-ready iframe")?.contentDocument; return d && d.querySelectorAll(".lb-htile").length === 6 && d.querySelector(".lb-side-chat input") && d.querySelector(".lb-newtab-search input") && !d.querySelector(".lb-panel:not([aria-hidden])") && d.querySelector(".lb-side-top .lb-orb-btn"); }, null, { timeout: 15000 }).then(() => true, () => false);
+    expect(home, "the browser section opens the real browser on its start page: six app tiles, Lens chat in the sidebar, the orb button, no right panel");
+    expect(!(await page.$("#f-browser .xbar, #f-browser .why, #f-browser [data-tour], #f-browser .bw-pick")) && /little magic/i.test(await page.textContent("#f-browser-h")), "the browser section is “A little magic in your browser”: no tour, picks, slide bar or tiles");
+    await page.click("#f-browser .bw-play");
+    const wrote = await page.waitForFunction(() => /Friday dinner/.test(document.querySelector("#f-browser .xf iframe")?.contentDocument?.querySelector("[data-note-title]")?.textContent ?? ""), null, { timeout: 30000 }).then(() => true, () => false);
+    expect(wrote, "Show me the magic: Lens asks, searches and writes the note in the real browser");
+    await page.waitForFunction(() => !document.querySelector("#f-browser [data-exhibit]")._magic.playing, null, { timeout: 15000 }).catch(() => {});
+    expect(/Notes/.test(await page.textContent("#f-browser .bw-cap")) && /again/i.test(await page.textContent("#f-browser .bw-play")), "the demo ends saying what Lens did, with Play again");
   }
   // The Guide: the orb opens it, / too; a chip acts on the desk; Esc collapses it.
   await page.click("#guide-orb");

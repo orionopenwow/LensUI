@@ -74,6 +74,7 @@ import { MarkdownLite } from "./MarkdownLite";
 import { openExternal } from "./open";
 import { logUsage } from "./usageLog";
 import "./AskPanel.css";
+import { LensOrb } from "../presence/LensOrb";
 
 export interface AskPanelProps {
   /** Pass a status you already have; otherwise the panel loads it. */
@@ -460,7 +461,7 @@ export const AskPanel: React.FC<AskPanelProps> = ({
   return (
     <section className={`ai-panel ${compact ? "is-compact" : ""}`} aria-label="Ask AI">
       <header className="ai-head">
-        <Sparkles size={15} strokeWidth={2.3} aria-hidden="true" className="ai-head-icon" />
+        <LensOrb size={16} className="ai-head-icon" />
         <span className="ai-head-title">Ask</span>
         <div className="ai-head-right">
           <div className="ai-provider-wrap">

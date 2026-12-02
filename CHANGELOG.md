@@ -158,6 +158,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Lens Magic wears the Lens orb.** "Let Lens Magic suggest folders" in the Desktop drawer, its
+  method tile, the Magic Search pop-out header, the Ask panel header and the "Lens Magic is on" card
+  now show Lens's own orb instead of a generic purple bubble with a white sparkle. The Organise
+  "Done" mark is a matte disc with an emerald check. DESIGN.md §2.4; a test keeps gradient icon
+  bubbles out of the app.
 - **A calmer Desktop drawer.** The big icons card is now one button in the header ("Tuck away" or
   "Show icons"), and the view, sort and group options sit in a single View menu beside search, so
   your desktop starts right under the header. Groups are plain sections instead of boxes, four
@@ -204,6 +209,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
 
 ### Fixed
 - The window size flyout (hold the green button) now follows your theme; it was always dark.
+- **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now
+  lists the app, open windows, Windows Settings pages and Lens actions above every file and folder,
+  however recent the files are or how often you opened them. Microsoft Store apps with no Start-menu
+  shortcut, such as Claude, WhatsApp and Calculator, are now found too, with their real icons. The
+  app list is kept ready in the background, so apps show the moment you type and files follow below.
 - **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
   its overlay over it (that knocked the game out of focus). It snips that screen straight to the
   clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says

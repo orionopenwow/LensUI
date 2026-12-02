@@ -374,6 +374,9 @@
   border: 1px solid var(--lens-border-strong);
   background: rgb(var(--lens-ink) / 0.04);
 }
+.ai-card > .ai-card-orb {
+  margin-top: 1px;
+}
 .ai-card > svg {
   flex-shrink: 0;
   margin-top: 1px;

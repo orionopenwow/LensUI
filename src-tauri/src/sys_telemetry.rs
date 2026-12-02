@@ -181,8 +181,7 @@ fn walk_shortcuts(dir: &PathBuf, out: &mut Vec<InstalledApp>, depth: usize) {
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
             if ext.eq_ignore_ascii_case("lnk") {
                 if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                    let lower = stem.to_lowercase();
-                    if lower.contains("uninstall") || lower.contains("readme") || lower.contains("help") {
+                    if is_helper_name(stem) {
                         continue;
                     }
                     out.push(InstalledApp {
@@ -196,7 +195,76 @@ fn walk_shortcuts(dir: &PathBuf, out: &mut Vec<InstalledApp>, depth: usize) {
     }
 }
 
+/// How long a scan of the installed apps is served before a background rescan. Search asks on
+/// every open, so the answer comes from here at once and apps show before any file result.
+const APPS_FRESH: Duration = Duration::from_secs(60);
+
+struct AppsCache {
+    at: Option<Instant>,
+    apps: Vec<InstalledApp>,
+    scanning: bool,
+}
+
+fn apps_cache() -> &'static Mutex<AppsCache> {
+    static CACHE: OnceLock<Mutex<AppsCache>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(AppsCache { at: None, apps: Vec::new(), scanning: false }))
+}
+
+/// Installed apps: Start-menu shortcuts plus packaged (Microsoft Store / MSIX) apps such as Claude,
+/// WhatsApp or Calculator, which have no shortcut file. Served from a cache; a stale cache is
+/// returned at once and refreshed in the background. Only the very first call waits for a scan.
 pub fn scan_start_menu_apps() -> Vec<InstalledApp> {
+    let stale = {
+        let Ok(mut c) = apps_cache().lock() else {
+            return scan_installed_apps_now();
+        };
+        match c.at {
+            Some(at) => {
+                let stale = at.elapsed() >= APPS_FRESH && !c.scanning;
+                if stale {
+                    c.scanning = true;
+                }
+                if !stale {
+                    return c.apps.clone();
+                }
+                Some(c.apps.clone())
+            }
+            None => None,
+        }
+    };
+    if let Some(apps) = stale {
+        let spawned = std::thread::Builder::new()
+            .name("lens-app-scan".into())
+            .spawn(refresh_apps_cache)
+            .is_ok();
+        if !spawned {
+            if let Ok(mut c) = apps_cache().lock() {
+                c.scanning = false;
+            }
+        }
+        return apps;
+    }
+    refresh_apps_cache();
+    apps_cache().lock().map(|c| c.apps.clone()).unwrap_or_default()
+}
+
+/// Starts the first scan in the background so the first search already has the apps.
+pub fn prewarm_installed_apps() {
+    let _ = std::thread::Builder::new().name("lens-app-scan".into()).spawn(|| {
+        let _ = scan_start_menu_apps();
+    });
+}
+
+fn refresh_apps_cache() {
+    let apps = scan_installed_apps_now();
+    if let Ok(mut c) = apps_cache().lock() {
+        c.apps = apps;
+        c.at = Some(Instant::now());
+        c.scanning = false;
+    }
+}
+
+fn scan_installed_apps_now() -> Vec<InstalledApp> {
     let mut apps = Vec::new();
     let mut roots = Vec::new();
     if let Ok(pd) = std::env::var("ProgramData") {
@@ -208,9 +276,85 @@ pub fn scan_start_menu_apps() -> Vec<InstalledApp> {
     for root in roots {
         walk_shortcuts(&root, &mut apps, 0);
     }
+    // Shortcuts come first, so a name both lists have keeps its shortcut (stable sort + dedup).
+    apps.extend(crate::failsafe::guard::ffi_guard("apps_folder.scan", Vec::new(), packaged_apps));
     apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     apps.dedup_by(|a, b| a.name.eq_ignore_ascii_case(&b.name));
     apps
+}
+
+/// Launch path for a packaged app: `ShellExecute` opens `shell:AppsFolder\<AppUserModelID>`.
+pub const APPS_FOLDER_PREFIX: &str = "shell:AppsFolder\\";
+
+/// Whether an Apps-folder entry is a packaged app (`PackageFamilyName!AppId`), not a desktop
+/// program that already has a Start-menu shortcut (those parse as paths or GUID-rooted paths).
+pub fn is_packaged_app_id(parsing_name: &str) -> bool {
+    let id = parsing_name.trim();
+    !id.is_empty() && id.contains('!') && !id.contains('\\') && !id.contains('/') && id.len() < 512
+}
+
+/// Skips the same helper entries the shortcut walk skips.
+fn is_helper_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.contains("uninstall") || lower.contains("readme") || lower.contains("help")
+}
+
+/// Packaged apps from the shell's Apps folder (the list behind Start's "All apps").
+#[cfg(windows)]
+fn packaged_apps() -> Vec<InstalledApp> {
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+    use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{
+        BHID_EnumItems, IEnumShellItems, IShellItem, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY,
+        SIGDN_PARENTRELATIVEPARSING,
+    };
+
+    unsafe fn take(p: PWSTR) -> Option<String> {
+        if p.is_null() {
+            return None;
+        }
+        let s = p.to_string().ok();
+        CoTaskMemFree(Some(p.0 as *const _));
+        s
+    }
+
+    let mut out = Vec::new();
+    unsafe {
+        let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let folder = HSTRING::from("shell:AppsFolder");
+        if let Ok(root) = SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(folder.as_ptr()), None) {
+            if let Ok(items) = root.BindToHandler::<_, IEnumShellItems>(None, &BHID_EnumItems) {
+                let mut batch: [Option<IShellItem>; 1] = [None];
+                let mut fetched = 0u32;
+                while out.len() < 2000 && items.Next(&mut batch, Some(&mut fetched as *mut u32)).is_ok() && fetched == 1 {
+                    let Some(item) = batch[0].take() else { break };
+                    let Some(id) = item.GetDisplayName(SIGDN_PARENTRELATIVEPARSING).ok().and_then(|p| take(p)) else {
+                        continue;
+                    };
+                    if !is_packaged_app_id(&id) {
+                        continue;
+                    }
+                    let Some(name) = item.GetDisplayName(SIGDN_NORMALDISPLAY).ok().and_then(|p| take(p)) else {
+                        continue;
+                    };
+                    let name = name.trim().to_string();
+                    if name.is_empty() || is_helper_name(&name) {
+                        continue;
+                    }
+                    out.push(InstalledApp { name, path: format!("{APPS_FOLDER_PREFIX}{id}"), category: "App".into() });
+                }
+            }
+        }
+        if com {
+            CoUninitialize();
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+fn packaged_apps() -> Vec<InstalledApp> {
+    Vec::new()
 }
 
 fn format_age_secs(secs: u64) -> String {
@@ -570,4 +714,24 @@ pub fn lens_process_tree_memory() -> (u64, u64, usize) {
     let own = mem_of(me);
     let total = members.iter().map(|&p| mem_of(p)).sum();
     (own, total, members.len())
+}
+
+#[cfg(test)]
+mod apps_folder_tests {
+    use super::is_packaged_app_id;
+
+    #[test]
+    fn packaged_app_ids_are_kept() {
+        assert!(is_packaged_app_id("Claude_pzs8sxrjxfjjc!Claude"));
+        assert!(is_packaged_app_id("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"));
+    }
+
+    #[test]
+    fn desktop_programs_and_paths_are_left_to_the_shortcut_scan() {
+        assert!(!is_packaged_app_id(""));
+        assert!(!is_packaged_app_id("Microsoft.Windows.Explorer"));
+        assert!(!is_packaged_app_id("{6D809377-6AF0-444B-8957-A3773F02200E}\\Notepad++\\notepad++.exe"));
+        assert!(!is_packaged_app_id("C:\\Tools\\odd!name.exe"));
+        assert!(!is_packaged_app_id("https://example.com/a!b"));
+    }
 }
