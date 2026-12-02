@@ -49,6 +49,23 @@ export function clientLine(id: ClientId, s: Gen.ClaudeConnectStatus | null, now 
   return { state: "connected", text: `Connected · ${lastUsedLabel(seen, now)}` };
 }
 
+/** Adds (or removes) Lens in one Claude app: Claude Desktop's config (previewed, backed up,
+ *  then written) or `claude mcp add` for Claude Code. Doesn't touch Lens's own config: the
+ *  caller turns the connector on. Shared with the Connect Claude pop-out (ConnectAiSheet). */
+export async function runClaudeConnect(id: ClientId, install: boolean): Promise<{ text: string; detail?: string }> {
+  if (id === "claude-desktop") {
+    const cmd = install ? "mcp_install_claude_desktop" : "mcp_uninstall_claude_desktop";
+    const preview = await invoke<Gen.ClaudeConfigPreview>(cmd, { confirmHash: null });
+    const r = preview.changed ? await invoke<Gen.ClaudeConfigPreview>(cmd, { confirmHash: preview.hash }) : preview;
+    return {
+      text: install ? (preview.changed ? "Added Lens to Claude Desktop. Restart Claude Desktop to load Lens's tools." : r.message) : r.message,
+      detail: [r.diff, r.backupPath ? `Backup: ${r.backupPath}` : ""].filter(Boolean).join("\n") || undefined,
+    };
+  }
+  const out = await invoke<string>("claude_code_connect", { install });
+  return { text: install ? "Added Lens to Claude Code. New Claude Code sessions can use it." : "Removed Lens from Claude Code.", detail: out || undefined };
+}
+
 export const ConnectClaudeCard: React.FC<{ config: LensConfig | null; updateConfig: (c: LensConfig) => void }> = ({ config, updateConfig }) => {
   const [status, setStatus] = useState<Gen.ClaudeConnectStatus | null>(null);
   const [busy, setBusy] = useState<ClientId | null>(null);
@@ -74,18 +91,7 @@ export const ConnectClaudeCard: React.FC<{ config: LensConfig | null; updateConf
     setNote(null);
     try {
       if (install) serverOn();
-      if (id === "claude-desktop") {
-        const cmd = install ? "mcp_install_claude_desktop" : "mcp_uninstall_claude_desktop";
-        const preview = await invoke<Gen.ClaudeConfigPreview>(cmd, { confirmHash: null });
-        const r = preview.changed ? await invoke<Gen.ClaudeConfigPreview>(cmd, { confirmHash: preview.hash }) : preview;
-        setNote({
-          text: install ? (preview.changed ? "Added Lens to Claude Desktop. Restart Claude Desktop to load Lens's tools." : r.message) : r.message,
-          detail: [r.diff, r.backupPath ? `Backup: ${r.backupPath}` : ""].filter(Boolean).join("\n") || undefined,
-        });
-      } else {
-        const out = await invoke<string>("claude_code_connect", { install });
-        setNote({ text: install ? "Added Lens to Claude Code. New Claude Code sessions can use it." : "Removed Lens from Claude Code.", detail: out || undefined });
-      }
+      setNote(await runClaudeConnect(id, install));
     } catch (e) {
       setNote({ text: failText(install ? "connect Claude" : "disconnect Claude", e), error: true });
     } finally {
@@ -118,7 +124,7 @@ export const ConnectClaudeCard: React.FC<{ config: LensConfig | null; updateConf
           {line.state === "missing" ? null : linked && line.state !== "fix" ? (
             <button type="button" className="cc-btn-ghost" disabled={busy !== null} onClick={() => void connect(id, false)}>Disconnect</button>
           ) : (
-            <button type="button" className="cc-btn-primary" disabled={busy !== null} onClick={() => void connect(id, true)}>
+            <button type="button" className="cc-btn cc-btn-primary" disabled={busy !== null} onClick={() => void connect(id, true)}>
               {busy === id ? "Connecting…" : line.state === "fix" ? "Fix" : "Connect"}
             </button>
           )}

@@ -44,7 +44,13 @@ export async function init(section) {
   mark();
   // Hover previews, click keeps, leaving the picker puts the kept theme back.
   let hoverT = 0;
-  picker.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch") return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
+  // Previews follow a pointer that really moves: the page scrolling a pick under a resting cursor (as
+  // "Try on the demo desk" does when it brings the desk into view) must not swap the theme just chosen.
+  let lastMove = 0;
+  addEventListener("pointermove", () => { lastMove = performance.now(); }, { passive: true });
+  const moving = () => performance.now() - lastMove < 150;
+  picker.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch" || !moving()) return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
+  picker.addEventListener("pointermove", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch" || desk.pack?.id === b.dataset.pack) return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
   picker.addEventListener("pointerleave", () => { clearTimeout(hoverT); if (desk.pack?.id !== desk.committed?.p.id) desk.revert(); });
   picker.addEventListener("click", (e) => { const b = e.target.closest(".tp"); if (!b) return; clearTimeout(hoverT); desk.setPack(byId(b.dataset.pack)); mark(); });
   picker.addEventListener("focusin", (e) => { const b = e.target.closest(".tp"); if (b && e.target.matches(":focus-visible")) desk.setPack(byId(b.dataset.pack), { preview: true }); });
@@ -60,7 +66,7 @@ export async function init(section) {
   const openAll = (on) => { pop.hidden = !on; allBtn.setAttribute("aria-expanded", String(on)); if (on) { renderAll(); q.focus(); } else { desk.revert(); allBtn.focus(); } };
   allBtn.addEventListener("click", () => openAll(pop.hidden));
   q.addEventListener("input", renderAll);
-  grid.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (b) desk.setPack(byId(b.dataset.pack), { preview: true }); });
+  grid.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (b && moving()) desk.setPack(byId(b.dataset.pack), { preview: true }); });
   grid.addEventListener("pointerleave", () => desk.revert());
   grid.addEventListener("click", (e) => { const b = e.target.closest(".tp"); if (!b) return; desk.setPack(byId(b.dataset.pack)); mark(); pop.hidden = true; allBtn.setAttribute("aria-expanded", "false"); });
   pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); openAll(false); } });

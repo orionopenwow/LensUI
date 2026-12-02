@@ -12,6 +12,7 @@ import { SuggestedApps } from "../../../src/dock/ai/SuggestedApps";
 import { DropSparkle, DropToAiMenu } from "../../../src/dock/ai/DropToAi";
 import { WindowGroups } from "../../../src/dock/ai/WindowGroups";
 import { AiCard } from "../../../src/components/AiCard";
+import { ConnectAiSheet } from "../../../src/lensmagic/ConnectAiSheet";
 import { emptyModel, recordLaunch } from "../../../src/dock/ai/predict";
 import "./gallery.css";
 
@@ -147,9 +148,20 @@ function Scene() {
     case "aicard-off":
     case "aicard-intro":
       return <div className="g-card"><AiCard onTryIt={() => {}} /></div>;
+    case "connect-ai":
+    case "connect-ai-key":
+    case "connect-ai-other":
+    case "connect-ai-done":
+    case "connect-ai-missing":
+      return <ConnectScene />;
     default:
       return <div>unknown scene {scene}</div>;
   }
+}
+
+function ConnectScene() {
+  const [config, setConfig] = useState(cfg);
+  return <ConnectAiSheet config={config} updateConfig={setConfig} from={null} onClose={() => {}} />;
 }
 
 function TranscribeScene() {

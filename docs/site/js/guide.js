@@ -232,6 +232,7 @@ async function ask(q) {
     await say("lens", `Lens has ${["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][nStyles] ?? nStyles} dock styles. This is the real dock, live. I'll switch it to Islands.`, { stream: true });
     const st = steps(["Scroll to the dock styles", "Pick Islands", "Apply it to the dock"]);
     st.tick(0, "doing");
+    window.lensSite?.dockFlow?.go(0); // the type cards are the flow's first step
     const rail = document.getElementById("dock-rail") ?? document.getElementById("dw-styles");
     await flyTo(rail);
     st.tick(0, "done"); st.tick(1, "doing");

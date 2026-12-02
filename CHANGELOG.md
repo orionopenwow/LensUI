@@ -14,6 +14,13 @@ up and migrates `%APPDATA%\LensUI` where it can.
   Magic, Magic Start and the window size flyout. Pick Saddle and the desktop is stitched leather;
   pick Paper and every flyout is paper, with text and switches fitted to it in a dark or a light
   theme. Classic keeps your theme's own look. Changes show at once, with no restart.
+- **Connect AI to Lens Magic in one pop-out.** Picking Claude (Settings › Lens Magic, Simple or
+  Advanced, or the engine name in the Magic flyout) opens a pop-out that shows each way to reach
+  Claude, who pays and exactly how it connects: the **Claude app on your Claude plan** (one press
+  adds Lens's connector; every Magic ask then opens Claude with the question typed), **Claude Code
+  on your Claude plan**, or **inside Lens with an API key**. Lens never handles your Claude sign-in,
+  as Anthropic's terms require. An **Other AI apps** tab gives copy-ready setup for Codex CLI, VS
+  Code and any MCP app. Choosing Claude without a way to reach it no longer leaves every ask failing.
 - **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
   gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
   Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,

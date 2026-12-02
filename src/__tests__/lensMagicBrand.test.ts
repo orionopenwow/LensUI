@@ -59,6 +59,7 @@ describe("Lens Magic: engine label", () => {
     const on = { ...DEFAULT_AI_CONFIG, enabled: true };
     expect(engineLabel(on)).toBe("Built in");
     expect(engineLabel({ ...on, provider: "claude" })).toBe("Claude");
+    expect(engineLabel({ ...on, provider: "claude", claude_via: "app" })).toBe("Claude app");
     expect(engineLabel({ ...on, provider: "local" })).toBe("Local model");
     expect(engineLabel({ ...on, provider: "local", local_model: "llama3.2:3b" })).toBe("Local · llama3.2");
     expect(engineLabel({ ...on, provider: "cloud", cloud_preset: "gemini" })).toBe("Gemini");
