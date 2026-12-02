@@ -93,7 +93,7 @@ export const PAGES: PageDef[] = [
     sections: [
       { id: "current", label: "Current theme", keywords: ["pack", "accent", "glass", "roundness"] },
       { id: "choose", label: "Choose a theme", keywords: ["gallery", "browse", "catppuccin", "nord", "claude"] },
-      { id: "customise", label: "Customise", keywords: ["window frames", "buttons", "traffic lights", "icons", "fonts", "schedule", "wallpaper", "living desktop", "playground", "scene"] },
+      { id: "customise", label: "Customise", keywords: ["window frames", "buttons", "traffic lights", "icons", "fonts", "schedule", "wallpaper", "living desktop", "playground", "scene", "wallpaper on every screen", "multiple monitors", "dual monitor wallpaper", "span wallpaper", "different wallpaper per screen", "displays"] },
       { id: "pointer", label: "Mouse pointer", keywords: ["cursor", "pointer", "trail", "ripple", "spotlight"] },
       { id: "creator", label: "Creator", keywords: ["backdrop lab", "backdrop", "gradient", "background maker", "live wallpaper", "studio", "make a theme"] },
     ],

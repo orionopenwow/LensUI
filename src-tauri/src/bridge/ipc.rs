@@ -67,7 +67,8 @@ fn emitter() -> &'static RwLock<Option<Emit>> {
     E.get_or_init(|| RwLock::new(None))
 }
 
-/// Opens a web link in Lens Browser (set by the app at start-up; `browser_open`).
+/// Opens a web link in Lens Browser, or just the browser for "" (set by the app at start-up;
+/// `browser_open`).
 pub type Opener = Arc<dyn Fn(String) + Send + Sync>;
 
 fn opener() -> &'static RwLock<Option<Opener>> {
@@ -231,7 +232,8 @@ pub fn handle(req: BridgeRequest) -> Value {
         if req.origin != Origin::Cli {
             return reply_err("Only Lens itself can open links in Lens Browser.");
         }
-        let Some(url) = req.url.clone() else { return reply_err("browser_open needs a url.") };
+        // No link (`--open-browser`): open Lens Browser as it was.
+        let url = req.url.clone().unwrap_or_default();
         let open = opener().read().unwrap_or_else(|e| e.into_inner()).clone();
         return match open {
             Some(f) => {

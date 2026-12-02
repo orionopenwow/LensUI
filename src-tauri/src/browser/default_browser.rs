@@ -21,6 +21,10 @@ pub const CLIENT_KEY: &str = "Software\\Clients\\StartMenuInternet\\LensBrowser"
 pub const PROG_KEY: &str = "Software\\Classes\\LensBrowserHTML";
 pub const REGISTERED_APPS: &str = "Software\\RegisteredApplications";
 pub const OPEN_URL_FLAG: &str = "--open-url";
+/// `lens-ui.exe --open-browser`: what the installer's "Lens Browser" Start menu and desktop
+/// shortcuts run (windows/hooks.nsh). Opens Lens Browser in the running Lens, or starts Lens and
+/// opens it once Lens is up.
+pub const OPEN_BROWSER_FLAG: &str = "--open-browser";
 
 /// What Lens writes under HKCU. Pure; the keys are Lens's own (marked), so undo only ever deletes
 /// keys carrying Lens's marker, plus the one `RegisteredApplications` value named "Lens Browser".
@@ -147,7 +151,35 @@ pub fn early_open_url(args: &[String]) -> Option<i32> {
     }
 }
 
-/// The link this process was started for, once (see `early_open_url`).
+/// Called from `bridge::early_exit_code` for `--open-browser`: the running Lens opens Lens Browser
+/// and this process exits; with no Lens running this process becomes Lens and opens Lens Browser
+/// once it is up (None).
+pub fn early_open_browser() -> Option<i32> {
+    let req = serde_json::json!({ "v": 1, "action": "browser_open" });
+    match crate::bridge::ipc::send(crate::bridge::protocol::Origin::Cli, &req) {
+        Ok(r) if r.get("ok").and_then(serde_json::Value::as_bool) == Some(true) => Some(0),
+        Ok(r) => {
+            let msg = r.get("error").and_then(serde_json::Value::as_str).unwrap_or("Lens couldn't open Lens Browser.");
+            crate::bridge::cli::message_box(msg);
+            Some(1)
+        }
+        Err(e) if e == crate::bridge::ipc::OFFLINE && !other_lens_running() => {
+            // "" = open Lens Browser with no new tab (see `take_pending`).
+            *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some(String::new());
+            None
+        }
+        Err(_) => {
+            // Lens is running but its bridge is off: never start a second Lens.
+            crate::bridge::cli::message_box(
+                "Lens is running but isn't taking requests from shortcuts. Open Lens Browser from its Dock pin, or turn on Settings › Lens Magic › Connections.",
+            );
+            Some(2)
+        }
+    }
+}
+
+/// The link this process was started for, once (see `early_open_url`); "" when it was started
+/// just to open Lens Browser (`early_open_browser`).
 pub fn take_pending() -> Option<String> {
     PENDING.lock().unwrap_or_else(|e| e.into_inner()).take()
 }

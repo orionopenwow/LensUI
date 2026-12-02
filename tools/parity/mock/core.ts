@@ -238,7 +238,35 @@ const handlers: Record<string, (a: any) => any> = {
   }),
   ...wallpaperHandlers,
   get_config: () => config,
-  get_wallpaper_state_cmd: () => {
+  // Several screens (tools/parity/screens): `?screens=3` is a three-screen desk (one up-left at
+  // negative coordinates, the main one, a 4K at 175 % to the right); `&wpfile=<name>` picks a
+  // picture from wp/, `&wpmode=same|span|each` how it covers the screens.
+  wallpaper_screens_cmd: () => {
+    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    const desk = [
+      { key: "m2560_m517", number: 3, x: -2560, y: -517, width: 2560, height: 1440, scale: 1, main: false },
+      { key: "0_0", number: 1, x: 0, y: 0, width: 1920, height: 1080, scale: 1, main: true },
+      { key: "1920_0", number: 2, x: 1920, y: 0, width: 3840, height: 2160, scale: 1.75, main: false },
+    ];
+    return q.get("screens") === "3" ? desk : [desk[1]];
+  },
+  get_wallpaper_state_cmd: (args?: { label?: string }) => {
+    const wq = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    const wpfile = wq.get("wpfile");
+    if (wpfile) {
+      const mode = wq.get("wpmode") ?? "same";
+      const kind = /\.(mp4|webm)$/.test(wpfile) ? "video" : "image";
+      const perScreen = mode === "each" ? { "1920_0": { show: "file", file: "look-frost-bloom.webp", fit: "cover" }, m2560_m517: { show: "windows", file: "", fit: "cover" } } : {};
+      const settings = { enabled: true, file: wpfile, fit: "cover", blur: 0, dim: 0, saturation: 100, pauseWhenCovered: true, pauseOnBattery: true, accentHex: "", followAccent: false, scene: "", sceneOptions: {}, fps: 30, calm: false, interactive: false, ripples: false, workspaceScenes: {}, idleEnabled: false, idleMinutes: 10, idleScene: "", screens: mode, perScreen };
+      const slices: Record<string, { x: number; y: number; w: number; h: number }> = {
+        "wallpaper-m2560_m517": { x: 0, y: 0, w: 2560, h: 1440 },
+        wallpaper: { x: 2560, y: 517, w: 1920, h: 1080 },
+        "wallpaper-1920_0": { x: 4480, y: 517, w: 3840, h: 2160 },
+      };
+      const sl = args?.label ? slices[args.label] : undefined;
+      const span = mode === "span" && sl ? { ...sl, boxW: 8320, boxH: 2677 } : null;
+      return { settings, path: `wp/${wpfile}`, kind, attached: true, folder: "C:\\Users\\u\\AppData\\Roaming\\LensUI\\wallpapers", screen: "", span };
+    }
     // `?ambient=subtle|lively|still` shows the theme backdrop (docs/AMBIENT.md); `&ambientScene=<id>` overrides it.
     const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
     const amb = q.get("ambient");
@@ -247,7 +275,11 @@ const handlers: Record<string, (a: any) => any> = {
     const sceneOptions = amb ? { ambient: { motion: amb, variant: q.get("ambientScene") ?? "auto" } } : {};
     return { settings: { enabled: !!amb || !!scene, file: "", fit: "cover", blur: 0, dim: 0, saturation: 100, pauseWhenCovered: true, pauseOnBattery: true, accentHex: "", followAccent: false, scene, sceneOptions, fps: 30, calm: false, interactive: false, ripples: false, workspaceScenes: {}, idleEnabled: false, idleMinutes: 10, idleScene: "" }, path: null, kind: null, attached: false, folder: "C:\\Users\\u\\AppData\\Roaming\\LensUI\\wallpapers" };
   },
-  list_wallpapers_cmd: () => [],
+  list_wallpapers_cmd: () => {
+    const wq = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    if (!wq.get("wpfile")) return [];
+    return ["panorama.svg", "look-dune-dusk.webp", "look-frost-bloom.webp", "look-aqua-swoosh.webp", "look-ember-coals.webp"].map((name) => ({ name, path: `wp/${name}`, kind: "image", bytes: 1 }));
+  },
   get_battery_cmd: () => ({ hasBattery: true, percent: 76, charging: false, pluggedIn: false, secondsLeft: 12840, batterySaver: false, powerMode: "balanced", powerModeSupported: true, present: true, minutesRemaining: 214 }),
   get_keyboard_layouts_cmd: () => ({ activeId: "04090409", current: "04090409", layouts: [{ id: "04090409", short: "ENG", name: "English (United States)" }, { id: "08090809", short: "ENG", name: "English (United Kingdom)" }] }),
   // Settings hub (Windows pages)

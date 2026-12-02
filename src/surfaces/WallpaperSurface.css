@@ -96,3 +96,9 @@
     animation-duration: 1ms;
   }
 }
+
+/* "One picture across all screens": the box around every screen, placed so this screen shows its
+   own part (spanBox). The picture fills the box exactly as it would fill one screen. */
+.wp-span {
+  overflow: hidden;
+}

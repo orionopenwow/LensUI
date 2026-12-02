@@ -1,5 +1,5 @@
 /**
- * Flyouts in the Dock's style (DESIGN.md §3.8): every Lens menu and flyout on the desktop wears the
+ * Flyouts in the Dock's style (DESIGN.md §3.9): every Lens menu and flyout on the desktop wears the
  * Dock's finish (`dock.finish`) and rim (`dock.edge`), so the Dock, the Top Bar and everything they
  * open read as one set.
  *

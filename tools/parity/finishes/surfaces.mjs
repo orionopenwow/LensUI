@@ -1,4 +1,4 @@
-// Flyouts in the Dock's style (DESIGN.md §3.8, src/shell/flyoutFinish.ts): every desktop flyout and
+// Flyouts in the Dock's style (DESIGN.md §3.9, src/shell/flyoutFinish.ts): every desktop flyout and
 // menu, in every Dock finish (or a subset), in a dark and a light theme, with a contrast audit.
 //
 //   node tools/robust/build.mjs && node tools/parity/finishes/surfaces.mjs

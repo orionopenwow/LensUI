@@ -1,5 +1,5 @@
 /*
- * Flyouts in the Dock's style (DESIGN.md §3.8, src/shell/flyoutFinish.ts). In the desktop's own
+ * Flyouts in the Dock's style (DESIGN.md §3.9, src/shell/flyoutFinish.ts). In the desktop's own
  * windows <body> carries the Dock's finish classes, so every flyout inherits the finish tokens of
  * src/dock/finishes.css; these rules paint the flyouts' panels with them.
  *

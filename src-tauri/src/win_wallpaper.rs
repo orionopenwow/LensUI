@@ -64,6 +64,31 @@ pub struct WallpaperSettings {
     pub backdrops_version: u32,
     /// "Undo for now" after the 0.6 migration: retired scenes stay until the next update.
     pub keep_retired: bool,
+    /// How the wallpaper covers several screens: "same" (every screen shows it, the default),
+    /// "span" (one picture stretched across all screens) or "each" (a choice per screen).
+    pub screens: String,
+    /// "each": what the other screens show, by screen key (`screen_key`, the screen's corner).
+    /// The main screen always shows `file` / `scene`.
+    pub per_screen: std::collections::BTreeMap<String, ScreenChoice>,
+}
+
+/// What one screen shows while `screens` is "each".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ScreenChoice {
+    /// "main" (the same as the main screen), "file" (`file` below) or "windows" (leave the
+    /// Windows wallpaper on this screen).
+    pub show: String,
+    /// File name inside the wallpapers folder, for "file".
+    pub file: String,
+    /// "cover" | "contain" | "fill" | "center"
+    pub fit: String,
+}
+
+impl Default for ScreenChoice {
+    fn default() -> Self {
+        Self { show: "main".into(), file: String::new(), fit: "cover".into() }
+    }
 }
 
 impl Default for WallpaperSettings {
@@ -91,6 +116,8 @@ impl Default for WallpaperSettings {
             idle_scene: String::new(),
             backdrops_version: 0,
             keep_retired: false,
+            screens: "same".into(),
+            per_screen: Default::default(),
         }
     }
 }
@@ -145,6 +172,29 @@ pub fn sanitize_settings(mut s: WallpaperSettings) -> WallpaperSettings {
     if s.fps != 60 {
         s.fps = 30;
     }
+    if !matches!(s.screens.as_str(), "same" | "span" | "each") {
+        s.screens = d.screens;
+    }
+    s.per_screen = std::mem::take(&mut s.per_screen)
+        .into_iter()
+        .filter(|(k, _)| is_screen_key(k))
+        .map(|(k, mut c)| {
+            if !matches!(c.show.as_str(), "main" | "file" | "windows") {
+                c.show = "main".into();
+            }
+            if !c.file.is_empty() && !is_safe_file_name(&c.file) {
+                c.file.clear();
+            }
+            if c.show == "file" && c.file.is_empty() {
+                c.show = "main".into();
+            }
+            if !matches!(c.fit.as_str(), "cover" | "contain" | "fill" | "center") {
+                c.fit = "cover".into();
+            }
+            (k, c)
+        })
+        .take(16)
+        .collect();
     let options_ok = s.scene_options.is_object()
         && serde_json::to_string(&s.scene_options)
             // 32 KB: room for Backdrop Lab codes and time-of-day keyframes (docs/BACKDROP_LAB.md).
@@ -154,6 +204,102 @@ pub fn sanitize_settings(mut s: WallpaperSettings) -> WallpaperSettings {
         s.scene_options = serde_json::Value::Object(Default::default());
     }
     s
+}
+
+/// The key a screen goes by in `per_screen`: its top-left corner in physical px, "1920_0" or
+/// "m2560_m517" for (-2560, -517). The corner survives re-plugging, like the extra Docks' labels.
+pub fn screen_key(x: i32, y: i32) -> String {
+    let part = |v: i32| if v < 0 { format!("m{}", v.unsigned_abs()) } else { v.to_string() };
+    format!("{}_{}", part(x), part(y))
+}
+
+/// A key `screen_key` could have made.
+pub fn is_screen_key(k: &str) -> bool {
+    let num = |p: &str| {
+        let d = p.strip_prefix('m').unwrap_or(p);
+        !d.is_empty() && d.len() <= 6 && d.bytes().all(|b| b.is_ascii_digit())
+    };
+    match k.split_once('_') {
+        Some((a, b)) => num(a) && num(b),
+        None => false,
+    }
+}
+
+/// Where one screen sits inside the box around all screens (physical px), for "span": the page
+/// draws the picture over the whole box and shows only its own part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanSlice {
+    /// This screen's offset inside the box.
+    pub x: i32,
+    pub y: i32,
+    /// This screen's size.
+    pub w: i32,
+    pub h: i32,
+    /// The box around every screen.
+    pub box_w: i32,
+    pub box_h: i32,
+}
+
+/// Pure: `screen`'s part of the box around `all` (which should include `screen`).
+pub fn span_slice(screen: Rect, all: &[Rect]) -> SpanSlice {
+    let left = all.iter().map(|r| r.left).chain([screen.left]).min().unwrap_or(screen.left);
+    let top = all.iter().map(|r| r.top).chain([screen.top]).min().unwrap_or(screen.top);
+    let right = all.iter().map(|r| r.right).chain([screen.right]).max().unwrap_or(screen.right);
+    let bottom = all.iter().map(|r| r.bottom).chain([screen.bottom]).max().unwrap_or(screen.bottom);
+    SpanSlice {
+        x: screen.left - left,
+        y: screen.top - top,
+        w: screen.right - screen.left,
+        h: screen.bottom - screen.top,
+        box_w: right - left,
+        box_h: bottom - top,
+    }
+}
+
+/// Pure: the state one screen's wallpaper window shows. The main screen shows `base` as it is.
+/// With "each", another screen shows its own picture (`resolve` finds the file; a missing one
+/// falls back to the main wallpaper) or nothing at all ("windows": Windows' own wallpaper shows).
+/// With "span", every screen gets its slice of the box around `all`.
+pub fn screen_state(
+    base: &WallpaperState,
+    key: &str,
+    is_main: bool,
+    rect: Rect,
+    all: &[Rect],
+    resolve: impl Fn(&str) -> Option<String>,
+) -> WallpaperState {
+    let mut st = base.clone();
+    st.screen = key.to_string();
+    let s = &base.settings;
+    match s.screens.as_str() {
+        "span" if all.len() > 1 => st.span = Some(span_slice(rect, all)),
+        "each" if !is_main => {
+            let choice = s.per_screen.get(key).cloned().unwrap_or_default();
+            match choice.show.as_str() {
+                "windows" => {
+                    st.settings.file.clear();
+                    st.settings.scene.clear();
+                    st.settings.workspace_scenes.clear();
+                    st.path = None;
+                    st.kind = None;
+                }
+                "file" => {
+                    if let Some(path) = resolve(&choice.file) {
+                        st.kind = kind_for_file(&choice.file);
+                        st.path = Some(path);
+                        st.settings.file = choice.file.clone();
+                        st.settings.fit = choice.fit.clone();
+                        st.settings.scene.clear();
+                        st.settings.workspace_scenes.clear();
+                    }
+                }
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+    st
 }
 
 /// Workspace ids as Lens writes them ("ws-1"): ASCII letters, digits, '-' and '_', 1–32 chars.
@@ -577,8 +723,47 @@ pub struct AttachResult {
 
 /// Re-parents the Lens wallpaper window (`hwnd`, a Tauri window) behind the desktop icons and
 /// sizes it to `monitor` (screen coordinates). Safe to call again: it re-finds the host.
-#[cfg(windows)]
 pub fn attach_wallpaper_window(hwnd: isize, monitor: Rect) -> AttachResult {
+    let r = attach_raw(hwnd, monitor);
+    if r.attached {
+        ATTACHED_HWND.store(hwnd, Ordering::SeqCst);
+        ATTACHED.store(true, Ordering::SeqCst);
+    }
+    r
+}
+
+/// The wallpaper windows of the other screens (one per screen, "wallpaper-<corner>").
+static EXTRA_HWNDS: std::sync::Mutex<Vec<isize>> = std::sync::Mutex::new(Vec::new());
+
+/// Like `attach_wallpaper_window`, for another screen's wallpaper window.
+pub fn attach_extra_window(hwnd: isize, monitor: Rect) -> AttachResult {
+    let r = attach_raw(hwnd, monitor);
+    if r.attached {
+        let mut list = EXTRA_HWNDS.lock().unwrap_or_else(|e| e.into_inner());
+        if !list.contains(&hwnd) {
+            list.push(hwnd);
+        }
+    }
+    r
+}
+
+/// Lets go of one other screen's wallpaper window (before it is closed) and shows the Windows
+/// wallpaper there again.
+pub fn detach_extra_window(hwnd: isize) {
+    let had = {
+        let mut list = EXTRA_HWNDS.lock().unwrap_or_else(|e| e.into_inner());
+        let n = list.len();
+        list.retain(|h| *h != hwnd);
+        list.len() != n
+    };
+    if had {
+        unparent(hwnd);
+        repaint_windows_wallpaper();
+    }
+}
+
+#[cfg(windows)]
+fn attach_raw(hwnd: isize, monitor: Rect) -> AttachResult {
     unsafe {
         if hwnd == 0 || ffi::IsWindow(hwnd) == 0 {
             return AttachResult {
@@ -617,8 +802,6 @@ pub fn attach_wallpaper_window(hwnd: isize, monitor: Rect) -> AttachResult {
             ffi::SWP_NOACTIVATE | ffi::SWP_NOZORDER | ffi::SWP_SHOWWINDOW | ffi::SWP_FRAMECHANGED,
         );
         ffi::ShowWindow(hwnd, ffi::SW_SHOWNOACTIVATE);
-        ATTACHED_HWND.store(hwnd, Ordering::SeqCst);
-        ATTACHED.store(true, Ordering::SeqCst);
         AttachResult {
             attached: true,
             method: method.into(),
@@ -628,7 +811,7 @@ pub fn attach_wallpaper_window(hwnd: isize, monitor: Rect) -> AttachResult {
 }
 
 #[cfg(not(windows))]
-pub fn attach_wallpaper_window(_hwnd: isize, _monitor: Rect) -> AttachResult {
+fn attach_raw(_hwnd: isize, _monitor: Rect) -> AttachResult {
     AttachResult {
         attached: false,
         method: "none".into(),
@@ -654,14 +837,9 @@ fn repaint_windows_wallpaper() {
     }
 }
 
-/// Un-parents and hides the Lens wallpaper and restores the normal desktop. Idempotent; safe
-/// from the panic hook and the quit paths.
+/// Hides one wallpaper window and gives it back its own top-level style.
 #[cfg(windows)]
-pub fn detach_wallpaper_window() {
-    if !ATTACHED.swap(false, Ordering::SeqCst) {
-        return;
-    }
-    let hwnd = ATTACHED_HWND.swap(0, Ordering::SeqCst);
+fn unparent(hwnd: isize) {
     unsafe {
         if hwnd != 0 && ffi::IsWindow(hwnd) != 0 {
             ffi::ShowWindow(hwnd, ffi::SW_HIDE);
@@ -671,11 +849,30 @@ pub fn detach_wallpaper_window() {
             ffi::SetWindowLongPtrW(hwnd, ffi::GWL_STYLE, popup_style as isize);
         }
     }
-    repaint_windows_wallpaper();
 }
 
 #[cfg(not(windows))]
-pub fn detach_wallpaper_window() {}
+fn unparent(_hwnd: isize) {}
+
+#[cfg(not(windows))]
+fn repaint_windows_wallpaper() {}
+
+/// Un-parents and hides the Lens wallpaper on every screen and restores the normal desktop.
+/// Idempotent; safe from the panic hook and the quit paths.
+pub fn detach_wallpaper_window() {
+    let extras: Vec<isize> = std::mem::take(&mut *EXTRA_HWNDS.lock().unwrap_or_else(|e| e.into_inner()));
+    let main = ATTACHED.swap(false, Ordering::SeqCst);
+    if !main && extras.is_empty() {
+        return;
+    }
+    if main {
+        unparent(ATTACHED_HWND.swap(0, Ordering::SeqCst));
+    }
+    for h in extras {
+        unparent(h);
+    }
+    repaint_windows_wallpaper();
+}
 
 pub fn is_attached() -> bool {
     ATTACHED.load(Ordering::SeqCst)
@@ -838,6 +1035,10 @@ pub struct WallpaperState {
     pub kind: Option<WallpaperKind>,
     pub attached: bool,
     pub folder: String,
+    /// The screen this state is for (`screen_key`; "" = not asked for one screen).
+    pub screen: String,
+    /// "span": this screen's part of the box around every screen.
+    pub span: Option<SpanSlice>,
 }
 
 pub fn current_state() -> WallpaperState {
@@ -854,6 +1055,8 @@ pub fn current_state() -> WallpaperState {
         settings,
         path,
         kind,
+        screen: String::new(),
+        span: None,
     }
 }
 
@@ -1021,6 +1224,8 @@ mod playground_tests {
             kind: None,
             attached: false,
             folder: String::new(),
+            screen: String::new(),
+            span: None,
         }
     }
 

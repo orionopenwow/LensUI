@@ -1,4 +1,4 @@
-// Flyouts in the Dock's style, live (DESIGN.md §3.8): changing the Dock's finish or rim repaints every
+// Flyouts in the Dock's style, live (DESIGN.md §3.9): changing the Dock's finish or rim repaints every
 // open flyout at once, and going back to Classic restores the theme's look exactly. For each window
 // it records the panel's paint in Classic, switches through a light material, a dark one with a
 // rim, glass and Bare, then back to Classic, checking each step. Settings must never take the finish.

@@ -756,6 +756,7 @@ pub fn run() {
             commands::search::run_user_script_cmd,
             commands::search::run_shell_command_cmd,
             commands::wallpaper::get_wallpaper_state_cmd,
+            commands::wallpaper::wallpaper_screens_cmd,
             commands::wallpaper::set_wallpaper_settings_cmd,
             commands::wallpaper::list_wallpapers_cmd,
             commands::wallpaper::open_wallpapers_folder_cmd,

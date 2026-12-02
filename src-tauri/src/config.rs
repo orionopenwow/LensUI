@@ -529,6 +529,8 @@ impl Default for LensConfig {
                 hover_lift: 8,
                 auto_hide: "never".into(),
                 pinned_apps: vec![
+                    // Lens Browser first, so it is one click away after install (DESIGN.md §3.8).
+                    crate::config::browser_pin(),
                     PinnedApp {
                         id: "explorer".into(),
                         name: "File Explorer".into(),
@@ -703,6 +705,16 @@ pub fn config_dir() -> PathBuf {
 
 pub fn config_path() -> PathBuf {
     config_dir().join("config.json")
+}
+
+/// Lens Browser's Dock pin (coreapps::BROWSER_PIN); `launch_app_cmd` opens Lens Browser for it.
+pub fn browser_pin() -> PinnedApp {
+    PinnedApp {
+        id: crate::coreapps::BROWSER_PIN_ID.into(),
+        name: crate::coreapps::BROWSER_PIN_NAME.into(),
+        path: crate::coreapps::BROWSER_PIN.into(),
+        icon_hint: None,
+    }
 }
 
 pub fn scan_windows_taskbar_pins() -> Vec<PinnedApp> {

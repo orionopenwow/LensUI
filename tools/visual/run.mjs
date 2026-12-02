@@ -65,7 +65,7 @@ const STATES = [
   // The finish carries into the Dock's flyouts (the hover card and the joined search panel).
   { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
   { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
-  // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.8, src/styles/flyoutFinish.css):
+  // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.9, src/styles/flyoutFinish.css):
   // a light material (Paper), a dark one with stitching and a rim (Saddle + Groove), and glass (Frost),
   // on the main flyouts. The full matrix with a contrast audit is tools/parity/finishes/surfaces.mjs.
   { id: "flyfinish-qs-paper", surface: "quicksettings", config: "c.dock.finish = 'paper';", sizes: [[404, 580]] },

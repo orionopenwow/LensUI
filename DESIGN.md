@@ -137,7 +137,27 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - **The full rainbow logo is for brand moments only** (site hero and logo, About, installer, tray, the Lens orb): never as an app icon.
 - **Third-party app icons are untouched:** full colour, never filtered (§2.1).
 
-### 3.8 Flyouts wear the Dock's style
+### 3.8 Where Lens Magic and Lens Browser live
+
+- **Lens Magic has three doors, and only three:** the **Lens orb on the Top Bar**, its **keyboard
+  shortcut**, and **inside Lens Browser**. The Dock never carries a Magic button, sparkle or drop
+  target of its own (removed 2026-12-02 at Campton's ask: "It's supposed to just be the orb at the
+  top or through a key command or within the browsers"). Ask in the Dock's search field (Tab) and
+  the per-app Magic row in a Dock icon's right-click menu stay, because they are not icons on the
+  Dock. A new Magic feature joins one of the three doors instead of adding a fourth.
+- **Lens Browser is one click away from the first minute:**
+  - a **Dock pin** (`lens-surface:browser`, `src/dock/browserPin.ts`, `coreapps::BROWSER_PIN`),
+    first in the row on new installs, and added once to existing Docks by the config v6 migration
+    (`win_backup.rs`). It is an ordinary pin: it can be moved or unpinned, and an unpinned one never
+    comes back. Lens's own windows never appear in the running-window list, so the pin lights its
+    running mark from Lens Browser's state event (`open`);
+  - a **Start menu** shortcut ("Lens Browser", every install and update) and a **desktop** shortcut
+    (fresh installs only), both running `lens-ui.exe --open-browser`
+    (`src-tauri/windows/hooks.nsh`). The uninstaller removes them; the installer smoke test checks
+    both ways. The MSI has neither, so the Dock pin is its way in;
+  - the first-run welcome, which still opens Lens Browser once after setup.
+
+### 3.9 Flyouts wear the Dock's style
 - **One set.** The Dock's finish (`dock.finish`, the material) and rim (`dock.edge`) are not only the Dock's: every menu and flyout of the desktop wears them too. The Top Bar, Quick settings (from the bar or the Dock), the launcher, search, the widget drawer, the desktop drawer and its tab, Overview, notifications, Lens Mini, the edge shelf, Magic at the pointer, Magic Search, the selection bar, Lens Magic, Magic Start, the size flyout, and the Dock's own menus and previews. Pick Saddle and the whole desktop is stitched leather; pick Paper and every flyout is paper.
 - **How.** In the desktop's own windows (`FINISH_SURFACES`, `src/shell/flyoutFinish.ts`) `<body>` carries the finish classes, so every flyout inherits the finish's tokens from `src/dock/finishes.css`, and `src/styles/flyoutFinish.css` paints the panels. A new flyout joins the list there, in every rule (a test keeps the lists equal).
 - **Panels and menus.** Flyouts joined to a bar, the Dock or a screen edge take the material and the rim but keep their own per-side borders, so they still meet flush (§3.1). Free-floating cards and menus also take the plate's border and inner line (stitching, inlay).
@@ -346,7 +366,7 @@ A surface or change is ready when every line holds:
 - [ ] **Smooth:** every open runs on `--lens-ease-open` (`--lens-dur-open` / `--lens-dur-pop`) and every close on `--lens-ease-close` / `--lens-ease-exit`; nothing snaps open or shut, nothing feels sluggish, and the `motionOpenClose` test passes. Open and close it ten times fast on a real PC: no stutter, no queued animations, no flash on the last frame (§5.0).
 - [ ] **Displays:** opened from another display's Dock, a bar, a key and a Lens window, it appears on that display, joined to that display's Dock; settings apply on every display; nothing jumps to the main display afterwards (§6).
 - [ ] **Light and dark,** and at least one light theme and one dark theme from the packs.
-- [ ] **Finishes:** a flyout on the desktop is in the flyout-finish list and reads well in a light material (Paper) and a dark one (Saddle), with a rim (§3.8).
+- [ ] **Finishes:** a flyout on the desktop is in the flyout-finish list and reads well in a light material (Paper) and a dark one (Saddle), with a rim (§3.9).
 - [ ] **Undo:** anything it changes can be undone, and Windows changes are in the change registry (P7, AGENTS.md).
 - [ ] **Words:** plain, honest, no internal names (§7).
 - [ ] **Proof:** tests for the logic, a golden or parity scene for the look where one exists, and the PR says what was checked on a real PC and what was not (P10).
@@ -386,6 +406,8 @@ reaching anyone again.
   settings change keeps old `config.json` files loading (defaults for every new field).
 - [ ] **The QA pass for the area** (§8 for looks, the feature's own checklist) is done and the PR
   says what was checked on a real PC and what was not.
+- [ ] **Lens Magic stays behind its three doors** (§3.8): no Magic button, sparkle or drop target
+  appears on the Dock, and Lens Browser's Dock pin and shortcuts still open it.
 
 ### 9.2 Before an update reaches anyone (enforced by CI)
 
