@@ -207,5 +207,6 @@ export function sidebarPrefs(p: Partial<SidebarPrefs> | undefined, defaults: Sid
     showChats: v.showChats !== false,
     showMedia: v.showMedia !== false,
     showSpaces: v.showSpaces !== false,
+    home: v.home === true,
   };
 }

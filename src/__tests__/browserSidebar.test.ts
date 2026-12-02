@@ -153,4 +153,9 @@ describe("sidebar preferences", () => {
     expect(p).toEqual({ ...DEFAULT_SIDEBAR, width: SIDEBAR_WIDTH.max, showChats: false });
     expect(sidebarPrefs({ width: 10 }, DEFAULT_SIDEBAR, SIDEBAR_WIDTH).width).toBe(SIDEBAR_WIDTH.min);
   });
+  test("Lens home is off unless turned on", () => {
+    expect(DEFAULT_SIDEBAR.home).toBe(false);
+    expect(sidebarPrefs({ home: true }, DEFAULT_SIDEBAR, SIDEBAR_WIDTH).home).toBe(true);
+    expect(sidebarPrefs({ home: "yes" as never }, DEFAULT_SIDEBAR, SIDEBAR_WIDTH).home).toBe(false);
+  });
 });

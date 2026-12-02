@@ -205,6 +205,8 @@ pub struct SidebarPrefs {
     pub show_chats: bool,
     pub show_media: bool,
     pub show_spaces: bool,
+    /// Lens home: pinned apps as big tiles and Lens chat in the sidebar.
+    pub home: bool,
 }
 
 pub const SIDEBAR_WIDTH_MIN: u16 = 200;
@@ -212,7 +214,7 @@ pub const SIDEBAR_WIDTH_MAX: u16 = 380;
 
 impl Default for SidebarPrefs {
     fn default() -> Self {
-        Self { width: 248, mode: "full".into(), side: "left".into(), group: "time".into(), show_chats: true, show_media: true, show_spaces: true }
+        Self { width: 248, mode: "full".into(), side: "left".into(), group: "time".into(), show_chats: true, show_media: true, show_spaces: true, home: false }
     }
 }
 

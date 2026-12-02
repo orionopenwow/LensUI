@@ -86,6 +86,20 @@ if (p.get("site") === "1") {
   void Promise.all(LENS.map(([id]) => fetch(icon(id)).then((r) => r.text()).then((svg) => [id, `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`] as const).catch(() => null)))
     .then((pairs) => (globalThis as any).__lensEmit?.("lens://browser/icons", Object.fromEntries(pairs.filter(Boolean) as [string, string][])));
 }
+// The website's Lens Browser section (?site=1&home=1): Lens home is on. Lens's apps are pinned as big tiles,
+// Lens chat sits in the sidebar, and the window opens on the new tab page with no other tabs.
+const lensHome = p.get("site") === "1" && p.get("home") === "1";
+const HOME_APPS = [["apps", "Lens Apps", "lens-apps"], ["notes", "Notes", "lens-notes"], ["guide", "Docs", "file-doc"], ["music", "Lens Music", "lens-music"], ["messages", "Lens Messages", "lens-messages"], ["feeds", "Lens Feeds", "lens-feeds"]] as const;
+if (lensHome) {
+  view.state.folders = [];
+  view.state.tabs = HOME_APPS.map(([id, name], i) => t(`l-${id}`, `lens://${id}/`, name, { order: i, pinned: true }));
+  view.state.activeTab = null;
+  view.state.settings = { ...view.state.settings, appearance: { ...DEFAULT_APPEARANCE, sidebar: { ...DEFAULT_SIDEBAR, width: 300, showChats: false, home: true } } } as any;
+  view.live = ["l-music"];
+  const icon = (f: string) => new URL(`../../media/icons/${f}.svg`, location.href).href;
+  void Promise.all(HOME_APPS.map(([id, , f]) => fetch(icon(f)).then((r) => r.text()).then((svg) => [id, `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`] as const).catch(() => null)))
+    .then((pairs) => (globalThis as any).__lensEmit?.("lens://browser/icons", Object.fromEntries(pairs.filter(Boolean) as [string, string][])));
+}
 (globalThis as any).__lensBrowserView = view;
 
 const chats = [
@@ -490,4 +504,59 @@ void Key;
 
 // The website's new tab page is just the one box: no sample "Most visited" or recently closed sites.
 if (p.get("site") === "1") for (const k of ["home", "newtab"]) if (scenes[k]) scenes[k] = { ...scenes[k], history: [], view: { ...scenes[k].view, state: { ...scenes[k].view.state, closed: [] } } };
-ReactDOM.createRoot(document.getElementById("root")!).render(scene === "presentation" ? <Presentation /> : <BrowserSurface initial={scenes[scene] ?? scenes.frame} />);
+
+// ---- The website's Magic demo (?site=1&home=1&scene=home) ------------------------------------------------
+// The site steps the real browser through one task: you ask in Lens chat, Lens searches, compares the places
+// and writes the best three into Notes. Each step is a state of the real BrowserSurface; the site moves the
+// Lens pointer and types into the real boxes between them (docs/site/js/exhibits.js, browser()).
+const DEMO_ASK = "Find seafood for Friday and save the best three to Notes";
+const DEMO_NOTE = [
+  "Friday dinner, for four",
+  "1. Harbor & Vine · 8:00 · nine plant mains · $25 no-show fee",
+  "2. Brine · 7:30 · oyster bar, one plant main",
+  "3. Little Gem · 9:00 · seafood and veg",
+  "Booking waits for your OK.",
+];
+/** Lens Notes as a page: the note Lens writes, a letter at a time. */
+function NotesPage({ writing }: { writing: boolean }) {
+  const full = DEMO_NOTE.join("\n");
+  const [n, setN] = React.useState(writing ? 0 : full.length);
+  React.useEffect(() => {
+    if (!writing) return;
+    const id = window.setInterval(() => setN((k) => (k >= full.length ? (window.clearInterval(id), k) : k + 3)), 28);
+    return () => window.clearInterval(id);
+  }, [writing, full.length]);
+  const [title, ...rest] = full.slice(0, n).split("\n");
+  return (
+    <div className="lb-demo-notes" style={{ position: "absolute", inset: 0, background: "var(--lens-bg-base)", color: "var(--lens-fg)", font: "15px/1.6 var(--lens-font-sans, system-ui)", padding: "40px 56px", boxSizing: "border-box", overflow: "hidden" }}>
+      <div style={{ font: "600 11px var(--lens-font-mono, monospace)", letterSpacing: ".06em", color: "var(--lens-fg-muted)", textTransform: "uppercase", marginBottom: 14 }}>Notes · on this PC</div>
+      <h1 data-note-title style={{ font: "700 28px/1.2 var(--lens-font-sans, system-ui)", margin: "0 0 18px", minHeight: 34 }}>{title}</h1>
+      {rest.map((l, i) => <p key={i} style={{ margin: "0 0 10px", color: i === DEMO_NOTE.length - 2 ? "var(--lens-fg-secondary)" : undefined }}>{l}</p>)}
+      {n < full.length ? <span style={{ display: "inline-block", width: 2, height: 18, background: "var(--lens-accent)", verticalAlign: "-3px" }} /> : null}
+    </div>
+  );
+}
+const demoTabs = (active: string | null) => {
+  const tabs = [...view.state.tabs];
+  if (active === "t3") tabs.push(t("t3", "https://tables.example/search?q=seafood", "Seafood near Harbor Rd · Tables", { order: 9 }));
+  return { ...view, live: active ? ["l-music", active] : view.live, state: { ...view.state, tabs, activeTab: active, closed: [] } };
+};
+const demoUser: AgentItem = { kind: "user", key: "mu", text: DEMO_ASK, at: NOW - 40_000 };
+const demoSearch: AgentItem = { kind: "group", key: "mg1", title: "Searched seafood near you", icon: "search", host: "tables.example", verbs: ["search", "open", "open", "read"], why: "Kept places free on Friday with plant mains.", at: NOW - 30_000 };
+const demoPick: AgentItem = { kind: "say", key: "ms1", text: "Four places do seafood and plant mains. Harbor & Vine is the pick: free at 8:00, with nine plant mains.", at: NOW - 20_000 };
+const demoNotes: AgentItem = { kind: "action", key: "ma1", text: "Opened Notes and wrote “Friday dinner”.", ok: true, at: NOW - 8_000 };
+const demoDone: AgentItem = { kind: "say", key: "ms2", text: "Saved to Notes: three places with times. Want me to book Harbor & Vine? That step waits for your OK.", at: NOW };
+const DEMO_STEPS: BrowserInitial[] = [
+  { view: demoTabs(null), panel: null, chats: [], now: NOW, history: [] },
+  { view: demoTabs(null), panel: null, chats: [], now: NOW, history: [], agent: { items: [demoUser], startedAt: NOW - 40_000, actions: 0, running: true } },
+  { view: demoTabs("t3"), panel: null, chats: [], now: NOW, nav: back, mockPage: <SitePage />, agent: { items: [demoUser, demoSearch, demoPick], startedAt: NOW - 40_000, actions: 4, running: true } },
+  { view: demoTabs("l-notes"), panel: null, chats: [], now: NOW, mockPage: <NotesPage writing />, agent: { items: [demoUser, demoSearch, demoPick, demoNotes], startedAt: NOW - 40_000, actions: 6, running: true } },
+  { view: demoTabs("l-notes"), panel: null, chats: [], now: NOW, mockPage: <NotesPage writing={false} />, agent: { items: [demoUser, demoSearch, demoPick, demoNotes, demoDone], startedAt: NOW - 40_000, actions: 6, running: false } },
+];
+function Demo() {
+  const [step, setStep] = React.useState(0);
+  React.useEffect(() => { (globalThis as any).__lensDemo = { step: (k: number) => setStep(Math.max(0, Math.min(DEMO_STEPS.length - 1, k))), steps: DEMO_STEPS.length }; }, []);
+  return <BrowserSurface key={step} initial={DEMO_STEPS[step]} />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(scene === "presentation" ? <Presentation /> : lensHome ? <Demo /> : <BrowserSurface initial={scenes[scene] ?? scenes.frame} />);

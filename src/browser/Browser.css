@@ -214,6 +214,28 @@
 .lb-stile.is-active { background: var(--lens-bg-elevated); box-shadow: inset 0 0 0 1px var(--lens-border-strong); }
 .lb-stile.is-bookmark .lb-av { opacity: 0.72; }
 .lb-stile.is-bookmark:hover .lb-av { opacity: 1; }
+/* Lens home (Customise › Sidebar › Lens home): the orb hides and shows the sidebar, pinned apps are big
+   tiles, and Lens chat fills the rest of the sidebar under a short list of open tabs. */
+.lb-orb-btn { padding: 0; display: inline-grid; place-items: center; }
+.lb-orb { position: relative; display: block; width: 20px; height: 20px; border-radius: 50%; overflow: hidden; --lc-bezel: 0px; }
+.lb-orb .lens-cloud, .lb-orb .lens-cloud i { animation-play-state: paused; }
+.lb-orb-btn:hover .lb-orb .lens-cloud, .lb-orb-btn:hover .lb-orb .lens-cloud i { animation-play-state: running; }
+.lb-side-top .lb-orb-btn { margin-left: auto; }
+.lb-htiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lb-htile {
+  all: unset; box-sizing: border-box; display: grid; justify-items: center; align-content: center; gap: 6px; min-width: 0; aspect-ratio: 1 / 0.86;
+  border-radius: 16px; background: color-mix(in srgb, var(--lens-fg) 5%, transparent); cursor: default;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out);
+}
+.lb-htile:hover { background: var(--lens-bg-hover); }
+.lb-htile:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: 2px; }
+.lb-htile.is-active { background: var(--lens-bg-elevated); box-shadow: inset 0 0 0 1px var(--lens-border-strong); }
+.lb-htile-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; }
+.lb-htile-ic .lb-av { border-radius: 8px; }
+.lb-htile-l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--lens-fg-secondary); }
+.lb-htile:hover .lb-htile-l, .lb-htile.is-active .lb-htile-l { color: var(--lens-fg); }
+.lb-side:has(.lb-side-chat) .lb-scroll { flex: 0 1 auto; max-height: 26%; }
+.lb-side-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 2px -8px 0; border-top: 1px solid var(--lens-border); }
 .lb-stile:focus-visible { outline: 2px solid var(--lens-focus-ring); outline-offset: 1px; }
 .lb-stile-badge {
   position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px;
