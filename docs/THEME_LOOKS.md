@@ -40,7 +40,7 @@ Every field is optional and comes from a fixed list or a clamped number:
   `stripes`) with `chromeFrom`, `chromeTo`, `chromeInk`.
 - **Controls:** `default`, `bevel`, `gel`, `pill`, `outline`, `block`, `glass`.
 - **Bars:** the Top Bar and the Dock plate, `bar` (`theme`, `solid`, `gradient`, `glass`) with `barFrom`,
-  `barTo` and `barInk` (`light` or `dark`). Only the Classic Dock finish wears it; a chosen finish wins.
+  `barTo` and `barInk` (`light` or `dark`). The default Matte and the Classic Dock finish wear it; any other chosen finish wins.
 - **Text and panels:** `text` (body ink), `panelFrom` / `panelTo`, `vignette`, `inks` (four extra colours).
 - **Extras:** `dock` (a finish and rim from src/dock/finishes.ts) and `wallpaper` (a Backdrop Lab preset id).
 
