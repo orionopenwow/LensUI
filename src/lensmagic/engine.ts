@@ -16,7 +16,7 @@ export function engineLabel(ai: Partial<AiConfig> | null | undefined): string {
     case "local":
       return ai.local_model ? `Local · ${ai.local_model.split(":")[0]}` : "Local model";
     case "claude":
-      return "Claude";
+      return ai.claude_via === "app" ? "Claude app" : ai.claude_via === "code" ? "Claude Code" : "Claude";
     case "cloud":
       return CLOUD_LABELS[ai.cloud_preset ?? ""] ?? "Cloud AI";
     default:

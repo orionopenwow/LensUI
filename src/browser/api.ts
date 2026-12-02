@@ -88,9 +88,11 @@ export interface SidebarPrefs {
   showChats: boolean;
   showMedia: boolean;
   showSpaces: boolean;
+  /** Lens home: pinned apps as big tiles at the top, and Lens chat in the sidebar instead of the side panel. */
+  home?: boolean;
 }
 
-export const DEFAULT_SIDEBAR: SidebarPrefs = { width: 248, mode: "full", side: "left", group: "time", showChats: true, showMedia: true, showSpaces: true };
+export const DEFAULT_SIDEBAR: SidebarPrefs = { width: 248, mode: "full", side: "left", group: "time", showChats: true, showMedia: true, showSpaces: true, home: false };
 export const SIDEBAR_WIDTH = { min: 200, max: 380 } as const;
 
 export interface BrowserAi {

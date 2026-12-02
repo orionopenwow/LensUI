@@ -775,7 +775,7 @@ if (params.get("music") === "1") {
   handlers.icon_room_status = () =>
     params.get("iconroom") === "stuck"
       ? { on: true, moved: 2, stuck: 5, autoArrange: false, problem: "" }
-      : { on: config.func?.iconsClearOfBars !== false, moved: 3, stuck: 0, autoArrange: false, problem: "" };
+      : { on: config.func?.keepIconsClear === true, moved: 3, stuck: 0, autoArrange: false, problem: "" };
   handlers.desktop_organise_apply = (a: any) => {
     const moves = (a?.moves ?? []) as { from: string; folder: string }[];
     const done = moves.map((m) => ({ from: m.from, to: D + m.folder.replace(/^lib:/, "").replace(/\//g, "\\") + "\\" + m.from.split("\\").pop() }));

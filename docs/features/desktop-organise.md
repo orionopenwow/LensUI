@@ -7,10 +7,20 @@ undo).
 
 ## The drawer
 
-- **Icons card.** "Tuck away" hides the Windows desktop icons; they stay in the drawer and nothing
-  moves. "Show icons" brings them back. Right-clicking the tab does the same.
-- **Views.** Groups (your Lens groups), Types (one section per kind) or List (with kind, size and
-  date). Sort by name, date changed, size or kind; the choice is remembered.
+The drawer is kept calm (DESIGN.md P2, P8): a header, one search row, then plain sections of tiles
+with no box around each one, four to a row, names shown as File Explorer shows them (no `.exe` or
+`.lnk`).
+
+- **Icons button (header).** "Tuck away" hides the Windows desktop icons; they stay in the drawer
+  and nothing moves. "Show icons" brings them back. The line under "Desktop" says which. Right-
+  clicking the tab does the same.
+- **Keep icons clear of the Dock.** One line with a switch under the header while the icons are on
+  the desktop; its explanation is a tooltip, and a second line appears only when Lens has something
+  to report (see icon-room.md).
+- **View menu (beside search).** Show as Groups (your Lens groups), Types (one section per kind) or
+  List (with kind, size and date); sort by name, date changed, size or kind; in Groups, "New items
+  join matching groups" and "Show Everything else"; fold or unfold every section. Choices are
+  remembered.
 - **Right-click an item.** Open, Show in File Explorer, Copy path, or show it in a group.
 - **Group editor (the … on a group).** Rename, colour, which kinds it collects, order, remove.
   Groups are only a view: files never move.
@@ -18,12 +28,27 @@ undo).
 
 ## Organise
 
-1. **How:** by file type, by date (a folder per month this year, per year before), or Lens Magic.
-2. **Where:** Lens groups (nothing moves), folders on the Desktop, or your Windows folders
-   (each item into Pictures, Documents, Videos, Music or Downloads, in a folder of the plan's name).
-3. **Leave alone:** shortcuts and folders stay put by default. Items on the shared Public Desktop
+Organise opens in **Simple** mode; the switch in its header goes to **Advanced** and Lens remembers
+the choice.
+
+### Simple
+
+One sensible tidy-up: loose files go into a folder for each type (Images, Documents, Installers…)
+right on the Desktop; shortcuts and folders stay where they are. It shows a **Now → After** count of
+items on the Desktop and one tile per folder with a few of its files. Tap a tile to leave that
+folder's files where they are, then **Tidy N files**. The last tidy-up can be undone from the same
+screen. A desktop with no loose files says it is already tidy. "Choose how and where" opens Advanced.
+
+### Advanced
+
+1. **Sort by:** by file type, by date (a folder per month this year, per year before), or Lens Magic.
+2. **Put them in:** folders on your Desktop, your Windows folders (each item into Pictures,
+   Documents, Videos, Music or Downloads, in a folder of the plan's name), or Lens groups only
+   (nothing moves).
+3. **Leave where they are:** shortcuts and folders stay put by default. Items on the shared Public Desktop
    never move (Windows needs an admin for them).
-4. **Preview:** every item and where it goes. Untick to keep it, change its folder, rename, merge,
+4. **Preview:** every item and where it goes (long names wrap; folders with more than six items
+   fold behind "Show all"). Untick to keep it, change its folder, rename, merge,
    drop or add folders. Nothing happens until **Move N items** / **Make N groups**.
 
 ### Lens Magic

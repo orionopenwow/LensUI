@@ -16,7 +16,10 @@ async function shoot(mode, { preset = "obsidian", scheme, view, organise, tag = 
   const p = await openSurface(browser, server.base, { surface: "desktopfolder", preset, width: size[0], height: size[1], query: `fileicons=${mode}`, settle: 900, deviceScaleFactor: 2, colorScheme: scheme });
   await p.evaluate(() => document.querySelector(".df-tab")?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   await p.waitForTimeout(900);
-  if (view) await p.click(`.lens-seg-btn:has-text("${view}")`);
+  if (view) {
+    await p.click(".dfo-view");
+    await p.click(`button[role="menuitemradio"]:has-text("${view}")`);
+  }
   if (organise) {
     await p.click(".dfo-organise");
     await p.waitForTimeout(900);

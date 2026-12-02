@@ -295,6 +295,8 @@ pub fn run() {
             bridge::autostart(commands::bridge::emitter(app.handle()));
             voice::init(app.handle());
             commands::coreapps::init_timers(app.handle());
+            // Search lists apps before files, so have the installed apps ready before the first search.
+            sys_telemetry::prewarm_installed_apps();
             let ready = crate::app::setup::run_setup(
                 app,
                 initial_config,
@@ -808,6 +810,7 @@ pub fn run() {
             commands::ai::ai_set_config,
             commands::ai::ai_set_secret,
             commands::ai::ai_clear_secret,
+            commands::ai::claude_app_try,
             commands::ai::ai_ask,
             commands::ai::ai_cancel,
             commands::ai::ai_confirm_tool,

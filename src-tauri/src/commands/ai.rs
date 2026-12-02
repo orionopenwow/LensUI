@@ -129,7 +129,10 @@ fn build_provider(cfg: &AiConfig, id: &str) -> Result<Box<dyn Provider>, String>
     let store = SecretStore::system();
     match id {
         "script" => Ok(Box::new(ScriptProvider)),
-        "claude" => Ok(Box::new(ClaudeProvider::new(&cfg.claude_model, store.get("claude")?, transport()))),
+        "claude" => match crate::ai::providers::claude_app::ClaudeApp::from_via(&cfg.claude_via) {
+            Some(app) => Ok(Box::new(crate::ai::providers::claude_app::ClaudeAppProvider::new(app))),
+            None => Ok(Box::new(ClaudeProvider::new(&cfg.claude_model, store.get("claude")?, transport()))),
+        },
         "local" => {
             let t = transport();
             let found = detect_for(cfg, t.as_ref());
@@ -190,6 +193,20 @@ pub(crate) fn ai_set_config(app: AppHandle, cfg: AiConfig) -> Result<(), String>
     Ok(())
 }
 
+/// "Try it" in the Connect Claude pop-out: opens the person's Claude app with a first question
+/// typed (nothing is sent until they press Enter there). Async: ShellExecute can wait on the
+/// app's protocol handler.
+#[tauri::command]
+pub(crate) async fn claude_app_try(via: String) -> Result<(), String> {
+    use crate::ai::providers::claude_app::{ask_link, missing_text, ClaudeApp, LinkOpener, ShellOpener};
+    let app = ClaudeApp::from_via(&via).ok_or("Pick the Claude app or Claude Code first.")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        ShellOpener.open(&ask_link(app, "Which windows do I have open right now? Use Lens to check, then suggest one way to tidy them.")).map_err(|e| if e == "not-installed" { missing_text(app) } else { e })
+    })
+    .await
+    .map_err(|_| "Couldn't open Claude.".to_string())?
+}
+
 #[tauri::command]
 pub(crate) async fn ai_set_secret(provider: String, secret: String) -> Result<(), String> {
     // DPAPI is quick, but keep file and crypto work off the main thread.
@@ -216,7 +233,13 @@ pub(crate) fn ai_ask(app: AppHandle, req: AiRequest) -> Result<String, String> {
         return Err("Unknown AI provider.".into());
     }
     // Refuse early (no thread, no request id) when the answer is already known.
-    if provider_id == "claude" {
+    // Through the Claude app nothing leaves Lens: the person reviews and sends it in Claude. Only
+    // asks the person typed may open Claude; features that need an answer back here can't.
+    let via_app = provider_id == "claude" && crate::ai::providers::claude_app::ClaudeApp::from_via(&cfg.claude_via).is_some();
+    if via_app && !req.handoff {
+        return Err(crate::ai::providers::claude_app::INLINE_REFUSAL.into());
+    }
+    if provider_id == "claude" && !via_app {
         if let crate::ai::privacy::Gate::Deny(why) = crate::ai::privacy::gate(cfg.privacy, false, "Claude") {
             return Err(why);
         }

@@ -216,11 +216,25 @@ describe("never automatic", () => {
     const surface = readFileSync(join(dir, "DesktopFolderSurface.tsx"), "utf8");
     // organiseApply is called in exactly one place: approve(), behind the button.
     expect(panel.match(/organiseApply\(/g)?.length).toBe(1);
-    expect(panel).toMatch(/const approve = async \(\) => \{[\s\S]*organiseApply\(/);
-    expect(panel).toMatch(/onClick=\{\(\) => void approve\(\)\}/);
+    expect(panel).toMatch(/const approve = async \([^)]*\) => \{[\s\S]*organiseApply\(/);
+    // Called only from the two approve buttons (Simple's "Tidy N files", Advanced's "Move N items").
+    expect(panel.match(/void approve\(/g)?.length).toBe(2);
+    expect(panel.match(/onClick=\{\(\) => void approve\(/g)?.length).toBe(2);
     expect(home).not.toContain("organiseApply");
     expect(surface).not.toContain("organiseApply");
     // Lens Magic never gets tools: it can only suggest.
     expect(panel).toContain("allow_tools: false");
+  });
+});
+
+describe("drawer tiles", () => {
+  test("names read like File Explorer: no extension on files, folders untouched", async () => {
+    const { tileName } = await import("../surfaces/desktop/DrawerHome");
+    expect(tileName("SteamSetup.exe", false)).toBe("SteamSetup");
+    expect(tileName("Google Chrome.lnk", false)).toBe("Google Chrome");
+    expect(tileName("Essay draft - history.docx", false)).toBe("Essay draft - history");
+    expect(tileName("v1.2 notes", true)).toBe("v1.2 notes");
+    expect(tileName("README", false)).toBe("README");
+    expect(tileName(".gitignore", false)).toBe(".gitignore");
   });
 });

@@ -38,10 +38,10 @@ const AGENT_STEPS = [
 // (no layout shift); js/home.js wires them from the cards' data attributes. The styles are the app's
 // own list (src/dock/styles.ts via lib/dockstyles.mjs), each drawn with the app's DockStylePreview,
 // so a new style gets a card here with no site change. Accents follow the lab's ACCENTS.
-const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Under the top bar, across the top."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
+const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Across the top of the screen."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
 /** A tiny screen with the dock on one edge, in the same drawing language as the style cards. */
 function edgeSvg(edge) {
-  const W = 112, H = 64, T = 5, side = edge === "left" || edge === "right";
+  const W = 112, H = 64, T = 0, side = edge === "left" || edge === "right";
   let dock;
   if (side) {
     const h = 6 * 6 + 5 * 2 + 8, y = T + (H - T - h) / 2, x = edge === "left" ? 3 : W - 3 - 11;
@@ -51,8 +51,17 @@ function edgeSvg(edge) {
     dock = `<rect class="dsp-pill" x="${x}" y="${y}" width="${w}" height="11" rx="3"/>` + Array.from({ length: 6 }, (_, i) => `<rect class="dsp-icon" x="${x + 4 + i * 8}" y="${y + 2.5}" width="6" height="6" rx="1.5"/>`).join("");
   }
   const arrow = { bottom: "M56 40v8m-3-3 3 3 3-3", top: "M56 32v-8m-3 3 3-3 3 3", left: "M42 34.5h-8m3-3-3 3 3 3", right: "M70 34.5h8m-3-3 3 3-3 3" }[edge];
-  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><rect class="dsp-topbar" x="0.5" y="0.5" width="111" height="${T}"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
+  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
 }
+// The Dock flow's steps: [tab name, panel heading]. One step shows at a time, under the live dock.
+const DK_STEPS = [["Type", "Pick a dock type"], ["Finish", "Choose a finish"], ["Size", "Size and place"], ["Feel", "How it feels"]];
+const DK_SIZES = [["s", "Small", "Smaller icons, a slimmer dock."], ["m", "Medium", "The type's own size."], ["l", "Large", "Bigger icons, easy to hit."]];
+const DK_SPACING = [["compact", "Compact", "Icons close together."], ["normal", "Normal", "The usual room between icons."], ["roomy", "Roomy", "More air between icons."]];
+const DK_MAG = [["off", "Off", "A gentle lift on hover, no zoom."], ["subtle", "Subtle", "Icons grow a little under the pointer."], ["classic", "Big", "Icons swell under the pointer, neighbours too."]];
+const DK_LAUNCH = [["lift", "Lift", "The icon rises as the app opens."], ["bounce", "Bounce", "The icon bounces as the app opens."], ["jelly", "Jelly", "The icon wobbles as the app opens."]];
+const DK_MARKS = [["line", "Line", "A short line under running apps."], ["dot", "Dot", "A dot under running apps."], ["none", "None", "No mark under running apps."]];
+/** A row of text options (one radio group with a sliding ring): [value, name, line] each. */
+const seg = (id, label, opts, pick, key = "v") => `<div class="dk-row"><p class="dk-rl" id="${id}-l">${esc(label)}</p><div class="dk-seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l"><span class="dw-ind" aria-hidden="true"></span>${opts.map(([v, n, line]) => `<button type="button" role="radio" class="dk-opt" data-${key}="${v}" data-label="${esc(n)}" data-line="${esc(line)}" aria-checked="${v === pick}" tabindex="${v === pick ? 0 : -1}">${esc(n)}</button>`).join("")}</div></div>`;
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 const word = (n) => WORDS[n] ?? String(n);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -63,38 +72,12 @@ const radio = (i, inner, cls, extra = "") => `<button type="button" role="radio"
 // The Dock widget's capabilities, as one short line of chips.
 const DOCK_CHIPS = (n) => [`${cap(word(n))} styles`, "Any edge", "Live window previews", "Calm attention", "Magic from the dock", "Settings joined to the dock"];
 // Scenes of the real BrowserSurface (tools/parity/browser/entry.tsx).
-// The Lens Browser exhibit: one real browser (the "results" scene) and two tours the visitor steps
-// through. Each stop is [target selector(s) in the browser frame, title, one or two sentences]; an
-// optional 4th item is { nth, scroll } (which match, and whether to scroll it into view first).
-// Keep every line true on main (docs/LENS_BROWSER.md, src/lensmagic/brand.ts, the snip PR 180).
-const BROWSER_TOURS = {
-  magic: {
-    label: "Lens Magic tour",
-    intro: "Ask, and Lens works beside the page.",
-    stops: [
-      [".lb-lens", "Lens, in the sidebar", "Tidy your tabs, group them or ask about them. Tidy shows its plan first, and nothing moves until you press Apply."],
-      [".lb-msg-user", "Ask in plain words", "Say what you want, like seafood on Friday for four. Lens Magic works next to the page, on the model you picked."],
-      [".lb-run-head, .lb-tl-step, .lb-tl-say", "Every step, listed", "Each search, page and click shows up here as it happens. Press Esc and it stops."],
-      [".lb-result", "Its pick, with why", "It shows what it found as a map and a table, marks its pick and says why: nine plant mains, and free at 8:00.", { nth: 1, scroll: true }],
-      [".lb-can", "Big steps stay yours", "You can see what this task may do. Booking, paying, sending and submitting wait for your OK. Passwords, never."],
-      [".lb-page", "Magic snip", "Hold right-click on a page and drag over anything. Magic offers what fits, like copying a table, translating text or saving a link."],
-      [".lb-compose", "Any model. Your PC.", "Type or use the mic. Lens Magic runs on the model you choose, local by default, with no telemetry, ever."],
-    ],
-  },
-  features: {
-    label: "Feature tour",
-    intro: "A light browser that keeps out of the way.",
-    stops: [
-      [".lb-find, .lb-tabs-zone", "Tabs down the side", "Vertical tabs and folders, with a search box on top. Rather have tabs across the top? There are five styles."],
-      [".lb-addr", "One box", "Type a search, an address or a question. Suggestions come from your own history as you type."],
-      ["[aria-label^='Site permissions']", "You decide what sites get", "Camera, mic, location and notifications ask under the address bar, once or for good."],
-      ["[aria-label='Reader view'], [aria-label='Picture in picture']", "Reader and picture in picture", "Reader view keeps just the words of a page. Picture in picture pops a video out to watch while you work."],
-      [".lb-panel-head", "One side panel", "Ask, a video's transcript, bookmarks, notes, history and downloads, each one click away."],
-      [".lb-side-foot", "Spaces", "Work, Home, a side project: each space has its own tabs and its own sign-ins. Sleeping tabs cost no memory."],
-    ],
-  },
-};
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// The Lens Browser section: the real browser with Lens home on (browser.html?site=1&home=1), and one
+// button that plays Lens Magic in it (the steps live in tools/parity/browser/entry.tsx, the pointer and
+// captions in docs/site/js/exhibits.js). Keep the facts true on main (docs/LENS_BROWSER.md,
+// src/lensmagic/brand.ts, src-tauri/src/browser/import/mod.rs).
+const BROWSER_FACTS = ["Built from scratch, and light", "Moves in from Chrome, Edge, Firefox, Arc and more", "Any AI you like, or none", "No telemetry, ever"];
 // What Lens Browser does differently, true on main today (docs/BROWSER_AAA.md, docs/LENS_BROWSER.md,
 // docs/BROWSER_RESEARCH.md for what other AI browsers do).
 const WHY_MOBILE = [
@@ -103,13 +86,6 @@ const WHY_MOBILE = [
   [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Sealed and local", "Home Wi-Fi only. Every message is encrypted with a key that never crosses the network."],
   [S('<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4L2.4 16a2 2 0 0 1 2.8-2.8L7 15"/>'), "Or just wave", "Camera gestures (preview, off by default): open palm to wake, then swipe or pinch. Recognised on your PC."],
   [S('<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>'), "Lens Arcade", "Star Catcher, Paddle Duel and Lens Says, for phones, hands or the keyboard."],
-];
-const WHY_BROWSER = [
-  [S('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'), "AI beside the page", "The page stays yours. The panel lists every click and word, and Esc stops it."],
-  [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Big steps stay yours", "Booking, paying, sending and submitting wait for you. Passwords: never."],
-  [S('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'), "Hidden instructions get flagged", "Text on a page that tries to steer the AI is shown to you, not obeyed."],
-  [S('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), "You decide what sites get", "Camera, mic, location and notifications ask under the address bar, once or per site."],
-  [S('<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>'), "Light, and easy to move to", "Bring bookmarks and tabs from Chrome, Edge, Arc and more, item by item, never passwords."],
 ];
 // The Dock: what it does (docs/brain/FEATURES.md › Desktop shell and docks). Shown as tiles when the
 // hero desk is on; the Dock widget shows DOCK_CHIPS instead.
@@ -219,32 +195,45 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
 <link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
-    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>The real Lens top bar and dock, live. Pick a style, where it sits, an accent, then a finish and a rim: the dock changes in place.</p></div>
-    <div class="dockw" id="dockw">
-      <div class="dockw-frame"><div id="dock-desk" class="desk-host"></div></div>
-      <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b> on the bottom edge. ${esc(dockStyles[0]?.description ?? "")}</span></p>
-      <div class="dockw-ctl" role="group" aria-label="Dock controls">
-        <div class="dw-step dw-step-style">
-          <div class="dw-h"><span class="dw-n" aria-hidden="true">1</span><p class="dw-l" id="dw-style-l">Style</p><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
-          <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
-          <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
-        </div>
-        <div class="dw-side">
-          <div class="dw-step dw-step-edge">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">2</span><p class="dw-l" id="dw-edge-l">Position</p></div>
-            <div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>Pick a type, then a finish, a size and how it feels. This is the real Lens dock, live.</p></div>
+    <div class="dk" id="dockw">
+      <div class="dk-stage"><div id="dock-desk" class="desk-host"></div></div>
+      <div class="dk-flow">
+        <div class="dk-steps" role="tablist" aria-label="Dock steps">${DK_STEPS.map(([n], i) => `<button type="button" role="tab" class="dk-st" id="dk-t-${i}" aria-controls="dk-p-${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="dk-sn" aria-hidden="true"><b>${i + 1}</b>${CHECK_SVG}</span><span class="dk-sl">${esc(n)}</span></button>`).join("")}</div>
+        <div class="dk-panels">
+          <div class="dk-p" role="tabpanel" id="dk-p-0" aria-labelledby="dk-t-0" data-step="0">
+            <div class="dk-ph"><h3 id="dw-style-l">${esc(DK_STEPS[0][1])}</h3><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
+            <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}" data-rec="${d.recommendedIconSize ?? 40}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
+            <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
           </div>
-          <div class="dw-step dw-step-acc">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">3</span><p class="dw-l" id="dw-acc-l">Accent</p><p class="dw-hint" id="dw-acc-name" aria-hidden="true">Theme's own</p></div>
-            <div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div>
+          <div class="dk-p" role="tabpanel" id="dk-p-1" aria-labelledby="dk-t-1" data-step="1" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[1][1])}</h3><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any type</p></div>
+            <div class="dw-tabs" id="dw-fin-tabs" role="tablist" aria-label="Finish families">${dockFinishes.families.map((fam, i) => `<button type="button" role="tab" class="dw-tab" id="dw-tab-${fam.id}" aria-controls="dw-fam-${fam.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-fam="${fam.id}">${esc(fam.label)}<span class="dw-tab-dot" aria-hidden="true"></span></button>`).join("")}</div>
+            <div class="dw-fins" id="dw-fins">${dockFinishes.families.map((fam, i) => `<div class="dw-tiles" role="radiogroup" id="dw-fam-${fam.id}" aria-labelledby="dw-tab-${fam.id}" data-fam="${fam.id}"${i === 0 ? "" : " hidden"}>${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-tile" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "matte"}" tabindex="${f.id === "matte" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}<span class="dw-tile-l">${esc(f.label)}</span></button>`).join("")}</div>`).join("")}</div>
+            ${seg("dw-rims", "Rim", dockFinishes.edges.map((e) => [e.id, e.id === "none" ? "None" : e.label, e.id === "none" ? "No extra rim." : e.description]), "none", "rim")}
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-2" aria-labelledby="dk-t-2" data-step="2" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[2][1])}</h3></div>
+            ${seg("dw-size", "Icons", DK_SIZES, "m")}
+            ${seg("dw-space", "Spacing", DK_SPACING, "normal")}
+            <div class="dk-row"><p class="dk-rl" id="dw-edge-l">Edge</p><div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-3" aria-labelledby="dk-t-3" data-step="3" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[3][1])}</h3><p class="dw-hint">Every change shows on the dock above.</p></div>
+            ${seg("dw-mag", "Magnify", DK_MAG, "subtle")}
+            ${seg("dw-launch", "On click", DK_LAUNCH, "bounce")}
+            ${seg("dw-run", "Running", DK_MARKS, "line")}
+            <div class="dk-row"><p class="dk-rl" id="dw-acc-l">Accent</p><div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p dk-done" id="dk-p-4" data-step="4" role="region" aria-labelledby="dk-done-h" hidden>
+            <div class="dk-ph"><h3 id="dk-done-h">That's your dock.</h3><p class="dw-hint">Every pick here is a setting in Lens, under Dock &amp; Bar.</p></div>
+            <ul class="dk-sum" id="dk-sum" aria-label="Your picks"></ul>
+            <div class="dk-done-go"><a class="btn primary" href="download.html">Get Lens</a><button type="button" class="btn ghost" id="dk-again">Start over</button></div>
           </div>
         </div>
-        <div class="dw-step dw-step-finish">
-          <div class="dw-h"><span class="dw-n" aria-hidden="true">4</span><p class="dw-l" id="dw-fin-l">Finish</p><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any style</p></div>
-          <div class="dw-tabs" id="dw-fin-tabs" role="tablist" aria-label="Finish families">${dockFinishes.families.map((fam, i) => `<button type="button" role="tab" class="dw-tab" id="dw-tab-${fam.id}" aria-controls="dw-fam-${fam.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-fam="${fam.id}">${esc(fam.label)}<span class="dw-tab-dot" aria-hidden="true"></span></button>`).join("")}</div>
-          <div class="dw-fins" id="dw-fins">${dockFinishes.families.map((fam, i) => `<div class="dw-tiles" role="radiogroup" id="dw-fam-${fam.id}" aria-labelledby="dw-tab-${fam.id}" data-fam="${fam.id}"${i === 0 ? "" : " hidden"}>${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-tile" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "matte"}" tabindex="${f.id === "matte" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}<span class="dw-tile-l">${esc(f.label)}</span></button>`).join("")}</div>`).join("")}</div>
-          <div class="dw-h dw-h-rim"><p class="dw-l" id="dw-rim-l">Rim</p></div>
-          <div class="dw-tiles" id="dw-rims" role="radiogroup" aria-labelledby="dw-rim-l">${dockFinishes.edges.map((e) => `<button type="button" role="radio" class="dw-tile" data-rim="${e.id}" data-label="${esc(e.id === "none" ? "No extra rim" : e.label)}" data-line="${esc(e.description)}" aria-checked="${e.id === "none"}" tabindex="${e.id === "none" ? 0 : -1}">${finChip(`df-on df-matte${e.id === "none" ? "" : ` de-on de-${e.id}`}`, "rim")}<span class="dw-tile-l">${esc(e.id === "none" ? "None" : e.label)}</span></button>`).join("")}</div>
+        <div class="dk-foot">
+          <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b>. ${esc(dockStyles[0]?.description ?? "")}</span></p>
+          <div class="dk-nav"><button type="button" class="btn ghost dk-back" disabled>Back</button><button type="button" class="btn primary dk-next">Next: ${esc(DK_STEPS[1][0])}</button></div>
         </div>
       </div>
     </div>
@@ -252,31 +241,17 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
-<section id="f-browser" class="sec xsec feature" aria-labelledby="f-browser-h">
+<section id="f-browser" class="sec xsec feature bw-sec" aria-labelledby="f-browser-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A light browser, with AI beside the page.</h2><p>Ask in the one box. The AI works next to the page and lists every step it takes.</p></div>
-    <div class="bx xmain" data-exhibit="browser">
-      <div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&scene=results" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app: a restaurant page with the Ask panel beside it, showing the steps it took and its pick"></div></div>
-      <div class="bt-layer" aria-hidden="true"><div class="bt-spot"></div></div>
-      <div class="bt-orb" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-      <div class="bt-start" role="group" aria-labelledby="bt-start-h">
-        <p class="bt-start-h" id="bt-start-h">Take a quick tour</p>
-        <p class="bt-start-p">Lens shows you around this browser, one part at a time.</p>
-        <div class="bt-start-b">${Object.entries(BROWSER_TOURS).map(([id, t], i) => `<button type="button" class="bt-btn${i === 0 ? " is-primary" : ""}" data-tour="${id}"><b>${esc(t.label)}</b><span>${esc(t.intro)}</span></button>`).join("")}</div>
-      </div>
-      <button type="button" class="bt-again" hidden>Take a tour</button>
-      <div class="bt-pop" role="dialog" aria-modal="false" aria-labelledby="bt-pop-h" aria-describedby="bt-pop-p" hidden>
-        <p class="bt-pop-k"><span class="bt-pop-tour"></span><span class="bt-pop-n"></span></p>
-        <h3 class="bt-pop-h" id="bt-pop-h"></h3>
-        <p class="bt-pop-p" id="bt-pop-p"></p>
-        <div class="bt-pop-b"><button type="button" class="bt-skip">Skip tour</button><span class="bt-dots" aria-hidden="true"></span><button type="button" class="bt-next">Next</button></div>
-      </div>
-      <p class="sr bt-live" aria-live="polite"></p>
-      <script type="application/json" class="xdata">${JSON.stringify(BROWSER_TOURS)}</script>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Your apps up top, Lens chat beside every page. Click around, or let Lens show you.</p></div>
+    <div class="bw bx" data-exhibit="browser">
+      <div class="bw-frame"><div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&home=1&scene=home" data-marker=".lb-root" role="group" aria-label="Lens Browser, the real app, live. Click around to try it."></div></div><div class="bw-ptr" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="bw-bar">
+        <button type="button" class="bw-play" data-weight="medium"><span class="bw-play-orb" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="bw-play-l">Show me the magic</span></button>
+        <p class="bw-cap" aria-live="polite">Lens finds things, compares them and writes it up, right in the browser.</p>
+      </div></div>
+      <p class="bw-facts">${BROWSER_FACTS.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
     </div>
-    <ul class="why">
-      ${WHY_BROWSER.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
   </div>
 </section>
 
@@ -334,7 +309,7 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
     <link rel="stylesheet" href="css/themeshow.css">
     <div class="tg" id="theme-gallery" data-offscreen-still aria-labelledby="tg-h">
       <div class="tg-head">
-        <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk, or remix it into your own.</p></div>
+        <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk.</p></div>
         <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
       </div>
       <div class="tg-main">
@@ -351,67 +326,12 @@ ${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby=
           <p class="tg-blurb"></p>
           <div class="tg-pal" role="img" aria-label="The look\u2019s palette"></div>
           <dl class="tg-specs"></dl>
-          <div class="tg-acts"><button type="button" class="btn small primary" data-try>Try on the demo desk</button><button type="button" class="btn small ghost" data-remix>Remix it</button><button type="button" class="tg-pause" data-pause aria-pressed="false" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pz" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button></div>
+          <div class="tg-acts"><button type="button" class="btn small primary" data-try>Try on the demo desk</button><button type="button" class="tg-pause" data-pause aria-pressed="false" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pz" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button></div>
           <p class="tg-near"></p>
         </aside>
       </div>
       <div class="tg-strip" role="tablist" aria-label="All looks"></div>
       <p class="fine tg-fine">Every look here ships in Lens as a built-in theme, with its own fonts, materials, title bars and a Backdrop Lab wallpaper. Try it puts the real theme, its Dock and its wallpaper on the demo desk. Original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries the whole look, checked field by field when it is imported.</p>
-    </div>
-
-    <div class="tw" id="how-themes" aria-labelledby="tw-h">
-      <div class="tw-head"><p class="kicker">Theme packs</p><h3 id="tw-h">Make a look. Pass it on.</h3><p>A whole look fits in one small <code>.lenstheme</code> file. Here's the round trip, for real.</p></div>
-      <div class="tw-steps" role="tablist" aria-label="Make, export, share, import">
-        ${TW_STEPS.map(([id, t, d], i) => `<button type="button" role="tab" id="tw-t-${id}" aria-controls="tw-p-${id}" aria-selected="${i ? "false" : "true"}" tabindex="${i ? -1 : 0}" data-tw="${id}"><span class="tw-num">0${i + 1}</span><b>${esc(t)}</b><span>${d}</span></button>`).join("")}
-        <i class="tw-rail" aria-hidden="true"><i></i></i>
-      </div>
-      <div class="tw-panels">
-        <div class="tw-panel" role="tabpanel" id="tw-p-make" aria-labelledby="tw-t-make">
-          <div class="tw-make">
-            <div class="tw-ctl">
-              <label class="tw-l" for="tw-name">Name</label><input id="tw-name" class="tw-in" maxlength="32" value="My look" autocomplete="off" spellcheck="false">
-              <p class="tw-l" id="tw-base-l">Surface</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-base-l" data-k="base"></div>
-              <p class="tw-l" id="tw-acc-l">Accent</p><div class="tw-sw" role="radiogroup" aria-labelledby="tw-acc-l" data-k="accent"></div>
-              <label class="tw-l" for="tw-r">Corners <output for="tw-r" data-o="radius">10px</output></label><input id="tw-r" type="range" min="0" max="20" value="10" data-k="radius">
-              <label class="tw-l" for="tw-g">Glass <output for="tw-g" data-o="glass">88%</output></label><input id="tw-g" type="range" min="40" max="100" value="88" data-k="glass">
-            </div>
-            <div class="tw-prev" aria-label="Preview of your look" role="img"><div class="tw-pv"><i class="pv-top"></i><div class="pv-win"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-l w1"></i><i class="pv-l w2"></i><i class="pv-l w3"></i><i class="pv-btn"></i></div><div class="pv-win pv-w2"><i class="pv-bar"><b></b><b></b><b></b></i><i class="pv-art"></i></div><div class="pv-dock"><i></i><i></i><i class="on"></i><i></i><i></i></div></div><p class="tw-prev-n"></p></div>
-          </div>
-        </div>
-        <div class="tw-panel" role="tabpanel" id="tw-p-export" aria-labelledby="tw-t-export" hidden>
-          <div class="tw-exp">
-            <div class="tw-file"><div class="tw-file-h"><span class="tw-fn">my-look.lenstheme</span><span class="tw-fs"></span></div><pre class="tw-code" tabindex="0" aria-label="The file, line by line"></pre></div>
-            <ul class="tw-anat" aria-label="What each part does">
-              ${TW_ANATOMY.map(([g, t, d]) => `<li data-g="${g}" tabindex="0"><i></i><b>${esc(t)}</b><span>${d}</span></li>`).join("")}
-            </ul>
-          </div>
-          <div class="tw-row"><button type="button" class="btn small primary" data-dl>Download it</button><button type="button" class="btn small ghost" data-copy>Copy the text</button><span class="tw-msg" aria-live="polite"></span></div>
-        </div>
-        <div class="tw-panel" role="tabpanel" id="tw-p-share" aria-labelledby="tw-t-share" hidden>
-          <div class="tw-share">
-            <div class="tw-orbit" aria-hidden="true">
-              <svg class="tw-paths" viewBox="0 0 600 340" preserveAspectRatio="none"><path d="M300 170 C 220 120, 160 80, 90 70"/><path d="M300 170 C 380 110, 450 80, 515 70"/><path d="M300 170 C 300 230, 300 260, 300 300"/></svg>
-              <div class="tw-ticket"><i class="tk-sw"></i><b class="tk-n">My look</b><span class="tk-f">.lenstheme · <span class="tk-s">1 KB</span></span></div>
-              ${TW_SHARE.map(([c, t]) => `<span class="tw-dest ${c}">${t}</span>`).join("")}
-            </div>
-            <ul class="tw-facts">
-              <li><b>Small and plain.</b><span>About a kilobyte of readable text, so it fits in a chat message, a gist or your dotfiles.</span></li>
-              <li><b>Safe to open.</b><span>Lens checks every value on import and clamps it to safe ranges. A theme can't run code or carry custom CSS.</span></li>
-              <li><b>Works anywhere.</b><span>Your custom surface travels inside the file, and it can carry a living backdrop from Backdrop Lab too.</span></li>
-            </ul>
-          </div>
-        </div>
-        <div class="tw-panel" role="tabpanel" id="tw-p-import" aria-labelledby="tw-t-import" hidden>
-          <div class="tw-imp">
-            <label class="tw-drop" for="tw-file"><input id="tw-file" type="file" accept=".lenstheme,application/json" class="sr"><span class="tw-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></span><b>Drop a .lenstheme here</b><span>or click to choose one. It goes on the demo desk above, checked exactly as Lens checks it.</span></label>
-            <div class="tw-imp-side">
-              <button type="button" class="btn primary" data-wear>Wear the one you made</button>
-              <p class="tw-imp-msg" aria-live="polite"></p>
-              <p class="fine">In Lens: Settings › Appearance › Import. The look applies at once.</p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </section>
@@ -492,25 +412,9 @@ function miniTile(id, t, d, img, live) {
 }
 /** A short clip that plays only when asked (click, or hover with a mouse). */
 const clip = (id, label) => `<figure class="clip" data-clip><video preload="none" muted playsinline loop poster="media/poster-${id}.webp" aria-label="${esc(label)}"><source src="media/${id}.mp4" type="video/mp4"></video><button type="button" class="clip-play" aria-label="Play: ${esc(label)}"><span aria-hidden="true">▶</span></button></figure>`;
-// Themes: the gallery's style filters (js/themescenes.js FAMILIES), and the theme-pack story.
+// Themes: the gallery's style filters (js/themescenes.js FAMILIES).
 const TG_FAMILIES = [["all", "All"], ["linux", "Linux"], ["windows", "Windows"], ["mac", "Mac"], ["retro", "Retro"], ["art", "Art"]];
 const TG_COUNT = 16;
-const TW_STEPS = [
-  ["make", "Make", "Pick a surface, an accent, corners and glass."],
-  ["export", "Export", "Lens writes one small file. See what's inside."],
-  ["share", "Share", "Plain text, about a kilobyte. Send it anywhere."],
-  ["import", "Import", "Drop it in and the look is yours."],
-];
-const TW_ANATOMY = [
-  ["name", "Name", "What it's called in the theme picker."],
-  ["accent", "Accent", "The colour for focus, toggles and highlights."],
-  ["glass", "Glass", "How see-through surfaces are, and how much blur."],
-  ["corners", "Corners", "One radius for windows, menus and the dock."],
-  ["type", "Type and size", "The font, and how big everything is."],
-  ["chrome", "Window buttons", "The style, order and frame of title-bar buttons."],
-  ["pack", "Surface", "Your own base colour, carried inside so it works on any PC."],
-];
-const TW_SHARE = [["d1", "a chat"], ["d2", "a post"], ["d3", "your dotfiles"]];
 
 const IC = {
   magic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`,

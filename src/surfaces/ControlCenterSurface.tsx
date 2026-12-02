@@ -1,4 +1,5 @@
 import React, { Suspense, startTransition, useEffect, useRef, useState } from "react";
+import { ConnectAiHost } from "../lensmagic/ConnectAiHost";
 import { DRAWER_WIDGETS, toggleWidget } from "../settings/widgetAccess";
 import { Hint } from "../ui/Hint";
 import { topBarEnabled, withTopBarEnabled } from "../topbar/enabled";
@@ -1423,6 +1424,7 @@ export const ControlCenterSurface: React.FC = () => {
         </main>
       </div>
       <GuideDrawer config={config} context={{ surface: "settings", tab }} aiEnabled={!!config?.ai?.enabled} />
+      <ConnectAiHost config={config} updateConfig={updateConfig} requested={tab === "ai" && section === "connect"} />
       <ToastHost />
     </div>
   );

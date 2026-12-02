@@ -101,6 +101,8 @@ export interface AiCardSettings {
   models?: Record<string, string>;
   /** Which other cloud AI the "cloud" row uses. */
   cloudPreset?: string;
+  /** How the "claude" row reaches Claude (Connect Claude pop-out). */
+  claudeVia?: AiConfig["claude_via"];
 }
 
 /** Maps the AI card's settings onto the stored `AiConfig`, keeping every other field. */
@@ -119,6 +121,7 @@ export function cardSettingsToConfig(current: AiConfig, s: AiCardSettings): AiCo
     local_model: s.models?.local ?? current.local_model,
     cloud_preset: s.cloudPreset ?? current.cloud_preset ?? "openai",
     cloud_model: s.cloudPreset && s.cloudPreset !== current.cloud_preset ? "" : (s.models?.cloud ?? current.cloud_model ?? ""),
+    claude_via: s.claudeVia ?? current.claude_via ?? "key",
   };
 }
 

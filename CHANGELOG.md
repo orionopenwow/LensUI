@@ -10,6 +10,25 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ### Added
 - **Sleep, Restart and Shut down from the Dock's gear.** Settings' Quick page has the same quiet
   power row as Quick Settings and Search. Restart and Shut down ask for a second click first.
+- **Simple and Advanced desktop cleanup.** Organise your desktop now opens in Simple mode: one
+  tidy-up that puts loose files into a folder for each type on your Desktop, shown as folder tiles
+  with a before and after count. Tap a folder to leave it out, then Tidy. Advanced keeps every
+  choice, now in plain steps (Sort by, Put them in, Leave where they are), with full file names and
+  long folders folded. Nothing moves until you press the button, and Undo puts everything back.
+- **Desktop icons can stay clear of the Dock and Top Bar.** With the Windows taskbar hidden,
+  Windows lays desktop icons out under the Dock and the Top Bar. Turn on **Keep icons clear of the
+  Dock** in the Desktop drawer and Lens moves only the icons a bar really covers to the nearest free
+  spot on the same display, and puts each one back where you had it when the bar moves, when you
+  turn it off, or when Lens closes. It is off by default, so your own icon layout is never touched
+  unless you ask. Icons you move yourself are left alone, and nothing is ever stacked or sent to
+  another display.
+- **Connect AI to Lens Magic in one pop-out.** Picking Claude (Settings › Lens Magic, Simple or
+  Advanced, or the engine name in the Magic flyout) opens a pop-out that shows each way to reach
+  Claude, who pays and exactly how it connects: the **Claude app on your Claude plan** (one press
+  adds Lens's connector; every Magic ask then opens Claude with the question typed), **Claude Code
+  on your Claude plan**, or **inside Lens with an API key**. Lens never handles your Claude sign-in,
+  as Anthropic's terms require. An **Other AI apps** tab gives copy-ready setup for Codex CLI, VS
+  Code and any MCP app. Choosing Claude without a way to reach it no longer leaves every ask failing.
 - **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
   gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
   Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,
@@ -22,12 +41,6 @@ up and migrates `%APPDATA%\LensUI` where it can.
   custom CSS. See docs/THEME_LOOKS.md.
 - **Six new Backdrop Lab looks:** Layered hills, Print wave, Sunset grid, Night skyline, Silk ribbon
   and Phosphor screen, plus a Looks preset group.
-- **Desktop icons stay clear of the Dock and Top Bar.** With the Windows taskbar hidden, Windows
-  lays desktop icons out under the Dock and the Top Bar. Lens now moves only the icons a bar really
-  covers to the nearest free spot on the same display, and puts each one back where you had it when
-  the bar moves, when you turn it off, or when Lens closes. Icons you move yourself are left alone,
-  and nothing is ever stacked or sent to another display. On a packed desktop Settings says how many
-  icons are still covered. Settings › Dock & Bar › **Keep desktop icons clear** (on by default).
 - **Restart to update in Settings.** When a Lens update is available, coming in or ready, Settings
   shows it in a row pinned under the page header on every page, with Get the update or Restart to
   update. It no longer depends on the Top Bar, so people who turn the Top Bar off still see it.
@@ -141,6 +154,16 @@ up and migrates `%APPDATA%\LensUI` where it can.
   settings save, fixed by the 8 MB stack Windows builds already link.
 
 ### Changed
+- **Lens Magic wears the Lens orb.** "Let Lens Magic suggest folders" in the Desktop drawer, its
+  method tile, the Magic Search pop-out header, the Ask panel header and the "Lens Magic is on" card
+  now show Lens's own orb instead of a generic purple bubble with a white sparkle. The Organise
+  "Done" mark is a matte disc with an emerald check. DESIGN.md §2.4; a test keeps gradient icon
+  bubbles out of the app.
+- **A calmer Desktop drawer.** The big icons card is now one button in the header ("Tuck away" or
+  "Show icons"), and the view, sort and group options sit in a single View menu beside search, so
+  your desktop starts right under the header. Groups are plain sections instead of boxes, four
+  items to a row, with names shown the way File Explorer shows them (no ".exe" or ".lnk"). "Keep
+  icons clear of the Dock" is one quiet line, and Organise desktop is a plain button.
 - **Smoother animations everywhere.** Pop-outs, flyouts, the Desktop drawer, menus, toasts, Magic,
   Snip, Settings page changes and the Dock and Top Bar sliding back in now open on a gentle spring
   and close softly, instead of snapping open and shut. They still feel quick: everything is readable
@@ -184,6 +207,11 @@ up and migrates `%APPDATA%\LensUI` where it can.
 - **Settings you click stick.** A slider or picker that saves a moment after you let go no longer
   undoes a switch you clicked in that moment, and closing Settings on the Dock (or changing page)
   straight after a change still saves it.
+- **Search finds apps first.** Typing an app's name in the search bubble (or the Dock search) now
+  lists the app, open windows, Windows Settings pages and Lens actions above every file and folder,
+  however recent the files are or how often you opened them. Microsoft Store apps with no Start-menu
+  shortcut, such as Claude, WhatsApp and Calculator, are now found too, with their real icons. The
+  app list is kept ready in the background, so apps show the moment you type and files follow below.
 - **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
   its overlay over it (that knocked the game out of focus). It snips that screen straight to the
   clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says

@@ -246,176 +246,96 @@ function agent(ex) {
   window.lensSite = { ...(window.lensSite ?? {}), agentDesk: desk };
 }
 
-// ---- Lens Browser: one real browser, two tours ---------------------------------------------------------
-// The real BrowserSurface (the "results" scene) with a guide on top: the Lens orb hops from part to part,
-// a soft spotlight follows it and dims the rest a little, and a popover explains each part. Nothing
-// advances on its own: Next, Back and Skip (or →, ← and Esc). With reduced motion it moves without
-// animating. Stops come from BROWSER_TOURS in tools/site/pages.mjs.
+// ---- Lens Browser: the real browser with Lens home on, and a Magic demo -----------------------------
+// The real BrowserSurface (browser.html?site=1&home=1): app tiles and Lens chat in the sidebar, the new
+// tab page in the middle. It's the visitor's to click around. "Show me the magic" plays one task: the
+// Lens pointer types the ask into Lens chat, searches, looks over the places and writes the best three
+// into Notes. The browser's states come from the frame (__lensDemo in tools/parity/browser/entry.tsx); the
+// pointer and the caption are drawn here. Touching the browser, or Stop, ends it. Reduced motion: no
+// pointer flights, no typing; the states and captions step on their own clock.
+const DEMO_ASK = "Find seafood for Friday and save the best three to Notes";
+const DEMO_SEARCH = "seafood near Harbor Rd";
 function browser(ex) {
-  const xs = ex.querySelector(".xstage");
+  const xs = ex.querySelector(".xstage"), holder = ex.querySelector(".xf"), frame = ex.querySelector(".bw-frame");
+  const ptr = ex.querySelector(".bw-ptr"), play = ex.querySelector(".bw-play"), playL = ex.querySelector(".bw-play-l"), cap = ex.querySelector(".bw-cap");
+  const idleCap = cap.textContent;
   stage(xs);
-  const holder = ex.querySelector(".xf"), layer = ex.querySelector(".bt-layer"), spot = ex.querySelector(".bt-spot"), orb = ex.querySelector(".bt-orb");
-  const start = ex.querySelector(".bt-start"), again = ex.querySelector(".bt-again"), pop = ex.querySelector(".bt-pop"), live = ex.querySelector(".bt-live");
-  const $ = (c) => pop.querySelector(c);
-  const next = $(".bt-next"), skip = $(".bt-skip"), dots = $(".bt-dots");
-  const back = Object.assign(document.createElement("button"), { type: "button", className: "bt-back", textContent: "Back" });
-  next.before(back);
-  xs.append(layer); // unscaled, clipped to the stage's rounded corners
-  const tours = (() => { try { return JSON.parse(ex.querySelector(".xdata").textContent); } catch { return {}; } })();
-  let tour = null, id = "", i = 0, orbAt = null, mode = "start";
   mount(holder);
+  const win = () => { try { return holder.querySelector("iframe")?.contentWindow; } catch { return null; } };
   const doc = () => { try { return holder.querySelector("iframe")?.contentDocument; } catch { return null; } };
   const k = () => xs._k || xs.clientWidth / 1180;
-  const narrow = () => xs.clientWidth < 700;
-  const box = () => ({ x: xs.offsetLeft, y: xs.offsetTop, w: xs.clientWidth, h: xs.clientHeight });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let run = 0, at = null;
+  const live = (g) => g === run;
+  const say = (t) => { cap.textContent = t; };
+  /** Waits for a selector in the frame (the browser remounts on each step). */
+  const find = async (sel, g, nth = 0) => { for (let i = 0; i < 40 && live(g); i++) { const el = doc()?.querySelectorAll(sel)[nth]; if (el?.getBoundingClientRect().width) return el; await sleep(60); } return null; };
+  /** Moves the pointer to the middle of an element in the frame, in .bw-frame px. */
+  const fly = async (el, g, { dx = 0.5, dy = 0.5 } = {}) => {
+    if (!el || !live(g)) return;
+    const r = el.getBoundingClientRect(), s = k();
+    const x = xs.offsetLeft + (r.left + r.width * dx) * s, y = xs.offsetTop + (r.top + r.height * dy) * s;
+    const to = `translate(${x - 14}px, ${y - 14}px)`;
+    ptr.classList.add("is-on");
+    if (at && !reducedMotion()) {
+      const d = Math.hypot(x - at[0], y - at[1]), lift = Math.min(60, 12 + d * 0.18);
+      await ptr.animate([{ transform: ptr.style.transform }, { transform: `translate(${(x + at[0]) / 2 - 14}px, ${Math.min(y, at[1]) - lift - 14}px) scale(1.12)`, offset: 0.5 }, { transform: to }], { duration: Math.max(420, Math.min(820, 360 + d * 0.6)), easing: "cubic-bezier(.45,0,.2,1)" }).finished.catch(() => {});
+    }
+    ptr.style.transform = to; at = [x, y];
+  };
+  const tap = () => { if (!reducedMotion()) ptr.animate([{ scale: 1 }, { scale: 0.82 }, { scale: 1 }], { duration: 260, easing: "cubic-bezier(.3,1.4,.5,1)", composite: "add" }); };
+  /** Types into a real React input in the frame, a few letters at a time. */
+  const type = async (el, text, g) => {
+    if (!el || !live(g)) return;
+    const set = Object.getOwnPropertyDescriptor(win().HTMLInputElement.prototype, "value").set;
+    const put = (v) => { set.call(el, v); el.dispatchEvent(new (win().Event)("input", { bubbles: true })); };
+    if (reducedMotion()) return put(text);
+    for (let i = 1; i <= text.length && live(g); i += 2) { put(text.slice(0, i)); await sleep(34); }
+    put(text);
+  };
+  // Each step remounts the browser; Lens chat then shows its newest line, as it does while working.
+  const step = async (n, g) => { if (!live(g)) return; win()?.__lensDemo?.step(n); await sleep(140); const t = doc()?.querySelector(".lb-side-chat .lb-thread"); if (t) t.scrollTop = t.scrollHeight; };
+  const idle = () => { ex.classList.remove("is-playing"); playL.textContent = "Show me the magic"; ptr.classList.remove("is-on"); };
+  const stop = (msg) => { if (!ex.classList.contains("is-playing")) return; run++; idle(); say(msg ?? "Stopped. The browser is yours to try."); };
 
-  /** Scrolls a target into view inside its own scroll box (never the page), centred. */
-  const reveal = (el) => {
-    for (let p = el.parentElement; p && p !== el.ownerDocument.body; p = p.parentElement) {
-      const oy = getComputedStyle(p).overflowY;
-      if (!/(auto|scroll)/.test(oy) || p.scrollHeight <= p.clientHeight + 2) continue;
-      const pr = p.getBoundingClientRect(), er = el.getBoundingClientRect();
-      if (er.top >= pr.top && er.bottom <= pr.bottom) return false;
-      p.scrollTo({ top: p.scrollTop + (er.top - pr.top) - Math.max(0, (pr.height - er.height) / 2), behavior: reducedMotion() ? "auto" : "smooth" });
-      return true;
-    }
-    return false;
+  const magic = async () => {
+    const g = ++run; at = null;
+    ex.classList.add("is-playing"); playL.textContent = "Stop";
+    await step(0, g);
+    say("You ask Lens in plain words, right in the sidebar.");
+    const box = await find(".lb-side-chat input", g);
+    await fly(box, g, { dx: 0.3 }); tap();
+    await type(box, DEMO_ASK, g);
+    await sleep(reducedMotion() ? 1600 : 420);
+    await step(1, g);
+    say("Lens searches for you, in the same box you use.");
+    const q = await find(".lb-newtab-search input", g);
+    await fly(q, g, { dx: 0.25 }); tap();
+    await type(q, DEMO_SEARCH, g);
+    await sleep(reducedMotion() ? 1600 : 380);
+    await step(2, g);
+    say("It reads the places, keeps the ones that fit and picks the best.");
+    for (let i = 0; i < 3 && live(g); i++) { await fly(await find("[data-place]", g, i), g, { dx: 0.3, dy: 0.4 }); await sleep(reducedMotion() ? 900 : 520); }
+    say("Then it opens Notes and writes it up for you.");
+    const notes = await find('.lb-htile[data-tile="lens://notes/"]', g);
+    await fly(notes, g); tap();
+    await sleep(220);
+    await step(3, g);
+    await fly(await find("[data-note-title]", g), g, { dx: 0.02, dy: 2.4 });
+    await sleep(3400);
+    await step(4, g);
+    if (!live(g)) return;
+    await fly(await find(".lb-side-chat .lb-tl-say, .lb-side-chat .lb-msg-say", g, 1) ?? await find(".lb-side-chat input", g), g, { dx: 0.15 });
+    say("Saved to Notes. Booking still waits for your OK. Click around, or play it again.");
+    await sleep(1600);
+    if (!live(g)) return;
+    idle(); playL.textContent = "Play again";
   };
-  /** The stop's target(s) as one rect in stage px (unscaled design px × k), or null if not there yet. */
-  const els = (stop) => { const d = doc(); if (!d) return []; let list = [...d.querySelectorAll(stop[0])]; if (stop[3]?.nth != null) list = list.slice(stop[3].nth, stop[3].nth + 1); return list; };
-  const rectOf = (stop) => {
-    const rs = els(stop).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
-    if (!rs.length) return null;
-    const pad = 6, s = k();
-    const x1 = Math.max(2, Math.min(...rs.map((r) => r.left)) - pad), y1 = Math.max(2, Math.min(...rs.map((r) => r.top)) - pad);
-    const x2 = Math.min(1178, Math.max(...rs.map((r) => r.right)) + pad), y2 = Math.min(658, Math.max(...rs.map((r) => r.bottom)) + pad);
-    return { x: x1 * s, y: y1 * s, w: (x2 - x1) * s, h: (y2 - y1) * s };
-  };
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-  /** Moves the orb to a point in .bx px: a small hop along an arc, or straight there with reduced motion. */
-  const R = 17;
-  const orbTo = (x, y, hop = true) => {
-    const to = `translate(${x - R}px, ${y - R}px)`;
-    if (orbAt && hop && !reducedMotion()) {
-      const [fx, fy] = orbAt, d = Math.hypot(x - fx, y - fy);
-      if (d > 2) {
-        const lift = Math.min(70, 16 + d * 0.22);
-        orb.animate([
-          { transform: `translate(${fx - R}px, ${fy - R}px)` },
-          { transform: `translate(${(fx + x) / 2 - R}px, ${Math.min(fy, y) - lift - R}px) scale(1.12)`, offset: 0.5 },
-          { transform: to },
-        ], { duration: clamp(380 + d * 0.5, 480, 760), easing: "cubic-bezier(.45,0,.2,1)" });
-      }
-    }
-    orb.style.transform = to;
-    orbAt = [x, y];
-  };
-
-  /** Lays out spotlight, orb and popover for the current stop. instant = no hop (resize, scroll). */
-  let placeGen = 0;
-  const place = async (instant = false) => {
-    const g = ++placeGen, b = box();
-    ex.classList.toggle("is-narrow", narrow());
-    if (mode === "start") {
-      layer.classList.add("is-on");
-      Object.assign(spot.style, { left: `${b.w / 2}px`, top: `${b.h / 2}px`, width: "0px", height: "0px" });
-      if (narrow()) orbTo(b.x + b.w / 2, b.y + b.h / 2, !instant);
-      else { const sr = start.getBoundingClientRect(), er = ex.getBoundingClientRect(); orbTo(sr.left - er.left + sr.width / 2, sr.top - er.top, !instant); }
-      return;
-    }
-    if (mode === "idle") {
-      layer.classList.remove("is-on");
-      orbTo(again.offsetLeft - R - 6, again.offsetTop + again.offsetHeight / 2, !instant);
-      return;
-    }
-    const stop = tour.stops[i];
-    const el = els(stop)[0];
-    if (el && !instant && reveal(el)) await new Promise((r) => setTimeout(r, reducedMotion() ? 30 : 420));
-    if (g !== placeGen) return;
-    const r = rectOf(stop);
-    if (!r) { setTimeout(() => g === placeGen && place(instant), 200); return; }
-    layer.classList.add("is-on");
-    ex.classList.toggle("is-instant", instant);
-    Object.assign(spot.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
-    // The popover goes beside the spot where it fits (right, left, below, above), else inside it.
-    let side = "in", px = 0, py = 0;
-    if (!narrow()) {
-      const pw = pop.offsetWidth, ph = pop.offsetHeight, gap = 18, m = 10;
-      const fitsX = (x) => x >= m && x + pw <= b.w - m, fitsY = (y) => y >= m && y + ph <= b.h - m;
-      const cy = clamp(r.y + r.h / 2 - ph / 2, m, b.h - ph - m), cx = clamp(r.x + r.w / 2 - pw / 2, m, b.w - pw - m);
-      if (fitsX(r.x + r.w + gap)) [side, px, py] = ["right", r.x + r.w + gap, cy];
-      else if (fitsX(r.x - gap - pw)) [side, px, py] = ["left", r.x - gap - pw, cy];
-      else if (fitsY(r.y + r.h + gap)) [side, px, py] = ["below", cx, r.y + r.h + gap];
-      else if (fitsY(r.y - gap - ph)) [side, px, py] = ["above", cx, r.y - gap - ph];
-      else [side, px, py] = ["in", clamp(r.x + 20, m, b.w - pw - m), clamp(r.y + r.h - ph - 20, m, b.h - ph - m)];
-      pop.style.left = `${b.x + px}px`; pop.style.top = `${b.y + py}px`;
-    }
-    pop.dataset.side = side;
-    // The orb sits on the spot's edge, on the popover's side.
-    const ey = r.y + Math.min(22, r.h / 2), ex2 = r.x + Math.min(22, r.w / 2);
-    const [ox, oy] = narrow() ? [r.x + r.w, r.y] : { right: [r.x + r.w, ey], left: [r.x, ey], below: [ex2, r.y + r.h], above: [ex2, r.y], in: [r.x + 4, r.y + 4] }[side];
-    orbTo(b.x + clamp(ox, R + 2, b.w - R - 2), b.y + clamp(oy, R + 2, b.h - R - 2), !instant);
-    if (instant) requestAnimationFrame(() => ex.classList.remove("is-instant"));
-  };
-
-  const fill = () => {
-    const stop = tour.stops[i], n = tour.stops.length;
-    const put = () => {
-      $(".bt-pop-tour").textContent = tour.label;
-      $(".bt-pop-n").textContent = `${i + 1} of ${n}`;
-      $(".bt-pop-h").textContent = stop[1];
-      $(".bt-pop-p").textContent = stop[2];
-      next.textContent = i === n - 1 ? "Done" : "Next";
-      back.hidden = i === 0;
-      dots.innerHTML = tour.stops.map((_, j) => `<i class="${j === i ? "on" : j < i ? "was" : ""}"></i>`).join("");
-      live.textContent = `${tour.label}, ${i + 1} of ${n}: ${stop[1]}. ${stop[2]}`;
-    };
-    if (pop.hidden || reducedMotion()) put();
-    else {
-      const body = [$(".bt-pop-h"), $(".bt-pop-p")];
-      body.forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }));
-      setTimeout(() => { put(); body.forEach((e) => e.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" })); }, 130);
-    }
-  };
-  const go = (k2) => { i = clamp(k2, 0, tour.stops.length - 1); fill(); place(); };
-  const begin = (which) => {
-    tour = tours[which]; id = which; if (!tour) return;
-    try { const t = doc()?.querySelector(".lb-thread"); if (t) t.scrollTop = 0; } catch { /* not ready */ }
-    mode = "tour"; start.hidden = true; again.hidden = true;
-    ex.dataset.tour = which;
-    i = 0; fill();
-    pop.hidden = false;
-    if (!reducedMotion()) pop.animate([{ opacity: 0, transform: "translateY(6px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22,1,.36,1)" });
-    place();
-    next.focus({ preventScroll: true });
-  };
-  const end = (focus = true) => {
-    mode = "idle"; tour = null; delete ex.dataset.tour;
-    pop.hidden = true; start.hidden = true; again.hidden = false;
-    live.textContent = "Tour closed. The browser is yours to try.";
-    place();
-    if (focus) again.focus({ preventScroll: true });
-  };
-  const choose = () => { mode = "start"; pop.hidden = true; again.hidden = true; start.hidden = false; delete ex.dataset.tour; place(); start.querySelector(".bt-btn")?.focus({ preventScroll: true }); };
-
-  start.addEventListener("click", (e) => { const t = e.target.closest("[data-tour]"); if (t) begin(t.dataset.tour); });
-  next.addEventListener("click", () => (i >= tour.stops.length - 1 ? end() : go(i + 1)));
-  back.addEventListener("click", () => go(i - 1));
-  skip.addEventListener("click", () => end());
-  again.addEventListener("click", choose);
-  ex.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && mode !== "idle") { e.preventDefault(); end(); }
-    else if (mode === "tour" && e.key === "ArrowRight" && !e.target.closest("iframe")) { e.preventDefault(); next.click(); }
-    else if (mode === "tour" && e.key === "ArrowLeft" && i > 0) { e.preventDefault(); go(i - 1); }
-  });
-  // Re-place on resize, and when the visitor scrolls inside the browser or it reloads (theme switch).
-  let raf = 0;
-  const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => place(true)); };
-  new ResizeObserver(soon).observe(xs);
-  holder.addEventListener("xf-ready", () => { try { doc()?.addEventListener("scroll", () => mode === "tour" && soon(), { capture: true, passive: true }); } catch { /* cross-origin */ } setTimeout(() => place(true), 60); });
-  place(true);
-  ex._tour = { begin, end, next: () => next.click(), get mode() { return mode; }, get stop() { return tour ? [id, i] : null; } };
+  play.addEventListener("click", () => (ex.classList.contains("is-playing") ? stop() : void magic()));
+  // Touching the browser hands it back to the visitor.
+  holder.addEventListener("xf-ready", () => { try { doc()?.addEventListener("pointerdown", (e) => { if (e.isTrusted) stop("The browser is yours. Play the magic any time."); }, { capture: true }); } catch { /* cross-origin */ } });
+  ex._magic = { play: () => magic(), stop: () => stop(), get playing() { return ex.classList.contains("is-playing"); } };
+  void idleCap; void frame;
 }
 
 /**

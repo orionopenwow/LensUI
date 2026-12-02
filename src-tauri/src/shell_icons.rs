@@ -29,8 +29,8 @@ pub fn bucket(px: u32) -> u32 {
     SIZES.iter().copied().find(|&s| s >= px).unwrap_or(SIZES[SIZES.len() - 1])
 }
 
-/// Paths the shell is asked about: absolute local or UNC paths only. Lens pins
-/// (`lens-app:…`), URLs and relative names are refused.
+/// Paths the shell is asked about: absolute local or UNC paths, and packaged apps in the Apps
+/// folder. Lens pins (`lens-app:…`), URLs and relative names are refused.
 pub fn is_askable(path: &str) -> bool {
     let p = path.trim();
     if p.is_empty() || p.len() > 1024 || p.contains('\0') {
@@ -38,7 +38,19 @@ pub fn is_askable(path: &str) -> bool {
     }
     let b = p.as_bytes();
     let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/');
-    drive || p.starts_with("\\\\")
+    drive || p.starts_with("\\\\") || is_apps_folder_item(p)
+}
+
+/// A packaged app's Apps-folder name (`shell:AppsFolder\<AppUserModelID>`, see
+/// `sys_telemetry::packaged_apps`). The shell resolves it like a path.
+pub fn is_apps_folder_item(path: &str) -> bool {
+    use crate::sys_telemetry::{is_packaged_app_id, APPS_FOLDER_PREFIX};
+    let p = path.trim();
+    let n = APPS_FOLDER_PREFIX.len();
+    match (p.get(..n), p.get(n..)) {
+        (Some(head), Some(id)) => head.eq_ignore_ascii_case(APPS_FOLDER_PREFIX) && is_packaged_app_id(id),
+        _ => false,
+    }
 }
 
 /// Network paths get icons only: a thumbnail there means reading the file over the network.
@@ -353,6 +365,10 @@ mod tests {
         assert!(!is_askable("lens-app:timer"));
         assert!(!is_askable("notepad.exe"));
         assert!(!is_askable("https://example.com"));
+        assert!(is_askable("shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"));
+        assert!(!is_askable("shell:AppsFolder\\"));
+        assert!(!is_askable("shell:AppsFolder\\..\\..\\Windows\\x.exe"));
+        assert!(!is_askable("shell:startup"));
         assert!(!is_askable("C:\\a\0b"));
     }
 

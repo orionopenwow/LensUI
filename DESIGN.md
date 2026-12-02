@@ -77,6 +77,12 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - Icon chips (26 px, 8 px radius, matte fill and hairline) only where an icon names a control (Quick settings tiles); filled with the accent when that control is on.
 - Lens's own app icons are one set with one look (§3.7). Third-party app icons are never touched.
 
+### 2.4 Lens Magic's mark
+
+- **Lens Magic wears the Lens orb, never a stock AI bubble.** Wherever the UI says "this is Lens Magic" (a panel header, a method tile, an empty state, an intro card) it shows the orb through `LensOrb` (`src/presence/LensOrb.tsx`, the crisp `lens-cloud.css` orb). 24 px and under it takes the small pose by itself; big marks add `is-hero` for the thicker bezel.
+- **No coloured bubble with a white sparkle inside.** No round, gradient-filled disc or tile around a glyph, for Magic or anything else; `magicMark.test.ts` fails on one. A sparkle *glyph* is fine as the icon of a text button ("Suggest folders", "Summarise"), drawn like any other Lucide icon (§2.3).
+- **Done and success states** are a matte disc with the semantic colour on the glyph (emerald check), not a glossy green bubble.
+
 ---
 
 ## 3. Surfaces and geometry
@@ -110,7 +116,7 @@ Ten rules. When a case isn't covered below, the principle decides it. Each one h
 - **No dip:** icons magnify on hover with a neighbour wave, stay up on press (**never dip downward**) and animate up from themselves when launching. Dock icons press **medium** on click only; magnification is the Dock's own system (§5.5).
 - **One slot per app:** a running app shows on its pinned slot (no duplicates), with an instance mark and a full right-click menu.
 - **Its pop-outs are its own:** Settings and Quick settings opened from a Dock join that Dock's pill and belong to it (§6.4).
-- **Never on top of a desktop icon:** an icon the Dock or a Top Bar covers moves to the nearest free spot on its own display, and goes back where the person had it when the bar moves, the setting ("Keep desktop icons clear", on by default) is turned off, or Lens quits. Only covered icons move, never onto another icon or another display; an icon the person moves afterwards is theirs. `src-tauri/src/icon_room/`, docs/features/icon-room.md.
+- **Never on top of a desktop icon:** an icon the Dock or a Top Bar covers moves to the nearest free spot on its own display, and goes back where the person had it when the bar moves, the setting (Desktop drawer › "Keep icons clear of the Dock", off by default so the person's own layout is never touched unasked) is turned off, or Lens quits. Only covered icons move, never onto another icon or another display; an icon the person moves afterwards is theirs. `src-tauri/src/icon_room/`, docs/features/icon-room.md.
 
 ### 3.5 Window Controls (Traffic Lights)
 - Default order: **Yellow (Minimize) · Green (Maximize) · Red (Close)**, left-to-right. Options: Green · Yellow · Red, and Red · Yellow · Green (Mac). Buttons sit directly on the title bar, never on a strip of their own (#80).
@@ -324,7 +330,7 @@ Lens runs on desks with two, three or more displays, often at different scaling 
 
 A surface or change is ready when every line holds:
 
-- [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers (§2, §4.1).
+- [ ] **Looks:** monochrome chrome, accent only through the tokens and only on what is on or selected, full-colour app icons, tabular numbers, Lens Magic shown as the Lens orb and no gradient icon bubbles (§2, §2.4, §4.1).
 - [ ] **Shape:** pop-outs flush and one shape with their bar or Dock, the same ×, closes on `Escape` and click-outside (§3.1).
 - [ ] **Feel:** every control declares a press weight; opens grow from their trigger; only transform and opacity animate; reduced motion respected (§5).
 - [ ] **Smooth:** every open runs on `--lens-ease-open` (`--lens-dur-open` / `--lens-dur-pop`) and every close on `--lens-ease-close` / `--lens-ease-exit`; nothing snaps open or shut, nothing feels sluggish, and the `motionOpenClose` test passes. Open and close it ten times fast on a real PC: no stutter, no queued animations, no flash on the last frame (§5.0).
