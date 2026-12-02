@@ -981,6 +981,12 @@
   gap: 10px;
   margin-top: 10px;
 }
+/* Sleep / Restart / Shut down under the Quick settings sliders: quiet, right-aligned. */
+.sh-quick-power {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
 .sh-quick-packs {
   display: flex;
   flex-wrap: wrap;

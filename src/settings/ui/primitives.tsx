@@ -213,7 +213,17 @@ export const Slider: React.FC<{
   useEffect(() => {
     if (!dragging.current) setLocal(value);
   }, [value]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // A value still waiting to commit when the page closes or switches is committed then, not lost.
+  const queued = useRef<number | null>(null);
+  const commit = useRef(onCommit);
+  commit.current = onCommit;
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      if (queued.current !== null) commit.current(queued.current);
+    },
+    [],
+  );
   const id = `sh-${label.replace(/\W+/g, "-").toLowerCase()}`;
   const pct = ((local - min) / (max - min || 1)) * 100;
   return (
@@ -235,7 +245,11 @@ export const Slider: React.FC<{
           const v = Number(e.target.value);
           setLocal(v);
           window.clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => onCommit(v), delay);
+          queued.current = v;
+          timer.current = window.setTimeout(() => {
+            queued.current = null;
+            commit.current(v);
+          }, delay);
         }}
         style={{ "--tux-fill": `${pct}%` } as React.CSSProperties}
       />

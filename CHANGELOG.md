@@ -8,6 +8,8 @@ up and migrates `%APPDATA%\LensUI` where it can.
 ## [Unreleased]
 
 ### Added
+- **Sleep, Restart and Shut down from the Dock's gear.** Settings' Quick page has the same quiet
+  power row as Quick Settings and Search. Restart and Shut down ask for a second click first.
 - **Theme looks: sixteen complete desktops.** Every look in the website's "Looks people build"
   gallery is now a built-in theme (Settings › Appearance › Browse all › **Looks**): Neon Tiles, Ember
   Terminal, Frost Glass, Quiet Hills, Sky Glass, Meadow Blue, Silk Bloom, Gel Candy, Dune Studio,
@@ -179,6 +181,9 @@ up and migrates `%APPDATA%\LensUI` where it can.
   before the model reads them.
 
 ### Fixed
+- **Settings you click stick.** A slider or picker that saves a moment after you let go no longer
+  undoes a switch you clicked in that moment, and closing Settings on the Dock (or changing page)
+  straight after a change still saves it.
 - **Snip leaves full-screen games alone.** With a full-screen game in front, Snip no longer puts
   its overlay over it (that knocked the game out of focus). It snips that screen straight to the
   clipboard and says so beside the Dock. If Windows won't let apps read the game, the note says

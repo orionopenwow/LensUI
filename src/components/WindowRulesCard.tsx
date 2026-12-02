@@ -112,9 +112,7 @@ export const WindowStylingCard: React.FC = () => {
       })
       .catch(() => {});
     loadPinned();
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    };
+    // A save still waiting when the card closes is left to run, so the last change isn't lost.
   }, [loadPinned]);
 
   // Optimistic: the UI shows the cleaned value at once; saving is debounced for the slider.

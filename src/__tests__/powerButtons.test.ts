@@ -28,8 +28,8 @@ describe("power buttons", () => {
     expect(src).not.toContain("title=");
   });
 
-  test("the top bar Search, the Dock search and Quick Settings all show them", () => {
-    for (const f of ["src/surfaces/CommandPaletteSurface.tsx", "src/dock/DockSearchDrawer.tsx", "src/surfaces/QuickSettingsSurface.tsx"]) {
+  test("the top bar Search, the Dock search, Quick Settings and the Dock gear's Settings all show them", () => {
+    for (const f of ["src/surfaces/CommandPaletteSurface.tsx", "src/dock/DockSearchDrawer.tsx", "src/surfaces/QuickSettingsSurface.tsx", "src/settings/pages/QuickPage.tsx"]) {
       expect(read(f)).toContain("<PowerButtons");
     }
   });

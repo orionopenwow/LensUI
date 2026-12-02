@@ -17,7 +17,7 @@ import { installKeyhookResponder } from "../shell/keyhookResponder";
 import { syncLivingTint } from "../themes/living/tint";
 import { useSurfaceExitAck } from "../ui/motion/useSurfaceTransition";
 import { readSchedule } from "../themes/schedule";
-import { applyPatch, diffConfig, mergePatch, type ConfigPatch } from "./configPatch";
+import { applyPatch, diffConfig, freshTop, mergePatch, rebaseEdit, type ConfigPatch } from "./configPatch";
 
 /** Sets `data-<key>` on the root, or removes it when the value is empty; untouched when unchanged. */
 function setRootFlag(root: HTMLElement, key: string, value: string) {
@@ -218,6 +218,22 @@ function flushSave() {
     }) as Promise<void>;
 }
 
+/** Sends a waiting save now instead of after the quiet moment. */
+export function flushSaveNow() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  flushSave();
+}
+
+// A pop-out that hides right after a click (Settings on the Dock closes when the pointer leaves)
+// sends its last change at once rather than leaving it to a timer the hidden page may slow down.
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushSaveNow();
+  });
+  window.addEventListener("pagehide", flushSaveNow);
+}
+
 /** Queues the change from `prev` to `next` (this window's settings before and after an edit). */
 export function queueSave(next: LensConfig, prev: LensConfig | null = null): Promise<void> {
   pendingPatch = mergePatch(pendingPatch, diffConfig(prev, next));
@@ -226,6 +242,23 @@ export function queueSave(next: LensConfig, prev: LensConfig | null = null): Pro
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, SAVE_QUIET_MS);
   });
+}
+
+/** How many recently shown copies of the settings a window remembers (see pickBase). */
+const SHOWN_COPIES = 32;
+
+/**
+ * The settings after an edit: only what `incoming` changed relative to the copy it was made from
+ * is laid over the newest settings (`prev`), so a control holding an older copy can't put back
+ * values changed since (configPatch.ts, "Which copy an edit was made from"). The result gets fresh
+ * top-level objects so the next edit can be traced to it.
+ */
+export function resolveEdit(incoming: LensConfig, prev: LensConfig | null, shownCopies: readonly LensConfig[]): LensConfig {
+  let next = rebaseEdit(incoming, prev, shownCopies);
+  // Keep the native titlebar color in step with the active pack, whichever surface changed the preset.
+  const surfaceHex = packById(next.theme.preset)?.base ?? "";
+  if ((next.theme.surfaceHex ?? "") !== surfaceHex) next = { ...next, theme: { ...next.theme, surfaceHex } };
+  return freshTop(next);
 }
 
 export function useLensState() {
@@ -289,19 +322,22 @@ export function useLensState() {
     }
   }, [config, winTheme]);
 
-  // The settings this window shows right now, for working out what an edit changed.
+  // The settings this window shows right now, and the last few copies it showed, for working out
+  // what an edit changed: an edit is compared with the copy it was made from (see pickBase).
   const shown = useRef<LensConfig | null>(null);
+  const copies = useRef<LensConfig[]>([]);
   shown.current = config;
+  if (config && copies.current[copies.current.length - 1] !== config) {
+    copies.current.push(config);
+    if (copies.current.length > SHOWN_COPIES) copies.current.shift();
+  }
 
   const updateConfig = useCallback(async (incoming: LensConfig) => {
-    // Keep the native titlebar color in step with the active pack, whichever surface changed the preset.
-    const surfaceHex = packById(incoming.theme.preset)?.base ?? "";
-    const next =
-      (incoming.theme.surfaceHex ?? "") === surfaceHex
-        ? incoming
-        : { ...incoming, theme: { ...incoming.theme, surfaceHex } };
     const prev = shown.current;
+    const next = resolveEdit(incoming, prev, copies.current);
     shown.current = next;
+    copies.current.push(next);
+    if (copies.current.length > SHOWN_COPIES) copies.current.shift();
     setConfig(next);
     await queueSave(next, prev);
   }, []);

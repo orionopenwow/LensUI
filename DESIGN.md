@@ -367,6 +367,11 @@ reaching anyone again.
   middle of the screen after start-up or after a snip is escaped.
 - [ ] **A new window label has its capability** in `capabilities/default.json` (PR 201), and a
   settings change keeps old `config.json` files loading (defaults for every new field).
+- [ ] **A control builds its change from the settings it was shown and passes the whole copy to
+  `updateConfig`** (`{ ...config, x }`, or a helper that keeps untouched groups). useLensState
+  diffs each edit against the copy it came from (`pickBase` in `src/hooks/configPatch.ts`), so a
+  late commit can't put back newer values; never deep-copy settings before `updateConfig`. A
+  debounced control commits its last value when it unmounts instead of dropping it.
 - [ ] **The QA pass for the area** (§8 for looks, the feature's own checklist) is done and the PR
   says what was checked on a real PC and what was not.
 

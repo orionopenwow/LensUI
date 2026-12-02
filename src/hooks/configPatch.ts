@@ -72,3 +72,59 @@ export function applyPatch<T>(base: T, patch: ConfigPatch | null): T {
   }
   return out as T;
 }
+
+// ----- Which copy an edit was made from -----
+//
+// Controls build their change from the settings they were rendered with: `updateConfig({ ...config,
+// x })`. A control whose closure is older than the newest settings (a slider that commits 140 ms
+// after the last drag, a picker that applies once clicks settle, a handler kept in a ref) used to
+// hand over a copy that still held the old values of everything changed since. Diffed against the
+// newest settings, those old values went out as changes too: drag a slider, click a switch, and
+// the slider's late commit switched it back. That is the "I clicked it and it didn't stick" bug.
+//
+// The fix: diff an edit against the copy it was made from. Every copy a window shows gets its own
+// top-level objects (`freshTop`), and an edit keeps the objects it didn't touch (`{ ...config }`),
+// so the copy whose objects the edit still holds is the one it came from (`pickBase`).
+
+const freshValue = (v: unknown): unknown => (Array.isArray(v) ? [...v] : isObject(v) ? { ...v } : v);
+
+/** A copy of `c` whose top-level objects and arrays are new (their contents are shared). */
+export function freshTop<T>(c: T): T {
+  if (!isObject(c)) return c;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(c)) out[k] = freshValue(v);
+  return out as T;
+}
+
+/**
+ * The copy in `shownCopies` (oldest first) that `next` was built from: the one whose top-level
+ * objects `next` still holds the most of, newest on a tie. Null when `next` holds none of them (a
+ * deep copy): the caller then falls back to the newest copy.
+ */
+export function pickBase<T>(next: T, shownCopies: readonly T[]): T | null {
+  if (!isObject(next)) return null;
+  let best: T | null = null;
+  let bestScore = 0;
+  for (const copy of shownCopies) {
+    if (!isObject(copy)) continue;
+    let score = 0;
+    for (const [k, v] of Object.entries(next)) {
+      if (typeof v === "object" && v !== null && copy[k] === v) score++;
+    }
+    if (score > 0 && score >= bestScore) {
+      best = copy;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/**
+ * `incoming` (an edit) as a change to `newest`: what the edit changed relative to the copy it was
+ * made from, laid over the newest settings. With nothing shown yet, `incoming` as it is.
+ */
+export function rebaseEdit<T>(incoming: T, newest: T | null, shownCopies: readonly T[]): T {
+  if (!newest) return incoming;
+  const base = pickBase(incoming, shownCopies) ?? newest;
+  return applyPatch(newest, diffConfig(base, incoming));
+}

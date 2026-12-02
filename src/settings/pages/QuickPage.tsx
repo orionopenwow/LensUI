@@ -30,6 +30,7 @@ import { FillSlider } from "../ui/FillSlider";
 import { HeroTile, Section } from "../ui/primitives";
 import type { PageProps } from "./common";
 import { oops, quiet } from "../../ui/oops";
+import { PowerButtons } from "../../ui/PowerButtons";
 
 /** Every tile the Quick page can show. Order and visibility are the person's (saved per PC). */
 export const QUICK_TILES = ["wifi", "bluetooth", "dark", "night", "focus", "power", "autohide", "startup"] as const;
@@ -315,6 +316,10 @@ export const QuickPage: React.FC<PageProps> = ({ config, updateConfig }) => {
             disabled={!qs}
             onCommit={(v) => invoke("set_brightness_cmd", { level: v }).then(refresh).catch(() => flash("Couldn't change the brightness."))}
           />
+        </div>
+        {/* Sleep, Restart and Shut down from the Dock's gear. Restart and Shut down ask first. */}
+        <div className="sh-quick-power">
+          <PowerButtons where="Settings" onDone={() => void invoke("hide_surface", { label: "settings" }).catch(quiet)} />
         </div>
       </Section>
 

@@ -22,7 +22,17 @@ export function useStylePick(config: LensConfig, apply: (next: LensConfig) => vo
   const latest = useRef({ config, apply });
   latest.current = { config, apply };
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const queued = useRef<string | null>(null);
+  // Closing Settings (or leaving the page) before the picks settle still applies the last pick.
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      const id = queued.current;
+      const { config: c, apply: a } = latest.current;
+      if (id && dockStyleOf(c) !== id) a(configForStyle(c, id));
+    },
+    [],
+  );
   // Once the config shows the picked style, the local pick is no longer needed.
   const current = dockStyleOf(config);
   useEffect(() => {
@@ -31,8 +41,10 @@ export function useStylePick(config: LensConfig, apply: (next: LensConfig) => vo
 
   const pick = (id: string) => {
     setPending(id);
+    queued.current = id;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      queued.current = null;
       const { config: c, apply: a } = latest.current;
       if (dockStyleOf(c) !== id) a(configForStyle(c, id));
     }, STYLE_SETTLE_MS);
