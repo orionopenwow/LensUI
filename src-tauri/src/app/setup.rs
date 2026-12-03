@@ -37,8 +37,10 @@ pub(crate) fn apply_win11_obsidian_backdrop(window: &tauri::WebviewWindow, _acry
 pub(crate) fn apply_win11_obsidian_backdrop(_window: &tauri::WebviewWindow, _acrylic: bool) {}
 
 /// Surfaces that may be marked `"create": false` in tauri.conf.json and built on first use.
-pub(crate) const LAZY_LABELS: [&str; 10] = [
+pub(crate) const LAZY_LABELS: [&str; 11] = [
     "cleaner",
+    // Lens setup, full screen: built at start-up only when the setup is due, else on first use.
+    "setup",
     "settings",
     "palette",
     "widgets",
@@ -107,7 +109,16 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
         position_settings_docked(app, &cfg, dock_w);
         return;
     }
-    if let Ok(Some(mon)) = lens_monitor(app, &cfg.func.target_monitor) {
+    // Built on first use: on the display it was invoked from (app/invoker.rs).
+    if let Some(mon) = crate::app::invoker::invoking_monitor(app, &cfg.func.target_monitor) {
+        place_by_rule(&cfg, label, win, &mon);
+    }
+}
+
+/// Places a surface that has a fixed spot on its display (the Widget drawer, Quick settings) on
+/// `mon`. Others are left alone (palette: centred by its config; anchored opens place themselves).
+pub(crate) fn place_by_rule(cfg: &LensConfig, label: &str, win: &tauri::WebviewWindow, mon: &tauri::window::Monitor) {
+    {
         let (pos, size, work) = (mon.position(), mon.size(), mon.work_area());
         let info = win_monitors::MonitorInfo {
             id: String::new(),
@@ -135,8 +146,9 @@ pub(crate) fn first_open_setup(app: &AppHandle, label: &str, win: &tauri::Webvie
             _ => None, // palette: centred by its config; anchored opens position it themselves
         };
         if let Some(r) = rect {
-            let _ = win.set_size(PhysicalSize::new(r.w, r.h));
-            let _ = win.set_position(PhysicalPosition::new(r.x, r.y));
+            // Twice: a move onto a display with other scaling is rescaled on the way (B-62).
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
+            crate::app::place::place_window(win, r.x, r.y, r.w, r.h);
         }
     }
 }
@@ -202,26 +214,47 @@ where
     None
 }
 
+/// How long the start-up windows wait for the Dock and Top Bar before being built anyway.
+const CORE_FIRST_LIMIT: Duration = Duration::from_secs(25);
+/// After the reveal, before the first start-up window is built.
+const REVEAL_SETTLE: Duration = Duration::from_millis(1500);
+/// Between two start-up window builds.
+const BETWEEN_BUILDS: Duration = Duration::from_millis(200);
+
+pub(crate) fn core_surfaces_ready() -> bool {
+    let set = surface_ready_set().lock().unwrap_or_else(|e| e.into_inner());
+    set.contains("dock") && set.contains("topbar")
+}
+
 /// How long one start-up window build may take before the next one is started anyway.
 const LAZY_BUILD_LIMIT: Duration = Duration::from_secs(20);
 
-/// Shows Control Center on launch (once), whichever of setup and the start-up window thread gets
-/// there first.
-fn show_settings_on_launch(handle: &AppHandle) {
-    static SHOWN: AtomicBool = AtomicBool::new(false);
-    let Some(win) = handle.get_webview_window("settings") else {
-        return;
-    };
-    if SHOWN.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        return;
-    }
-    let _ = win.show();
-    let _ = win.set_focus();
-    let _ = handle.emit("lens://settings-open", true);
+/// The setup is due (first launch or a new version): its full-screen window opens by itself.
+fn show_setup_on_launch(handle: &AppHandle) {
+    let h = handle.clone();
+    let _ = handle.run_on_main_thread(move || {
+        let st = h.state::<crate::app::AppState>();
+        crate::commands::surfaces::open_surface(h.clone(), st, "setup".into());
+    });
 }
 
 /// Builds the start-up windows in `labels`, one at a time, off the main thread.
 fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
+    // The Dock and Top Bar first: each start-up window is a WebView2 page of its own, and building
+    // a dozen of them at once kept the Dock and Top Bar from loading for many seconds on a busy PC
+    // (2026-12-01). Wait until Lens has taken over the desktop, or CORE_FIRST_LIMIT at most, and
+    // then a moment more: the reveal itself (three pages shown, the bar taken away) runs on the
+    // main thread, and a WebView build right then kept the start-up bar on screen for seconds.
+    let waited = std::time::Instant::now();
+    while waited.elapsed() < CORE_FIRST_LIMIT && !crate::app::loadguard::revealed() {
+        thread::sleep(Duration::from_millis(50));
+    }
+    thread::sleep(REVEAL_SETTLE);
+    eprintln!(
+        "[Lens UI] Dock and Top Bar {} after {:.1}s; building the other windows.",
+        if core_surfaces_ready() { "ready" } else { "still loading" },
+        waited.elapsed().as_secs_f64()
+    );
     let mut all_built = true;
     for &label in labels {
         // Claim the label first: a first-use build (`ensure_window`) started from another thread at
@@ -242,8 +275,15 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
             let _ = tx.send(());
         });
         let built = rx.recv_timeout(LAZY_BUILD_LIMIT).is_ok();
-        if built && label == "settings" {
-            show_settings_on_launch(handle);
+        // A breath between builds, so clicks, hides and the Dock's own work get the main thread.
+        thread::sleep(BETWEEN_BUILDS);
+        if built && label == "setup" {
+            // After Lens has taken over the desktop, never over a half-started one.
+            let waited = std::time::Instant::now();
+            while !crate::app::loadguard::revealed() && waited.elapsed() < Duration::from_secs(60) {
+                thread::sleep(Duration::from_millis(100));
+            }
+            show_setup_on_launch(handle);
         }
         if !built {
             all_built = false;
@@ -251,7 +291,9 @@ fn build_lazy_windows(handle: &AppHandle, labels: &[&'static str]) {
             crate::tester::log("warn", "setup", &format!("{label} window build is slow"));
         }
     }
-    // Signal for the failsafe E2E (webview-killed): the main thread is no longer building windows.
+    // An update swap: the old Lens steps aside when this one takes over the desktop
+    // (app::loadguard reveal signals it), not before.
+    crate::source_update::catch_up_after_swap();
     if all_built {
         eprintln!("[Lens UI] Start-up windows built.");
     } else {
@@ -276,7 +318,17 @@ pub(crate) fn run_setup(
 
     // The Dock, Top Bar and desktop tab exist from tauri.conf.json; watch them from the start, so
     // nothing later in setup can keep them from being guarded (B-31).
+    // Names whatever holds the main thread, and keeps the load guard from reloading pages that
+    // only could not answer because of it.
+    // The centred loading bar first: the only thing on screen until Lens takes over the desktop.
+    crate::app::boot::show(&handle);
+    crate::app::mainwatch::start(&handle);
     crate::app::loadguard::start(&handle);
+    // Hold to size: the caption engine opens the size flyout through this handle.
+    crate::commands::size_flyout::init(&handle);
+    // 0.6: retired wallpaper scenes and living packs become Backdrop Lab presets, once, before any
+    // wallpaper window reads its settings (docs/plans/backdrops-0.6.md).
+    crate::backdrop_migration::run_once(&initial_config.theme.preset);
 
     // Windows marked "create": false in tauri.conf.json: build them now unless on-demand windows
     // are enabled. They are built on a background thread, one after the other, never inside
@@ -288,26 +340,51 @@ pub(crate) fn run_setup(
         .iter()
         .copied()
         .filter(|&label| {
+            if label == "setup" {
+                // Never in the middle of an update switch: the person was using Lens a second ago.
+                let swapping = std::env::var_os(crate::source_update::SWAP_READY_ENV).is_some();
+                return !swapping && crate::commands::setup_flow::setup_due(&initial_config);
+            }
             // Lens Command and Lens Cleaner are always built on first use.
             label != "command"
                 && label != "cleaner"
                 && label != "testerhub"
                 && label != "studio"
-                && (!initial_config.func.lazy_windows
-                    || (label == "settings" && crate::commands::setup_flow::setup_due(&initial_config)))
+                && !initial_config.func.lazy_windows
         })
         .collect();
     let lazy_handle = handle.clone();
     thread::spawn(move || build_lazy_windows(&lazy_handle, &lazy));
 
-    // Apply initial taskbar preference (OFF by default) & condense native desktop icons into the Left-Middle Folder
-    set_native_taskbar_hidden(initial_config.func.hide_native_taskbar);
-    set_desktop_icons_hidden(true);
+    // Apply initial taskbar preference (OFF by default). The native desktop icons stay where they
+    // are: Lens only shows its Desktop tab, and the icons are tucked away only when the person
+    // asks (the tab's right-click or the drawer's Condense). Showing them here also repairs a
+    // run that ended with them hidden and no chance to restore them.
+    // The taskbar goes only when Lens takes over the desktop in one step, Dock and Top Bar shown
+    // at the same moment (app::loadguard reveal); until then Windows looks as it did.
+    if !initial_config.func.hide_native_taskbar {
+        set_native_taskbar_hidden(false);
+    }
+    set_desktop_icons_hidden(false);
 
-    // Start innate Lens DWM Hook Engine (retroactive + active Win32 borders/titlebars/roundness/opacity)
-    apply_theme_to_system(&initial_config, false);
-    if initial_config.func.injected_hook {
-        win_dwm_engine::start_dwm_hook_engine();
+    // Window styling (borders, title bars, roundness, the window buttons) starts when Lens takes over
+    // the desktop, so other apps' windows change once, in the same moment as everything else, and
+    // during an update switch they keep the old Lens's identical styling until then (DESIGN.md §9.4).
+    {
+        let styling = initial_config.clone();
+        crate::app::loadguard::on_reveal(&handle, move |_| {
+            // Lens DWM Hook Engine (retroactive + active Win32 borders/titlebars/roundness/opacity)
+            apply_theme_to_system(&styling, false);
+            if styling.func.injected_hook {
+                win_dwm_engine::start_dwm_hook_engine();
+            }
+            // Native Win32 pixel-matched Green·Yellow·Red Caption Engine (Chrome, Electron, Explorer…)
+            #[cfg(windows)]
+            {
+                win_caption_engine::set_caption_engine_config(&styling.window_controls, styling.theme.border_radius);
+                win_caption_engine::start_caption_engine();
+            }
+        });
     }
 
     // Event-driven window tracking: pushes the window list to every surface the moment it
@@ -339,12 +416,6 @@ pub(crate) fn run_setup(
         });
     }
 
-    // Start native Win32 pixel-matched Green·Yellow·Red Caption Engine (works on Chrome, Electron, Explorer, Notepad!)
-    #[cfg(windows)]
-    {
-        win_caption_engine::set_caption_engine_config(&initial_config.window_controls, initial_config.theme.border_radius);
-        win_caption_engine::start_caption_engine();
-    }
 
     // Refresh the Windhawk mod only if the person installed it earlier (never installs it).
     let _ = sync_lens_windhawk_mod(
@@ -363,6 +434,8 @@ pub(crate) fn run_setup(
     // Dock, top bar and desktop tab stay hidden until their pages report ready (B-21); the load
     // guard watching them was started at the top of setup.
     position_dock_and_bars(&handle, &initial_config);
+    // Desktop icons clear of the bars: its own thread, which waits for the Dock and Top Bar.
+    crate::icon_room::start(&handle);
 
     // Shell mode: start the user's startup apps, then mark the boot good after ~20 s.
     if running_as_shell {
@@ -378,12 +451,23 @@ pub(crate) fn run_setup(
     });
     // Crash-loop guard: this start counts as good once the UI has been up for a while.
     crate::app::safe_start::mark_started_when_up();
+    // An old WebView2 runtime gets one notice (Lens still starts).
+    crate::app::webview_check::check(&handle);
     // Lens Cleaner: snapshot / low-space alert / weekly SAFE clean, each off until turned on.
     crate::commands::cleaner::start_background(handle.clone());
     // ThumbDesk: the badge on its Dock icon (idle unless it's installed and pinned).
     crate::commands::thumbdesk::start_badge(handle.clone());
     // Desktop widgets (off by default): the host window just above the desktop.
     crate::commands::desktop_widgets::start(handle.clone());
+    // Lens Mobile and camera gestures (both off by default): serve / watch only if left on.
+    {
+        let h = handle.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(6));
+            crate::mobile::start_if_enabled(&h);
+            crate::commands::mobile::watch_gestures(&h);
+        });
+    }
 
     // Auto-tiling + workspaces (both default off; inert until enabled)
     {
@@ -447,11 +531,8 @@ pub(crate) fn run_setup(
         start_clipboard_with_events(&handle);
     }
 
-    // Show Control Center on launch so the user can immediately customize Lens. It is built on
-    // the start-up window thread (see above), so it is shown from there once it exists.
-    if handle.get_webview_window("settings").is_some() {
-        show_settings_on_launch(&handle);
-    }
+    // Settings no longer opens by itself on every start (DESIGN.md §9.4): a start shows nothing
+    // but the loading bar and then the desktop. It is built hidden and opens from the Dock.
     eprintln!("[Lens UI] Setup complete!");
 
     crate::app::tray::build_tray(app)?;
@@ -491,7 +572,7 @@ pub(crate) fn run_setup(
                 Shortcut::new(Some(Modifiers::ALT), code),
                 move |_app, _s, ev| {
                     if ev.state == ShortcutState::Pressed {
-                        let _ = h.emit("lens://dock-activate-index", (i + 1) as u32);
+                        let _ = h.emit_to("dock", "lens://dock-activate-index", (i + 1) as u32);
                     }
                 },
             );
@@ -600,6 +681,9 @@ pub(crate) fn run_setup(
 
     // Apps asking for attention (FlashWindowEx): the Dock shows them like the taskbar would.
     crate::attention::start(handle.clone());
+
+    // Spotify opening: ask once whether Lens Music should cover it (then do so if the answer was yes).
+    crate::music::spotify_overlay::start(&handle);
 
     // Background thread: theme sync, Top Bar / Dock auto-hide, click-through, desktop tab.
     crate::app::watcher::spawn_watcher(

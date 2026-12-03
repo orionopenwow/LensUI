@@ -5,6 +5,7 @@ import { allPacks, applyThemePack } from "../themes/packs";
 import { executeNaturalLanguagePlan, parseNaturalLanguageActions } from "../utils/nlActionRouter";
 import { rankItems, specialItems, type RankedItem, type SearchItem } from "./engine";
 import { SETTINGS_PAGES } from "./settingsIndex";
+import { browseCategory, inCategory, parseChip, tabCompletion, type Category } from "./quick";
 import { loadUsage, onUsageLoaded, recordUsage } from "./usage";
 import type { CalcResult } from "./calc";
 import type * as Gen from "../types/generated";
@@ -43,6 +44,10 @@ export interface UnifiedSearch {
   /** Runs an item, or arms it first if it needs confirmation. Returns true if it ran. */
   activate: (item: SearchItem) => boolean;
   calc: CalcResult | null;
+  /** The filter chip typed at the start of the box ("Files: …"), if any. */
+  category: Category | null;
+  /** What Tab turns the box into (search-0.6.md A1), or null. */
+  completion: string | null;
 }
 
 // ---- data shared by every surface in this window ----
@@ -149,7 +154,9 @@ export function useUnifiedSearch(query: string, opts: UnifiedSearchOptions): Uni
   const [armedKey, setArmedKey] = useState<string | null>(null);
   const optsRef = useRef(opts);
   optsRef.current = opts;
-  const q = query.trim();
+  // "Files: budget" searches files for "budget" (search-0.6.md A2).
+  const { category, text } = useMemo(() => parseChip(query), [query]);
+  const q = text.trim();
 
   useEffect(() => {
     loadUsage();
@@ -299,6 +306,8 @@ export function useUnifiedSearch(query: string, opts: UnifiedSearchOptions): Uni
   }, [windows, config, updateConfig, appsCache, homeCache, scriptsCache]);
 
   const { results, calc } = useMemo(() => {
+    // A chip with nothing after it lists everything in that category (search-0.6.md C2).
+    if (!q && category) return { results: browseCategory(baseItems, category).map((i) => ({ ...i, score: 0 })), calc: null };
     if (!q) return { results: [] as RankedItem[], calc: null };
     const special = specialItems(q, handlers);
     if (special.exclusive) {
@@ -337,8 +346,11 @@ export function useUnifiedSearch(query: string, opts: UnifiedSearchOptions): Uni
         });
       }
     }
-    return { results: rankItems(q, items.filter((i) => coreAppMatches(q, i)), { limit: limit ?? 40 }), calc: special.calc };
-  }, [q, baseItems, fileHits, handlers, config, updateConfig, surface, limit]);
+    const ranked = rankItems(q, items.filter((i) => coreAppMatches(q, i) && inCategory(i, category)), { limit: limit ?? 40 });
+    return { results: ranked, calc: category ? null : special.calc };
+  }, [q, category, baseItems, fileHits, handlers, config, updateConfig, surface, limit]);
+
+  const completion = useMemo(() => tabCompletion(query, results), [query, results]);
 
   const activate = useCallback(
     (item: SearchItem): boolean => {
@@ -358,5 +370,5 @@ export function useUnifiedSearch(query: string, opts: UnifiedSearchOptions): Uni
     [armedKey, query]
   );
 
-  return { results, armedKey, activate, calc };
+  return { results, armedKey, activate, calc, category, completion };
 }

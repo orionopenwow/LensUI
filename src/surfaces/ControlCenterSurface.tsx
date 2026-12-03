@@ -1,4 +1,7 @@
 import React, { Suspense, startTransition, useEffect, useRef, useState } from "react";
+import { ConnectAiHost } from "../lensmagic/ConnectAiHost";
+import { DRAWER_WIDGETS, toggleWidget } from "../settings/widgetAccess";
+import { Hint } from "../ui/Hint";
 import { topBarEnabled, withTopBarEnabled } from "../topbar/enabled";
 import { FlyoutClose } from "../ui/FlyoutClose";
 import { HookStatus } from "../components/HookStatus";
@@ -27,7 +30,6 @@ import { AltDragCard } from "../components/AltDragCard";
 import { AppSummonCard } from "../components/AppSummonCard";
 import { UpdatesCard } from "../components/UpdatesCard";
 import { CrashReportsCard } from "../components/CrashReportsCard";
-import { PlaygroundCard } from "../components/PlaygroundCard";
 import { AiCard } from "../components/AiCard";
 import { CommandCard } from "../components/CommandCard";
 import { ClipboardCard } from "../components/ClipboardCard";
@@ -76,8 +78,6 @@ import { useLensState, useRunningWindows, useSurfaceGlide } from "../hooks/useLe
 import { TrafficLights } from "../components/TrafficLights";
 import { RotaryDial } from "../components/RotaryDial";
 import { PillFillBar } from "../components/PillFillBar";
-import { SetupWizard } from "../components/SetupWizard";
-import { setupReason, type SetupStatus } from "../setup/flow";
 import { ThemeTab } from "../themeux/ThemeTab";
 // Backdrop Lab embed (src/studio/backdrop): loads only once scrolled into view (CreatorSlot).
 import { CreatorSlot } from "../studio/backdrop/ui/CreatorSlot";
@@ -92,6 +92,7 @@ import { PAGE_COMPONENTS } from "../settings/pages";
 import { GuideDrawer } from "../guide/GuideDrawer";
 import { openGuide } from "../guide/coach";
 import { SettingsNav, PageIcon } from "../settings/SettingsNav";
+import { SettingsUpdateBanner } from "../update/SettingsUpdateBanner";
 // Simple-mode cards load only when Simple mode shows them, so Advanced pays nothing for them.
 const SimpleView = React.lazy(() => import("../settings/simple/SimpleView").then((m) => ({ default: m.SimpleView })));
 import { MoreOptions } from "../settings/simple/MoreOptions";
@@ -183,28 +184,15 @@ export const ControlCenterSurface: React.FC = () => {
   }, [tab, section]);
   // Sticky page header gets a hairline once the page scrolls.
   const [stuck, setStuck] = useState(false);
-  const [showWizardManual, setShowWizardManual] = useState(false);
-  // Lens setup (docs/SETUP.md): first launch, once per new version, or when the launcher asks.
-  const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
-  const [setupDismissed, setSetupDismissed] = useState(false);
+  // Lens setup has its own full-screen window (src/setup/SetupSurface.tsx, docs/SETUP.md).
+  const openSetup = () => void invoke("open_surface", { label: "setup" }).catch(oops("open Lens setup"));
   useEffect(() => {
-    let alive = true;
-    invoke<SetupStatus>("setup_status_cmd")
-      .then((st) => alive && setSetupStatus(st))
-      .catch(quiet); // no status: setup simply isn't offered this time
-    const un = listen("lens://setup-open", () => setShowWizardManual(true));
+    const un = listen("lens://setup-open", () => openSetup());
     return () => {
-      alive = false;
       un.then((f) => f()).catch(quiet);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const autoReason = setupDismissed
-    ? null
-    : setupStatus
-      ? setupReason(setupStatus)
-      : config?.onboardingCompleted === false
-        ? "first"
-        : null;
   const [topProcesses, setTopProcesses] = useState<ProcessEntry[]>([]);
   const [cpuHistory, setCpuHistory] = useState<number[]>([18, 22, 20, 26, 24, 29, 25, 21, 24, 28, 26, 23]);
   const [monitorMode, setMonitorMode] = useState<"windows" | "processes">("windows");
@@ -387,28 +375,13 @@ export const ControlCenterSurface: React.FC = () => {
 
   return (
     <div ref={shellRef} className={`cc-shell lens-glass lens-glide-dock ${glidePhase}`}>
-      {(showWizardManual || autoReason) && (
-        <SetupWizard
-          config={config}
-          winTheme={winTheme}
-          reason={showWizardManual ? "first" : autoReason ?? "first"}
-          version={setupStatus?.version ?? ""}
-          seenVersion={setupStatus?.seenVersion ?? config?.setupSeenVersion ?? ""}
-          onUpdateConfig={updateConfig}
-          onApplyMasterTheme={applyMasterTheme}
-          onFinish={() => {
-            setShowWizardManual(false);
-            setSetupDismissed(true);
-          }}
-        />
-      )}
       <div className="cc-body">
         <SettingsNav
           page={navTab}
           mode={mode}
           onMode={setMode}
           onNavigate={navigate}
-          onWizard={() => setShowWizardManual(true)}
+          onWizard={openSetup}
         />
 
         <main className="cc-content" ref={contentRef} onScroll={(e) => setStuck(e.currentTarget.scrollTop > 4)}>
@@ -425,9 +398,20 @@ export const ControlCenterSurface: React.FC = () => {
               ?
             </button>
             <FlyoutClose pinned inline label="Close Settings" onClose={() => invoke("hide_surface", { label: "settings" }).catch(oops("close Settings"))} />
+            {/* Restart to update on every page, pinned with the header: the Top Bar pill isn't
+                there for people who turn the Top Bar off. Hidden while there is no update. */}
+            <SettingsUpdateBanner onOpenUpdates={() => setTab("about#updates")} />
           </header>
           <div ref={stageRef} key={tab} className="lens-tab-stage" data-swap={swap.current.dir === "none" ? undefined : swap.current.dir}>
           {modeUnchosen(config) && <ModeHint mode={mode} onChoose={setMode} />}
+          <Hint
+            id="settings-intro"
+            title="Looking for something?"
+            className="sh-first-hint"
+            action={{ label: "Ask the Guide", onClick: () => void openGuide() }}
+          >
+            Every setting says what it changes. The Lens orb on the Top Bar answers "how do I…?" from anywhere, and the Guide can point at any setting for you.
+          </Hint>
           {simpleCards && (
             <Suspense fallback={<Skeleton label="Loading" shape="page" rows={2} className="sh-page-loading" />}>
             <SimpleView
@@ -767,6 +751,7 @@ export const ControlCenterSurface: React.FC = () => {
                 setFolderThemeChoice(next.folderStyle?.theme ?? "accent");
               }}
               onOpenTab={(t) => setTab(t)}
+              hideHero={simpleCards}
             />
           )}
           {tab === "appearance" && (
@@ -982,15 +967,6 @@ export const ControlCenterSurface: React.FC = () => {
 
           {tab === "desktop" && (
             <>
-              <div id="sec-living" className="sh-anchor">
-                <div className="cc-section-title">Living desktop</div>
-                <div className="cc-section-sub">
-                  Interactive and ambient scenes behind your desktop icons. Your wallpaper image is in
-                  Theme &amp; Look › Wallpaper.
-                </div>
-              </div>
-              <PlaygroundCard config={config} onUpdateConfig={updateConfig} />
-
               <div id="sec-sessions" className="sh-anchor">
                 <div className="cc-section-title">Desktop sessions</div>
                 <div className="cc-section-sub">
@@ -1194,12 +1170,7 @@ export const ControlCenterSurface: React.FC = () => {
               </div>
 
               <div className="cc-card">
-                {[
-                  { id: "clock", label: "Clock & Date" },
-                  { id: "telemetry", label: "Live System Telemetry (CPU / RAM / Uptime)" },
-                  { id: "quick-actions", label: "Quick Actions" },
-                  { id: "notes", label: "Persistent Quick Notes" },
-                ].map((w) => {
+                {DRAWER_WIDGETS.map((w) => {
                   const isOn = config.widgets.enabledWidgets.includes(w.id);
                   return (
                     <div className="cc-row" key={w.id}>
@@ -1208,9 +1179,7 @@ export const ControlCenterSurface: React.FC = () => {
                         type="button"
                         role="switch" aria-checked={!!(isOn)} aria-label={w.label} className={`cc-toggle ${isOn ? "on" : ""}`}
                         onClick={() => {
-                          const next = isOn
-                            ? config.widgets.enabledWidgets.filter((x) => x !== w.id)
-                            : [...config.widgets.enabledWidgets, w.id];
+                          const next = toggleWidget(config.widgets.enabledWidgets, w.id, !isOn);
                           updateConfig({
                             ...config,
                             widgets: { ...config.widgets, enabledWidgets: next },
@@ -1455,6 +1424,7 @@ export const ControlCenterSurface: React.FC = () => {
         </main>
       </div>
       <GuideDrawer config={config} context={{ surface: "settings", tab }} aiEnabled={!!config?.ai?.enabled} />
+      <ConnectAiHost config={config} updateConfig={updateConfig} requested={tab === "ai" && section === "connect"} />
       <ToastHost />
     </div>
   );

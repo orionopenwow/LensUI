@@ -1,13 +1,16 @@
 [package]
 name = "lens-ui"
-version = "0.3.0"
+version = "0.5.0"
 description = "Lens — a calm, themeable desktop shell for Windows 10 and 11"
 authors = ["Lens"]
 edition = "2021"
 
 [lib]
 name = "lens_ui_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# rlib only. Tauri's template also lists staticlib and cdylib, which only mobile builds use: on
+# Windows each one made the release build link and LTO-optimise all of Lens again, tripling the
+# long, quiet "lens-ui (530/532)" step and its memory use.
+crate-type = ["rlib"]
 
 [features]
 # Lens Mission Control (docs/MISSION_CONTROL.md): the maintainer's dev-only admin window.
@@ -30,6 +33,9 @@ png = "0.17"
 sysinfo = "0.33"
 # Lens Intelligence: HTTPS to Claude and loopback HTTP to local models (blocking client, rustls/ring).
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+# Lens Mobile: ChaCha20-Poly1305 for the sealed phone link and SHA-1 for the WebSocket handshake.
+# Already in the tree through rustls (same version), so nothing new is downloaded or linked.
+ring = "0.17"
 
 [target.'cfg(windows)'.dependencies]
 # The WebView2 COM types behind Tauri's webviews (same versions Tauri links, nothing new is
@@ -64,6 +70,7 @@ windows = { version = "0.58", features = [
     "Win32_System_Com",
     "Win32_System_Console",
     "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
     "Win32_System_Ole",
@@ -77,6 +84,7 @@ windows = { version = "0.58", features = [
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

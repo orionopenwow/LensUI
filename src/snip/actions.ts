@@ -36,7 +36,7 @@ export function disabledReason(id: ActionId, a: Availability): string | null {
     if (!a.ocrReady) return "Reading text…";
     if (!a.hasText) return "No text found in this snip";
   }
-  if (id === "translate" && !a.aiOn) return "Turn on Lens Intelligence to translate";
+  if (id === "translate" && !a.aiOn) return "Turn on Lens Magic to translate";
   return null;
 }
 

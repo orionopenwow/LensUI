@@ -28,7 +28,9 @@ fn changed(app: &AppHandle) -> Result<BrowserView, String> {
 
 /// Opens the Lens Browser window, optionally with a page in a new tab.
 #[tauri::command]
-pub async fn browser_open(app: AppHandle, url: Option<String>) -> Result<BrowserView, String> {
+pub async fn browser_open(app: AppHandle, url: Option<String>, source: Option<String>) -> Result<BrowserView, String> {
+    // The app the link came from, for link rules: the caller says, or the window in front.
+    let source = source.or_else(foreground_app);
     blocking(move || {
         host::ensure_window(&app)?;
         host::start_maintenance(app.clone());
@@ -37,14 +39,54 @@ pub async fn browser_open(app: AppHandle, url: Option<String>) -> Result<Browser
                 Some(Address::Url(x)) | Some(Address::Search(x)) => x,
                 _ => return Err("Lens Browser can only open web pages.".into()),
             };
-            let active = rt().state.active_tab.clone();
-            rt().state.open_tab(&target, None, active.as_deref(), host::now())?;
+            // Link rules: "links from Slack go to Work", "github.com goes to Code".
+            let routed = {
+                let r = rt();
+                crate::browser::model::route_link(&r.state.settings.link_rules, &target, source.as_deref()).map(str::to_string)
+            };
+            match routed {
+                Some(space) => {
+                    rt().state.open_tab(&target, Some(&space), None, host::now())?;
+                }
+                None => {
+                    let active = rt().state.active_tab.clone();
+                    rt().state.open_tab(&target, None, active.as_deref(), host::now())?;
+                }
+            }
         } else if rt().state.active_tab.is_none() {
             let t = rt().state.tabs.iter().max_by_key(|t| t.last_active_ms).map(|t| t.id.clone());
             if let Some(t) = t {
                 rt().state.activate(&t, host::now())?;
             }
         }
+        changed(&app)
+    })
+    .await
+}
+
+/// The program in front when a link arrives from outside (not Lens itself), lower-cased.
+fn foreground_app() -> Option<String> {
+    crate::win_windows::list_running_windows()
+        .into_iter()
+        .find(|w| w.is_focused)
+        .map(|w| w.process_name.to_lowercase())
+        .filter(|p| !p.is_empty() && !p.starts_with("lens-ui"))
+}
+
+/// Adds a link rule ("domain" | "contains" | "app" → space). Returns the browser view.
+#[tauri::command]
+pub async fn browser_link_rule_add(app: AppHandle, when: String, value: String, space: String) -> Result<BrowserView, String> {
+    blocking(move || {
+        rt().state.add_link_rule(&when, &value, &space)?;
+        changed(&app)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn browser_link_rule_remove(app: AppHandle, id: String) -> Result<BrowserView, String> {
+    blocking(move || {
+        rt().state.settings.link_rules.retain(|r| r.id != id);
         changed(&app)
     })
     .await
@@ -367,6 +409,8 @@ pub async fn browser_settings_set(app: AppHandle, settings: BrowserSettings) -> 
             let mut r = rt();
             r.state.settings = settings;
             r.state.repair_settings();
+            r.state.repair_link_rules();
+            crate::browser::blocklist::publish(r.state.settings.block_trackers, &r.state.settings.blocking_allow);
         }
         let op = host::menu_op();
         let views: Vec<_> = rt().views.values().cloned().collect();
@@ -382,7 +426,7 @@ pub async fn browser_settings_set(app: AppHandle, settings: BrowserSettings) -> 
 #[tauri::command]
 pub async fn browser_page(op: String, tab: Option<String>) -> Result<Value, String> {
     blocking(move || {
-        if !matches!(op.as_str(), "snapshot" | "readable" | "status") {
+        if !matches!(op.as_str(), "snapshot" | "readable" | "status" | "compact") {
             return Err("Unknown page op.".into());
         }
         let (_, view) = host::view_for(tab.as_deref())?;
@@ -393,10 +437,37 @@ pub async fn browser_page(op: String, tab: Option<String>) -> Result<Value, Stri
 
 /// Context-menu choices made inside the active page since the last call.
 #[tauri::command]
-pub async fn browser_events() -> Result<Value, String> {
-    blocking(move || match host::active_view() {
-        Some((_, view)) => host::eval_op(&view, json!({ "op": "events" }), Duration::from_millis(800)),
-        None => Ok(json!([])),
+pub async fn browser_events(app: AppHandle) -> Result<Value, String> {
+    blocking(move || {
+        let active = host::active_view();
+        // Split view: the page beside the active one is asked too. A press inside it makes it
+        // the active tab, and its own events (a shortcut pressed there) count from then on.
+        let partner = {
+            let r = rt();
+            active.as_ref().and_then(|(id, _)| r.state.split_partner(id)).and_then(|p| r.views.get(&p).cloned().map(|v| (p, v)))
+        };
+        if let Some((pid, pview)) = partner {
+            if let Ok(Value::Array(evs)) = host::eval_op(&pview, json!({ "op": "events" }), Duration::from_millis(500)) {
+                if evs.iter().any(|e| e.get("action").and_then(Value::as_str) == Some("focus")) {
+                    let now = host::now();
+                    let _ = rt().state.activate(&pid, now);
+                    host::save(&rt());
+                    host::emit_state(&app);
+                    let rest: Vec<Value> = evs.into_iter().filter(|e| e.get("action").and_then(Value::as_str) != Some("focus")).collect();
+                    return Ok(Value::Array(rest));
+                }
+            }
+        }
+        match active {
+            Some((_, view)) => {
+                let v = host::eval_op(&view, json!({ "op": "events" }), Duration::from_millis(800))?;
+                Ok(match v {
+                    Value::Array(evs) => Value::Array(evs.into_iter().filter(|e| e.get("action").and_then(Value::as_str) != Some("focus")).collect()),
+                    other => other,
+                })
+            }
+            None => Ok(json!([])),
+        }
     })
     .await
 }
@@ -407,7 +478,7 @@ const AGENT_TAINT: &str = "browser-agent";
 /// The browser's own classification, then the shared agent-safety gate on top of it: look-alike
 /// sites, steps planned from a page that hides instructions, and the hard blocks. Returns the
 /// combined decision and the gate's reasons for the card.
-fn checked(action: &PageAction, caps: &Capabilities, page_url: Option<&str>) -> (Decision, Vec<crate::ai::SafetyNote>) {
+pub(crate) fn checked(action: &PageAction, caps: &Capabilities, page_url: Option<&str>) -> (Decision, Vec<crate::ai::SafetyNote>) {
     use crate::agentsafe::gate;
     let own = gating::classify(action, caps);
     let (word, field, target_url) = gating::gate_question(action, &own);
@@ -601,7 +672,7 @@ pub async fn browser_agent_act(app: AppHandle, req: ActRequest) -> Result<ActRes
 /// Wraps page text as untrusted data for a model prompt.
 ///
 /// The text is scanned first: spans that hide or smuggle instructions are set aside (the model
-/// never sees them; they are listed in Settings › AI & Command › Agent safety), and what the
+/// never sees them; they are listed in Settings › Lens Magic › Agent safety), and what the
 /// scan found is remembered so the agent's next steps on this page are checked against it.
 #[tauri::command]
 pub fn browser_untrusted(app: AppHandle, url: String, text: String) -> String {
@@ -656,6 +727,65 @@ pub async fn browser_pip() -> Result<bool, String> {
         let (_, view) = host::view_for(None)?;
         let v = host::eval_op(&view, json!({ "op": "pip" }), Duration::from_secs(2))?;
         Ok(v.get("ok").and_then(Value::as_bool).unwrap_or(false))
+    })
+    .await
+}
+
+/// An area of the page in the page's own CSS pixels (from the Magic snip flyout).
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq)]
+pub struct PageRect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// Turns a page area into screen pixels: the page's top-left on screen (`origin`, physical px),
+/// its size (`view`, physical px) and the page's `devicePixelRatio` (display scale × page zoom).
+/// The result never leaves the page's own box, whatever the page reports, so a page can't make
+/// Lens capture another window. `None` when nothing of it is on the page.
+pub fn magic_screen_rect(origin: (i32, i32), view: (u32, u32), r: PageRect, dpr: f64) -> Option<crate::snip::geom::Rect> {
+    let dpr = if dpr.is_finite() && dpr > 0.1 && dpr < 16.0 { dpr } else { 1.0 };
+    if ![r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let (vw, vh) = (view.0 as f64, view.1 as f64);
+    let x0 = (r.x * dpr).floor().clamp(0.0, vw);
+    let y0 = (r.y * dpr).floor().clamp(0.0, vh);
+    let x1 = ((r.x + r.w.max(0.0)) * dpr).ceil().clamp(0.0, vw);
+    let y1 = ((r.y + r.h.max(0.0)) * dpr).ceil().clamp(0.0, vh);
+    let (w, h) = ((x1 - x0) as i32, (y1 - y0) as i32);
+    if w < 2 || h < 2 {
+        return None;
+    }
+    Some(crate::snip::geom::Rect::new(origin.0 + x0 as i32, origin.1 + y0 as i32, w, h))
+}
+
+/// Magic snip (hold the right button on a page, drag over anything): hands the area to Snip.
+/// `action`: "studio" opens the Snip studio with it (annotate, copy, OCR, save, pin, Shelf),
+/// "record" starts a region recording with Snip's own stop bar, "capture" returns the picture
+/// for one action Lens runs itself (copy, Shelf, pin, OCR). Only ever runs for a choice the
+/// person made in the flyout, after the flyout and its highlight are gone.
+#[tauri::command]
+pub async fn browser_magic_capture(app: AppHandle, rect: PageRect, dpr: f64, action: String) -> Result<Option<crate::commands::snip::SnipInfo>, String> {
+    blocking(move || {
+        let (_, view) = host::view_for(None)?;
+        let window = rt().window.clone().ok_or("Lens Browser isn't open.")?;
+        let inner = window.inner_position().map_err(|e| e.to_string())?;
+        let pos = view.position().map_err(|e| e.to_string())?;
+        let size = view.size().map_err(|e| e.to_string())?;
+        let screen = magic_screen_rect((inner.x + pos.x, inner.y + pos.y), (size.width, size.height), rect, dpr).ok_or("That area isn't on the page any more.")?;
+        let title = window.title().unwrap_or_default();
+        let source = Some(("Lens Browser".to_string(), title));
+        // The page just removed its highlight; give it a frame to repaint before the capture.
+        std::thread::sleep(Duration::from_millis(80));
+        let _ = crate::tester::log("info", "browser", &format!("magic snip {action} {}x{}", screen.w, screen.h));
+        match action.as_str() {
+            "studio" => crate::commands::snip::capture_into_studio(&app, screen, source).map(|_| None),
+            "record" => crate::commands::snip::snip_record_start(app.clone(), screen).map(|_| None),
+            "capture" => crate::commands::snip::capture_region(screen, source).map(Some),
+            other => Err(format!("Unknown Magic snip action \"{other}\"")),
+        }
     })
     .await
 }
@@ -1161,4 +1291,183 @@ pub fn browser_permission_forget(origin: String, kind: Option<String>) -> std::c
     permissions::publish(&r.state.site_permissions);
     host::save(&r);
     r.state.site_permissions.clone()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Split view
+
+/// Split view: `with` (put `other`, or the most recent other tab, beside `tab`), `close`,
+/// `swap`, `ratio` (0.2–0.8). `tab` defaults to the active tab.
+#[tauri::command]
+pub async fn browser_split(app: AppHandle, action: String, tab: Option<String>, other: Option<String>, ratio: Option<f64>) -> Result<BrowserView, String> {
+    blocking(move || {
+        {
+            let mut r = rt();
+            let tab = tab.or_else(|| r.state.active_tab.clone()).ok_or("No tab is open.")?;
+            match action.as_str() {
+                "with" => {
+                    let space = r.state.tab(&tab).map(|t| t.space_id.clone()).ok_or("That tab is closed.")?;
+                    let other = match other {
+                        Some(o) => o,
+                        None => r
+                            .state
+                            .tabs
+                            .iter()
+                            .filter(|t| t.id != tab && t.space_id == space && t.archived_ms.is_none())
+                            .max_by_key(|t| t.last_active_ms)
+                            .map(|t| t.id.clone())
+                            .ok_or("Open another tab to split with.")?,
+                    };
+                    r.state.split_with(&tab, &other)?;
+                    let now = host::now();
+                    if r.state.active_tab.as_deref() != Some(tab.as_str()) && r.state.active_tab.as_deref() != Some(other.as_str()) {
+                        r.state.activate(&tab, now)?;
+                    }
+                }
+                "close" => {
+                    r.state.unsplit(&tab);
+                }
+                "swap" => {
+                    r.state.swap_split(&tab);
+                }
+                "ratio" => {
+                    r.state.set_split_ratio(&tab, ratio.unwrap_or(0.5)).ok_or("That tab isn't in a split.")?;
+                }
+                _ => return Err("Unknown split action.".into()),
+            }
+        }
+        changed(&app)
+    })
+    .await
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ads and trackers, favicons, privacy
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Shield {
+    /// Blocking is on in settings.
+    pub on: bool,
+    /// The site of the tab's page (what the toggle applies to).
+    pub site: String,
+    /// The person turned blocking off on this site.
+    pub allowed: bool,
+    /// Requests blocked on this page since it started loading.
+    pub blocked: u32,
+}
+
+/// The address bar's shield for a tab (default: the active one).
+#[tauri::command]
+pub fn browser_shield(tab: Option<String>) -> Shield {
+    let r = rt();
+    let id = tab.or_else(|| r.state.active_tab.clone()).unwrap_or_default();
+    let url = r.state.tab(&id).map(|t| t.url.clone()).unwrap_or_default();
+    let site = crate::browser::filter::host_of(&url).map(|h| crate::browser::blocklist::site_for(&h)).unwrap_or_default();
+    Shield {
+        on: r.state.settings.block_trackers,
+        allowed: !site.is_empty() && r.state.settings.blocking_allow.contains(&site),
+        site,
+        blocked: crate::browser::blocklist::blocked_on(&id),
+    }
+}
+
+/// Turns blocking off (`allow: true`) or back on for a site, then reloads the tab.
+#[tauri::command]
+pub async fn browser_shield_allow(app: AppHandle, site: String, allow: bool) -> Result<Shield, String> {
+    blocking(move || {
+        let site = crate::browser::blocklist::site_for(site.trim());
+        if site.is_empty() {
+            return Err("No site to change.".into());
+        }
+        {
+            let mut r = rt();
+            let list = &mut r.state.settings.blocking_allow;
+            list.retain(|s| s != &site);
+            if allow {
+                list.push(site.clone());
+            }
+            r.state.repair_settings();
+            crate::browser::blocklist::publish(r.state.settings.block_trackers, &r.state.settings.blocking_allow);
+            host::save(&r);
+        }
+        if let Some((_, v)) = host::active_view() {
+            let _ = v.reload();
+        }
+        host::emit_state(&app);
+        Ok(browser_shield(None))
+    })
+    .await
+}
+
+/// Filter lists: what's loaded, when each list was fetched, their licences.
+#[tauri::command]
+pub fn browser_blocking_status() -> crate::browser::blocklist::BlockingStatus {
+    crate::browser::blocklist::status()
+}
+
+/// Downloads the filter lists now (Settings › Browser › "Update lists").
+#[tauri::command]
+pub async fn browser_blocking_update() -> Result<crate::browser::blocklist::BlockingStatus, String> {
+    blocking(move || {
+        crate::browser::blocklist::update(true)?;
+        Ok(crate::browser::blocklist::status())
+    })
+    .await
+}
+
+/// Site icons the core has fetched: host → data URL.
+#[tauri::command]
+pub fn browser_favicons() -> std::collections::BTreeMap<String, String> {
+    crate::browser::icons::all()
+}
+
+/// Forgets every fetched icon (Settings › Browser › Privacy).
+#[tauri::command]
+pub fn browser_favicons_clear() {
+    crate::browser::icons::clear();
+}
+
+/// What Lens Browser itself sent this session (not the pages): newest first.
+#[tauri::command]
+pub fn browser_sent() -> Vec<crate::browser::net::Sent> {
+    crate::browser::net::sent()
+}
+
+/// Whether Lens Browser is offered to Windows as a browser, and whether it is the default.
+#[derive(Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct DefaultBrowserStatus {
+    pub registered: bool,
+    pub is_default: bool,
+}
+
+#[tauri::command]
+pub fn browser_default_status() -> DefaultBrowserStatus {
+    use crate::browser::default_browser as d;
+    DefaultBrowserStatus { registered: d::is_registered(&crate::bridge::exe_path()), is_default: d::is_default() }
+}
+
+/// "Make Lens Browser the default": registers it with Windows (HKCU only, undone by Remove all
+/// Lens changes) and opens Windows' Default apps page on it, where the person picks it. Windows
+/// never lets an app make itself the default.
+#[tauri::command]
+pub async fn browser_make_default() -> Result<DefaultBrowserStatus, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        use crate::browser::default_browser as d;
+        let exe = crate::bridge::exe_path();
+        if !d::is_registered(&exe) {
+            d::register(&exe)?;
+        }
+        crate::win_quick_settings::open_windows_setting(&d::settings_uri())?;
+        Ok(browser_default_status())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Takes Lens Browser out of Windows' list of browsers again.
+#[tauri::command]
+pub async fn browser_unregister_default() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(crate::browser::default_browser::unregister).await.map_err(|e| e.to_string())?
 }

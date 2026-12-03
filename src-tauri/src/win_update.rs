@@ -31,6 +31,8 @@ pub struct UpdateSettings {
     pub mode: String,
     /// Unix ms of the last automatic check.
     pub last_check_ms: u64,
+    /// "main" (every push to main, the default during the beta) | "stable" (published releases).
+    pub channel: String,
 }
 
 impl Default for UpdateSettings {
@@ -38,6 +40,7 @@ impl Default for UpdateSettings {
         Self {
             mode: "notify".into(),
             last_check_ms: 0,
+            channel: "main".into(),
         }
     }
 }
@@ -52,6 +55,9 @@ pub struct UpdateStatus {
     pub new_version: Option<String>,
     pub notes: Option<String>,
     pub message: String,
+    /// 0-100 while an update is being fetched or built ("downloading"); the pill draws a ring.
+    #[serde(default)]
+    pub progress: Option<u8>,
 }
 
 fn settings_path() -> PathBuf {
@@ -66,17 +72,40 @@ pub fn normalize_mode(mode: &str) -> &'static str {
     }
 }
 
+pub fn normalize_channel(channel: &str) -> &'static str {
+    match channel {
+        "stable" => "stable",
+        _ => "main",
+    }
+}
+
+/// Where each channel's `latest.json` lives. "stable" is the endpoint in tauri.conf.json (the
+/// newest published release); "main" is the rolling `main-build` pre-release that
+/// .github/workflows/main-channel.yml rebuilds and signs on every push to main.
+pub const MAIN_ENDPOINT: &str = "https://github.com/orionopenwow/LensUI/releases/download/main-build/latest.json";
+
+fn updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
+    let mut b = app.updater_builder();
+    if load_settings().channel == "main" {
+        let url: tauri::Url = MAIN_ENDPOINT.parse().map_err(|e| format!("{e}"))?;
+        b = b.endpoints(vec![url]).map_err(|e| e.to_string())?;
+    }
+    b.build().map_err(|e| e.to_string())
+}
+
 pub fn load_settings() -> UpdateSettings {
     let mut s: UpdateSettings = fs::read_to_string(settings_path())
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     s.mode = normalize_mode(&s.mode).into();
+    s.channel = normalize_channel(&s.channel).into();
     s
 }
 
 pub fn save_settings(mut s: UpdateSettings) -> Result<UpdateSettings, String> {
     s.mode = normalize_mode(&s.mode).into();
+    s.channel = normalize_channel(&s.channel).into();
     let path = settings_path();
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -89,10 +118,14 @@ pub fn save_settings(mut s: UpdateSettings) -> Result<UpdateSettings, String> {
     Ok(s)
 }
 
-/// True when an automatic check is due (pure; unit-tested).
+/// True when an automatic check is due (pure; unit-tested): daily for releases, hourly for main.
 pub fn auto_check_due(settings: &UpdateSettings, now_ms: u64) -> bool {
-    const DAY_MS: u64 = 24 * 60 * 60 * 1000;
-    settings.mode != "off" && now_ms.saturating_sub(settings.last_check_ms) >= DAY_MS
+    settings.mode != "off" && now_ms.saturating_sub(settings.last_check_ms) >= check_interval_ms(settings)
+}
+
+pub fn check_interval_ms(settings: &UpdateSettings) -> u64 {
+    const HOUR_MS: u64 = 60 * 60 * 1000;
+    if settings.channel == "main" { HOUR_MS } else { 24 * HOUR_MS }
 }
 
 fn now_ms() -> u64 {
@@ -109,6 +142,7 @@ fn status(state: &str, message: &str) -> UpdateStatus {
         new_version: None,
         notes: None,
         message: message.into(),
+        progress: None,
     }
 }
 
@@ -140,9 +174,19 @@ fn pubkey_configured(app: &AppHandle) -> bool {
 /// Checks GitHub Releases for a newer signed build. Never installs anything.
 pub async fn check(app: &AppHandle) -> UpdateStatus {
     if !pubkey_configured(app) {
+        // A build made from a clone of the repository follows origin/main (source_update.rs).
+        if let Some(repo) = crate::source_update::repo_root() {
+            if crate::source_update::busy() || crate::source_update::built() {
+                // An update is being prepared or is ready: leave git and the status alone.
+                return current(app);
+            }
+            return tauri::async_runtime::spawn_blocking(move || crate::source_update::check(&repo))
+                .await
+                .unwrap_or_else(|e| status("error", &e.to_string()));
+        }
         return not_configured();
     }
-    let updater = match app.updater() {
+    let updater = match updater(app) {
         Ok(u) => u,
         Err(e) => return status("error", &format!("Updater unavailable: {}", e)),
     };
@@ -153,6 +197,7 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
             new_version: Some(update.version.clone()),
             notes: update.body.clone(),
             message: format!("Lens {} is available.", update.version),
+            progress: None,
         },
         Ok(None) => status("up-to-date", "Lens is up to date."),
         Err(e) => status("error", &format!("Couldn't check for updates: {}", e)),
@@ -184,7 +229,7 @@ pub fn current(app: &AppHandle) -> UpdateStatus {
     if let Some(st) = lock(&LAST).clone() {
         return st;
     }
-    if pubkey_configured(app) {
+    if pubkey_configured(app) || crate::source_update::repo_root().is_some() {
         status("idle", "")
     } else {
         not_configured()
@@ -218,8 +263,8 @@ pub fn announce_for(prev: &Option<UpdateStatus>, next: &UpdateStatus) -> Option<
         return None;
     }
     match next.state.as_str() {
-        "ready" => Some((format!("Lens {v} is ready"), "Restart to update. Click here or the pill in the Top Bar.".into())),
-        "available" => Some((format!("Lens {v} is available"), "Open Settings › About & Testing to see what's new and update.".into())),
+        "ready" => Some((format!("Lens {v} is ready"), "Click Update ready in the Top Bar: Lens restarts into it in a few seconds.".into())),
+        "available" => Some((format!("Lens {v} is available"), "Click Update available in the Top Bar to get it while you keep working.".into())),
         _ => None,
     }
 }
@@ -254,6 +299,10 @@ pub async fn check_and_publish(app: &AppHandle) -> UpdateStatus {
 /// compiled-in key before returning the bytes). Nothing is installed.
 pub async fn download(app: &AppHandle) -> Result<UpdateStatus, String> {
     if !pubkey_configured(app) {
+        // Source builds "download" by getting main and building it in the background.
+        if let Some(repo) = crate::source_update::repo_root() {
+            return prepare_source(app, &repo);
+        }
         return Err(not_configured_message(cfg!(debug_assertions)).into());
     }
     // Read and release the lock before any await, so the future stays Send.
@@ -261,7 +310,7 @@ pub async fn download(app: &AppHandle) -> Result<UpdateStatus, String> {
     if let Some(st) = already {
         return Ok(st);
     }
-    let updater = app.updater().map_err(|e| e.to_string())?;
+    let updater = updater(app)?;
     let update = updater
         .check()
         .await
@@ -271,7 +320,24 @@ pub async fn download(app: &AppHandle) -> Result<UpdateStatus, String> {
     st.state = "downloading".into();
     st.message = format!("Downloading Lens {}…", update.version);
     publish_if(app, st);
-    match update.download(|_chunk, _total| {}, || {}).await {
+    let progress_app = app.clone();
+    let progress_status = {
+        let mut st = ready_status(&update);
+        st.state = "downloading".into();
+        st.message = format!("Downloading Lens {}…", update.version);
+        st
+    };
+    let mut got: u64 = 0;
+    let mut shown: Option<u8> = None;
+    let on_chunk = move |chunk: usize, total: Option<u64>| {
+        got += chunk as u64;
+        let pct = total.filter(|t| *t > 0).map(|t| ((got * 100) / t).min(99) as u8);
+        if pct.is_some() && pct != shown {
+            shown = pct;
+            publish(&progress_app, UpdateStatus { progress: pct, ..progress_status.clone() });
+        }
+    };
+    match update.download(on_chunk, || {}).await {
         Ok(bytes) => {
             let st = ready_status(&update);
             *lock(&PENDING) = Some(Pending { update, bytes });
@@ -293,6 +359,7 @@ fn ready_status(update: &tauri_plugin_updater::Update) -> UpdateStatus {
         new_version: Some(update.version.clone()),
         notes: update.body.clone(),
         message: format!("Lens {} is ready. Restart to update.", update.version),
+        progress: None,
     }
 }
 
@@ -300,6 +367,21 @@ fn ready_status(update: &tauri_plugin_updater::Update) -> UpdateStatus {
 /// it (taskbar, Explorer if Lens is the shell, hooks), runs the verified installer and exits; the
 /// installer starts Lens again. If installing fails, Lens restarts as it was.
 pub async fn restart_to_update(app: &AppHandle) -> Result<String, String> {
+    if !pubkey_configured(app) {
+        if let Some(repo) = crate::source_update::repo_root() {
+            if !crate::source_update::built() {
+                // Nothing built yet: start getting it (the pill shows the ring, then "Update ready").
+                prepare_source(app, &repo)?;
+                return Ok("Getting the update…".into());
+            }
+            let mut st = current(app);
+            st.state = "installing".into();
+            st.progress = None;
+            st.message = "Switching to the new Lens…".into();
+            publish(app, st);
+            return crate::source_update::restart_into_build(app).inspect_err(|e| publish(app, status("error", e)));
+        }
+    }
     let have = lock(&PENDING).is_some();
     if !have {
         download(app).await?;
@@ -330,25 +412,84 @@ pub async fn install(app: &AppHandle) -> Result<String, String> {
 /// Background check for "notify"/"auto" modes, at most once a day. "notify" reports that an
 /// update is available; "auto" downloads and verifies it and reports it ready. Neither installs.
 pub fn start_background_check(app: AppHandle) {
+    if !pubkey_configured(&app) && crate::source_update::repo_root().is_some() {
+        start_source_check(app);
+        return;
+    }
+    if !pubkey_configured(&app) {
+        return;
+    }
     tauri::async_runtime::spawn(async move {
-        // Let the shell settle first.
+        // Let the shell settle first, then look every 15 minutes whether a check is due (hourly
+        // on the main channel, daily for releases), so a long-running Lens still hears of updates.
         tokio_sleep(60).await;
-        let mut settings = load_settings();
-        if !auto_check_due(&settings, now_ms()) || !pubkey_configured(&app) {
-            return;
+        loop {
+            let mut settings = load_settings();
+            if auto_check_due(&settings, now_ms()) {
+                settings.last_check_ms = now_ms();
+                let _ = save_settings(settings.clone());
+                let st = check(&app).await;
+                if st.state != "available" {
+                    if lock(&LAST).is_none() {
+                        *lock(&LAST) = Some(st);
+                    }
+                } else if !(settings.mode == "auto" && download(&app).await.is_ok()) {
+                    publish_if(&app, st);
+                }
+            }
+            tokio_sleep(15 * 60).await;
         }
-        settings.last_check_ms = now_ms();
-        let _ = save_settings(settings.clone());
-        let st = check(&app).await;
-        if st.state != "available" {
-            *lock(&LAST) = Some(st);
-            return;
-        }
-        if settings.mode == "auto" && download(&app).await.is_ok() {
-            return;
-        }
-        publish_if(&app, st);
     });
+}
+
+/// Source builds: look at origin/main a minute after start, then every 30 minutes, unless updates
+/// are "off". A new commit on main shows "Restart to update" (once per commit, one notification).
+fn start_source_check(app: AppHandle) {
+    // The exe a previous update moved aside is free to delete now.
+    crate::source_update::cleanup_after_update();
+    tauri::async_runtime::spawn(async move {
+        tokio_sleep(60).await;
+        loop {
+            crate::source_update::cleanup_after_update();
+            let settings = load_settings();
+            if settings.mode != "off" && !crate::source_update::busy() && !crate::source_update::built() {
+                let st = check(&app).await;
+                if matches!(st.state.as_str(), "ready" | "available") {
+                    let st = publish_if(&app, st);
+                    // "Get it ready": build it in the background; the pill turns into "Update ready".
+                    if settings.mode == "auto" && st.state == "available" {
+                        if let Some(repo) = crate::source_update::repo_root() {
+                            let _ = prepare_source(&app, &repo);
+                        }
+                    }
+                } else if lock(&LAST).is_none() {
+                    *lock(&LAST) = Some(st);
+                }
+            }
+            tokio_sleep(30 * 60).await;
+        }
+    });
+}
+
+/// Starts getting and building main for a source build. Progress arrives as "downloading" with a
+/// percentage, then "ready" once the new exe is built (or "up-to-date" for a dev build).
+fn prepare_source(app: &AppHandle, repo: &std::path::Path) -> Result<UpdateStatus, String> {
+    let mut st = current(app);
+    if st.state == "ready" && crate::source_update::built() {
+        return Ok(st);
+    }
+    st.state = "downloading".into();
+    st.progress = Some(0);
+    st.message = "Getting the latest changes from GitHub…".into();
+    publish(app, st.clone());
+    let handle = app.clone();
+    match crate::source_update::start_prepare(repo, st.new_version.clone(), move |s| publish(&handle, s)) {
+        Ok(()) => Ok(st),
+        Err(e) => {
+            publish(app, status("error", &e));
+            Err(e)
+        }
+    }
 }
 
 async fn tokio_sleep(secs: u64) {
@@ -413,6 +554,19 @@ mod tests {
     }
 
     #[test]
+    fn channels_normalize_and_main_is_the_beta_default() {
+        assert_eq!(normalize_channel("stable"), "stable");
+        assert_eq!(normalize_channel("main"), "main");
+        assert_eq!(normalize_channel("nightly"), "main");
+        assert_eq!(UpdateSettings::default().channel, "main");
+        let old: UpdateSettings = serde_json::from_str(r#"{"mode":"auto","lastCheckMs":5}"#).unwrap();
+        assert_eq!(old.channel, "main", "an updates.json from before channels gets the default");
+        let wf = include_str!("../../.github/workflows/main-channel.yml");
+        assert!(wf.contains("main-build"), "the workflow publishes where MAIN_ENDPOINT reads");
+        assert!(MAIN_ENDPOINT.ends_with("/releases/download/main-build/latest.json"));
+    }
+
+    #[test]
     fn modes_normalize() {
         assert_eq!(normalize_mode("off"), "off");
         assert_eq!(normalize_mode("auto"), "auto");
@@ -426,19 +580,25 @@ mod tests {
         let s = UpdateSettings {
             mode: "notify".into(),
             last_check_ms: 10 * day,
+            channel: "stable".into(),
         };
         assert!(!auto_check_due(&s, 10 * day + 1));
         assert!(auto_check_due(&s, 11 * day));
+        // The main channel looks hourly.
+        let main = UpdateSettings { channel: "main".into(), ..s.clone() };
+        assert!(!auto_check_due(&main, 10 * day + 59 * 60 * 1000));
+        assert!(auto_check_due(&main, 10 * day + 60 * 60 * 1000));
         let off = UpdateSettings {
             mode: "off".into(),
             last_check_ms: 0,
+            channel: "main".into(),
         };
         assert!(!auto_check_due(&off, 100 * day));
         assert!(auto_check_due(&UpdateSettings::default(), day));
     }
 
     fn st(state: &str, v: Option<&str>) -> UpdateStatus {
-        UpdateStatus { state: state.into(), current_version: "0.3.0".into(), new_version: v.map(Into::into), notes: None, message: String::new() }
+        UpdateStatus { state: state.into(), current_version: "0.3.0".into(), new_version: v.map(Into::into), notes: None, message: String::new(), progress: None }
     }
 
     #[test]

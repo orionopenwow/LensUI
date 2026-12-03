@@ -47,6 +47,7 @@ export const MODE_ENERGY: Record<ModeId, number> = {
   glass: 0.3, bokeh: 0.4, eclipse: 0.3, horizon: 0.15, prism: 0.35, smoke: 0.35, edgeglow: 0.15, kaleido: 0.75,
   beam: 0.25, halftone: 0.3, window: 0.1, sea: 0.25, shards: 0.4, pixelscape: 0.5, tunnel: 0.85, streaks: 0.95,
   tiles: 0.3, planet: 0.2, nebula: 0.35, photoglass: 0.3, photomap: 0.3,
+  hills: 0.1, printwave: 0.25, sungrid: 0.45, skyline: 0.35, ribbon: 0.2, crt: 0.3,
 };
 
 /** A dark → light palette steered by mood. */

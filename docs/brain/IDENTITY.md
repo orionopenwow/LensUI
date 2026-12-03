@@ -61,7 +61,7 @@ Prices above are starting suggestions from the launch plan, not researched figur
 **Matte, minimal, monochrome chrome, with one rainbow moment.**
 
 - **Obsidian monochrome chrome.** Lens's own surfaces are near-black (`#09090b`) or near-white (`#fafafa`) with hairline borders (`rgb(255 255 255 / 0.08–0.14)` on dark). Matte, not glossy: depth from a faint top highlight and hairline, never from glare, heavy gradients or neon.
-- **Colour is earned.** It appears only in: full-colour app icons (never greyscale them); the person's accent on things that are *on* (a filled icon chip on a Quick settings tile, an active tab); semantic meaning (urgent/attention, danger); the window buttons; and the Lens cloud.
+- **Colour is earned.** It appears only in: full-colour app icons (never greyscale them); the person's accent on things that are *on* or *selected* (switches, a filled icon chip on a Quick settings tile, an active tab or chip, the mark under a running app, focus rings, the one main button), as much as their Accent strength setting says (Subtle, Balanced, Vivid) and always contrast-checked ([DESIGN.md §4.1](../../DESIGN.md#41-accent-tokens)); a white or grey accent shows none; semantic meaning (urgent/attention, danger); the window buttons; and the Lens cloud.
 - **The Lens cloud is the one colour moment.** The logo's billowing rainbow nebula (six hues: red, gold, green, cyan, violet, magenta, `src/styles/lens-cloud.css`) marks "Lens is here": the orb, the AI's presence, the Lens row in menus, the faint Lens glow behind the browser's search box. It billows; it never spins or flips.
 - **Window buttons: Yellow · Green · Red** by default (minimise, maximise, close), with Green · Yellow · Red and Red · Yellow · Green (Mac) as options. They sit directly on the title bar: never on a strip or box of their own.
 - **Themes change colour and material, not layout.** Switching theme never moves or resizes anything.
@@ -112,6 +112,7 @@ Plain, short, honest. Say what happens and what it changes ("Moves 2.3 GB to the
 | Quiet by default | Badges only when something needs you | Counters and pulses for their own sake |
 | Reversible everything | "Undo" next to every result; Remove all covers it | One-way changes, or undo hidden in a menu |
 | Robust by construction | One owner of each state; reconcile with the real window; timeouts and fallbacks | Flags that can disagree; "should never happen" branches |
+| Things open where you invoked them | Settings, Search and every pop-out appear on the display you clicked or pressed from, joined to that display's Dock; every display's Dock follows your settings ([DESIGN.md §6](../../DESIGN.md#6-many-displays)) | Opening on the main display because that is where the window lives |
 | Native-feeling on Windows | Taskbar style at Windows proportions; honour light/dark and accent | Fighting the OS (stealing focus, nonstandard keys) |
 | Measured, not guessed | Rigs for parity, theme switching, perf, failsafe | "Looks fine on my machine" |
 

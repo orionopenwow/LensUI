@@ -20,7 +20,7 @@ export const getPacks = () => (packsP ??= fetch(new URL("data/packs.json", SITE)
  * Pinned order matches tools/site/live/site-core.ts. Every entry is a surface that exists in Lens.
  */
 export const APPS = {
-  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?scene=home", w: 860, h: 600, marker: ".lb-root" },
+  browser: { name: "Lens Browser", icon: "lens-browser", src: "browser.html?site=1&scene=home", w: 860, h: 600, marker: ".lb-root" },
   notes: { name: "Notes", icon: "lens-notes", src: "coreapps.html?app=notes", w: 600, h: 560, marker: ".ca-app-notes" },
   music: { name: "Lens Music", icon: "lens-music", src: "music.html?scene=np-expanded", w: 820, h: 520, marker: ".lm-np" },
   monitor: { name: "Monitor", icon: "lens-monitor", src: "coreapps.html?app=monitor", w: 720, h: 500, marker: ".ca-app-monitor" },
@@ -46,7 +46,7 @@ const OVER = {
 };
 export const OVERS = OVER;
 export const appUrl = (src, preset) => new URL(`live/app/${src}${src.includes("?") ? "&" : "?"}preset=${encodeURIComponent(preset || "obsidian")}`, SITE).href;
-const TOP = 34;          // the real top bar's height (config.topBar.height)
+const TOP_H = 34;        // the real top bar's height (config.topBar.height)
 const DOCK_H = 132;      // the dock frame's resting height: the dock, its lift and tooltips
 const WORK_BOTTOM = 112; // windows tile above the dock (the tallest resting dock, plus a gap)
 
@@ -55,12 +55,14 @@ let uid = 0;
  * createDesk(host, { label, layout })
  * host: an element the desk fills (it sets its height from the 16:10 design size).
  */
-export function createDesk(host, { label = "Lens desktop", layout = [["browser", 0.06, 0.06], ["notes", 0.56, 0.12]], fitViewport = false, accentLayer = false, ratio = 0.625, mobileRatio = 1.2, hint: showHint = true, running = [], minDesktop = 768, designW = 1600 } = {}) {
+export function createDesk(host, { label = "Lens desktop", layout = [["browser", 0.06, 0.06], ["notes", 0.56, 0.12]], fitViewport = false, accentLayer = false, ratio = 0.625, mobileRatio = 1.2, hint: showHint = true, running = [], minDesktop = 768, designW = 1600, topBar = true, mobileW = 900, dockQuery = "" } = {}) {
   const n = ++uid;
+  // topBar: false is a desk with only the dock (the Dock widget): no top bar frame, and the work area starts at 0.
+  const TOP = topBar ? TOP_H : 0;
   host.classList.add("lx-host");
   host.innerHTML = `<div class="lx" tabindex="0" role="application" aria-roledescription="desktop" aria-label="${esc(label)}" aria-describedby="lx-help-${n}">
     <div class="lx-canvas">
-      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div><div class="lx-glow"></div></div>
+      <div class="lx-bg" aria-hidden="true"><div class="lx-wall"></div></div>
       <div class="lx-wins"></div>
       <div class="lx-snap" hidden></div>
       <iframe class="lx-topbar" title="Lens top bar (live): search, Quick Settings, the clock" loading="lazy"></iframe>
@@ -78,6 +80,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   const snapEl = cv.querySelector(".lx-snap");
   const frame = cv.querySelector(".lx-dock");
   const topbar = cv.querySelector(".lx-topbar");
+  if (!topBar) topbar.remove();
   const dimEl = cv.querySelector(".lx-dim");
   const listeners = {};
   const emit = (ev, d) => (listeners[ev] ?? []).forEach((f) => f(d));
@@ -107,7 +110,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   function fit() {
     const cw = host.clientWidth || 1280;
     if (full) { W = innerWidth; H = innerHeight; k = 1; }
-    else if (cw < minDesktop) { W = 900; H = Math.round(900 * mobileRatio); k = cw / W; }
+    else if (cw < minDesktop) { W = mobileW; H = Math.round(mobileW * mobileRatio); k = cw / W; }
     else {
       // Real Lens windows are desktop-sized, so the desk keeps a desktop's width (1600 design px at
       // least) and scales down to fit the page, the way a screenshot of a monitor would. `ratio` is
@@ -129,7 +132,13 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   const wins = new Map();
   let z = 10, hw = 100, focusedId = null;
   const work = () => ({ x: 0, y: TOP, w: W, h: H - TOP - WORK_BOTTOM });
-  function paint(w, extra = "") { w.el.style.transform = `translate3d(${w.x}px, ${w.y}px, 0)${extra}`; w.el.style.width = `${w.w}px`; w.el.style.height = `${w.h}px`; }
+  // Only the transform changes while a window moves, so the move stays a compositor-only update: writing
+  // width/height again (even unchanged) forces layout, a repaint and a whole-page re-layerize every frame.
+  function paint(w, extra = "") {
+    w.el.style.transform = `translate3d(${w.x}px, ${w.y}px, 0)${extra}`;
+    if (w._pw !== w.w) { w.el.style.width = `${w.w}px`; w._pw = w.w; }
+    if (w._ph !== w.h) { w.el.style.height = `${w.h}px`; w._ph = w.h; }
+  }
   function clampWin(w) {
     w.w = Math.min(w.w, W); w.h = Math.min(w.h, H - TOP);
     w.x = Math.max(80 - w.w, Math.min(W - 80, w.x));
@@ -169,10 +178,11 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     return w;
   }
   /** Shows another scene of the same real surface in an open window (tours step through these). */
-  function scene(app, src) {
+  /** keep: leave the old page showing until the new one paints (Chromium holds the paint on same-origin loads). */
+  function scene(app, src, { keep = false } = {}) {
     const w = open(app);
     if (!w || w.src === src) return w;
-    w.src = src; w.ready = false; w.el.classList.remove("is-ready");
+    w.src = src; w.ready = false; if (!keep) w.el.classList.remove("is-ready");
     if (visible) w.frame.src = appUrl(src, pack?.id);
     return w;
   }
@@ -651,8 +661,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (e.key === "Escape") { for (const k2 of Object.keys(overs)) closeOver(k2); closeFly2(); }
   });
 
-  // ---- backdrop: the real ambient theme scene, with a cursor glow and a little parallax -----------
-  const wall = cv.querySelector(".lx-wall"), glow = cv.querySelector(".lx-glow");
+  // ---- backdrop: the real ambient theme scene, with a little parallax (no cursor glow: the app has none,
+  // and its soft gradient banded into rings on dark themes) -------------------------------------------------
+  const wall = cv.querySelector(".lx-wall");
   let pg = null, play = null;
   let par = null;
   let parRaf = 0;
@@ -663,7 +674,6 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     if (!parRaf) parRaf = requestAnimationFrame(() => {
       parRaf = 0;
       if (!par) return;
-      glow.style.transform = `translate3d(${par.x - 300}px, ${par.y - 300}px, 0)`;
       wall.style.transform = `translate3d(${(par.x / W - 0.5) * -14}px, ${(par.y / H - 0.5) * -10}px, 0)`;
     });
   });
@@ -681,10 +691,18 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   // ---- theme -------------------------------------------------------------------------------------------
   const baseOf = (p) => p.base ?? (p.scheme === "light" ? "#f4f4f5" : "#09090b");
   /** Applies a pack (and optional accent) to everything on the desk: tokens, backdrop, dock. */
-  function setPack(p, { acc = null, preview = false, dockStyle } = {}) {
+  /** A theme look's wallpaper (a Backdrop Lab still, docs/media/looks) over the ambient backdrop, or none. */
+  let lookWall = null;
+  function setLookWall(url) {
+    if (!url) { lookWall?.remove(); lookWall = null; return; }
+    if (!lookWall) { lookWall = document.createElement("img"); lookWall.className = "lx-look-wall"; lookWall.alt = ""; lookWall.decoding = "async"; wall.append(lookWall); }
+    lookWall.src = url;
+  }
+  function setPack(p, { acc = null, preview = false, dockStyle, wallpaper } = {}) {
     if (!p) return;
+    if (!preview) setLookWall(wallpaper ?? null);
     pack = p; accent = acc;
-    if (!preview) committed = { p, acc };
+    if (!preview) committed = { p, acc, wallpaper };
     const light = p.scheme === "light", s = root.style;
     root.classList.add("lx-fade");
     clearTimeout(setPack.t); setPack.t = setTimeout(() => root.classList.remove("lx-fade"), 460);
@@ -700,7 +718,7 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     dressAll();
     emit("theme", { p, acc, preview });
   }
-  const revert = () => { if (committed) setPack(committed.p, { acc: committed.acc }); };
+  const revert = () => { if (committed) setPack(committed.p, { acc: committed.acc, wallpaper: committed.wallpaper }); };
   /** A short wash of the accent across the desk from a point (desk px; the centre by default). */
   function wash(color, at) {
     if (reducedMotion()) return;
@@ -719,8 +737,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
   // ---- visibility: frames load when the desk is near the screen; the backdrop pauses off-screen ---------
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible && !frame.src) frame.src = new URL("live/dock/index.html", SITE).href;
-    if (visible && !topbar.src) topbar.src = appUrl("shell.html?surface=topbar&drag=0&magic=0", pack?.id);
+    if (visible && !frame.src) frame.src = new URL(`live/dock/index.html${dockQuery ? `?${dockQuery}` : ""}`, SITE).href;
+    if (visible && topBar && !topbar.src) topbar.src = appUrl("shell.html?surface=topbar&drag=0&magic=0", pack?.id);
     if (visible) for (const w of wins.values()) if (!w.frame.src) w.frame.src = appUrl(w.src, pack?.id);
     if (visible) mountBackdrop();
     play?.setStill(still());
@@ -752,6 +770,9 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
       setTimeout(placeFly, 60);
     },
     get edge() { return edge; },
+    /** Any other dock setting, as a config patch (the Dock widget's finish and rim: { dock: { finish, edge } }).
+     *  The top bar gets it too: it wears the dock's finish and rim, as in the app. */
+    config(patch) { const m = { lens: "config", patch }; send(m); tell(topbar, m); },
     dockStyle(style, shape, align) {
       dstyle = String(style || "floating").toLowerCase(); if (align) dalign = align;
       setTimeout(placeFly, 60); setTimeout(placeFly, 420);
@@ -770,6 +791,8 @@ export function createDesk(host, { label = "Lens desktop", layout = [["browser",
     showDesktop() { for (const w of wins.values()) minimize(w.id); },
     reset() { for (const w of [...wins.values()]) { wins.delete(w.id); w.el.remove(); } blurAll(); for (const k2 of Object.keys(overs)) closeOver(k2); layout.forEach(([id, x, y]) => open(id, [x, y])); blurAll(); },
     setQuiet() {},
+    /** A new height for the desk (height over width; on phones, mobile height over width), e.g. room for a side dock. */
+    setRatio(r, m) { ratio = r; if (m) mobileRatio = m; fit(); setTimeout(placeFly, 60); },
     setFull(f) { full = f; root.classList.toggle("is-full", f); fit(); },
     dockIconAt, fit, slotAt, showSnap, emit,
   };

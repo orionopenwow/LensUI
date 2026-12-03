@@ -9,11 +9,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-/** Site-only looks built on a real style: a shape style plus the pack made for it (as Lens's packs do). */
-export const DOCK_VARIANTS = [
-  { id: "expressive", base: "islands", label: "Expressive", description: "Islands with soft, bold shapes and its own pack.", shape: "expressive", pack: "lens-expressive" },
-  { id: "dotmatrix", base: "islands", label: "Dot Matrix", description: "Islands drawn in dots, with its own pack.", shape: "dotmatrix", pack: "lens-dot-matrix" },
-];
+/**
+ * Site-only looks built on a real style (a shape plus its own pack). Empty on purpose: Expressive and
+ * Dot Matrix read as copies of Islands at card size, so the Style step shows only the app's own,
+ * visibly different styles (Campton, 2026-12-01). Add one back only if it looks unique as a card.
+ */
+export const DOCK_VARIANTS = [];
 
 /** The picture's SVG without its own size, role and label: the site's card names it. */
 const clean = (svg) => svg.replace(/^<svg[^>]*>/, (tag) => tag.replace(/\s(width|height|role|aria-label)="[^"]*"/g, "").replace(/class="dock-style-preview[^"]*"/, 'class="dsp" aria-hidden="true" focusable="false"'));
@@ -66,4 +67,14 @@ export const styles = DOCK_STYLES.map((s) => ({ ...s, svg: renderToStaticMarkup(
     return { ...b, id: v.id, style: v.base, label: v.label, description: v.description, shape: v.shape, pack: v.pack, svg: variantSvg(b.svg, v.id) };
   });
   return [...real, ...variants];
+}
+
+/** The real Dock finishes and rims (src/dock/finishes.ts): the site's Finish step lists exactly what Settings › Dock offers. */
+export async function loadDockFinishes() {
+  const tmp = join(root, "tools/site/.cache");
+  mkdirSync(tmp, { recursive: true });
+  const out = join(tmp, "dock-finishes.mjs");
+  await build({ entryPoints: [join(root, "src/dock/finishes.ts")], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error" });
+  const m = await import(pathToFileURL(out).href + "?t=" + Date.now());
+  return { families: m.DOCK_FINISH_FAMILIES, finishes: m.DOCK_FINISHES.map(({ id, label, family, ink, description }) => ({ id, label, family, ink, description })), edges: m.DOCK_EDGES };
 }

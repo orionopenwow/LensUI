@@ -3,7 +3,11 @@
 use crate::*;
 
 #[tauri::command]
-pub(crate) fn set_dock_pill_width(app: AppHandle, state: State<AppState>, width: f64) {
+pub(crate) fn set_dock_pill_width(app: AppHandle, state: State<AppState>, webview_window: tauri::WebviewWindow, width: f64) {
+    // Another display's Dock (Every display): Settings follows the main Dock only.
+    if crate::app::extra_docks::is_extra(webview_window.label()) {
+        return;
+    }
     let clamped = width.max(120.0);
     let prev = {
         let mut guard = state.dock_pill_width.lock().unwrap_or_else(|e| e.into_inner());
@@ -43,21 +47,32 @@ pub(crate) fn set_dock_pill_width(app: AppHandle, state: State<AppState>, width:
 pub(crate) const SETTINGS_FOLLOW_MS: u64 = 140;
 
 #[tauri::command]
-pub(crate) fn set_dock_search_expanded_cmd(app: AppHandle, state: State<AppState>, expanded: bool) {
+pub(crate) fn set_dock_search_expanded_cmd(app: AppHandle, state: State<AppState>, webview_window: tauri::WebviewWindow, expanded: bool) {
+    if crate::app::extra_docks::is_extra(webview_window.label()) {
+        crate::app::extra_docks::set_menu_open(webview_window.label(), expanded);
+        if expanded {
+            crate::app::place::set_click_through(&webview_window, false);
+            let _ = webview_window.set_focus();
+        }
+        return;
+    }
     if expanded {
         dismiss_other_surfaces(&app, "dock");
     }
     *state.dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = expanded;
     if let Some(dock) = app.get_webview_window("dock") {
         if expanded {
-            let _ = dock.set_ignore_cursor_events(false);
+            crate::app::place::set_click_through(&dock, false);
             let _ = dock.set_focus();
         }
     }
 }
 
 #[tauri::command]
-pub(crate) fn set_dock_menu_open(state: State<AppState>, open: bool) {
+pub(crate) fn set_dock_menu_open(state: State<AppState>, webview_window: tauri::WebviewWindow, open: bool) {
+    if crate::app::extra_docks::is_extra(webview_window.label()) {
+        return crate::app::extra_docks::set_menu_open(webview_window.label(), open);
+    }
     *state.dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = open;
 }
 
@@ -74,6 +89,16 @@ pub(crate) async fn get_icon_for_path(path: String) -> Option<String> {
         return Some(icon);
     }
     tauri::async_runtime::spawn_blocking(move || extract_icon_for_path(&path))
+        .await
+        .ok()
+        .flatten()
+}
+
+/// Real Windows icon or thumbnail for a file or folder in a Lens file list (shell_icons.rs).
+/// Never on the main thread; waits at most `shell_icons::WAIT`.
+#[tauri::command]
+pub(crate) async fn get_shell_icon(path: String, size: u32, thumb: bool) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::shell_icons::icon(&path, size, thumb))
         .await
         .ok()
         .flatten()
@@ -104,6 +129,20 @@ pub(crate) async fn launch_app_cmd(app: AppHandle, path: String) -> Result<(), S
     // Dock pins of Lens core apps ("lens-app:timer") open the app's window.
     if let Some(id) = crate::coreapps::pin_target(&path) {
         return crate::commands::coreapps::open_core_app(&app, id, None);
+    }
+    // The Lens Browser pin ("lens-surface:browser") opens or focuses Lens Browser.
+    if crate::coreapps::is_browser_pin(&path) {
+        return crate::commands::browser::browser_open(app, None, Some("dock".into())).await.map(|_| ());
+    }
+    // The Lens Apps pin ("lens-surface:apps") opens the Lens Apps window.
+    if crate::coreapps::is_store_pin(&path) {
+        let h = app.clone();
+        return app
+            .run_on_main_thread(move || {
+                let st = h.state::<crate::app::AppState>();
+                crate::commands::surfaces::open_surface(h.clone(), st, "apps".into());
+            })
+            .map_err(|e| e.to_string());
     }
     tauri::async_runtime::spawn_blocking(move || launch_path(&path))
         .await
@@ -148,7 +187,10 @@ pub(crate) fn tray_icon_click_cmd(id: String, button: String, x: i32, y: i32) ->
 // ===== Dock depth: pill geometry + live window previews =====
 /// The Dock reports its pill rect (CSS px inside the dock window) so Docks on any edge can be hit-tested.
 #[tauri::command]
-pub(crate) fn set_dock_pill_rect_cmd(x: f64, y: f64, w: f64, h: f64) {
+pub(crate) fn set_dock_pill_rect_cmd(webview_window: tauri::WebviewWindow, x: f64, y: f64, w: f64, h: f64) {
+    if crate::app::extra_docks::is_extra(webview_window.label()) {
+        return crate::app::extra_docks::report_pill(webview_window.label(), x, y, w, h);
+    }
     win_previews::set_pill_rect(x, y, w, h);
 }
 
@@ -162,7 +204,10 @@ pub(crate) fn set_topbar_hit_rects_cmd(rects: Vec<[f64; 4]>) {
 /// The Dock reports its open flyout's rect (CSS px inside the dock window; w = 0 when closed), so
 /// the watcher knows when the pointer or a click is outside every part of the Dock.
 #[tauri::command]
-pub(crate) fn set_dock_flyout_rect_cmd(x: f64, y: f64, w: f64, h: f64) {
+pub(crate) fn set_dock_flyout_rect_cmd(webview_window: tauri::WebviewWindow, x: f64, y: f64, w: f64, h: f64) {
+    if crate::app::extra_docks::is_extra(webview_window.label()) {
+        return crate::app::extra_docks::report_flyout(webview_window.label(), x, y, w, h);
+    }
     win_previews::set_flyout_rect(x, y, w, h);
 }
 
@@ -175,17 +220,38 @@ pub(crate) struct DockPreviewTileCss {
     y: f64,
     w: f64,
     h: f64,
+    /// Visible part of the tile in the same CSS px: { x, y, w, h }.
+    #[serde(default)]
+    clip: Option<DockPreviewClipCss>,
+    /// 0..1 opacity (a dimmed neighbour).
+    #[serde(default)]
+    opacity: Option<f64>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct DockPreviewClipCss {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
 }
 
 #[tauri::command]
 pub(crate) async fn dock_preview_show_cmd(
     app: AppHandle,
+    webview_window: tauri::WebviewWindow,
     tiles: Vec<DockPreviewTileCss>,
     background: String,
     surface: Option<String>,
 ) -> Vec<isize> {
     // Tiles are relative to the window that asked: the Dock by default, or e.g. Quick Settings.
-    let label = surface.as_deref().filter(|l| ["dock", "quicksettings"].contains(l)).unwrap_or("dock");
+    // Another display's Dock (Every display) asks as "dock" too: its own window anchors them.
+    let caller = webview_window.label().to_string();
+    let label = if crate::app::extra_docks::is_extra(&caller) {
+        caller.as_str()
+    } else {
+        surface.as_deref().filter(|l| ["dock", "quicksettings"].contains(l)).unwrap_or("dock")
+    };
     let Some(dock) = app.get_webview_window(label) else {
         return tiles.iter().map(|t| t.hwnd).collect();
     };
@@ -206,18 +272,29 @@ pub(crate) async fn dock_preview_show_cmd(
             y: origin.y + (t.y * scale).round() as i32,
             w: (t.w * scale).round() as i32,
             h: (t.h * scale).round() as i32,
+            clip: t.clip.as_ref().map(|c| {
+                let l = origin.x + (c.x * scale).round() as i32;
+                let tp = origin.y + (c.y * scale).round() as i32;
+                (l, tp, l + (c.w * scale).round() as i32, tp + (c.h * scale).round() as i32)
+            }),
+            alpha: t.opacity.map(|o| (o.clamp(0.05, 1.0) * 255.0).round() as u8).unwrap_or(255),
         })
         .collect();
     // The Dock's previews live in its hover card: they stay while the pointer is on the card or
     // the pill and go shortly after it leaves. Quick Settings' previews live as long as its panel.
-    let keep = (label == "dock").then(|| {
+    let is_dock = label == "dock" || crate::app::extra_docks::is_extra(label);
+    let keep = is_dock.then(|| {
         let to_screen = |(x, y, w, h): (i32, i32, i32, i32)| {
             let l = origin.x + (x as f64 * scale).round() as i32;
             let t = origin.y + (y as f64 * scale).round() as i32;
             (l, t, l + (w as f64 * scale).round() as i32, t + (h as f64 * scale).round() as i32)
         };
-        let card = win_previews::flyout_rect_css();
-        let pill = win_previews::pill_rect_css();
+        let (card, pill) = if crate::app::extra_docks::is_extra(label) {
+            let r = crate::app::extra_docks::reports(label);
+            (r.flyout, r.pill)
+        } else {
+            (win_previews::flyout_rect_css(), win_previews::pill_rect_css())
+        };
         let card = (card.2 > 0 && card.3 > 0).then(|| to_screen(card));
         let pill = (pill.2 > 0 && pill.3 > 0).then(|| to_screen(pill));
         let both = match (card, pill) {
@@ -242,6 +319,11 @@ pub(crate) async fn dock_preview_show_cmd(
 }
 
 #[tauri::command]
-pub(crate) fn dock_preview_hide_cmd() {
-    win_previews::hide_previews();
+pub(crate) fn dock_preview_hide_cmd(webview_window: tauri::WebviewWindow) {
+    // Only the previews this window showed (a Dock on another display may have its own up).
+    #[cfg(windows)]
+    let owner = webview_window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+    #[cfg(not(windows))]
+    let owner = { let _ = &webview_window; 0isize };
+    win_previews::hide_previews_of(owner);
 }

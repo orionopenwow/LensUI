@@ -37,11 +37,48 @@ into the repository.
    Releases page. `win_update::tests::the_update_path_is_consistent` pins the endpoint, the empty
    key and the three version numbers.
 
+## Releasing before the key exists
+
+The signing key is only needed for in-app updates. Without it, `release.yml` still builds the
+NSIS and MSI installers and attaches them (with `SHA256SUMS.txt`, no `.sig`, no `latest.json`) to
+a draft release (not a pre-release, so `/releases/latest` finds it once published). People can download and install Lens from
+it; the in-app updater stays off in that build and points to the Releases page. Once the key is
+set up, the next tag produces a normal signed release.
+
+## winget
+
+`release.yml` writes three winget manifests for the NSIS installer
+(`tools/release/gen-winget.mjs`, package `OrionOpenWOW.LensDesktop`, per-user, silent install) and
+attaches them to the draft release as `winget-OrionOpenWOW.LensDesktop*.yaml`. Publishing them
+needs a person's GitHub account, so after the release is published:
+
+1. Download the three `winget-*.yaml` files from the release and drop the `winget-` prefix.
+2. Check them: `winget validate --manifest <folder>` and, on a test PC,
+   `winget install --manifest <folder>`.
+3. Submit: `wingetcreate submit <folder>` (or a pull request to `microsoft/winget-pkgs` under
+   `manifests/o/OrionOpenWOW/LensDesktop/<version>/`).
+
+Until the first submission is accepted, the README keeps saying winget comes later.
+
+## Installer smoke test
+
+`.github/workflows/installer.yml` builds both installers and runs `tools/installer/smoke.ps1` on a
+clean `windows-latest` runner: silent install, first launch, install over a running Lens,
+uninstall with Lens running (the uninstaller must run `lens-ui.exe --remove-changes` with no
+failed step, and `tools/e2e/probe.ps1` must find Windows as it was), then the MSI. It runs on pull
+requests that touch the installer, on every `v*` tag, weekly, and by hand (Actions › installer ›
+Run workflow). Screenshots, logs and the installers are uploaded as the `installer-smoke` artifact.
+Still test on a real Windows 11 VM before publishing: the runner is Windows Server.
+
+The installer look lives in `src-tauri/windows/` (BMPs drawn by `tools/installer/make_art.py`) and
+its behaviour in `src-tauri/windows/hooks.nsh`.
+
 ## Cutting a release
 
 1. Update the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`
    (all three must match; the workflow refuses a tag that disagrees with `tauri.conf.json`).
-2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version.
+2. Move the `Unreleased` notes in `CHANGELOG.md` under the new version. Re-read [claims.md](claims.md) against those notes: if
+   behaviour a claim describes changed, fix the claim or the code first.
 3. Merge to `main`, then tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
 4. `.github/workflows/release.yml` runs on `windows-latest`:
    - rebuilds `lens_dwm_hook.dll` from source,
@@ -78,6 +115,67 @@ updates…" in the tray menu opens the Updates card and checks.
 The Updates card shows the release notes (the `notes` in `latest.json`, from the CHANGELOG
 section pasted into the release) under "What's new". Every window gets the same state from
 `win_update` through `lens://update-state` (`src/update/useLensUpdate.ts`).
+
+### The main channel (every push to main)
+
+Settings › About & Testing › Updates has two channels:
+
+- **Every update to main** (the default during the beta): checks hourly against
+  `releases/download/main-build/latest.json` (`win_update::MAIN_ENDPOINT`).
+- **Releases only:** checks daily against the newest published release (`tauri.conf.json`).
+
+`.github/workflows/main-channel.yml` runs on every push to main. It builds the NSIS installer at
+version `<next patch>-main.<run number>` (above the last release, below the next one), signs it
+with the updater key and replaces `Lens-main-setup.exe` and `latest.json` on the rolling
+`main-build` pre-release, installer first. The pre-release never becomes "Latest", so the README's
+download link stays on the newest published release. Without the signing key the workflow skips,
+green. The same "Restart to update" pill and notification then appear on installed copies.
+
+### Builds run from the source folder
+
+A Lens built from a clone of the repository (`Launch-Lens-UI.bat` or `Build-Lens-UI.bat`) has no
+update key, so it follows `origin/main` instead (`src-tauri/src/source_update.rs`). A minute
+after start and then every 30 minutes (unless updates are **Off**) it runs `git fetch origin main`.
+When main has new commits, the Top Bar shows **Update available** (and the Updates card **Get
+main …**), with the new commit subjects under "What's new" and a line saying what the update will do
+to this folder. In "Get it ready" mode Lens starts on it by itself.
+
+Getting it never opens a console window and Lens keeps running throughout; the pill shows a ring
+with the percentage and the Updates card the step:
+
+1. **Get the code.** Fetch main, then tidy the folder so the move can't be refused, without
+   deleting anyone's work: files the build rewrites (`src/tester/buildInfo.ts`) and local edits that
+   already match main are reset, other edits to tracked files go into `git stash`, untracked files
+   that main now adds move to `.dev\update-backup\<time>\`. A folder on another branch is switched
+   to main (the branch stays), and commits that would be left behind (a diverged main, a detached
+   HEAD) are kept on a `lens-backup/...` branch first.
+2. **Build.** `tools/build/build-lens.ps1 -NoBundle -KeepRunning -LowMemory` runs hidden and at
+   below-normal priority (fewer parallel jobs, and the compiler gives way to the desktop so it
+   doesn't stutter). The running exe is renamed to `lens-ui.exe.old` (Windows allows that) and a
+   copy is put back at `lens-ui.exe`, so the folder always has a Lens that starts even if the build
+   never finishes (the PC signs out or sleeps); the build replaces the copy. The build's output goes
+   to a file, so it carries on even if Lens goes away.
+   A **dev build** (`tauri dev`) is never changed in place: editing its files makes `tauri dev`
+   kill Lens and recompile while every window reloads. Step 1 is skipped for it; instead main is
+   checked out in a side folder (a git worktree at `%LOCALAPPDATA%\LensUI\update-tree`, reused
+   each time) and built there into this folder's `src-tauri\target\release` (sharing its compiled
+   dependencies), while the dev build runs on untouched. After the switch (step 3) Lens runs as
+   that release build, `tauri dev` ends with the old Lens, and the new Lens then moves the dev
+   folder to main with the same careful tidy as step 1. Launch-Lens-UI.bat starts the dev build
+   again. Progress is read
+   from the build log every second; the long compile follows the clock against the last compile's
+   time (`.dev\last-compile-secs`), easing towards 97% so it never stalls or claims to be done early.
+3. **Update ready.** The pill says so; clicking it swaps without a gap: this Lens lets go of
+   everything system-wide (hooks, hotkeys, tray, MCP server, pointer, window styling) but keeps its
+   Dock, bars and wallpaper on screen and the taskbar hidden, starts the new exe at once and exits
+   only when the new one reports its start-up windows built (`LENS_SWAP_READY_FILE`), so the new
+   Dock replaces the old one in place. If the new Lens exits instead, the taskbar comes back and
+   the previous build (`lens-ui.exe.old`, or Launch-Lens-UI.bat for a dev build) is started. Nothing switches before that click. If Lens
+   closes or crashes while it builds, the build's helper starts the new (or, on failure, the
+   previous) exe itself, so the desktop is never left without Lens.
+
+If any step fails, Lens stays as it was and says why in plain words (the build's full log is in
+`build-logs\`). A pulled but unbuilt update stays offered.
 
 ### Rollback
 

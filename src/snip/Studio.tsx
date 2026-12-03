@@ -22,6 +22,8 @@ import { Tip } from "./Tip";
 import { PopoverCard, type Popover } from "./StudioPopover";
 import { DraftShape, hitTest, safeName, SelBox, union } from "./studioShapes";
 import { SafetyFlagBanners } from "../agentsafe/SafetyFlags";
+import { openExternal } from "../ai/open";
+import { magicChips, type MagicChip } from "./studioMagic";
 import { useAiRequest } from "../ai/client";
 import { failLine, logFail } from "../failsafe/calls";
 import type { AiStatus } from "../ai/contract";
@@ -57,6 +59,8 @@ export interface StudioProps {
   ai: AiStatus | null;
   /** Where to place the studio, in overlay CSS px. */
   area: { x: number; y: number; w: number; h: number };
+  /** The studio is its own window (the editor after a snip): fill `area`, no backdrop, drag by the toolbar. */
+  fill?: boolean;
   analysis: Analysis | null;
   /** Freeform lasso in image px. */
   mask?: { x: number; y: number }[] | null;
@@ -66,7 +70,7 @@ export interface StudioProps {
   demo?: { history?: History; popover?: Popover; translation?: TranslatedLine[]; toast?: string; focus?: number; tool?: Tool; textSel?: Sel };
 }
 
-export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analysis, mask, onClose, onNew, demo }) => {
+export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, fill, analysis, mask, onClose, onNew, demo }) => {
   const [hist, setHist] = useState<History>(demo?.history ?? empty());
   const [tool, setTool] = useState<Tool>(demo?.tool ?? "arrow");
   const [sel, setSel] = useState<Sel | null>(demo?.textSel ?? null);
@@ -433,10 +437,27 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
   const maxStageH = Math.max(200, area.h - 48 - 56 - 48);
   const scale = Math.min(1, maxStageW / W, maxStageH / H);
   const stageCss = { w: Math.round(W * scale), h: Math.round(H * scale) };
-  const studioW = Math.min(area.w, Math.max(720, stageCss.w + panelW + 48));
-  const studioH = Math.min(area.h, Math.max(480, stageCss.h + 48 + 56 + 48));
-  const left = area.x + (area.w - studioW) / 2;
-  const top = area.y + (area.h - studioH) / 2;
+  const studioW = fill ? area.w : Math.min(area.w, Math.max(720, stageCss.w + panelW + 48));
+  const studioH = fill ? area.h : Math.min(area.h, Math.max(480, stageCss.h + 48 + 56 + 48));
+  const left = fill ? area.x : area.x + (area.w - studioW) / 2;
+  const top = fill ? area.y : area.y + (area.h - studioH) / 2;
+  const chips = useMemo(() => (ocrReady ? magicChips(ocrText, navigator.language || "en", avail.aiOn) : []), [ocrReady, ocrText, avail.aiOn]);
+  const runMagic = async (c: MagicChip) => {
+    try {
+      if (c.type === "copy") {
+        await navigator.clipboard.writeText(c.text);
+        flash(c.toast);
+      } else if (c.type === "open") {
+        openExternal(c.url);
+        flash("Opened in your browser");
+      } else {
+        await snipToClaude({ id: info.id, png: png(), ocrText, target: "command", prompt: c.prompt });
+        onClose();
+      }
+    } catch (e) {
+      flash(String(e));
+    }
+  };
   const red = redactionCount(doc);
 
   const dragStart = (e: React.DragEvent) => {
@@ -462,8 +483,8 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
 
   return (
     <>
-      <div className="snip-studio-backdrop" onPointerDown={() => popover && setPopover(null)} />
-      <div className="snip-studio" style={{ left, top, width: studioW, height: studioH }} role="dialog" aria-label="Lens Snip studio">
+      {fill ? null : <div className="snip-studio-backdrop" onPointerDown={() => popover && setPopover(null)} />}
+      <div className={`snip-studio${fill ? " fill" : ""}`} style={{ left, top, width: studioW, height: studioH }} role="dialog" aria-label="Lens Snip studio">
         <div className="snip-toolbar" role="toolbar" aria-label="Annotate">
           {TOOLS.map((t) => (
             <Tip key={t.id} text={`${t.label} (${t.key})`} below>
@@ -478,7 +499,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
           ))}
           <span className="sep" />
           <Tip text="Line width" below>
-            <button type="button" className="snip-btn" onClick={() => setWidth((w) => (w >= 8 ? 2 : w + 2))} aria-label={`Line width ${width}`}>
+            <button data-weight="medium" type="button" className="snip-btn" onClick={() => setWidth((w) => (w >= 8 ? 2 : w + 2))} aria-label={`Line width ${width}`}>
               {width}px
             </button>
           </Tip>
@@ -497,8 +518,8 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
               <Eraser size={15} />
             </button>
           </Tip>
-          <span className="grow" />
-          <span className="snip-title">
+          <span className="grow" data-tauri-drag-region />
+          <span className="snip-title" data-tauri-drag-region>
             {info.sourceApp ? `${info.sourceApp} · ` : ""}
             {info.w} × {info.h}
           </span>
@@ -542,7 +563,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
                   )
                 )}
                 {doc.crop ? <path className="snip-crop-dim" fillRule="evenodd" d={`M0 0H${W}V${H}H0Z M${doc.crop.x} ${doc.crop.y}h${doc.crop.w}v${doc.crop.h}h${-doc.crop.w}Z`} /> : null}
-                {doc.crop ? <rect x={doc.crop.x} y={doc.crop.y} width={doc.crop.w} height={doc.crop.h} fill="none" stroke="var(--lens-accent)" strokeWidth={Math.max(2, W / 400)} strokeDasharray="8 6" /> : null}
+                {doc.crop ? <rect x={doc.crop.x} y={doc.crop.y} width={doc.crop.w} height={doc.crop.h} fill="none" stroke="var(--lens-accent-ui)" strokeWidth={Math.max(2, W / 400)} strokeDasharray="8 6" /> : null}
                 {selected ? <SelBox shape={doc.shapes.find((s) => s.id === selected)} scale={W / 600} /> : null}
                 {draft ? <DraftShape s={draft} crop={tool === "crop"} /> : null}
               </svg>
@@ -563,7 +584,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
               />
             ) : null}
             <Tip text="Drag into any app to drop the image" className="drag-out">
-              <button type="button" className="snip-btn icon" draggable onDragStart={dragStart} aria-label="Drag the image out">
+              <button data-weight="medium" type="button" className="snip-btn icon" draggable onDragStart={dragStart} aria-label="Drag the image out">
                 <GripVertical size={15} />
               </button>
             </Tip>
@@ -575,7 +596,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
             <PopoverCard
               kind={popover}
               isLocal={isLocal}
-              providerLabel={provider?.label ?? "Lens Intelligence"}
+              providerLabel={provider?.label ?? "Lens Magic"}
               aiOn={avail.aiOn}
               ocrChars={ocrText.length}
               info={info}
@@ -623,13 +644,34 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
             />
           ) : null}
 
+          <section className="snip-section" aria-label="Magic">
+            <h4>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Sparkles size={13} /> Magic
+              </span>
+            </h4>
+            {!ocrReady ? (
+              <div className="snip-muted">Reading the snip on this PC…</div>
+            ) : chips.length ? (
+              <div className="snip-magic">
+                {chips.map((c) => (
+                  <button key={c.id} type="button" data-weight="medium" className="snip-btn" onClick={() => void runMagic(c)}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="snip-muted">Turn on Lens Magic in Settings to ask about your snips.</div>
+            )}
+          </section>
+
           <section className="snip-section" aria-label="Sensitive details">
             <h4>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <ShieldCheck size={13} /> Hide sensitive details
               </span>
               {suggestions.length ? (
-                <button type="button" className="snip-btn" style={{ height: 24 }} onClick={acceptAll}>
+                <button data-weight="medium" type="button" className="snip-btn" style={{ height: 24 }} onClick={acceptAll}>
                   Hide all
                 </button>
               ) : null}
@@ -660,7 +702,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
             <h4>
               Text
               {avail.hasText ? (
-                <button type="button" className="snip-btn" style={{ height: 24 }} onClick={() => void runAction("copyText")}>
+                <button data-weight="medium" type="button" className="snip-btn" style={{ height: 24 }} onClick={() => void runAction("copyText")}>
                   <Copy size={12} /> Copy
                 </button>
               ) : null}
@@ -670,7 +712,7 @@ export const Studio: React.FC<StudioProps> = ({ info, settings, ai, area, analys
             {avail.hasText ? <div className="snip-ocr">{ocrText}</div> : ocrReady && !analysis?.error ? <div className="snip-muted">{cut && analysis?.ocr?.lines.length ? "No text in the part you kept." : "No text found."}</div> : null}
             {avail.hasText && editable && tool !== "livetext" ? <div className="snip-muted">Press L to select words on the image.</div> : null}
             {translation.length ? (
-              <button type="button" className="snip-btn" onClick={() => setTranslation([])}>
+              <button data-weight="medium" type="button" className="snip-btn" onClick={() => setTranslation([])}>
                 <Languages size={13} /> Show original text
               </button>
             ) : null}

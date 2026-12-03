@@ -22,7 +22,10 @@ import {
 } from "lucide-react";
 import { useLensState, useRunningWindows, useSurfaceGlide } from "../hooks/useLensState";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
+import { TabHint, acceptTab } from "../search/TabHint";
+import { CATEGORIES } from "../search/quick";
 import { LazyPathIcon, ResultIcon, resultBadge } from "../search/ResultIcon";
+import { FileIcon } from "../icons/fileIcons";
 import type { InstalledApp, PinnedApp } from "../types/lens";
 import "./LauncherSurface.css";
 
@@ -48,6 +51,10 @@ interface LauncherHomeData {
 }
 
 type PowerAction = "lock" | "sleep" | "restart" | "shutdown" | "signout";
+
+/** The filter chips offered on the home view; each fills the box with "Files: " and so on
+ *  (docs/SEARCH.md "Filter chips"). A chip with nothing after it lists everything in it. */
+const BROWSE_CHIPS = CATEGORIES.filter((c) => ["files", "folders", "settings", "windows", "documents", "images"].includes(c.id));
 
 const POWER_ACTIONS: { id: PowerAction; label: string; confirm: string; icon: React.ReactNode }[] = [
   { id: "lock", label: "Lock", confirm: "Lock now?", icon: <Lock size={14} strokeWidth={2.4} /> },
@@ -267,6 +274,7 @@ export const LauncherSurface: React.FC = () => {
       else hide();
       return;
     }
+    if (acceptTab(e, query, search.completion, (t) => (setQuery(t), setSelected(0)))) return;
     if (searching) {
       const lastR = Math.max(0, results.length - 1);
       if (e.key === "ArrowDown") {
@@ -331,6 +339,7 @@ export const LauncherSurface: React.FC = () => {
               setSelected(0);
             }}
           />
+          <TabHint query={query} completion={search.completion} />
           <span className="ln-count">{navCount}</span>
         </div>
 
@@ -419,6 +428,29 @@ export const LauncherSurface: React.FC = () => {
             </>
           )}
 
+          {showHome && (
+            <>
+              <div className="ln-section">Search only</div>
+              <div className="ln-row" role="group" aria-label="Search only one kind of result">
+                {BROWSE_CHIPS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-weight="light"
+                    className="ln-chip ln-chip-browse"
+                    onClick={() => {
+                      setQuery(`${c.label}: `);
+                      setSelected(0);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span className="ln-chip-label">{c.label}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
           {showHome && recent.length > 0 && (
             <>
               <div className="ln-section">Recent</div>
@@ -433,11 +465,12 @@ export const LauncherSurface: React.FC = () => {
                     onContextMenu={(e) => openMenu(e, f.name, f.path)}
                   >
                     <span className="ln-icon" style={{ width: 22, height: 22 }}>
-                      {f.isDir ? (
-                        <Folder size={15} strokeWidth={2.2} />
-                      ) : (
-                        <FileText size={15} strokeWidth={2.2} />
-                      )}
+                      <FileIcon
+                        path={f.path}
+                        size={18}
+                        thumb
+                        fallback={f.isDir ? <Folder size={15} strokeWidth={2.2} /> : <FileText size={15} strokeWidth={2.2} />}
+                      />
                     </span>
                     <span className="ln-chip-label">{f.name}</span>
                     <span className="ln-chip-meta">{f.ageLabel}</span>

@@ -21,9 +21,14 @@ import {
   type AiStatus,
 } from "../ai/surfaceApi";
 import { isCloud } from "../ai/context";
+import { invoke } from "@tauri-apps/api/core";
+import { CloudAiPicker } from "../lensmagic/CloudAiPicker";
+import { openConnectAi } from "../lensmagic/ConnectAiHost";
+import { quiet } from "../failsafe/calls";
 import { openExternal } from "../ai/open";
 import { clearUsage, readUsage, usageTotals, type UsageEntry } from "../ai/usageLog";
 import "../ai/AskPanel.css";
+import { LensOrb } from "../presence/LensOrb";
 
 /** Optional fields client.ts may add; the card uses them when present. */
 type ProviderExtra = AiProviderInfo & { models?: string[]; endpoint?: string };
@@ -58,7 +63,8 @@ const TOOLS: { id: keyof ToolPerms; title: string; desc: string }[] = [
 
 function kindLabel(p: AiProviderInfo) {
   if (p.kind === "script") return "Built in · no model, instant, offline";
-  if (p.kind === "claude") return "Anthropic Claude · cloud · your API key";
+  if (p.kind === "claude") return p.needs_key ? "Anthropic Claude · cloud · your API key · press to change" : "Opens your Claude app with the question typed · press to change";
+  if (p.kind === "cloud") return `${p.model} · cloud · your API key`;
   return isCloud(p) ? "Cloud" : "On this PC";
 }
 
@@ -83,8 +89,13 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
   const [showSee, setShowSee] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const testIds = useRef<Record<string, string>>({});
+  const [cloud, setCloud] = useState<{ preset: string; model: string }>({ preset: "openai", model: "" });
 
   const refresh = useCallback(() => {
+    invoke<{ ai?: { cloud_preset?: string; cloud_model?: string } }>("get_config")
+      .then((c) => setCloud({ preset: c?.ai?.cloud_preset || "openai", model: c?.ai?.cloud_model ?? "" }))
+      // A refresh; the status line below already reports when Lens can't be reached.
+      .catch(quiet);
     aiStatus()
       .then((s) => {
         setStatus(s as StatusExtra);
@@ -118,13 +129,14 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
   const providers = (status?.providers ?? []).filter((p) => p.kind !== "off") as ProviderExtra[];
   const claude = providers.find((p) => p.kind === "claude");
 
-  const push = async (patch: { active?: string; privacy?: AiPrivacy; tools?: ToolPerms; models?: Record<string, string> }) => {
+  const push = async (patch: { active?: string; privacy?: AiPrivacy; tools?: ToolPerms; models?: Record<string, string>; cloudPreset?: string }) => {
     if (!status) return;
     const next = {
       active: patch.active ?? status.active,
       privacy: patch.privacy ?? status.privacy,
       tools: patch.tools ?? tools,
       models: { ...models, ...(patch.models ?? {}) },
+      cloudPreset: patch.cloudPreset,
     };
     setStatus({ ...status, active: next.active, privacy: next.privacy });
     await aiSetConfig(next).catch(() => {});
@@ -210,14 +222,14 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
       <div className="cc-row">
         <div>
           <div className="cc-label" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> AI in Lens
+            <Sparkles size={14} strokeWidth={2.4} aria-hidden="true" /> Use Lens Magic
           </div>
           <div className="cc-desc">
-            Ask questions from the Dock and palette, summarise files and notifications, and let AI suggest actions you
-            approve. Off until you turn it on.
+            Helpful AI across the dock, Top Bar, Lens Browser, search and Settings, with the model you choose. Off until
+            you turn it on, local by default, and no telemetry, ever.
           </div>
         </div>
-        {toggle(enabled, "Use AI in Lens", () => setEnabled(!enabled), !status)}
+        {toggle(enabled, "Use Lens Magic", () => setEnabled(!enabled), !status)}
       </div>
 
       {loadError && (
@@ -231,9 +243,9 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
 
       {showIntro && (
         <div className="ai-card" role="note">
-          <Sparkles size={15} strokeWidth={2.3} aria-hidden="true" />
+          <LensOrb size={16} className="ai-card-orb" />
           <div>
-            <div className="ai-card-title">AI is on</div>
+            <div className="ai-card-title">Lens Magic is on</div>
             <div className="ai-card-text">
               Press Tab in Dock search to ask instead of search, type <strong>ai:</strong> in the palette, or drop a file on
               the sparkle. You always see what's attached before it's sent, and any action AI suggests waits for your
@@ -272,19 +284,28 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
                   role="radio"
                   aria-checked={sel}
                   className="ai-prov-main"
-                  disabled={!p.available || !enabled}
-                  onClick={() => push({ active: p.id })}
+                  disabled={(!p.available && p.kind !== "claude") || !enabled}
+                  // Claude opens the Connect pop-out (Claude app on your plan, Claude Code, or a key).
+                  onClick={(ev) => (p.kind === "claude" ? openConnectAi(ev.currentTarget) : push({ active: p.id }))}
                 >
                   <span className={`ai-prov-dot ${p.available ? "on" : ""}`} aria-hidden="true" />
                   {isCloud(p) ? <Cloud size={14} strokeWidth={2.3} aria-hidden="true" /> : <Cpu size={14} strokeWidth={2.3} aria-hidden="true" />}
                   <span className="ai-prov-text">
                     <span className="ai-prov-name">{p.label}</span>
                     <span className="ai-prov-sub">
-                      {p.available ? kindLabel(p) : p.kind === "local" ? "Not running · start Ollama or LM Studio, then Detect" : "Not available"}
+                      {p.available
+                        ? kindLabel(p)
+                        : p.kind === "local"
+                          ? "Not running · start Ollama or LM Studio, then Detect"
+                          : p.kind === "claude"
+                            ? "Connect: your Claude plan or an API key"
+                            : p.kind === "cloud"
+                              ? "Add your key below"
+                            : "Not available"}
                     </span>
                   </span>
                 </button>
-                {p.available && modelList.length > 0 && p.kind !== "script" && (
+                {p.available && modelList.length > 0 && p.kind !== "script" && p.kind !== "cloud" && (
                   <select
                     className="cc-input ai-prov-model"
                     aria-label={`${p.label} model`}
@@ -302,7 +323,7 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
                     ))}
                   </select>
                 )}
-                {p.available && (!p.needs_key || p.has_key) && (
+                {p.available && (!p.needs_key || p.has_key) && !(p.kind === "claude" && !p.needs_key) && (
                   <button type="button" className="cc-btn-ghost ai-prov-test" disabled={!enabled || t?.state === "running"} onClick={() => test(p)}>
                     Test
                   </button>
@@ -369,6 +390,21 @@ export const AiCard: React.FC<{ onTryIt?: () => void }> = ({ onTryIt }) => {
           )}
         </div>
       )}
+
+      <CloudAiPicker
+        current={cloud.preset}
+        model={cloud.model}
+        enabled={enabled}
+        onPick={(preset) => {
+          setCloud({ preset, model: "" });
+          void push({ cloudPreset: preset });
+        }}
+        onModel={(model) => {
+          setCloud((c) => ({ ...c, model }));
+          void push({ models: { cloud: model } });
+        }}
+        onChanged={refresh}
+      />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6, opacity: enabled ? 1 : 0.55 }}>
         <div className="cc-label">Privacy</div>

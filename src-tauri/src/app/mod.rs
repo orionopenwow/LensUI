@@ -15,6 +15,13 @@ pub(crate) mod safe_start;
 pub(crate) mod signin_gate;
 pub(crate) mod surface_state;
 pub(crate) mod topbar_hit;
+pub(crate) mod outside_click;
+pub(crate) mod desktop_folder;
+pub(crate) mod webview_check;
+pub(crate) mod extra_docks;
+pub(crate) mod invoker;
+pub(crate) mod mainwatch;
+pub(crate) mod boot;
 
 use crate::*;
 

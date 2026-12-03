@@ -70,10 +70,11 @@ describe("theme packs", () => {
     }
     expect(looks.size).toBe(packs.THEME_PACKS.length);
   });
-  test("exactly six recommended packs, including at least one light pack", () => {
+  test("exactly six recommended packs: three dark, then three light", () => {
     const rec = packs.recommendedPacks();
     expect(rec.length).toBe(6);
-    expect(rec.some((p) => p.scheme === "light")).toBe(true);
+    expect(rec.map((p) => p.scheme === "light")).toEqual([false, false, false, true, true, true]);
+    expect(rec.map((p) => p.id)).toEqual(["obsidian", "windows-mesh", "catppuccin-mocha", "alabaster-daylight", "paper-minimal", "lilac-dawn"]);
   });
   test("applying any pack or featured look never changes the Dock", async () => {
     const { applyFeaturedLook } = await import("../themes/featured");
@@ -294,7 +295,8 @@ describe("near-duplicate packs that only differed by Dock are merged", () => {
     // Nothing else left the list.
     const builtIn = allPacks().filter((p) => p.tier !== "Custom");
     const living = builtIn.filter((p) => p.tier === "Living").length;
-    expect(builtIn.length).toBe(THEME_PACKS.length + living + COMMUNITY_PACKS.length - Object.keys(MERGED_PACKS).length);
+    const looks = builtIn.filter((p) => p.tier === "Looks").length;
+    expect(builtIn.length).toBe(THEME_PACKS.length + living + looks + COMMUNITY_PACKS.length - Object.keys(MERGED_PACKS).length);
   });
 
   test("a featured look's pack carries no Dock style", async () => {

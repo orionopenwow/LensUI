@@ -49,7 +49,7 @@ pub fn control_dir() -> PathBuf {
     crate::config::config_dir().join("control")
 }
 
-fn grants_path() -> PathBuf {
+pub fn grants_path() -> PathBuf {
     control_dir().join("grants.json")
 }
 
@@ -404,8 +404,15 @@ impl Desktop for LensDesktop {
     fn memory_policy(&self) -> MemoryPolicy {
         grants().lock().unwrap_or_else(|e| e.into_inner()).memory.clone()
     }
-    // `browser` and `browser_tab` keep their "Lens Browser isn't available" defaults until
-    // feature/lens-browser lands; docs/CLAUDE_CONTROL.md ("Lens Browser") has the two methods.
+
+    /// Lens Browser, after Lens Control's gating (browser/agent_control.rs).
+    fn browser(&self, call: &super::browser::BrowserCall) -> Result<Value, String> {
+        crate::browser::agent_control::run(&self.app, call)
+    }
+
+    fn browser_tab(&self, tab: Option<&str>) -> Option<(String, Option<String>)> {
+        crate::browser::agent_control::tab_info(tab)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -600,7 +607,7 @@ pub fn read_resource(app: &AppHandle, client: &str, uri: &str) -> Result<Value, 
         }
         "lens://shelf/items" => {
             if g.level(client, Capability::UseShelf) != Level::Allowed {
-                return Err("Allow \"Use Shelf\" for this app in Lens (AI & Command › Permissions) to share Shelf items.".into());
+                return Err("Allow \"Use Shelf\" for this app in Lens (Lens Magic › Permissions) to share Shelf items.".into());
             }
             let items = d.shelf(&ShelfAction::List { shelf: None, limit: 100 })?;
             if d.external() {

@@ -13,6 +13,7 @@ export type PageId =
   | "keys"
   | "ai"
   | "music"
+  | "mobile"
   | "store"
   // Windows
   | "display"
@@ -92,7 +93,7 @@ export const PAGES: PageDef[] = [
     sections: [
       { id: "current", label: "Current theme", keywords: ["pack", "accent", "glass", "roundness"] },
       { id: "choose", label: "Choose a theme", keywords: ["gallery", "browse", "catppuccin", "nord", "claude"] },
-      { id: "customise", label: "Customise", keywords: ["window frames", "buttons", "traffic lights", "icons", "fonts", "schedule", "accessibility"] },
+      { id: "customise", label: "Customise", keywords: ["window frames", "buttons", "traffic lights", "icons", "fonts", "schedule", "wallpaper", "living desktop", "playground", "scene", "wallpaper on every screen", "multiple monitors", "dual monitor wallpaper", "span wallpaper", "different wallpaper per screen", "displays"] },
       { id: "pointer", label: "Mouse pointer", keywords: ["cursor", "pointer", "trail", "ripple", "spotlight"] },
       { id: "creator", label: "Creator", keywords: ["backdrop lab", "backdrop", "gradient", "background maker", "live wallpaper", "studio", "make a theme"] },
     ],
@@ -124,13 +125,12 @@ export const PAGES: PageDef[] = [
     id: "desktop",
     group: "lens",
     label: "Desktop",
-    description: "Wallpaper and Playground, desktop sessions, widgets and folder icons.",
+    description: "Desktop sessions, widgets and folder icons.",
     icon: "layers",
     color: "#818CF8",
-    controls: ["Playground scene", "Save desktop session", "Folder icon style"],
-    keywords: ["wallpaper", "playground", "sand", "scene", "widgets", "sessions", "tiling", "workspaces", "virtual desktops", "folder icons", "explorer folders", "plugins"],
+    controls: ["Save desktop session", "Folder icon style"],
+    keywords: ["widgets", "sessions", "tiling", "workspaces", "virtual desktops", "folder icons", "explorer folders", "plugins"],
     sections: [
-      { id: "living", label: "Living desktop", keywords: ["playground", "sand", "aurora", "idle mode"] },
       { id: "sessions", label: "Desktop sessions", keywords: ["save", "restore", "workspaces", "tiling"] },
       { id: "widgets", label: "Widgets", keywords: ["widget drawer", "calendar", "weather"] },
       { id: "folders", label: "Folder icons", keywords: ["explorer", "folder colour"] },
@@ -156,14 +156,16 @@ export const PAGES: PageDef[] = [
   {
     id: "ai",
     group: "lens",
-    label: "AI & Command",
-    description: "Engines and privacy, Lens Command, clipboard, connections, transcription and agents.",
+    label: "Lens Magic",
+    description: "Helpful AI across your desktop, with the model you choose. Local by default, no telemetry.",
     icon: "sparkles",
     color: "#F472B6",
-    controls: ["AI on / off", "Engine", "Privacy mode"],
-    keywords: ["ai", "claude", "ollama", "local model", "command", "shelf", "clipboard history", "browser extension", "transcription", "whisper", "mcp", "agents", "privacy"],
+    controls: ["Lens Magic on / off", "Which AI answers", "Privacy mode"],
+    keywords: ["ai", "lens magic", "magic", "claude", "openai", "chatgpt", "gemini", "openrouter", "groq", "mistral", "ollama", "local model", "command", "shelf", "clipboard history", "browser extension", "transcription", "whisper", "mcp", "agents", "privacy", "routines", "skills"],
     sections: [
-      { id: "engine", label: "AI engine", keywords: ["claude", "ollama", "lm studio", "privacy", "api key"] },
+      { id: "meet", label: "Meet Lens Magic", keywords: ["what is lens magic", "promise", "telemetry", "privacy", "where", "orb"] },
+      { id: "make", label: "Make it yours", keywords: ["routines", "skills", "skill.md", "custom commands", "start work", "automations"] },
+      { id: "engine", label: "AI engine", keywords: ["claude", "openai", "gemini", "openrouter", "groq", "mistral", "ollama", "lm studio", "privacy", "api key", "any model"] },
       { id: "command", label: "Lens Command", keywords: ["hotkey", "mini", "slash commands"] },
       { id: "clipboard", label: "Clipboard history", keywords: ["paste", "history"] },
       { id: "connections", label: "Connections", keywords: ["browser", "explorer", "claude desktop"] },
@@ -194,6 +196,21 @@ export const PAGES: PageDef[] = [
     keywords: ["music", "spotify", "apple music", "lyrics", "now playing", "media", "last.fm", "spicetify", "sleep timer"],
     sections: [],
   },
+  {
+    id: "mobile",
+    group: "lens",
+    label: "Lens Mobile",
+    description: "Your phone as a trackpad, keyboard and remote, camera gestures, and the Lens Arcade.",
+    icon: "smartphone",
+    color: "#60A5FA",
+    controls: ["Pair a phone", "Camera gestures", "Lens Arcade"],
+    keywords: ["phone", "mobile", "remote", "trackpad", "touchpad", "keyboard", "qr code", "pair", "iphone", "android", "presenter", "slides", "gesture", "gestures", "webcam", "hand", "arcade", "games", "controller"],
+    sections: [
+      { id: "phone", label: "Lens Mobile", keywords: ["pair", "qr code", "phone", "remote"] },
+      { id: "gestures", label: "Camera gestures", keywords: ["gesture", "webcam", "camera", "hand", "wave", "swipe", "pinch"] },
+      { id: "arcade", label: "Lens Arcade", keywords: ["games", "arcade", "play", "controller"] },
+    ],
+  },
   // "Lens Apps", not "Apps": "Apps & Startup" (installed Windows apps) sits further down.
   {
     id: "store",
@@ -203,7 +220,7 @@ export const PAGES: PageDef[] = [
     icon: "grid",
     color: "#34D399",
     controls: ["Browse", "Install", "Update all"],
-    keywords: ["apps", "lens apps", "install", "store", "catalogue", "open source", "artcraft", "concat", "winget", "download"],
+    keywords: ["apps", "lens apps", "install", "store", "catalogue", "open source", "artcraft", "concat", "winget", "download", "desktop icon", "shortcut", "free", "plugins"],
     sections: [{ id: "settings", label: "Lens Apps settings", keywords: ["auto update", "activity log", "remove installed"] }],
   },
   // ---------------- Windows

@@ -1,0 +1,80 @@
+/* Picker thumbnail for a Dock finish. The plate and tiles are painted by finishes.css. */
+.dfp {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--dock-full-icon-size) + 30px);
+  padding: 0 6px 6px;
+  box-sizing: border-box;
+  border-radius: calc(var(--lens-radius, 8px) * 0.6);
+  /* A stand-in wallpaper with real colour, so glass, outline and plate-less finishes visibly
+     differ from solid ones (a Dock always sits on someone's wallpaper). */
+  background:
+    radial-gradient(90% 120% at 12% 0%, rgb(96 132 230 / 0.75), transparent 62%),
+    radial-gradient(80% 110% at 100% 100%, rgb(236 132 92 / 0.6), transparent 62%),
+    linear-gradient(135deg, #2c2f5a, #5b3a6e 55%, #3a2a3c);
+  border: 1px solid rgb(var(--lens-ink) / 0.1);
+  overflow: hidden;
+  contain: paint;
+}
+.dfp-s14 { --dock-effective-icon-size: 14px; --dock-full-icon-size: 14px; }
+.dfp-s15 { --dock-effective-icon-size: 15px; --dock-full-icon-size: 15px; }
+.dfp-s18 { --dock-effective-icon-size: 18px; --dock-full-icon-size: 18px; }
+:root[data-scheme="light"] .dfp {
+  background:
+    radial-gradient(90% 120% at 12% 0%, rgb(140 175 245 / 0.8), transparent 62%),
+    radial-gradient(80% 110% at 100% 100%, rgb(250 175 140 / 0.7), transparent 62%),
+    linear-gradient(135deg, #b9c3ea, #d6bfe0 55%, #ead2cf);
+}
+.dfp.is-selected {
+  border-color: var(--lens-accent-ui, var(--lens-accent));
+  box-shadow: 0 0 0 1px var(--lens-accent-ui, var(--lens-accent));
+}
+.dfp-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 7px 7px 4px 4px;
+  /* Classic: the Lens Dock's own look. Finishes override these via finishes.css. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lens-pack-elevated, #141418) var(--lens-glass-opacity-pct, 96%), transparent),
+    color-mix(in srgb, var(--lens-surface-solid, #08080b) var(--lens-glass-opacity-pct, 96%), transparent)
+  );
+  border: 1px solid rgb(var(--lens-ink) / 0.11);
+  box-shadow: inset 0 1px 0 rgb(var(--lens-ink) / 0.07), 0 6px 14px rgb(0 0 0 / calc(0.5 * var(--lens-shade-k, 1)));
+}
+.dfp-tile {
+  width: var(--dock-effective-icon-size);
+  height: var(--dock-effective-icon-size);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: calc(var(--dock-effective-icon-size) * 0.28);
+  color: var(--lens-fg);
+}
+.df-classic .dfp-tile {
+  background: linear-gradient(165deg, var(--lens-tile-top, #23242a), var(--lens-tile-bot, #101014));
+  border-color: rgb(var(--lens-ink) / 0.13);
+}
+.dfp-app {
+  width: 66%;
+  height: 66%;
+  border-radius: 30%;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.3), transparent 60%);
+}
+.dfp-app-1 { background-color: #4f8ef7; }
+.dfp-app-2 { background-color: #f5b83d; }
+.dfp-app-3 { background-color: #35c48a; }
+.dfp-app-4 { background-color: #ef5b6b; }
+.dfp-divider {
+  width: 1px;
+  height: calc(var(--dock-effective-icon-size) * 0.58);
+  margin: 0 1px;
+  background: var(--df-divider, rgb(var(--lens-ink) / 0.14));
+}
+@media (forced-colors: active) {
+  .dfp { forced-color-adjust: auto; }
+}

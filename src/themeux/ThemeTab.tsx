@@ -16,20 +16,29 @@ import { chooseTheme } from "../themes/choiceUndo";
 import { matchLookPointer } from "../themes/featuredPointer";
 import { readSchedule } from "../themes/schedule";
 import { SHAPE_STYLES, normalizeShapeStyle } from "../themes/shapes/shapes";
+import { BORDER_LABEL, BUTTON_STYLE_LABEL, GROUPS, SHAPE_LABEL, TILE_LABEL, TILE_SHAPE_LABEL, summary as rowSummary, type RowId, type WallpaperFacts } from "./customise";
+import { presetById } from "../studio/backdrop/engine/presets";
 import { ColorWheel } from "../components/ColorWheel";
 import { ThemeGallery, PackCard } from "../components/ThemeGallery";
 import { ThemeScheduleCard } from "../components/ThemeScheduleCard";
 import { WallpaperCard } from "../components/WallpaperCard";
 import { SwitcherCard } from "../wallpapers/SwitcherCard";
-import { AmbientPreview, AmbientWallpaperOptions, AnimatedBackdropSwitch, packPalette } from "../playground/ambient/controls";
+import { AmbientPreview, packPalette } from "../playground/ambient/controls";
 import { SavedThemesCard } from "../components/SavedThemesCard";
 import { ThemeSharingCard } from "../plugins/ThemeSharingCard";
 import { AccessibilityCard } from "../components/AccessibilityCard";
 import { CursorSuiteCard } from "../components/CursorSuiteCard";
-import { DockScenePreview, dockStyleLabel, dockStyleOf, dockAlignmentOf } from "../dock/styles";
+import { DockScenePreview, dockStyleLabel, dockStyleOf, dockAlignmentOf, normalizeDockStyle } from "../dock/styles";
 import type { WallpaperState } from "../surfaces/wallpaperTypes";
-import { LivingThemesRow } from "../themes/living/LivingThemesRow";
 import { quiet } from "../ui/oops";
+import { Segmented } from "../ui/Segmented";
+import { ACCENT_CHROMA_MIN, ACCENT_STRENGTHS, chroma, normalizeAccentStrength, paintedSurfaces } from "../themes/accentTokens";
+import { textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
+import { AccentStrengthPreview } from "./AccentStrengthPreview";
+import { DockFinishPicker } from "../dock/DockFinishPicker";
+import { DOCK_EDGES, DOCK_FINISHES } from "../dock/finishes";
+import { FILE_ICON_CHOICES, normalizeFileIcons } from "../icons/fileIcons";
+import { FONT_NAMES, FONT_STACKS } from "../themes/looks/look";
 
 interface Props {
   config: LensConfig;
@@ -38,6 +47,8 @@ interface Props {
   /** Applies a pack (parent keeps any side state such as the folder-theme picker in sync). */
   onApplyPack: (next: LensConfig) => void;
   onOpenTab: (tab: "dock" | "folders") => void;
+  /** Leave out the Current theme card (Simple mode shows it above the page already). */
+  hideHero?: boolean;
 }
 
 /* ---------- small shared pieces ---------- */
@@ -95,7 +106,7 @@ function Chips<T extends string>({
       <div className="tux-field-label">{label}</div>
       <div className="cc-chip-grid" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button
+          <button data-weight="light"
             key={o.id}
             type="button"
             role="radio"
@@ -116,13 +127,15 @@ function Chips<T extends string>({
 const Section: React.FC<{
   id: string;
   title: string;
+  /** What the row affects, always shown (docs/plans/customise-0.6.md). */
+  description?: string;
   summary: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
-}> = ({ id, title, summary, open, onToggle, children }) => (
+}> = ({ id, title, description, summary, open, onToggle, children }) => (
   <div className={`tux-section ${open ? "open" : ""}`}>
-    <button
+    <button data-weight="medium"
       type="button"
       className="tux-section-head"
       data-cc-section={id}
@@ -130,7 +143,10 @@ const Section: React.FC<{
       aria-controls={`tux-sec-${id}`}
       onClick={onToggle}
     >
-      <span className="tux-section-title">{title}</span>
+      <span className="tux-section-text">
+        <span className="tux-section-title">{title}</span>
+        {description && <span className="tux-section-desc">{description}</span>}
+      </span>
       <span className="tux-section-summary">{summary}</span>
       <ChevronDown size={15} className="tux-chevron" aria-hidden />
     </button>
@@ -144,25 +160,16 @@ const Section: React.FC<{
 
 /* ---------- labels ---------- */
 
-const ICON_THEME_LABEL: Record<string, string> = {
-  "obsidian-squircle": "Obsidian",
-  "frosted-glass": "Frosted",
-  monochrome: "Matte",
-  "accent-duotone": "Duotone",
-  native: "Full colour",
-};
-const ICON_SHAPE_LABEL: Record<string, string> = { squircle: "Squircle", rounded: "Rounded", circle: "Circle", borderless: "No backdrop" };
-const CONTROL_LABEL: Record<string, string> = {
-  "traffic-classic": "Classic",
-  "traffic-muted": "Soft",
-  "minimal-dots": "Small dots",
-  "accent-pills": "Pills",
-};
+const ICON_THEME_LABEL = TILE_LABEL;
+const ICON_SHAPE_LABEL = TILE_SHAPE_LABEL;
+const CONTROL_LABEL = BUTTON_STYLE_LABEL;
 const FONTS = [
   { id: "rounded-arial", label: "Rounded Arial", font: '"Arial Rounded MT Bold", "Arial Rounded", sans-serif' },
   { id: "inter-sans", label: "Modern Sans", font: '"Segoe UI Variable Display", "Inter", system-ui, sans-serif' },
   { id: "tech-mono", label: "Tech Mono", font: '"Cascadia Code", Consolas, monospace' },
   { id: "editorial-serif", label: "Serif", font: "Georgia, Cambria, serif" },
+  // Faces the looks use (src/themes/looks/look.ts); any theme can take them.
+  ...(["pixel", "classic-ui", "tahoma", "lucida", "trebuchet"] as const).map((id) => ({ id, label: FONT_NAMES[id], font: FONT_STACKS[id] })),
 ];
 const SIZES = [
   { id: "compact", label: "Compact", iconSize: 34, barH: 30, scale: 94 },
@@ -246,32 +253,111 @@ const HeroPreview: React.FC<{ config: LensConfig; accent: string; pack?: ThemePa
   );
 };
 
-/* ---------- the tab ---------- */
+/* ---------- current theme ---------- */
 
-type Appearance = "dark" | "light" | "auto";
+/**
+ * A look was drawn with a Dock style and a Backdrop Lab wallpaper. A theme never changes either by
+ * itself (Dock & Bar and the wallpaper are the user's), so the hero offers each as one explicit,
+ * undoable click.
+ */
+const LookFinishRow: React.FC<{ config: LensConfig; pack: NonNullable<ReturnType<typeof packById>>; updateConfig: (next: LensConfig) => void }> = ({ config, pack, updateConfig }) => {
+  const [status, setStatus] = useState<string | null>(null);
+  const [undo, setUndo] = useState<(() => void) | null>(null);
+  const wallId = pack.look?.wallpaper;
+  const wall = wallId ? presetById(wallId) : undefined;
+  const dock = pack.dockStyle ? normalizeDockStyle(pack.dockStyle) : null;
+  const dockIsSet = !dock || dockStyleOf(config) === dock;
+  const finish = pack.look?.dock?.finish;
+  const edge = pack.look?.dock?.edge;
+  const finishIsSet = (!finish || config.dock.finish === finish) && (!edge || config.dock.edge === edge);
+  const finishName = finish ? DOCK_FINISHES.find((f) => f.id === finish)?.label ?? finish : DOCK_EDGES.find((e) => e.id === edge)?.label ?? edge;
+  if (!wall && dockIsSet && finishIsSet) return null;
+  const useFinish = () => {
+    const prev = config;
+    updateConfig({ ...config, dock: { ...config.dock, ...(finish ? { finish } : {}), ...(edge ? { edge } : {}) } });
+    setStatus(`Dock finish set to ${finishName}.`);
+    setUndo(() => () => updateConfig(prev));
+  };
+  const useDock = () => {
+    if (!dock) return;
+    const prev = config;
+    updateConfig({ ...config, dock: { ...config.dock, style: dock } });
+    setStatus(`Dock set to ${dockStyleLabel(dock)}.`);
+    setUndo(() => () => updateConfig(prev));
+  };
+  const useWallpaper = async () => {
+    if (!wall) return;
+    try {
+      const { setLiveWallpaper, restoreWallpaper } = await import("../studio/backdrop/apply");
+      const prev = await setLiveWallpaper(wall.state, { preset: wall.id });
+      setStatus(`Wallpaper set to ${wall.name}.`);
+      setUndo(() => () => void restoreWallpaper(prev).catch(quiet));
+    } catch (e) {
+      setStatus(`The wallpaper could not be changed (${String(e)}).`);
+      setUndo(null);
+    }
+  };
+  return (
+    <div className="tux-look-finish" role="group" aria-label={`Finish the ${pack.label} look`}>
+      <span className="tux-help">{pack.label} was drawn with</span>
+      {wall && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useWallpaper}>
+          {wall.name} wallpaper
+        </button>
+      )}
+      {!dockIsSet && dock && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useDock}>
+          {dockStyleLabel(dock)} dock
+        </button>
+      )}
+      {!finishIsSet && (
+        <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={useFinish}>
+          {finishName} finish
+        </button>
+      )}
+      {status && (
+        <span className="tux-help" role="status">
+          {status}
+          {undo && (
+            <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => { undo(); setUndo(null); setStatus(null); }}>
+              <RotateCcw size={12} /> Undo
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+};
 
-export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onApplyPack, onOpenTab }) => {
-  const [browseAll, setBrowseAll] = useState(false);
-  const [alsoFont, setAlsoFont] = useState(false);
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+/**
+ * The Current theme card: preview, Dark / Light / Auto, accent colour and strength, glass and
+ * roundness. The first thing on the Appearance page, and shown above Simple mode's cards too.
+ */
+export const CurrentThemeHero: React.FC<{
+  config: LensConfig;
+  winTheme: WindowsThemeInfo;
+  updateConfig: (next: LensConfig) => void;
+  onApplyPack: (next: LensConfig) => void;
+}> = ({ config, winTheme, updateConfig, onApplyPack }) => {
   const [wheelOpen, setWheelOpen] = useState(false);
-  const [wallpaper, setWallpaper] = useState<WallpaperState | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
-
   const pack = packById(config.theme.preset);
   const light = pack?.scheme === "light";
   const accent = config.theme.accentMode === "custom" ? config.theme.customAccent : winTheme.accentHex;
+  const accentStrength = normalizeAccentStrength(config.theme.accentStrength);
+  // The same inputs applyThemeToDocument uses, for the per-strength samples.
+  const accentScheme = pack?.scheme === "light" ? ("light" as const) : ("dark" as const);
+  const accentText = pack ? textTokensFor(pack) : TEXT_TOKENS.dark;
+  const accentInput = {
+    accent,
+    ...paintedSurfaces(pack?.base, accentScheme, accent, config.theme.accentTintStrength),
+    scheme: accentScheme,
+    fg: accentText.fg,
+    secondary: accentText.secondary,
+    highContrast: config.theme.contrast === "high",
+  };
   const schedule = readSchedule(config);
   const appearance: Appearance = schedule.enabled ? "auto" : light ? "light" : "dark";
-  const total = allPacks().length;
-  const featured = featuredPacks();
-  // The config before the last theme click, so one press puts everything back.
-  const [undo, setUndo] = useState<LensConfig | null>(null);
-
-  useEffect(() => {
-    // Only the Wallpaper section's one-line summary reads this; it says "—" until a read works.
-    invoke<WallpaperState>("get_wallpaper_state_cmd").then(setWallpaper).catch(quiet);
-  }, [open.wallpaper]);
 
   // Close the accent popover on Escape or a click outside it.
   useEffect(() => {
@@ -287,21 +373,6 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
       window.removeEventListener("mousedown", onDown);
     };
   }, [wheelOpen]);
-
-  // A featured look is applied whole (it defines its own Dock, font, glass and motion); any other
-  // pack keeps the "Also change Dock style" choice.
-  const apply = (packId: string) => {
-    setUndo(config);
-    // A theme changes colours and materials only; the Dock stays exactly as the person set it.
-    // Coming back to the theme this run of choices started from restores it exactly (B-39).
-    onApplyPack(chooseTheme(config, (c) => (isFeatured(packId) ? applyFeaturedLook(c, packId, { withFontAndShape: alsoFont }) : applyThemePack(c, packId, { withFontAndShape: alsoFont }))));
-    if (isFeatured(packId)) void matchLookPointer(packId);
-  };
-
-  // One function for the life of the tab, so the memoised theme cards skip unrelated re-renders.
-  const applyRef = useRef(apply);
-  applyRef.current = apply;
-  const applyStable = useCallback((packId: string) => applyRef.current(packId), []);
 
   const setTheme = (patch: Partial<LensConfig["theme"]>) => updateConfig({ ...config, theme: { ...config.theme, ...patch } });
 
@@ -333,238 +404,228 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
   const swatches = light ? ACCENTS_LIGHT : ACCENTS_DARK;
   const accentIsSwatch = config.theme.accentMode === "custom" && swatches.includes(config.theme.customAccent.toUpperCase());
 
-  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
-
-  const wc = config.windowControls;
-  const orderLabel = !wc.enabled ? "Windows buttons" : wc.order === "red-yellow-green" ? "R·Y·G" : wc.order === "green-yellow-red" ? "G·Y·R" : "Y·G·R";
-  const frameLabel = FRAME_STYLES.find((f) => f.id === wc.frameStyle)?.label ?? "Hairline";
-  const folderLabel = FOLDER_THEMES.find((f) => f.id === (config.folderStyle?.theme ?? "accent"))?.label ?? "Accent";
-  const shapeStyle = normalizeShapeStyle(config.theme.shapeStyle);
-  const shapeLabel = SHAPE_STYLES.find((st) => st.id === shapeStyle)?.label ?? "Classic";
-  const fontLabel = FONTS.find((f) => f.id === (config.theme.fontFamily ?? "rounded-arial"))?.label ?? "Rounded Arial";
-  const sizeLabel = SIZES.find((s) => s.scale === (config.theme.uiScale ?? 100))?.label;
-  const t = config.theme as LensConfig["theme"] & { motion?: string; contrast?: string; locale?: string };
-  const MOTION_LABEL: Record<string, string> = { system: "Follow Windows", reduce: "Reduced", full: "Full" };
-  const motionLabel = MOTION_LABEL[t.motion ?? "system"] ?? "Follow Windows";
-  const contrastLabel = t.contrast === "high" ? "High contrast" : "Standard contrast";
-  const ws = wallpaper?.settings;
-  const wallpaperSummary = !wallpaper
-    ? "Lens wallpaper and accent from wallpaper"
-    : ws?.enabled && wallpaper.path
-      ? `On · ${wallpaper.path.split(/[\\/]/).pop()} · ${ws.fit}`
-      : "Off · using your Windows wallpaper";
-
-  const noFrameColours = !!winTheme.osFeatures && !winTheme.osFeatures.frameColors;
-
   return (
-    <>
-      {noFrameColours && (
-        <div className="cc-card" role="note">
-          <div className="cc-label">
-            {winTheme.osFamily === "windows" ? "Running on Windows 10" : "Running outside Windows"}
+    <section className="cc-card tux-hero" aria-label="Current theme">
+      <div className="tux-hero-top">
+        <HeroPreview config={config} accent={accent} pack={pack} />
+        <div className="tux-hero-info">
+          <div className="tux-eyebrow">Current theme</div>
+          <div className="tux-hero-name">
+            {pack?.label ?? "Custom"}
+            {modified && <span className="tux-badge muted">Edited</span>}
           </div>
-          <div className="cc-desc">
-            {winTheme.osFamily === "windows"
-              ? "Lens runs on Windows 10. App titlebars follow dark mode, but window frame colours, rounded corners and glass need Windows 11, so those options are switched off."
-              : "The Lens interface runs here, but desktop integration (Dock windows, system controls, window styling) is Windows-only for now. Linux and macOS support are on the roadmap."}
+          <div className="cc-desc tux-hero-desc">{pack?.description ?? "Your own mix of colours and styles."}</div>
+          <div className="tux-hero-facts">
+            <span>{light ? "Light" : "Dark"}</span>
+            <span>{dockStyleLabel(dockStyleOf(config))} dock</span>
+            <span>{ICON_THEME_LABEL[config.iconStyle?.theme ?? ""] ?? "Obsidian"} icons</span>
           </div>
-        </div>
-      )}
-      {/* ===== a. Current theme ===== */}
-      <section className="cc-card tux-hero" aria-label="Current theme">
-        <div className="tux-hero-top">
-          <HeroPreview config={config} accent={accent} pack={pack} />
-          <div className="tux-hero-info">
-            <div className="tux-eyebrow">Current theme</div>
-            <div className="tux-hero-name">
-              {pack?.label ?? "Custom"}
-              {modified && <span className="tux-badge muted">Edited</span>}
+          <div className="tux-appearance">
+            <div className="tux-seg" role="radiogroup" aria-label="Appearance">
+              {(["dark", "light", "auto"] as Appearance[]).map((a) => (
+                <button data-weight="light" key={a} type="button" role="radio" aria-checked={appearance === a} className={appearance === a ? "active" : ""} onClick={() => setAppearance(a)}>
+                  {a === "dark" ? "Dark" : a === "light" ? "Light" : "Auto"}
+                </button>
+              ))}
             </div>
-            <div className="cc-desc tux-hero-desc">{pack?.description ?? "Your own mix of colours and styles."}</div>
-            <div className="tux-hero-facts">
-              <span>{light ? "Light" : "Dark"}</span>
-              <span>{dockStyleLabel(dockStyleOf(config))} dock</span>
-              <span>{ICON_THEME_LABEL[config.iconStyle?.theme ?? ""] ?? "Obsidian"} icons</span>
-            </div>
-            <div className="tux-appearance">
-              <div className="tux-seg" role="radiogroup" aria-label="Appearance">
-                {(["dark", "light", "auto"] as Appearance[]).map((a) => (
-                  <button key={a} type="button" role="radio" aria-checked={appearance === a} className={appearance === a ? "active" : ""} onClick={() => setAppearance(a)}>
-                    {a === "dark" ? "Dark" : a === "light" ? "Light" : "Auto"}
-                  </button>
-                ))}
+            {appearance === "auto" && (
+              <div className="tux-help">
+                {packById(schedule.dayPack)?.label ?? "Light"} by day, {packById(schedule.nightPack)?.label ?? "Dark"} at night. Times are under Schedule.
               </div>
-              {appearance === "auto" && (
-                <div className="tux-help">
-                  {packById(schedule.dayPack)?.label ?? "Light"} by day, {packById(schedule.nightPack)?.label ?? "Dark"} at night. Times are under Schedule.
+            )}
+          </div>
+          {pack?.tier === "Looks" && <LookFinishRow config={config} pack={pack} updateConfig={updateConfig} />}
+          {modified && pack && (
+            <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onApplyPack(applyThemePack(config, pack.id))}>
+              <RotateCcw size={12} /> Reset to {pack.label}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="tux-hero-controls">
+        <div className="tux-field">
+          <div className="tux-field-label">Accent colour</div>
+          <div className="tux-swatches" role="radiogroup" aria-label="Accent colour">
+            <button data-weight="light"
+              type="button"
+              role="radio"
+              aria-checked={config.theme.accentMode === "windows"}
+              aria-label={`Windows accent ${winTheme.accentHex}`}
+              className={`tux-swatch tux-swatch-win ${config.theme.accentMode === "windows" ? "active" : ""}`}
+              style={{ background: winTheme.accentHex }}
+              onClick={() => setTheme({ accentMode: "windows" })}
+            >
+              <span>Win</span>
+            </button>
+            {swatches.map((hex) => {
+              const on = config.theme.accentMode === "custom" && config.theme.customAccent.toUpperCase() === hex;
+              return (
+                <button data-weight="light"
+                  key={hex}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={`Accent ${hex}`}
+                  className={`tux-swatch ${on ? "active" : ""}`}
+                  style={{ background: hex }}
+                  onClick={() => setTheme({ accentMode: "custom", customAccent: hex })}
+                >
+                  {on && <Check size={12} strokeWidth={3} color={isLightHex(hex) ? "#18181B" : "#FFFFFF"} />}
+                </button>
+              );
+            })}
+            <div className="tux-pop-anchor" ref={popRef}>
+              <button data-weight="light"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={wheelOpen}
+                aria-label="Custom accent colour"
+                className={`tux-swatch tux-swatch-more ${!accentIsSwatch && config.theme.accentMode === "custom" ? "active" : ""}`}
+                style={!accentIsSwatch && config.theme.accentMode === "custom" ? { background: config.theme.customAccent } : undefined}
+                onClick={() => setWheelOpen((v) => !v)}
+              >
+                <Pipette size={12} />
+              </button>
+              {wheelOpen && (
+                <div className="tux-popover" role="dialog" aria-label="Pick any accent colour">
+                  <ColorWheel
+                    value={accent}
+                    windowsAccentHex={winTheme.accentHex}
+                    accentMode={config.theme.accentMode}
+                    onSelectColor={(hex) => setTheme({ accentMode: "custom", customAccent: hex })}
+                    onSelectWindowsLive={() => setTheme({ accentMode: "windows" })}
+                  />
                 </div>
               )}
             </div>
-            <AnimatedBackdropSwitch />
-            {modified && pack && (
-              <button type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onApplyPack(applyThemePack(config, pack.id))}>
-                <RotateCcw size={12} /> Reset to {pack.label}
-              </button>
-            )}
           </div>
         </div>
 
-        <div className="tux-hero-controls">
-          <div className="tux-field">
-            <div className="tux-field-label">Accent colour</div>
-            <div className="tux-swatches" role="radiogroup" aria-label="Accent colour">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={config.theme.accentMode === "windows"}
-                aria-label={`Windows accent ${winTheme.accentHex}`}
-                className={`tux-swatch tux-swatch-win ${config.theme.accentMode === "windows" ? "active" : ""}`}
-                style={{ background: winTheme.accentHex }}
-                onClick={() => setTheme({ accentMode: "windows" })}
-              >
-                <span>Win</span>
-              </button>
-              {swatches.map((hex) => {
-                const on = config.theme.accentMode === "custom" && config.theme.customAccent.toUpperCase() === hex;
-                return (
-                  <button
-                    key={hex}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={`Accent ${hex}`}
-                    className={`tux-swatch ${on ? "active" : ""}`}
-                    style={{ background: hex }}
-                    onClick={() => setTheme({ accentMode: "custom", customAccent: hex })}
-                  >
-                    {on && <Check size={12} strokeWidth={3} color={isLightHex(hex) ? "#18181B" : "#FFFFFF"} />}
-                  </button>
-                );
-              })}
-              <div className="tux-pop-anchor" ref={popRef}>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={wheelOpen}
-                  aria-label="Custom accent colour"
-                  className={`tux-swatch tux-swatch-more ${!accentIsSwatch && config.theme.accentMode === "custom" ? "active" : ""}`}
-                  style={!accentIsSwatch && config.theme.accentMode === "custom" ? { background: config.theme.customAccent } : undefined}
-                  onClick={() => setWheelOpen((v) => !v)}
-                >
-                  <Pipette size={12} />
-                </button>
-                {wheelOpen && (
-                  <div className="tux-popover" role="dialog" aria-label="Pick any accent colour">
-                    <ColorWheel
-                      value={accent}
-                      windowsAccentHex={winTheme.accentHex}
-                      accentMode={config.theme.accentMode}
-                      onSelectColor={(hex) => setTheme({ accentMode: "custom", customAccent: hex })}
-                      onSelectWindowsLive={() => setTheme({ accentMode: "windows" })}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {config.theme.accentMode === "custom" && (
-            <label className="tux-check">
-              <input
-                type="checkbox"
-                checked={!!config.theme.writeWindowsAccent}
-                onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
-              />
-              <span>
-                Also use this accent in Windows
-                <span className="tux-help"> Colours Windows' title bars, Start and taskbar too. Turn it off to put Windows' own accent back.</span>
-              </span>
-            </label>
-          )}
-
-          <div className="tux-sliders">
-            <ValueSlider label="Glass opacity" value={Math.round(config.theme.glassOpacity * 100)} min={40} max={100} unit="%" onChange={(v) => setTheme({ glassOpacity: v / 100 })} />
-            <ValueSlider label="Roundness" value={config.theme.borderRadius} min={0} max={20} unit="px" onChange={(v) => setTheme({ borderRadius: v })} />
-            <ValueSlider label="Glass blur" value={config.theme.blurPx} min={0} max={40} step={2} unit="px" onChange={(v) => setTheme({ blurPx: v })} />
-            <ValueSlider
-              label="Accent tint"
-              hint="on surfaces"
-              value={Math.round(config.theme.accentTintStrength * 100)}
-              min={0}
-              max={50}
-              unit="%"
-              onChange={(v) => setTheme({ accentTintStrength: v / 100 })}
+        {/* How much of the accent Lens's own controls show (src/themes/accentTokens.ts). Colours
+            inside Lens only: nothing in Windows changes. */}
+        <div className="tux-field" data-accent-strength>
+          <div className="tux-field-label">Accent strength</div>
+          <div className="tux-accent-row">
+            <Segmented
+              label="Accent strength"
+              options={ACCENT_STRENGTHS.map(({ id, label }) => ({ id, label }))}
+              value={accentStrength}
+              onChange={(v) => setTheme({ accentStrength: v })}
             />
+            <AccentStrengthPreview input={accentInput} value={accentStrength} />
+            {/* One line, always drawn, so a theme switch never moves the page (theme-switch rig). */}
+            <span className="cc-desc tux-accent-note" aria-live="polite">
+              {chroma(accent) < ACCENT_CHROMA_MIN
+                ? "This accent is a grey, so there is no colour to show."
+                : ACCENT_STRENGTHS.find((x) => x.id === accentStrength)?.description}
+            </span>
           </div>
         </div>
-      </section>
 
-      {/* ===== b. Choose a theme ===== */}
-      <section className="tux-block" aria-label="Choose a theme">
-        <div className="tux-block-head">
-          <div className="tux-h2">Choose a theme</div>
-          <button type="button" className="cc-btn-ghost tux-small-btn" data-browse-all aria-expanded={browseAll} onClick={() => setBrowseAll((v) => !v)}>
-            {browseAll ? "Show featured" : `Browse all ${total}`}
-          </button>
+        {/* Always drawn (disabled with Windows' own accent) so the page doesn't jump when a theme
+            switches between a custom accent and Windows' one. */}
+        <div className="tux-field">
+          <div className="tux-field-label">In Windows</div>
+          <label className="tux-check tux-check-inline">
+            <input
+              type="checkbox"
+              disabled={config.theme.accentMode !== "custom"}
+              checked={config.theme.accentMode === "custom" && !!config.theme.writeWindowsAccent}
+              onChange={(e) => setTheme({ writeWindowsAccent: e.target.checked })}
+            />
+            <span>
+              Also use this accent in Windows
+              <span className="tux-help">{config.theme.accentMode === "custom" ? " Title bars, Start and taskbar." : " Pick a colour first."}</span>
+            </span>
+          </label>
         </div>
-        {browseAll ? (
-          <ThemeGallery config={config} onApply={applyStable} windowsAccent={winTheme.accentHex} onClose={() => setBrowseAll(false)} />
-        ) : (
-          <div className="tux-rec-row">
-            {featured.map((p) => (
-              <PackCard
-                key={p.id}
-                pack={p}
-                size="small"
-                active={config.theme.preset === p.id}
-                accent={p.accentMode === "windows" ? winTheme.accentHex : p.accent}
-                onApply={applyStable}
-              />
-            ))}
-          </div>
-        )}
-        {/* The undo row always holds its place, so applying a theme never pushes the page down. */}
-        <div className={`tux-undo ${undo ? "" : "is-empty"}`} role="status" aria-hidden={!undo}>
-          <span>Theme applied.</span>
-          <button
-            type="button"
-            className="cc-btn-ghost tux-small-btn"
-            data-undo-theme
-            onClick={() => {
-              if (undo) onApplyPack(undo);
-              setUndo(null);
-            }}
-          >
-            Undo
-          </button>
-        </div>
-        <label className="tux-check">
-          <input type="checkbox" checked={alsoFont} onChange={(e) => setAlsoFont(e.target.checked)} />
-          <span>
-            Also use the look's font and shape
-            <span className="tux-help"> Themes change colours only. Your Dock ({dockStyleLabel(dockStyleOf(config))}) stays as it is; change it under Dock &amp; Bar.</span>
-          </span>
-        </label>
-      </section>
 
-      {/* ===== Living themes: real sky, Sun and Moon (docs/LIVING_THEMES.md) ===== */}
-      <LivingThemesRow config={config} onApplyPack={onApplyPack} />
-
-      {/* ===== c. Customise ===== */}
-      <section className="tux-block" aria-label="Customise">
-        <div className="tux-block-head">
-          <div className="tux-h2">Customise</div>
+        <div className="tux-sliders">
+          <ValueSlider label="Glass opacity" value={Math.round(config.theme.glassOpacity * 100)} min={40} max={100} unit="%" onChange={(v) => setTheme({ glassOpacity: v / 100 })} />
+          <ValueSlider label="Roundness" value={config.theme.borderRadius} min={0} max={20} unit="px" onChange={(v) => setTheme({ borderRadius: v })} />
+          <ValueSlider label="Glass blur" value={config.theme.blurPx} min={0} max={40} step={2} unit="px" onChange={(v) => setTheme({ blurPx: v })} />
+          <ValueSlider
+            label="Accent tint"
+            hint="on surfaces"
+            value={Math.round(config.theme.accentTintStrength * 100)}
+            min={0}
+            max={50}
+            unit="%"
+            onChange={(v) => setTheme({ accentTintStrength: v / 100 })}
+          />
         </div>
-        <div className="tux-sections">
-          <Section id="frames" title="Window frames & buttons" summary={`${frameLabel} frame · ${CONTROL_LABEL[wc.style] ?? "Classic"} buttons · ${orderLabel}`} open={!!open.frames} onToggle={() => toggle("frames")}>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- the tab ---------- */
+
+type Appearance = "dark" | "light" | "auto";
+
+export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onApplyPack, onOpenTab, hideHero = false }) => {
+  const [browseAll, setBrowseAll] = useState(false);
+  const [alsoFont, setAlsoFont] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [wallpaper, setWallpaper] = useState<WallpaperState | null>(null);
+
+  const pack = packById(config.theme.preset);
+  const light = pack?.scheme === "light";
+  const accent = config.theme.accentMode === "custom" ? config.theme.customAccent : winTheme.accentHex;
+  const schedule = readSchedule(config);
+  const total = allPacks().length;
+  const featured = featuredPacks();
+  // The config before the last theme click, so one press puts everything back.
+  const [undo, setUndo] = useState<LensConfig | null>(null);
+
+  useEffect(() => {
+    // Only the Wallpaper section's one-line summary reads this; it says "—" until a read works.
+    invoke<WallpaperState>("get_wallpaper_state_cmd").then(setWallpaper).catch(quiet);
+  }, [open.wallpaper]);
+
+  // A featured look is applied whole (it defines its own Dock, font, glass and motion); any other
+  // pack keeps the "Also change Dock style" choice.
+  const apply = (packId: string) => {
+    setUndo(config);
+    // A theme changes colours and materials only; the Dock stays exactly as the person set it.
+    // Coming back to the theme this run of choices started from restores it exactly (B-39).
+    onApplyPack(chooseTheme(config, (c) => (isFeatured(packId) ? applyFeaturedLook(c, packId, { withFontAndShape: alsoFont }) : applyThemePack(c, packId, { withFontAndShape: alsoFont }))));
+    if (isFeatured(packId)) void matchLookPointer(packId);
+  };
+
+  // One function for the life of the tab, so the memoised theme cards skip unrelated re-renders.
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  const applyStable = useCallback((packId: string) => applyRef.current(packId), []);
+
+  const setTheme = (patch: Partial<LensConfig["theme"]>) => updateConfig({ ...config, theme: { ...config.theme, ...patch } });
+
+  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
+
+  const wc = config.windowControls;
+  const shapeStyle = normalizeShapeStyle(config.theme.shapeStyle);
+  const ws = wallpaper?.settings;
+  const wallpaperPreset = String((ws?.sceneOptions as Record<string, Record<string, unknown>> | undefined)?.backdrop?.preset ?? "");
+  const wallpaperFacts: WallpaperFacts | null = wallpaper && ws
+    ? { enabled: !!ws.enabled, scene: ws.scene ?? "", file: wallpaper.path ? wallpaper.path.split(/[\\/]/).pop() ?? null : null, preset: wallpaperPreset, presetName: presetById(wallpaperPreset)?.name ?? null }
+    : null;
+
+  const noFrameColours = !!winTheme.osFeatures && !winTheme.osFeatures.frameColors;
+
+  const rowBody = (id: RowId): React.ReactNode => {
+    switch (id) {
+      case "frames":
+        return (
+          <>
             <div
               style={noFrameColours ? { opacity: 0.45, pointerEvents: "none" } : undefined}
               aria-disabled={noFrameColours || undefined}
             >
               <Chips
-                label={noFrameColours ? "Frame (needs Windows 11)" : "Frame"}
+                label={noFrameColours ? "Border (needs Windows 11)" : "Border"}
                 value={wc.frameStyle ?? "obsidian-hairline"}
-                options={FRAME_STYLES.map((f) => ({ id: f.id, label: f.label }))}
+                options={FRAME_STYLES.map((f) => ({ id: f.id, label: BORDER_LABEL[f.id] ?? f.label }))}
                 onChange={(id) => updateConfig({ ...config, windowControls: { ...wc, frameStyle: id, frameBorderEnabled: id !== "none" } })}
               />
             </div>
@@ -588,10 +649,10 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
               label="Button order"
               value={!wc.enabled ? "native" : wc.order === "red-yellow-green" ? "ryg" : wc.order === "green-yellow-red" ? "gyr" : "ygr"}
               options={[
-                { id: "ygr", label: "Yellow · Green · Red" },
-                { id: "gyr", label: "Green · Yellow · Red" },
-                { id: "ryg", label: "Red · Yellow · Green" },
-                { id: "native", label: "Windows default" },
+                { id: "ygr", label: "Minimise, maximise, close" },
+                { id: "gyr", label: "Maximise, minimise, close" },
+                { id: "ryg", label: "Close first (Mac style)" },
+                { id: "native", label: "Windows' own buttons" },
               ]}
               onChange={(id) =>
                 updateConfig({
@@ -601,23 +662,19 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
                 })
               }
             />
-          </Section>
-
-          <Section
-            id="icons"
-            title="Icons & folders"
-            summary={`${ICON_THEME_LABEL[config.iconStyle?.theme ?? ""] ?? "Obsidian"} · ${ICON_SHAPE_LABEL[config.iconStyle?.shape ?? "squircle"]} · ${folderLabel} folders`}
-            open={!!open.icons}
-            onToggle={() => toggle("icons")}
-          >
+                    </>
+        );
+      case "icons":
+        return (
+          <>
             <Chips
-              label="Icon backdrop"
+              label="Tile behind each icon"
               value={config.iconStyle?.theme ?? "obsidian-squircle"}
               options={Object.entries(ICON_THEME_LABEL).map(([id, label]) => ({ id, label }))}
               onChange={(id) => updateConfig({ ...config, iconStyle: { theme: id, shape: config.iconStyle?.shape ?? "squircle" } })}
             />
             <Chips
-              label="Icon shape"
+              label="Tile shape"
               value={config.iconStyle?.shape ?? "squircle"}
               options={Object.entries(ICON_SHAPE_LABEL).map(([id, label]) => ({
                 id,
@@ -633,6 +690,12 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
               onChange={(id) => updateConfig({ ...config, iconStyle: { theme: config.iconStyle?.theme ?? "obsidian-squircle", shape: id } })}
             />
             <Chips
+              label="File and folder icons"
+              value={normalizeFileIcons(config.func.fileIcons)}
+              options={FILE_ICON_CHOICES}
+              onChange={(id) => updateConfig({ ...config, func: { ...config.func, fileIcons: normalizeFileIcons(id) } })}
+            />
+            <Chips
               label="Dock folder colour"
               value={config.folderStyle?.theme ?? "accent"}
               options={FOLDER_THEMES.map((f) => ({ id: f.id, label: f.label }))}
@@ -646,35 +709,27 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             />
             <div className="tux-help">
               Folders in File Explorer are styled separately.{" "}
-              <button type="button" className="tux-link" onClick={() => onOpenTab("folders")}>
+              <button data-weight="light" type="button" className="tux-link" onClick={() => onOpenTab("folders")}>
                 Open Folder Icons
               </button>
             </div>
-          </Section>
-
-          <Section
-            id="shapes"
-            title="Shape style"
-            summary={`${shapeLabel} · ${SHAPE_STYLES.find((st) => st.id === shapeStyle)?.description ?? ""}`}
-            open={!!open.shapes}
-            onToggle={() => toggle("shapes")}
-          >
+                    </>
+        );
+      case "shapes":
+        return (
+          <>
             <Chips
-              label="Shape style"
+              label="Shape of Lens"
               value={shapeStyle}
-              options={SHAPE_STYLES.map((st) => ({ id: st.id, label: st.label }))}
+              options={SHAPE_STYLES.map((st) => ({ id: st.id, label: SHAPE_LABEL[st.id] ?? st.label }))}
               onChange={(id) => setTheme({ shapeStyle: id })}
             />
             <div className="tux-help">Works with every theme: colours always come from the theme you picked above.</div>
-          </Section>
-
-          <Section
-            id="fonts"
-            title="Fonts & scale"
-            summary={`${fontLabel} · ${config.theme.uiScale ?? 100}%${sizeLabel ? ` (${sizeLabel})` : ""}`}
-            open={!!open.fonts}
-            onToggle={() => toggle("fonts")}
-          >
+                    </>
+        );
+      case "fonts":
+        return (
+          <>
             <Chips
               label="Font"
               value={config.theme.fontFamily ?? "rounded-arial"}
@@ -692,41 +747,138 @@ export const ThemeTab: React.FC<Props> = ({ config, winTheme, updateConfig, onAp
             />
             <div className="tux-help">Overall size also sets Dock icon size and Top Bar height. Fine-tune them in Dock &amp; Bar.</div>
             <ValueSlider label="Text and panel scale" value={config.theme.uiScale ?? 100} min={90} max={125} unit="%" onChange={(v) => setTheme({ uiScale: v })} />
-          </Section>
-
-          <Section
-            id="schedule"
-            title="Schedule"
-            summary={
-              schedule.enabled
-                ? `${packById(schedule.dayPack)?.label ?? schedule.dayPack} by day · ${packById(schedule.nightPack)?.label ?? schedule.nightPack} at night · ${schedule.mode === "sun" ? "sunrise/sunset" : `${schedule.dayStart}–${schedule.nightStart}`}`
-                : "Off · one theme all day"
-            }
-            open={!!open.schedule}
-            onToggle={() => toggle("schedule")}
-          >
+                    </>
+        );
+      case "schedule":
+        return (
+          <>
             <ThemeScheduleCard config={config} onUpdateConfig={updateConfig} />
-          </Section>
-
-          <Section id="wallpaper" title="Wallpaper" summary={wallpaperSummary} open={!!open.wallpaper} onToggle={() => toggle("wallpaper")}>
+                    </>
+        );
+      case "wallpaper":
+        return (
+          <>
             <SwitcherCard />
-            <AmbientWallpaperOptions />
             <WallpaperCard config={config} onUpdateConfig={updateConfig} />
-          </Section>
-
-          <Section id="a11y" title="Accessibility" summary={`Motion: ${motionLabel} · ${contrastLabel}`} open={!!open.a11y} onToggle={() => toggle("a11y")}>
-            <AccessibilityCard config={config} onUpdateConfig={updateConfig} />
-          </Section>
-
-          <Section id="pointer" title="Mouse pointer" summary="Pointer look, behaviour and effects" open={!!open.pointer} onToggle={() => toggle("pointer")}>
+                    </>
+        );
+      case "pointer":
+        return (
+          <>
             <CursorSuiteCard config={config} />
-          </Section>
-
-          <Section id="saved" title="Saved & shared themes" summary="Save, export and import .lenstheme files" open={!!open.saved} onToggle={() => toggle("saved")}>
+                    </>
+        );
+      case "saved":
+        return (
+          <>
             <SavedThemesCard config={config} onUpdateConfig={updateConfig} />
             <ThemeSharingCard config={config} onUpdateConfig={updateConfig} />
-          </Section>
+                    </>
+        );
+    }
+  };
+
+  return (
+    <>
+      {/* ===== a. Current theme: always the first thing on the page ===== */}
+      {!hideHero && <CurrentThemeHero config={config} winTheme={winTheme} updateConfig={updateConfig} onApplyPack={onApplyPack} />}
+      {/* ===== Dock finish: what the Dock is made of, right under the theme (Campton, 2026-12-01) ===== */}
+      <section className="tux-block" aria-label="Dock finish" data-guide-id="appearance.dockFinish">
+        <div className="tux-block-head">
+          <div className="tux-h2">Dock finish</div>
+          <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => onOpenTab("dock")}>
+            More Dock options
+          </button>
         </div>
+        <div className="tux-help">What the Dock is made of and the rim around it. Works with any Dock style.</div>
+        <DockFinishPicker config={config} updateConfig={updateConfig} />
+      </section>
+      {noFrameColours && (
+        <div className="cc-card" role="note">
+          <div className="cc-label">
+            {winTheme.osFamily === "windows" ? "Running on Windows 10" : "Running outside Windows"}
+          </div>
+          <div className="cc-desc">
+            {winTheme.osFamily === "windows"
+              ? "Lens runs on Windows 10. App titlebars follow dark mode, but window frame colours, rounded corners and glass need Windows 11, so those options are switched off."
+              : "The Lens interface runs here, but desktop integration (Dock windows, system controls, window styling) is Windows-only for now. Linux and macOS support are on the roadmap."}
+          </div>
+        </div>
+      )}
+      {/* ===== b. Choose a theme ===== */}
+      <section className="tux-block" aria-label="Choose a theme">
+        <div className="tux-block-head">
+          <div className="tux-h2">Choose a theme</div>
+          <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" data-browse-all aria-expanded={browseAll} onClick={() => setBrowseAll((v) => !v)}>
+            {browseAll ? "Show featured" : `Browse all ${total}`}
+          </button>
+        </div>
+        {browseAll ? (
+          <ThemeGallery config={config} onApply={applyStable} windowsAccent={winTheme.accentHex} onClose={() => setBrowseAll(false)} />
+        ) : (
+          <div className="tux-rec-row">
+            {featured.map((p) => (
+              <PackCard
+                key={p.id}
+                pack={p}
+                size="small"
+                active={config.theme.preset === p.id}
+                accent={p.accentMode === "windows" ? winTheme.accentHex : p.accent}
+                onApply={applyStable}
+              />
+            ))}
+          </div>
+        )}
+        {/* The undo row always holds its place, so applying a theme never pushes the page down. */}
+        <div className={`tux-undo ${undo ? "" : "is-empty"}`} role="status" aria-hidden={!undo}>
+          <span>Theme applied.</span>
+          <button data-weight="medium"
+            type="button"
+            className="cc-btn-ghost tux-small-btn"
+            data-undo-theme
+            onClick={() => {
+              if (undo) onApplyPack(undo);
+              setUndo(null);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+        <label className="tux-check">
+          <input type="checkbox" checked={alsoFont} onChange={(e) => setAlsoFont(e.target.checked)} />
+          <span>
+            Also use the look's font and shape
+            <span className="tux-help"> Off: themes change colours only.</span>
+          </span>
+        </label>
+      </section>
+
+
+      {/* ===== Accessibility: not a matter of taste, so always shown (docs/plans/customise-0.6.md) ===== */}
+      <section className="tux-block" aria-label="Accessibility">
+        <div className="tux-block-head">
+          <div className="tux-h2">Accessibility</div>
+        </div>
+        <AccessibilityCard config={config} onUpdateConfig={updateConfig} />
+      </section>
+
+      {/* ===== c. Customise, grouped by what it changes ===== */}
+      <section className="tux-block" aria-label="Customise">
+        <div className="tux-block-head">
+          <div className="tux-h2">Customise</div>
+        </div>
+        {GROUPS.map((g) => (
+          <div key={g.title} className="tux-group">
+            <div className="tux-group-title">{g.title}</div>
+            <div className="tux-sections">
+              {g.rows.map((r) => (
+                <Section key={r.id} id={r.id} title={r.title} description={r.description} summary={rowSummary(r.id, config, wallpaperFacts)} open={!!open[r.id]} onToggle={() => toggle(r.id)}>
+                  {rowBody(r.id)}
+                </Section>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
     </>
   );

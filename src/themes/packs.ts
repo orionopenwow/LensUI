@@ -1,6 +1,9 @@
 import type { LensConfig } from "../types/lens";
 import { CLAUDE_PACKS } from "./community/claude";
 import { LIVING_PACKS } from "./living/packs";
+import { LOOK_PACKS } from "./looks/packs";
+import { validateLook, type ThemeLook } from "./looks/look";
+import { DOCK_EDGES, DOCK_FINISHES } from "../dock/finishes";
 
 /**
  * Lens Theme Pack registry — the single source of truth for every built-in theme.
@@ -13,7 +16,7 @@ import { LIVING_PACKS } from "./living/packs";
 export interface ThemePack {
   id: string;
   label: string;
-  tier: "Core" | "Linux Suite" | "Studio" | "Light" | "Custom" | "Community" | "Living";
+  tier: "Core" | "Linux Suite" | "Studio" | "Light" | "Custom" | "Community" | "Living" | "Looks";
   /** Light packs flip the ink/foreground tokens (tokens.css `[data-scheme="light"]`). */
   scheme?: "light";
   /** Solid surface base. Omitted for Obsidian, which uses the stock tokens.css values. */
@@ -54,6 +57,14 @@ export interface ThemePack {
    * params. Most packs are mapped in src/playground/ambient/packMap.ts instead (docs/AMBIENT.md).
    */
   ambient?: { scene: string; params?: { speed?: number; amount?: number; hueShift?: number; saturation?: number; density?: number } };
+  /** Everything past colour: font, glow, scanlines, bevels, textures, chrome, Dock finish, wallpaper
+   *  (src/themes/looks/look.ts). Applied whole with the pack; validated for custom packs. */
+  look?: ThemeLook;
+  /** Looks only: the family it sits in on the gallery ("Linux", "Retro", ...). */
+  family?: "Linux" | "Windows" | "Mac" | "Retro" | "Art";
+  /** Glass opacity (0.4–1) and blur (px) the look is drawn with; applied with the pack. */
+  glass?: number;
+  blur?: number;
 }
 
 export const THEME_PACKS: ThemePack[] = [
@@ -65,7 +76,7 @@ export const THEME_PACKS: ThemePack[] = [
 
   // ---- Linux Suite ----
   { id: "catppuccin-mocha", label: "Catppuccin Mocha", tier: "Linux Suite", base: "#1E1E2E", accent: "#CBA6F7", accentMode: "custom", tint: 0, radius: 12, iconTheme: "frosted-glass", iconShape: "squircle", folderTheme: "violet", frameStyle: "accent-glow", controlStyle: "traffic-muted", dockStyle: "floating", recommended: true, description: "Soft pastel mauve on a cosy dark base. Rounded and friendly.", aliases: ["catppuccin", "mocha"] },
-  { id: "tokyo-night", label: "Tokyo Night", tier: "Linux Suite", base: "#1A1B26", accent: "#7AA2F7", accentMode: "custom", tint: 0, radius: 10, iconTheme: "obsidian-squircle", iconShape: "squircle", folderTheme: "cobalt", frameStyle: "accent-glow", controlStyle: "traffic-classic", dockStyle: "split", recommended: true, description: "Deep navy with neon-city blue.", aliases: ["tokyo night", "tokyonight", "tokyo"] },
+  { id: "tokyo-night", label: "Tokyo Night", tier: "Linux Suite", base: "#1A1B26", accent: "#7AA2F7", accentMode: "custom", tint: 0, radius: 10, iconTheme: "obsidian-squircle", iconShape: "squircle", folderTheme: "cobalt", frameStyle: "accent-glow", controlStyle: "traffic-classic", dockStyle: "split", description: "Deep navy with neon-city blue.", aliases: ["tokyo night", "tokyonight", "tokyo"] },
   { id: "nord-frost", label: "Nord Frost", tier: "Linux Suite", base: "#2E3440", accent: "#88C0D0", accentMode: "custom", tint: 0, radius: 8, iconTheme: "frosted-glass", iconShape: "squircle", folderTheme: "frost", frameStyle: "obsidian-hairline", controlStyle: "traffic-muted", dockStyle: "slim", description: "Arctic slate grey with icy cyan. Lighter than most dark themes.", aliases: ["nord"] },
   { id: "dracula-glass", label: "Dracula Glass", tier: "Linux Suite", base: "#282A36", accent: "#FF79C6", accentMode: "custom", tint: 0, radius: 10, iconTheme: "accent-duotone", iconShape: "squircle", folderTheme: "rose", frameStyle: "accent-glow", controlStyle: "accent-pills", dockStyle: "floating", description: "Dracula's grey-violet base with hot-pink highlights and pill buttons.", aliases: ["dracula"] },
   { id: "gruvbox-warm", label: "Gruvbox Warm", tier: "Linux Suite", base: "#282828", accent: "#FE8019", accentMode: "custom", tint: 0, radius: 6, iconTheme: "monochrome", iconShape: "rounded", folderTheme: "ember", frameStyle: "obsidian-hairline", controlStyle: "traffic-muted", dockStyle: "taskbar", description: "Retro warm grey with orange and squarer corners.", ambient: { scene: "dither-dunes", params: { speed: 0.8 } }, aliases: ["gruvbox"] },
@@ -75,7 +86,7 @@ export const THEME_PACKS: ThemePack[] = [
   { id: "hyprland-neon", label: "Hyprland Neon", tier: "Linux Suite", base: "#0A0C12", accent: "#33CCFF", accentMode: "custom", tint: 0, radius: 14, iconTheme: "accent-duotone", iconShape: "squircle", folderTheme: "neon", frameStyle: "neon", controlStyle: "accent-pills", dockStyle: "split", description: "Tiling-desktop look with glowing cyan borders.", aliases: ["hyprland"] },
 
   // ---- Studio ----
-  { id: "sequoia-frost", label: "Sequoia Frost", tier: "Studio", base: "#1E1E20", accent: "#0A84FF", accentMode: "custom", tint: 0, radius: 14, iconTheme: "native", iconShape: "squircle", folderTheme: "cobalt", frameStyle: "obsidian-hairline", controlStyle: "traffic-classic", dockStyle: "floating", recommended: true, description: "Polished studio dark with system blue, full-colour icons and big corners.", aliases: ["sequoia", "macos"] },
+  { id: "sequoia-frost", label: "Sequoia Frost", tier: "Studio", base: "#1E1E20", accent: "#0A84FF", accentMode: "custom", tint: 0, radius: 14, iconTheme: "native", iconShape: "squircle", folderTheme: "cobalt", frameStyle: "obsidian-hairline", controlStyle: "traffic-classic", dockStyle: "floating", description: "Polished studio dark with system blue, full-colour icons and big corners.", aliases: ["sequoia", "macos"] },
   { id: "cyberpunk-amber", label: "Cyberpunk Amber", tier: "Studio", base: "#0D0B09", accent: "#FCEE0A", accentMode: "custom", tint: 0, radius: 2, iconTheme: "obsidian-squircle", iconShape: "rounded", folderTheme: "amber", frameStyle: "neon", controlStyle: "accent-pills", dockStyle: "taskbar", description: "Hard edges, electric yellow glow and a sharp taskbar.", aliases: ["cyberpunk"] },
   { id: "solarized-matte", label: "Solarized Matte", tier: "Studio", base: "#002B36", accent: "#2AA198", accentMode: "custom", tint: 0, radius: 8, iconTheme: "monochrome", iconShape: "rounded", folderTheme: "frost", frameStyle: "obsidian-hairline", controlStyle: "traffic-muted", dockStyle: "studio", description: "Classic teal-blue Solarized, matte.", ambient: { scene: "caustics", params: { saturation: 0.7, speed: 0.8 } }, aliases: ["solarized"] },
   { id: "lens-expressive", label: "Lens Expressive", tier: "Studio", base: "#0B0B0E", accent: "#FAFAFA", accentMode: "custom", tint: 0, radius: 20, iconTheme: "obsidian-squircle", iconShape: "circle", folderTheme: "obsidian", frameStyle: "obsidian-hairline", controlStyle: "accent-pills", dockStyle: "islands", shapeStyle: "expressive", description: "Obsidian colours with soft, playful shapes: pill tiles and a scalloped clock.", ambient: { scene: "drift-aurora", params: { saturation: 0.35 } }, aliases: ["expressive", "lens expressive", "material"] },
@@ -84,7 +95,8 @@ export const THEME_PACKS: ThemePack[] = [
   // ---- Light ----
   { id: "alabaster-daylight", label: "Alabaster Daylight", tier: "Light", scheme: "light", base: "#EEEEF0", accent: "#2563EB", accentMode: "custom", tint: 0, radius: 10, iconTheme: "native", iconShape: "squircle", folderTheme: "cobalt", frameStyle: "obsidian-hairline", controlStyle: "traffic-classic", dockStyle: "floating", recommended: true, description: "Clean cool-grey daylight with white cards and a clear blue accent.", aliases: ["alabaster", "daylight", "light"] },
   { id: "lens-expressive-light", label: "Lens Expressive Light", tier: "Light", scheme: "light", base: "#EDEDF0", accent: "#2563EB", accentMode: "custom", tint: 0, radius: 20, iconTheme: "native", iconShape: "circle", folderTheme: "cobalt", frameStyle: "obsidian-hairline", controlStyle: "accent-pills", dockStyle: "islands", shapeStyle: "expressive", description: "Alabaster daylight colours with the Expressive shapes.", aliases: ["expressive light"] },
-  { id: "paper-minimal", label: "Paper Minimal", tier: "Light", scheme: "light", base: "#F5F1E8", accent: "#C2410C", accentMode: "custom", tint: 0, radius: 6, iconTheme: "native", iconShape: "rounded", folderTheme: "ember", frameStyle: "none", controlStyle: "minimal-dots", dockStyle: "slim", description: "Warm paper white with terracotta ink. Borderless and bookish.", ambient: { scene: "plotter", params: { amount: 0.9 } }, aliases: ["paper"] },
+  { id: "paper-minimal", label: "Paper Minimal", tier: "Light", scheme: "light", base: "#F5F1E8", accent: "#C2410C", accentMode: "custom", tint: 0, radius: 6, iconTheme: "native", iconShape: "rounded", folderTheme: "ember", frameStyle: "none", controlStyle: "minimal-dots", dockStyle: "slim", recommended: true, description: "Warm paper white with terracotta ink. Borderless and bookish.", ambient: { scene: "plotter", params: { amount: 0.9 } }, aliases: ["paper"] },
+  { id: "lilac-dawn", label: "Lilac Dawn", tier: "Light", scheme: "light", base: "#F1EEF7", accent: "#7C3AED", accentMode: "custom", tint: 0, radius: 12, iconTheme: "native", iconShape: "squircle", folderTheme: "violet", frameStyle: "obsidian-hairline", controlStyle: "traffic-muted", dockStyle: "floating", recommended: true, description: "Soft lavender morning light with a deep violet accent. Rounded and calm.", aliases: ["lilac", "lilac dawn"] },
 ];
 
 /** Community packs (credited, linked originals), kept apart from the built-ins: see src/themes/community/. */
@@ -194,6 +206,14 @@ export function validateCustomPack(raw: unknown): ThemePack | null {
     aliases: [],
   };
   if (light) pack.scheme = "light";
+  // A look travels with the pack. It is ids, colours and clamped numbers only (never CSS), and
+  // colours that would make text unreadable on this surface are dropped (looks/look.ts).
+  if (r.look !== undefined) {
+    const look = validateLook(r.look, { base, light, finishes: DOCK_FINISHES.map((f) => f.id), edges: DOCK_EDGES.map((e) => e.id) });
+    if (look && Object.keys(look).length) pack.look = look;
+  }
+  if (typeof r.glass === "number" && Number.isFinite(r.glass)) pack.glass = Math.round(Math.min(1, Math.max(0.4, r.glass)) * 100) / 100;
+  if (typeof r.blur === "number" && Number.isFinite(r.blur)) pack.blur = Math.round(Math.min(60, Math.max(0, r.blur)));
   return pack;
 }
 
@@ -228,9 +248,11 @@ export const MERGED_PACKS: Readonly<Record<string, string>> = {
 
 export const isMergedPack = (id: string): boolean => Object.prototype.hasOwnProperty.call(MERGED_PACKS, id);
 
-/** Every pack people can pick: built-in packs (without the merged ones) followed by registered custom packs. */
+/** Every pack people can pick: built-in packs (without the merged ones) followed by registered custom packs.
+ *  Living packs retired in 0.6 (docs/plans/backdrops-0.6.md): their ids still resolve through
+ *  `packById` for old settings and files, but they are no longer listed. */
 export function allPacks(): ThemePack[] {
-  return [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
+  return [...THEME_PACKS, ...LOOK_PACKS, ...COMMUNITY_PACKS, ...listCustomPacks()].filter((p) => !isMergedPack(p.id));
 }
 
 /** The plain definition written into a `.lenstheme` file for a custom pack. */
@@ -247,17 +269,20 @@ export function customPackDefinition(pack: ThemePack): Record<string, unknown> {
     folderTheme: pack.folderTheme,
     frameStyle: pack.frameStyle,
     controlStyle: pack.controlStyle,
+    ...(pack.look ? { look: pack.look } : {}),
+    ...(pack.glass !== undefined ? { glass: pack.glass } : {}),
+    ...(pack.blur !== undefined ? { blur: pack.blur } : {}),
   };
 }
 
 export function packById(id: string | undefined | null): ThemePack | undefined {
   if (!id) return undefined;
-  return THEME_PACKS.find((p) => p.id === id) ?? LIVING_PACKS.find((p) => p.id === id) ?? COMMUNITY_PACKS.find((p) => p.id === id) ?? customPacks.get(id);
+  return THEME_PACKS.find((p) => p.id === id) ?? LOOK_PACKS.find((p) => p.id === id) ?? LIVING_PACKS.find((p) => p.id === id) ?? COMMUNITY_PACKS.find((p) => p.id === id) ?? customPacks.get(id);
 }
 
 export function packByAlias(phrase: string): ThemePack | undefined {
   const p = phrase.trim().toLowerCase();
-  const hit = [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS].find((pack) => pack.id === p || pack.aliases.includes(p));
+  const hit = [...THEME_PACKS, ...LIVING_PACKS, ...COMMUNITY_PACKS, ...LOOK_PACKS].find((pack) => pack.id === p || pack.aliases.includes(p));
   // Asking for a merged pack by name gets the twin that is still listed.
   return hit && isMergedPack(hit.id) ? packById(MERGED_PACKS[hit.id]) ?? hit : hit;
 }
@@ -304,6 +329,7 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
   if (!pack) return config;
   // A pack built around a shape style brings it along only when the person asks for it.
   const shape = options.withFontAndShape && pack.shapeStyle ? { shapeStyle: pack.shapeStyle } : {};
+  const fromLook = lookCarryover(config, pack);
   return {
     ...config,
     theme: {
@@ -315,6 +341,7 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
       borderRadius: pack.radius,
       surfaceHex: pack.base ?? "",
       ...shape,
+      ...fromLook,
     },
     iconStyle: { theme: pack.iconTheme, shape: pack.iconShape },
     windowControls: {
@@ -331,4 +358,26 @@ export function applyThemePack(config: LensConfig, packId: string, options: Appl
       pinnedFolders: config.dock.pinnedFolders.map((f) => ({ ...f, theme: pack.folderTheme })),
     },
   };
+}
+
+/**
+ * What a look brings beyond the pack's colours, and what it takes back when you leave it.
+ *
+ * A look is applied whole: its font, glass and blur. The Dock is the person's: a look's Dock style and
+ * finish are offered as buttons on the Current theme card, never applied by the theme. Leaving a look for a theme without one puts back the
+ * defaults for anything still exactly as the look set it, so Ember Terminal's mono font or Bevel 95's
+ * square glass don't linger on Obsidian; anything the person changed since stays as they set it.
+ */
+function lookCarryover(config: LensConfig, next: ThemePack): Partial<LensConfig["theme"]> {
+  const theme: Partial<LensConfig["theme"]> = {};
+  const prev = packById(config.theme.preset);
+  if (prev?.look && prev.id !== next.id) {
+    if (prev.look.font && config.theme.fontFamily === prev.look.font) theme.fontFamily = "rounded-arial";
+    if (prev.glass !== undefined && Math.abs(config.theme.glassOpacity - prev.glass) < 0.005) theme.glassOpacity = 0.96;
+    if (prev.blur !== undefined && config.theme.blurPx === prev.blur) theme.blurPx = 20;
+  }
+  if (next.look?.font) theme.fontFamily = next.look.font;
+  if (next.glass !== undefined) theme.glassOpacity = next.glass;
+  if (next.blur !== undefined) theme.blurPx = next.blur;
+  return theme;
 }

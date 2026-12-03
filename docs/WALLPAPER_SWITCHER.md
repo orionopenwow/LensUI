@@ -25,6 +25,24 @@ off, puts that back and removes the linked copies; the `wallpaper` row right aft
 host. `node tools/changes/check.mjs` covers both files (they call no OS writer at all, and a test in
 `src/__tests__/wallpapers.test.ts` keeps it that way).
 
+## Every screen
+
+The Lens wallpaper covers every screen: one wallpaper window per screen behind the desktop icons
+(`wallpaper` on the screen Lens's bars live on, `wallpaper-<corner>` on the others, built and closed
+by `commands/wallpaper.rs` `sync_extra_wallpapers` as screens come and go). With two or more screens,
+Settings › Appearance › Wallpaper shows **Your screens**, a small map of the screens as they sit on
+the desk, and three choices (`screens` in `wallpaper.json`):
+
+| | |
+| --- | --- |
+| Same on all (default) | Every screen shows the wallpaper, live scenes too |
+| One across all | One picture or video laid over the box around every screen; each screen shows its own part (`span_slice`), worked out in physical px so 175 % beside 100 % lines up. The picker says how big a picture stays sharp and warns when the picked one will look soft. Scenes and HTML play on every screen |
+| Different on each | Pick a screen on the map, then Same as main, its own picture or video (the grid below sets it), or the Windows wallpaper |
+
+Only the main screen's window reports the accent, runs the auto-change clock, saves scene state
+and takes desktop input. Detaching (Quit, Remove all, a crash) lets go of every screen's window.
+Shots: `node tools/parity/build.mjs && node tools/parity/screens/shoot.mjs`.
+
 ## The library
 
 | | |

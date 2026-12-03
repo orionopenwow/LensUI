@@ -24,6 +24,39 @@ pub const UI_LABEL: &str = "browser-ui";
 pub const EVT_STATE: &str = "lens://browser/state";
 pub const EVT_DOWNLOADS: &str = "lens://browser/downloads";
 pub const PAGE_AGENT: &str = include_str!("page_agent.js");
+/// The pure Magic snip logic the page agent draws from (gesture, what an area is, its actions).
+pub const MAGIC_SNIP_LOGIC: &str = include_str!("magic_snip.js");
+const CURSOR_SLOT: &str = "[] /*__LENS_MAGIC_CURSORS__*/";
+
+/// CSS `cursor` values for the Magic pointer, one per animation frame: the same pixels Windows
+/// shows for Magic Mouse (`cursor_art`), at 1x and 2x so it stays crisp on high-DPI screens.
+pub fn magic_cursor_css(frames: usize) -> Vec<String> {
+    use crate::magic_waves::cursor_art;
+    let png = |size: u32, phase: f32| {
+        let f = cursor_art::render(size, phase, true, false);
+        let url = format!("data:image/png;base64,{}", crate::win_cursors::base64(&crate::win_cursors::encode_png(f.size, f.size, &f.rgba)));
+        (url, f.hot_x, f.hot_y)
+    };
+    let n = frames.clamp(1, cursor_art::FRAMES);
+    (0..n)
+        .map(|i| {
+            let phase = i as f32 / n as f32;
+            let (one, hx, hy) = png(32, phase);
+            let (two, _, _) = png(64, phase);
+            format!("-webkit-image-set(url(\"{one}\") 1x, url(\"{two}\") 2x) {hx} {hy}, crosshair")
+        })
+        .collect()
+}
+
+/// The script injected into every tab: the Magic snip logic, then the page agent with the Magic
+/// pointer frames filled in. Built once.
+pub fn page_agent_script() -> &'static str {
+    static S: OnceLock<String> = OnceLock::new();
+    S.get_or_init(|| {
+        let cursors = serde_json::to_string(&magic_cursor_css(4)).unwrap_or_else(|_| "[]".into());
+        format!("{MAGIC_SNIP_LOGIC}\n{}", PAGE_AGENT.replacen(CURSOR_SLOT, &cursors, 1))
+    })
+}
 /// In-page Lens marks: the same scripts the browser extension uses, with Lens Browser's host
 /// settings in front (placements on by default here: X, YouTube, GitHub, media, code).
 pub const MARKS_LOGIC: &str = include_str!("../../../extensions/browser/src/content/marksLogic.js");
@@ -77,6 +110,7 @@ pub fn rt() -> MutexGuard<'static, Runtime> {
     RT.get_or_init(|| {
         let state = store::load_state_from(&store::state_path());
         super::permissions::publish(&state.site_permissions);
+        super::blocklist::publish(state.settings.block_trackers, &state.settings.blocking_allow);
         Mutex::new(Runtime {
             state,
             history: store::load_history_from(&store::history_path()),
@@ -114,6 +148,8 @@ pub struct BrowserView {
     pub unlocked: Vec<String>,
     /// URL of the Glance preview, when one is open.
     pub glance: Option<String>,
+    /// The Lens Browser window is open (its Dock pin shows the running mark; DESIGN.md §3.8).
+    pub open: bool,
 }
 
 pub fn view_of(r: &Runtime) -> BrowserView {
@@ -124,6 +160,7 @@ pub fn view_of(r: &Runtime) -> BrowserView {
         downloads: r.downloads.clone(),
         unlocked: r.unlocked.iter().cloned().collect(),
         glance: r.glance.as_ref().map(|(u, _)| u.clone()),
+        open: r.window.is_some(),
         state: r.state.clone(),
     }
 }
@@ -161,7 +198,13 @@ pub fn open_frame(app: &AppHandle) -> Result<Window, String> {
         .map_err(|e| e.to_string())?;
     let scale = window.scale_factor().unwrap_or(1.0);
     let size = window.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale);
-    let ui = WebviewBuilder::new(UI_LABEL, WebviewUrl::App("index.html?surface=browser".into())).auto_resize();
+    let mut ui = WebviewBuilder::new(UI_LABEL, WebviewUrl::App("index.html?surface=browser".into())).auto_resize();
+    // The frame UI shares Lens's WebView2 environment (default data folder), so it must use the
+    // same browser arguments as Lens's own windows: WebView2 refuses a second environment on one
+    // folder with different arguments (0x8007139F). Test builds add a DevTools port there.
+    if let Some(args) = app.config().app.windows.iter().find_map(|w| w.additional_browser_args.clone()) {
+        ui = ui.additional_browser_args(&args);
+    }
     window
         .add_child(ui, LogicalPosition::new(0.0, 0.0), LogicalSize::new(size.width, size.height))
         .map_err(|e| e.to_string())?;
@@ -172,6 +215,8 @@ pub fn open_frame(app: &AppHandle) -> Result<Window, String> {
         }
     });
     rt().window = Some(window.clone());
+    // Tell the Dock (Lens Browser's pin) the window is open, also when it opened by itself.
+    emit_state(app);
     Ok(window)
 }
 
@@ -211,17 +256,23 @@ fn spawn_view(app: &AppHandle, window: &Window, tab: &Tab, profile: &str, vp: Vi
     let marks_on = rt().state.settings.page_marks;
     let mut builder = WebviewBuilder::new(view_label(&tab.id), WebviewUrl::External(url))
         .data_directory(store::profile_dir(profile))
-        .initialization_script(PAGE_AGENT);
+        .initialization_script(page_agent_script());
     if marks_on {
         builder = builder.initialization_script(&marks_bootstrap());
     }
+    let tab_nav = tab_id.clone();
     let builder = builder
         .on_navigation(move |u| {
             let scheme = u.scheme();
             if !(scheme == "https" || scheme == "http" || scheme == "about") {
                 return false;
             }
-            !(block_on && filter::is_blocked(u.as_str(), &extra))
+            let ok = !(block_on && filter::is_blocked(u.as_str(), &extra));
+            if ok {
+                // The page's own requests are judged against this page from now on.
+                super::blocklist::page_started(&tab_nav, u.as_str());
+            }
+            ok
         })
         .on_page_load(move |view, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
@@ -269,6 +320,10 @@ fn spawn_view(app: &AppHandle, window: &Window, tab: &Tab, profile: &str, vp: Vi
     // Camera, microphone, location…: Lens asks under the address bar instead of WebView2's prompt.
     #[cfg(windows)]
     super::permissions::win::attach(app, &view, tab_id.clone());
+    // Ads and trackers inside the page (scripts, images, frames…), from the filter lists.
+    #[cfg(windows)]
+    super::blocklist::win::attach(&view, tab_id.clone());
+    super::blocklist::start();
     // Lens Messages: unread badges from the page title of messenger web apps (count only).
     super::titles::attach(app, &view, tab_id.clone());
     if (tab.zoom - 1.0).abs() > 0.001 {
@@ -313,6 +368,14 @@ fn after_load(app: &AppHandle, tab_id: &str, url: &str, view: Webview) {
     if let Some(z) = apply_zoom {
         let _ = view.set_zoom(z);
     }
+    if rt().state.settings.favicons {
+        let declared = status.get("favicon").and_then(Value::as_str).map(str::to_string);
+        if let Some((host, data)) = super::icons::refresh(&url, declared.as_deref()) {
+            let mut m = serde_json::Map::new();
+            m.insert(host, Value::String(data));
+            let _ = app.emit(super::icons::EVT_ICONS, Value::Object(m));
+        }
+    }
     if restore_scroll > 0.0 {
         let _ = eval_op(&view, json!({ "op": "scrollTo", "y": restore_scroll }), Duration::from_secs(2));
     }
@@ -323,30 +386,51 @@ fn after_load(app: &AppHandle, tab_id: &str, url: &str, view: Webview) {
 pub fn menu_op() -> Value {
     let r = rt();
     let s = &r.state.settings;
-    json!({ "op": "menu", "on": s.lens_context_menu, "ai": s.ai.enabled, "transcripts": s.ai.enabled && s.ai.transcripts })
+    // Magic snip uses Magic Mouse's hold time, so one setting covers both gestures.
+    let hold = crate::magic_waves::mouse::hold_ms(crate::config::load_config().magic_waves.mouse_hold_ms);
+    json!({ "op": "menu", "on": s.lens_context_menu, "ai": s.ai.enabled, "transcripts": s.ai.enabled && s.ai.transcripts, "magic": s.magic_hold, "holdMs": hold })
 }
 
-/// Shows the active tab in the content area and parks the others off-screen.
+/// Where each visible tab goes: the active tab fills the content area, or the active split's
+/// two tabs share it. Pure, so the maths is tested without a window.
+pub fn placements(state: &BrowserState, vp: Viewport) -> Vec<(String, Viewport)> {
+    let Some(active) = state.active_tab.clone() else { return vec![] };
+    match state.split_of(&active) {
+        Some(sp) => {
+            let ((lx, ly, lw, lh), (rx, ry, rw, rh)) = super::model::split_rects(vp.x, vp.y, vp.w, vp.h, sp.ratio);
+            vec![(sp.left.clone(), Viewport { x: lx, y: ly, w: lw, h: lh }), (sp.right.clone(), Viewport { x: rx, y: ry, w: rw, h: rh })]
+        }
+        None => vec![(active, Viewport { x: vp.x, y: vp.y, w: vp.w.max(1.0), h: vp.h.max(1.0) })],
+    }
+}
+
+/// Shows the active tab (or the active split) in the content area and hides the others.
 pub fn layout(app: &AppHandle) -> Result<(), String> {
-    let (window, active, vp, overlay, views, need_spawn) = {
+    let (window, vp, overlay, place, need_spawn) = {
         let r = rt();
         let Some(w) = r.window.clone() else { return Ok(()) };
-        let active = r.state.active_tab.clone();
-        let need = active.as_ref().filter(|a| !r.views.contains_key(*a)).and_then(|a| r.state.tab(a).cloned()).map(|t| {
-            let profile = r.state.spaces.iter().find(|s| s.id == t.space_id).map(|s| s.profile.clone()).unwrap_or_else(|| "default".into());
-            (t, profile)
-        });
-        (w, active, r.viewport, r.overlay, r.views.clone(), need)
+        let place = placements(&r.state, r.viewport);
+        let need: Vec<(Tab, String)> = place
+            .iter()
+            .filter(|(id, _)| !r.views.contains_key(id))
+            .filter_map(|(id, _)| r.state.tab(id).cloned())
+            .map(|t| {
+                let profile = r.state.spaces.iter().find(|s| s.id == t.space_id).map(|s| s.profile.clone()).unwrap_or_else(|| "default".into());
+                (t, profile)
+            })
+            .collect();
+        (w, r.viewport, r.overlay, place, need)
     };
-    if let Some((tab, profile)) = need_spawn {
-        let view = spawn_view(app, &window, &tab, &profile, vp, overlay)?;
+    for (tab, profile) in need_spawn {
+        let at = place.iter().find(|(id, _)| *id == tab.id).map(|(_, v)| *v).unwrap_or(vp);
+        let view = spawn_view(app, &window, &tab, &profile, at, overlay)?;
         let mut r = rt();
         r.views.insert(tab.id.clone(), view);
         if let Some(t) = r.state.tab_mut(&tab.id) {
             t.life = TabLife::Live;
         }
     }
-    let views = if views.len() == rt().views.len() { views } else { rt().views.clone() };
+    let views = rt().views.clone();
     let (glance, locked) = {
         let r = rt();
         let locked = r.state.spaces.iter().any(|s| s.id == r.state.active_space && s.locked && !r.unlocked.contains(&s.id));
@@ -361,13 +445,17 @@ pub fn layout(app: &AppHandle) -> Result<(), String> {
             let _ = g.show();
         }
     }
+    // Move and size before showing, so a page never flashes at its old place.
     for (id, view) in views {
-        if Some(&id) == active.as_ref() && !overlay && glance.is_none() && !locked {
-            let _ = view.set_position(LogicalPosition::new(vp.x, vp.y));
-            let _ = view.set_size(LogicalSize::new(vp.w.max(1.0), vp.h.max(1.0)));
-            let _ = view.show();
-        } else {
-            let _ = view.hide();
+        match place.iter().find(|(p, _)| *p == id) {
+            Some((_, at)) if !overlay && glance.is_none() && !locked => {
+                let _ = view.set_position(LogicalPosition::new(at.x, at.y));
+                let _ = view.set_size(LogicalSize::new(at.w.max(1.0), at.h.max(1.0)));
+                let _ = view.show();
+            }
+            _ => {
+                let _ = view.hide();
+            }
         }
     }
     Ok(())
@@ -399,6 +487,7 @@ pub fn sleep_tabs(app: &AppHandle, ids: &[String]) {
             r.state.mark_sleeping(&id, scroll);
         }
         super::titles::gone(&id);
+        super::blocklist::tab_gone(&id);
     }
     save(&rt());
     emit_state(app);
@@ -492,6 +581,7 @@ pub fn close_view(tab_id: &str) {
         let _ = v.close();
     }
     super::titles::gone(tab_id);
+    super::blocklist::tab_gone(tab_id);
 }
 
 /// Reads the title of every open tab once, off the calling thread (Messages settings changed).
@@ -611,6 +701,27 @@ mod tests {
         let single = json!({ "nonce": 3, "ok": false, "error": "agent_missing" }).to_string();
         assert_eq!(parse_reply(&single, 3).unwrap_err(), "This page isn't ready yet.");
         assert!(parse_reply("not json", 1).is_err());
+    }
+
+    #[test]
+    fn placements_fill_the_area_or_share_it_in_a_split() {
+        let mut st = BrowserState::default();
+        let vp = Viewport { x: 264.0, y: 52.0, w: 1000.0, h: 700.0 };
+        assert!(placements(&st, vp).is_empty());
+        let a = st.open_tab("https://a.test", None, None, 1).unwrap();
+        let b = st.open_tab("https://b.test", None, None, 2).unwrap();
+        st.activate(&a, 3).unwrap();
+        assert_eq!(placements(&st, vp), vec![(a.clone(), vp)]);
+        st.split_with(&a, &b).unwrap();
+        let p = placements(&st, vp);
+        assert_eq!(p.len(), 2);
+        assert_eq!(p[0].0, a);
+        assert_eq!(p[1].0, b);
+        assert!(p[0].1.x + p[0].1.w < p[1].1.x, "a gap for the divider");
+        assert!((p[1].1.x + p[1].1.w - 1264.0).abs() < 1.0);
+        // Activating the right side keeps the same arrangement.
+        st.activate(&b, 4).unwrap();
+        assert_eq!(placements(&st, vp)[0].0, a);
     }
 
     #[test]

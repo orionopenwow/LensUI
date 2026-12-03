@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   Palette,
   Music,
+  Smartphone,
   LayoutGrid,
   PanelBottom,
   Layers,
@@ -42,6 +43,7 @@ const ICONS: Record<string, React.FC<{ size?: number; strokeWidth?: number; colo
   quick: SlidersHorizontal,
   palette: Palette,
   music: Music,
+  smartphone: Smartphone,
   grid: LayoutGrid,
   dock: PanelBottom,
   layers: Layers,
@@ -67,7 +69,9 @@ const ICONS: Record<string, React.FC<{ size?: number; strokeWidth?: number; colo
 export const PageIcon: React.FC<{ id: PageId; size?: number }> = ({ id, size = 15 }) => {
   const p = PAGES.find((x) => x.id === id);
   const I = (p && ICONS[p.icon]) || Monitor;
-  return <I size={size} strokeWidth={2.1} color={p?.color} aria-hidden />;
+  // A white page colour (Quick) is drawn in the theme's ink, so it stays visible on light themes.
+  const color = p?.color?.toUpperCase() === "#FAFAFA" ? "var(--lens-fg)" : p?.color;
+  return <I size={size} strokeWidth={2.1} color={color} aria-hidden />;
 };
 
 export const SettingsNav: React.FC<{

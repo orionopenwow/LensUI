@@ -4,7 +4,9 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Check, Info } from "lucide-react";
 import { useLingering } from "../ui/motion";
-import { TOAST_MS, toastBus, type ToastItem } from "../ui/toastBus";
+import { listen } from "@tauri-apps/api/event";
+import { quiet } from "../failsafe/calls";
+import { TOAST_MS, toastBus, type ToastItem, type ToastKind } from "../ui/toastBus";
 import "./DockNotice.css";
 
 const ICON = { info: Info, success: Check, error: AlertTriangle } as const;
@@ -12,6 +14,14 @@ const ICON = { info: Info, success: Check, error: AlertTriangle } as const;
 export function DockNotice() {
   const [item, setItem] = useState<ToastItem | null>(null);
   useEffect(() => toastBus.subscribe((items) => setItem(items[items.length - 1] ?? null)), []);
+  // Snip results that open no window (a full-screen game in front: Lens snips its screen with no
+  // overlay) are told here.
+  useEffect(() => {
+    const un = listen<{ kind: ToastKind; text: string }>("lens://snip/notice", (e) => toastBus.show(e.payload.text, { kind: e.payload.kind }));
+    return () => {
+      void un.then((f) => f()).catch(quiet);
+    };
+  }, []);
   useEffect(() => {
     if (!item) return;
     const t = window.setTimeout(() => toastBus.dismiss(item.id), item.durationMs ?? TOAST_MS[item.kind]);

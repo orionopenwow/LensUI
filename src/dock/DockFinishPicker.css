@@ -1,0 +1,119 @@
+.dfk {
+  display: grid;
+  gap: 20px;
+  container-type: inline-size;
+}
+.dfk-family {
+  display: grid;
+  gap: 12px;
+}
+.dfk-family-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--lens-fg-secondary);
+}
+/* Every family and the edges hold six, so one even 3 x 2 grid fits them all, with room to see each. */
+.dfk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .dfk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Rims are the smaller choice: one row of six wherever there is room for it. */
+@container (min-width: 640px) {
+  .dfk-grid-edges {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.dfk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(var(--lens-ink) / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.08);
+}
+.dfk-tab {
+  position: relative;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lens-fg-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out), color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfk-tab:hover {
+  color: var(--lens-fg);
+}
+.dfk-tab.active {
+  color: var(--lens-fg);
+  background: rgb(var(--lens-ink) / 0.1);
+}
+.dfk-tab:focus-visible {
+  outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring);
+  outline-offset: 2px;
+}
+/* Marks the family the Dock is wearing, so a pick is never lost behind another tab. */
+.dfk-tab-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lens-accent-ui);
+  opacity: 0;
+}
+.dfk-tab.has-pick .dfk-tab-dot {
+  opacity: 1;
+}
+.dfk-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border-radius: calc(var(--lens-radius, 8px) * 0.9);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lens-fg);
+  justify-items: center;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--lens-dur-fast) var(--lens-ease-out), border-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+.dfk-card:hover {
+  background: var(--lens-bg-hover);
+}
+/* The card is the one selection mark: the thumbnail inside keeps its plain frame (no second bright ring). */
+.dfk .dfp.is-selected {
+  border-color: rgb(var(--lens-ink) / 0.1);
+  box-shadow: none;
+}
+.dfk-card.active {
+  border-color: color-mix(in srgb, var(--lens-accent-ui) 55%, rgb(var(--lens-ink) / 0.16));
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-wash, 0%), rgb(var(--lens-ink) / 0.05));
+}
+.dfk-card:focus-visible {
+  outline: var(--lens-focus-width, 2px) solid var(--lens-focus-ring);
+  outline-offset: 2px;
+}
+.dfk-name {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

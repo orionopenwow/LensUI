@@ -40,9 +40,9 @@
   --lens-p-release-ease: var(--lens-ease-spring);
 }
 
-/* Windows in "own" press mode (html[data-press-mode="own"]: the Dock and Lens Browser until their
-   pass) never get a press here, since installPress() isn't run there; the rest-state rules below
-   are scoped out of them too, so this file changes nothing in those windows. */
+/* Windows in "own" press mode (html[data-press-mode="own"]; none at present, see main.tsx) never
+   get a press here, since installPress() isn't run there; the rest-state rules below are scoped
+   out of them too, so this file changes nothing in those windows. */
 
 /* Disabled: no press, no hover lift, 40 % and the not-allowed cursor. */
 html:not([data-press-mode="own"]) [data-weight]:disabled,
@@ -57,10 +57,14 @@ html:not([data-press-mode="own"]) [data-weight][aria-disabled="true"] {
 [data-pending][data-weight]:not(:disabled, [aria-disabled="true"]) {
   scale: var(--lens-p-scale);
   translate: 0 var(--lens-p-y);
+  /* The fill comes LAST: shadow lists interpolate slot by slot, so a control whose own rest shadow
+     is a ring (inset 0 0 0 1px, e.g. an active card) pairs it with the 1px highlight. With the fill
+     first, release grew the ring's colour across a 100vmax spread: a dark flash on the card.
+     (tools/robust/theme-switch.mjs caught it on the picked theme card.) */
   box-shadow:
-    inset 0 0 0 100vmax rgb(var(--lens-press-tint) / var(--lens-p-fill)),
     inset 0 1px 0 rgb(var(--lens-ink) / calc(0.08 * var(--lens-p-hl))),
-    inset 0 var(--lens-p-shade) var(--lens-p-shade) rgb(0 0 0 / calc(0.28 * var(--lens-shade-k, 1)));
+    inset 0 var(--lens-p-shade) var(--lens-p-shade) rgb(0 0 0 / calc(0.28 * var(--lens-shade-k, 1))),
+    inset 0 0 0 100vmax rgb(var(--lens-press-tint) / var(--lens-p-fill));
 }
 
 /* Press-in: fast and firm. !important: a component's own transition list must not slow the press. */

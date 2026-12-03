@@ -36,7 +36,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: pal-rise-in 210ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pal-rise-in var(--lens-dur-open) var(--lens-ease-open);
 }
 
 .pal-root.is-top-left .pal-shell {
@@ -56,6 +56,15 @@
   align-items: center;
   gap: 8px;
   padding: 13px 16px 10px 16px;
+}
+
+/* Sleep / Restart / Shut down under the home grid or results (PowerButtons). */
+.pal-power-footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px 12px 7px 12px;
+  border-top: 1px solid rgb(var(--lens-ink) / 0.07);
 }
 
 .pal-filter-pill {
@@ -84,9 +93,9 @@
 }
 
 .pal-filter-pill.active {
-  background: var(--lens-fg);
-  border-color: var(--lens-fg);
-  color: var(--lens-on-fg);
+  background: var(--lens-accent-fill);
+  border-color: var(--lens-accent-fill);
+  color: var(--lens-on-accent-fill);
 }
 
 .pal-filter-count {
@@ -101,8 +110,8 @@
 }
 
 .pal-filter-pill.active .pal-filter-count {
-  background: rgb(9 9 11 / 0.14);
-  color: var(--lens-on-fg);
+  background: color-mix(in srgb, var(--lens-on-accent-fill) 14%, transparent);
+  color: var(--lens-on-accent-fill);
 }
 
 /* Launcher Home Grid (parity with concept mockup) */
@@ -346,8 +355,8 @@
 }
 
 .pal-result-row.selected {
-  background: rgb(var(--lens-ink) / 0.1);
-  border-color: rgb(var(--lens-ink) / 0.16);
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-wash), rgb(var(--lens-ink) / 0.1));
+  border-color: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-edge), rgb(var(--lens-ink) / 0.16));
 }
 
 /* ---- Unified search results (src/search) ---- */

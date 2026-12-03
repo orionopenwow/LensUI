@@ -1,0 +1,137 @@
+/* Lens Magic flyout (src/lensmagic/LensMagicSurface.tsx). Obsidian glass, flush rows, bold icons,
+   a faint spectrum along the top edge that echoes the orb. Only transform and opacity animate. */
+.lmg-window { width: 100vw; height: 100vh; padding: 0; animation: lmg-in var(--lens-dur-open) var(--lens-ease-open) both; }
+@keyframes lmg-in {
+  from { opacity: 0; transform: translateY(-6px) scale(var(--lens-enter-scale, 0.97)); }
+  to { opacity: 1; transform: none; }
+}
+.lmg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 14px 14px 10px;
+  overflow: hidden;
+  border-radius: var(--lens-radius, 14px);
+  background: var(--lens-bg-surface, #09090b);
+  box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.1);
+  color: var(--lens-fg);
+  font-family: var(--lens-font, "Arial Rounded MT Bold", Arial, sans-serif);
+  isolation: isolate;
+}
+/* The orb's spectrum, very faint, bleeding down from the top edge. */
+.lmg::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background:
+    radial-gradient(60% 90% at 12% 0%, hsl(0 95% 60% / 0.12), transparent 70%),
+    radial-gradient(50% 80% at 38% 0%, hsl(45 95% 58% / 0.08), transparent 70%),
+    radial-gradient(50% 80% at 62% 0%, hsl(195 95% 58% / 0.1), transparent 70%),
+    radial-gradient(60% 90% at 90% 0%, hsl(270 95% 66% / 0.12), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.lmg-head { display: flex; align-items: center; gap: 10px; }
+.lmg-orb { position: relative; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
+.lmg-title { flex: 1; min-width: 0; }
+.lmg-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.lmg-ctx { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: 12px; color: var(--lens-fg-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lmg-icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--lens-fg-secondary); cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-icon-btn:hover { background: rgb(var(--lens-ink) / 0.08); color: var(--lens-fg); }
+.lmg-icon-sm { width: 22px; height: 22px; border-radius: 6px; }
+
+.lmg-ask { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: rgb(var(--lens-ink) / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.06); }
+.lmg-ask:focus-within { box-shadow: inset 0 0 0 2px var(--lens-accent); }
+.lmg-ask-icon { flex: none; color: var(--lens-accent); }
+.lmg-ask input { flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none; color: var(--lens-fg); font: inherit; font-size: 14px; }
+.lmg-ask input::placeholder { color: var(--lens-fg-secondary); }
+.lmg-mic { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgb(var(--lens-ink) / 0.07); color: var(--lens-fg); cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), transform var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-mic:hover { background: rgb(var(--lens-ink) / 0.12); }
+.lmg-mic:active, .lmg-mic.is-on { transform: scale(0.94); background: var(--lens-accent); color: #fff; }
+.lmg-mic.is-setup { color: var(--lens-fg-secondary); }
+
+.lmg-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; margin: 0 -4px; padding: 2px 4px 4px; scrollbar-width: thin; }
+.lmg-section { display: flex; flex-direction: column; gap: 6px; }
+/* Sections arrive in order, 30 ms apart (DESIGN.md §5.3). */
+.lmg-section { animation: lmg-rise var(--lens-dur-pop) var(--lens-ease-open) backwards; }
+.lmg-section:nth-child(2) { animation-delay: calc(1 * var(--lens-stagger, 30ms)); }
+.lmg-section:nth-child(3) { animation-delay: calc(2 * var(--lens-stagger, 30ms)); }
+.lmg-section:nth-child(4) { animation-delay: calc(3 * var(--lens-stagger, 30ms)); }
+@keyframes lmg-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.lmg-h { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lens-fg-secondary); }
+
+.lmg-cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lmg-cmd { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 9px 10px; border: 0; border-radius: 10px; background: rgb(var(--lens-ink) / 0.05); color: var(--lens-fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out), transform var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-cmd:hover { background: rgb(var(--lens-ink) / 0.1); }
+.lmg-cmd:active { transform: scale(0.98); }
+.lmg-cmd-label { font-size: 13px; font-weight: 700; }
+.lmg-cmd-hint { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--lens-fg-secondary); }
+
+.lmg-winbar { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.04); }
+.lmg-win { position: relative; flex: 1; display: inline-grid; place-items: center; height: 30px; border: 0; border-radius: 7px; background: none; color: var(--lens-fg); cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-win:hover { background: rgb(var(--lens-ink) / 0.1); }
+
+.lmg-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.lmg-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border: 0; border-radius: 10px; background: none; color: var(--lens-fg); font: inherit; font-size: 11.5px; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-tile:hover { background: rgb(var(--lens-ink) / 0.08); }
+
+.lmg-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.lmg-chip { padding: 6px 10px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-chip:hover { background: rgb(var(--lens-ink) / 0.12); }
+
+.lmg-tip { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.04); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.05); }
+.lmg-tip-icon { flex: none; margin-top: 1px; color: #fbbf24; }
+.lmg-tip-acts { display: flex; align-items: center; gap: 4px; }
+
+.lmg-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--lens-fg); font: inherit; text-align: left; }
+button.lmg-row { cursor: pointer; }
+button.lmg-row:hover, .lmg-row.is-active { background: rgb(var(--lens-ink) / 0.08); }
+.lmg-row-icon { position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); }
+.lmg-row-orb { border-radius: 50%; overflow: hidden; background: none; }
+.lmg-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lmg-row-label { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lmg-row-hint { font-size: 11.5px; line-height: 1.35; color: var(--lens-fg-secondary); }
+.lmg-pill { flex: none; padding: 5px 10px; border: 0; border-radius: 999px; background: var(--lens-accent-fill, var(--lens-accent)); color: var(--lens-on-accent-fill, #fff); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: filter var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-pill:hover { filter: brightness(1.1); }
+.lmg-empty { margin: 0; padding: 4px 8px; font-size: 12px; color: var(--lens-fg-secondary); }
+
+.lmg-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: center; }
+.lmg-keys dt { margin: 0; }
+.lmg-keys dd { margin: 0; font-size: 12px; color: var(--lens-fg-secondary); }
+.lmg-keys kbd { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgb(var(--lens-ink) / 0.08); box-shadow: inset 0 -1px 0 rgb(var(--lens-ink) / 0.14); font: inherit; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.lmg-status { margin: 0; padding: 6px 8px; border-radius: 8px; background: rgb(var(--lens-ink) / 0.06); font-size: 12px; }
+
+.lmg-foot { display: flex; align-items: center; gap: 4px; padding-top: 8px; border-top: 1px solid rgb(var(--lens-ink) / 0.08); }
+.lmg-foot-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 9px; border: 0; border-radius: 7px; background: none; color: var(--lens-fg); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-foot-btn:hover, .lmg-foot-btn.is-on { background: rgb(var(--lens-ink) / 0.08); }
+.lmg-foot-btn.is-on .lmg-chev { transform: rotate(180deg); }
+.lmg-chev { transition: transform var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-foot-end { margin-left: auto; }
+
+.lmg-cmd:focus-visible, .lmg-win:focus-visible, .lmg-tile:focus-visible, .lmg-chip:focus-visible, .lmg-row:focus-visible, .lmg-pill:focus-visible,
+.lmg-foot-btn:focus-visible, .lmg-icon-btn:focus-visible, .lmg-mic:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lmg-window, .lmg-section { animation: none; }
+}
+.lmg-hints-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding-top: 8px; border-top: 1px solid rgb(var(--lens-ink) / 0.06); font-size: 12px; color: var(--lens-fg-secondary); }
+.lmg-hints-row > span { flex: 1; }
+
+/* Which AI answers, beside the name (src/lensmagic/engine.ts). */
+.lmg-engine { margin-left: 8px; padding: 1px 7px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.07); color: var(--lens-fg-secondary); font: inherit; font-size: 10.5px; font-weight: 500; vertical-align: 1px; cursor: pointer; transition: background-color var(--lens-dur-fast, 140ms) var(--lens-ease-out, ease-out); }
+.lmg-engine:hover { background: rgb(var(--lens-ink) / 0.13); color: var(--lens-fg); }
+.lmg-engine:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 1px; }
+/* Your routines. */
+.lmg-chip-routine { display: inline-flex; align-items: center; gap: 5px; }
+.lmg-chip-routine:disabled { opacity: 0.5; cursor: default; }
+.lmg-routine-out { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.04); font-size: 12px; line-height: 17px; color: var(--lens-fg-secondary); white-space: pre-wrap; }
+.lmg-routine-ask { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--lens-fg); }
+.lmg-routine-ask > span { flex: 1; }

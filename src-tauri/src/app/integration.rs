@@ -1,5 +1,5 @@
 //! Startup, config-change and shutdown wiring for the wave 4–6 features (shell keys, cursor
-//! suite, Playground, crash reports and updates, Lens Intelligence, the browser bridge, the
+//! suite, Playground, crash reports and updates, Lens Magic, the browser bridge, the
 //! Shelf and Lens Command). Each feature's own module stays self-contained; this file only
 //! connects them to the app, in one place, so quit/panic paths can't forget one.
 //!
@@ -8,7 +8,7 @@
 use crate::*;
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use tauri::Listener;
+use tauri::{Listener, Manager};
 
 // ===================================================================================== setup
 
@@ -24,6 +24,7 @@ pub(crate) fn setup(app: &tauri::App, cfg: &LensConfig) {
     start_cursor_fx(&handle);
     start_playground_idle(&handle);
     wire_bridge(&handle);
+    wire_browser_welcome(&handle);
     crate::commands::clip::init(&handle);
     crate::commands::snip::init(&handle);
     if cfg.edge_shelf_enabled() {
@@ -45,6 +46,8 @@ pub(crate) fn setup(app: &tauri::App, cfg: &LensConfig) {
     if cfg.func.per_monitor_bars {
         build_extra_topbars(&handle, cfg);
     }
+    // "Every display": a Dock on each of the other displays.
+    crate::app::extra_docks::sync(&handle, cfg);
 }
 
 /// The monitor (index in `list_monitors()`) the main Top Bar was on when the extra bars were
@@ -148,7 +151,7 @@ pub(crate) fn on_config_saved(app: &AppHandle, prev: &LensConfig, next: &LensCon
             win_theme::read_windows_theme().accent_hex
         };
         // Light packs (tokens.css [data-scheme="light"]) get light pointers.
-        let dark = !matches!(next.theme.preset.as_str(), "alabaster-daylight" | "paper-minimal");
+        let dark = !matches!(next.theme.preset.as_str(), "alabaster-daylight" | "paper-minimal" | "lilac-dawn" | "lens-expressive-light");
         std::thread::spawn(move || {
             let _ = win_cursors::on_theme_changed(&accent, dark);
         });
@@ -420,6 +423,8 @@ impl crate::bridge::ports::AiPort for LensAi {
             context: to_ai_context(ctx),
             provider: Some(provider.clone()),
             allow_tools: false,
+            // Bridge asks (browser, Explorer) show their answer in Lens, so no Claude app hand-off.
+            handoff: false,
         };
         let ai_id = crate::commands::ai::ai_ask(self.app.clone(), req)?;
         bridge_ids().lock().unwrap_or_else(|e| e.into_inner()).insert(ai_id, request_id.to_string());
@@ -502,6 +507,142 @@ impl crate::bridge::ports::ShelfPort for LensShelf {
     }
 }
 
+/// Fired once by the first Lens setup (src/apps/desktopIcon.ts FIRST_RUN_DONE), after setup and
+/// the Lens Apps window it opened have both closed. That is when Lens Browser opens with its own
+/// welcome, so the two first-run windows come one after the other instead of stacking.
+pub(crate) const FIRST_RUN_DONE: &str = "lens://setup/first-run-done";
+
+fn open_in_browser(app: &AppHandle, url: String) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let r = tauri::async_runtime::block_on(crate::commands::browser::browser_open(app, Some(url), Some("Windows".into())));
+        if let Err(e) = r {
+            eprintln!("[Lens UI] couldn't open a link in Lens Browser: {e}");
+        }
+    });
+}
+
+fn wire_browser_welcome(handle: &AppHandle) {
+    // Links Windows hands to Lens Browser (default browser, browser/default_browser.rs).
+    let opener_app = handle.clone();
+    crate::bridge::ipc::set_browser_opener(std::sync::Arc::new(move |url: String| open_in_browser(&opener_app, url)));
+    // This process was started by a link (no Lens was running): open it once Lens is up.
+    if let Some(url) = crate::browser::default_browser::take_pending() {
+        let app = handle.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            open_in_browser(&app, url);
+        });
+    }
+    // The welcome opens once, from whichever comes first: setup's hand-off event, or Lens seeing
+    // the first setup finish and every first-run window it opened close again (this also covers
+    // a setup that never sends the event).
+    let app = handle.clone();
+    handle.listen_any(FIRST_RUN_DONE, move |_| open_browser_welcome(&app, "setup's hand-off"));
+    let first_run = !handle.state::<AppState>().config.lock().unwrap_or_else(|e| e.into_inner()).onboarding_completed;
+    // Under automation (a build that opens a DevTools port for the E2E and failsafe tests) Lens
+    // never opens windows on its own: the tests drive every window themselves.
+    if first_run && !automated(handle) {
+        let app = handle.clone();
+        std::thread::spawn(move || watch_first_setup(app));
+    }
+}
+
+/// A build that opens a DevTools port (the E2E and failsafe tests). The failsafe suite's
+/// `first-run-windows` scenario sets `LENS_E2E_FIRST_RUN_WINDOWS=1` to get the real first-run
+/// behaviour (setup, then the browser welcome) under automation too.
+fn automated(app: &AppHandle) -> bool {
+    let devtools = app.config().app.windows.iter().any(|w| w.additional_browser_args.as_deref().is_some_and(|a| a.contains("remote-debugging-port")));
+    automated_from(devtools, std::env::var("LENS_E2E_FIRST_RUN_WINDOWS").ok().as_deref())
+}
+
+/// Pure: automation keeps Lens from opening windows by itself unless the test asks for them.
+pub(crate) fn automated_from(devtools_port: bool, first_run_windows: Option<&str>) -> bool {
+    devtools_port && first_run_windows != Some("1")
+}
+
+static WELCOME_OPENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Opens Lens Browser on its welcome, once per run, and only while it has never been set up.
+fn open_browser_welcome(app: &AppHandle, why: &str) {
+    if automated(app) || WELCOME_OPENED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    let why = why.to_string();
+    std::thread::spawn(move || {
+        if crate::browser::host::rt().state.settings.setup_seen {
+            eprintln!("[Lens UI] Lens Browser welcome not needed ({why}): the browser is already set up");
+            return;
+        }
+        crate::tester::log("info", "browser", &format!("Lens Browser opened for its welcome after the first setup ({why})"));
+        eprintln!("[Lens UI] Lens Browser opened for its welcome after the first setup ({why})");
+        if let Err(e) = crate::browser::host::ensure_window(&app) {
+            eprintln!("[Lens UI] couldn't open Lens Browser after setup: {e}");
+            return;
+        }
+        crate::browser::host::start_maintenance(app);
+    });
+}
+
+/// First run only: waits for the first setup to finish, then for the Lens Apps window it may open
+/// to close, then opens the browser welcome. Gives up
+/// after an hour so a setup left open does not keep a thread around forever.
+fn watch_first_setup(app: AppHandle) {
+    use std::time::{Duration, Instant};
+    let up = |label: &str| app.get_window(label).map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)).unwrap_or(false);
+    let begun = Instant::now();
+    let mut done_since: Option<Instant> = None;
+    while begun.elapsed() < Duration::from_secs(3600) {
+        std::thread::sleep(Duration::from_millis(500));
+        if WELCOME_OPENED.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let done = app.state::<AppState>().config.lock().unwrap_or_else(|e| e.into_inner()).onboarding_completed;
+        if !done {
+            done_since = None;
+            continue;
+        }
+        // Setup just finished: give it a moment to open what it opens next (Lens Apps).
+        let since = *done_since.get_or_insert_with(Instant::now);
+        if since.elapsed() < Duration::from_millis(3000) {
+            continue;
+        }
+        if browser_welcome_may_open(up("setup") || up("apps"), up("browser")) {
+            open_browser_welcome(&app, "first setup finished");
+            return;
+        }
+    }
+}
+
+/// Pure: the welcome waits while the setup window or the Lens Apps window it opened is on
+/// screen (`first_run_windows_up`), and is not
+/// needed when Lens Browser is already open. (Settings may stay open after setup; the browser is
+/// its own window and opens beside it.)
+pub(crate) fn browser_welcome_may_open(first_run_windows_up: bool, browser_up: bool) -> bool {
+    !first_run_windows_up && !browser_up
+}
+
+#[cfg(test)]
+mod browser_welcome_tests {
+    #[test]
+    fn the_welcome_waits_for_setup_and_lens_apps() {
+        use super::browser_welcome_may_open as may;
+        assert!(may(false, false));
+        assert!(!may(true, false), "Lens Apps open after setup");
+        assert!(!may(false, true), "the browser is already open");
+    }
+
+    #[test]
+    fn automation_opens_first_run_windows_only_when_asked() {
+        use super::automated_from as automated;
+        assert!(!automated(false, None), "a normal build opens them");
+        assert!(automated(true, None), "the E2E build drives every window itself");
+        assert!(!automated(true, Some("1")), "the failsafe first-run scenario wants the real behaviour");
+        assert!(automated(true, Some("0")));
+    }
+}
+
 fn wire_bridge(handle: &AppHandle) {
     crate::bridge::ports::set_ai(std::sync::Arc::new(LensAi { app: handle.clone() }));
     crate::bridge::ports::set_shelf(std::sync::Arc::new(LensShelf { app: handle.clone() }));
@@ -559,6 +700,8 @@ pub(crate) fn show_command(app: &AppHandle, payload: serde_json::Value) {
     };
     let retry_payload = opened.payload.clone();
     if let Some(win) = crate::app::setup::ensure_window(app, "command", move |a| show_command(&a, retry_payload)) {
+        // On the display it was invoked from (app/invoker.rs).
+        crate::app::invoker::carry_to_invoker(app, "command");
         let _ = win.show();
         let _ = win.set_focus();
         crate::app::renderer::focus_page(&win);
@@ -663,9 +806,17 @@ pub(crate) fn sync_command_hotkeys(app: &AppHandle, cfg: &LensConfig) {
 /// For a Dock on the left, right or top edge: where a flyout of `w`×`h` physical pixels should
 /// sit, flush against the Dock (docs/KEYHOOK.md §10). `None` for a bottom Dock, which keeps each
 /// surface's own bottom placement.
+///
+/// Takes the pill of the Dock the flyout opens from (CSS px inside its window, 0 until reported):
+/// the main Dock's (`win_previews::pill_rect_css`) or another display's own Dock's
+/// (`extra_docks::reports`), and the monitor that Dock is on, as the caller found it
+/// (`invoker::surface_monitor` / `open_on_invoker`). Looking the monitor up again here from the
+/// preference put a flyout on the wrong monitor (B-63).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn side_dock_flyout(
     cfg: &LensConfig,
     monitor: &tauri::window::Monitor,
+    pill: (i32, i32, i32, i32),
     bar_h: i32,
     bottom_edge: i32,
     w: u32,
@@ -676,11 +827,7 @@ pub(crate) fn side_dock_flyout(
     if edge == "bottom" {
         return None;
     }
-    // The monitor the Dock is on, as the caller found it (`lens_monitor`). Looking it up again
-    // here from the preference put a flyout on the monitor under the pointer with "Follow the
-    // pointer", not on the Dock's (B-63).
     let m = monitor_info(monitor);
-    let pill = win_previews::pill_rect_css(); // CSS px inside the Dock window, 0 until reported
     let r = side_flyout_rect(&m, edge, pill, win_previews::dock_depth_css(), cfg.dock.grounded_margin_bottom, top_inset_px(cfg, bar_h), bottom_edge, w, h, align);
     Some((r.x, r.y))
 }

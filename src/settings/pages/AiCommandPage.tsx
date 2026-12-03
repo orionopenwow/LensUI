@@ -4,6 +4,7 @@ import { AiCard } from "../../components/AiCard";
 import { CommandCard } from "../../components/CommandCard";
 import { ClipboardCard } from "../../components/ClipboardCard";
 import { ConnectionsCard } from "../../bridge/ConnectionsCard";
+import { ConnectClaudeCard } from "../../bridge/ConnectClaudeCard";
 import { BridgeInbox } from "../../bridge/BridgeInbox";
 import { TranscriptionCard } from "../../media/TranscriptionCard";
 import { McpCard } from "../../components/McpCard";
@@ -23,14 +24,27 @@ import { PresenceCard } from "../../presence/PresenceCard";
 import { Section, StateNote } from "../ui/primitives";
 import type { PageProps } from "./common";
 import { oops } from "../../ui/oops";
+import { MeetMagic } from "../../lensmagic/MeetMagic";
+import { engineLabel } from "../../lensmagic/engine";
+import { openSettingsAt } from "../../update/useLensUpdate";
+import { MagicStudio } from "../../lensmagic/MagicStudio";
 
-/** Lens › AI & Command. Agents used to be a separate tab; it's a section here now. */
+/** Lens › Lens Magic (docs/LENS_MAGIC.md): Meet Lens Magic, Make it yours, then the engine and
+ *  every place Magic lives. Agents used to be a separate tab; it's a section here now. */
 export const AiCommandPage: React.FC<PageProps> = ({ section, config, updateConfig }) => (
   <>
-    <StateNote kind="info">Everything here is off until you turn it on. Local models are used first; nothing leaves this PC unless you allow it.</StateNote>
+    <Section id="meet" title="Meet Lens Magic" summary="Helpful everywhere · any model · local by default · no telemetry" defaultOpen={!section || section === "meet"} forceOpen={section === "meet"}>
+      <MeetMagic engine={engineLabel(config?.ai)} onPickEngine={() => void openSettingsAt("ai#engine")} />
+    </Section>
     <BridgeInbox />
-    <Section id="engine" title="AI engine" summary="Engine, privacy and keys" forceOpen={section === "engine"}>
+    <Section id="claude" title="Connect Claude" summary="Claude Desktop and Claude Code, one click each" defaultOpen={section === "claude"} forceOpen={section === "claude"}>
+      <ConnectClaudeCard config={config} updateConfig={updateConfig} />
+    </Section>
+    <Section id="engine" title="AI engine" summary="Claude, OpenAI, Gemini, local models and more · privacy · keys" forceOpen={section === "engine"}>
       <AiCard onTryIt={() => invoke("toggle_surface", { label: "palette" }).catch(oops("open Command"))} />
+    </Section>
+    <Section id="make" title="Make it yours" summary="Routines, skills and your own commands" defaultOpen={section === "make"} forceOpen={section === "make"}>
+      <MagicStudio />
     </Section>
     <Section id="command" title="Lens Command" summary="Hotkey, Mini, slash commands" forceOpen={section === "command"}>
       <CommandCard config={config} onUpdateConfig={updateConfig} />

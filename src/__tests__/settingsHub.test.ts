@@ -123,7 +123,7 @@ describe("search", () => {
     ["theme", "appearance"],
     ["accent colour", "appearance"],
     ["cursor", "appearance"],
-    ["playground", "desktop"],
+    ["playground", "appearance"],
     ["folder icons", "desktop"],
     ["hot corners", "keys"],
     ["alt tab", "keys"],

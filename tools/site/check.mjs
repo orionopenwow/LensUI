@@ -12,6 +12,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { MAGIC_MOUSE_SECTION } from "./pages.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, "../../docs/site");
@@ -77,7 +78,11 @@ const audit = () => {
   document.querySelectorAll("[id]").forEach((e) => (ids[e.id] = (ids[e.id] || 0) + 1));
   Object.entries(ids).filter(([, n]) => n > 1).forEach(([id]) => out.push(`duplicate id: ${id}`));
   // Contrast: every visible text node's colour against its first opaque background.
-  const parse = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
+  // Any CSS colour (rgb(), color(srgb …) from color-mix(), oklab() mid-transition…) to sRGB 0..255
+  // plus alpha, by letting a 1x1 canvas paint it.
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  const parse = (c) => { if (!c || c === "transparent") return [0, 0, 0, 0]; cx.clearRect(0, 0, 1, 1); cx.fillStyle = "#000"; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && (c[3] ?? 1) > 0.9) return c; if (getComputedStyle(e).backgroundImage !== "none" && e !== el) return null; } return parse(getComputedStyle(document.body).backgroundColor); };
   const done = new Set();
@@ -187,7 +192,7 @@ const deskBox = (page, sel = "#lab-desk") => page.locator(sel).boundingBox();
 /** The full (not thumbnail) dock frame inside a desk host. */
 async function dockIn(page, sel) {
   for (const f of page.frames()) {
-    if (!f.url().includes("live/dock/index.html") || f.url().includes("mini")) continue;
+    if (!f.url().includes("live/dock/index.html")) continue; // the Dock widget's desk uses the six-app ?mini=1 dock too
     const el = await f.frameElement().catch(() => null);
     if (el && (await el.evaluate((x, s) => !!x.closest(s), sel))) return f;
   }
@@ -300,7 +305,7 @@ async function waitDesk(page, sel = "#lab-desk") {
   const still = a === (await grab());
   report.stage.reducedMotionStill = still;
   // With reduced motion each exhibit shows its first step and stays there.
-  await p2.evaluate(() => document.getElementById("f-magic").scrollIntoView({ block: "center" }));
+  await p2.evaluate(() => document.querySelector("[data-exhibit]").closest("section").scrollIntoView({ block: "center" }));
   await p2.waitForTimeout(800);
   const rmStep = () => p2.evaluate(() => [...document.querySelectorAll("[data-exhibit]")].map((x) => x._xloop?.index ?? 0).join(","));
   const rm0 = await rmStep();
@@ -347,11 +352,12 @@ async function waitDesk(page, sel = "#lab-desk") {
   // Hero: no beta pill; a slim Download with the Windows mark; the other installers listed under it.
   expect(!(await page.$(".hero-pill")), "the beta pill is gone");
   expect(!!(await page.$(".hero .hero-dl svg")) && (await page.$eval(".hero .hero-dl", (b) => b.offsetHeight)) <= 48, "Download is slim and carries the Windows mark");
-  expect((await page.locator(".hero .dl-more > *").count()) >= 4, "other ways to install are listed under Download");
+  expect((await page.locator(".hero .dl-more > *").count()) >= 2 && /coming/i.test(await page.$eval(".hero .dl-fine", (e) => e.textContent)), "other ways to install are listed under Download, with what's coming in one quiet line");
   // The big hero demo desk is off for now; the page opens on the Dock widget, then the features in order.
   expect(!(await page.$("#desk-host, #stage, #sc-tabs")), "the hero demo desk is hidden");
   const order = await D(() => [...document.querySelectorAll("main > section[id]")].map((x) => x.id).join(","));
-  expect(/f-dock,f-browser,f-magic,themes,byo,apps,overlays/.test(order), "the page runs Dock widget, Lens Browser, Magic Mouse, Themes, Agentic desktop, Lens Apps, then the rest", order);
+  if (MAGIC_MOUSE_SECTION) expect(/f-dock,f-browser,f-magic,f-mobile,themes,byo,apps,overlays/.test(order), "the page runs Dock widget, Lens Browser, Magic Mouse, Lens Mobile, Themes, Agentic desktop, Lens Apps, then the rest", order);
+  else expect(/f-dock,f-browser,f-mobile,themes,byo,apps,overlays/.test(order) && !/f-magic/.test(order), "the page runs Dock widget, Lens Browser, Lens Mobile, Themes, Agentic desktop, Lens Apps, then the rest (Magic Mouse is off for now)", order);
   // Header: no shift on scroll, Download appears once the hero's scrolls away.
   const h0 = await page.$eval("#bar", (b) => b.offsetHeight);
   await page.evaluate(() => scrollTo(0, 1400)); await page.waitForTimeout(400);
@@ -371,7 +377,11 @@ async function waitDesk(page, sel = "#lab-desk") {
     for (const w of d.wins.values()) { const doc = w.frame.contentDocument; if (!w.ready || !doc?.querySelector(L.APPS[w.app].marker)) bad.push(w.app); }
     return bad;
   });
-  expect(!(await realOnDesk()).length, "every window on the desk is the real surface", (await realOnDesk()).join(", "));
+  // waitDesk only waits for the first ready window; give the rest up to 8 s to finish loading
+  // before judging (on slow runners a window can still be loading here, then pass a moment later).
+  let notReal = await realOnDesk();
+  for (let t = 0; notReal.length && t < 16; t++) { await page.waitForTimeout(500); notReal = await realOnDesk(); }
+  expect(!notReal.length, "every window on the desk is the real surface", notReal.join(", "));
   const box = await deskBox(page);
   await page.waitForTimeout(600);
   // Nothing hand-built stands in for the app: the demo has no mock title bars, menus or app bodies.
@@ -514,21 +524,24 @@ async function waitDesk(page, sel = "#lab-desk") {
     }
     await D(() => window.lensSite.lab.reset());
   }
-  // The Dock widget: the real top bar and dock, live. Each style, edge and accent changes the real
-  // dock in place: its stage class, its frame's place on the edge, and its marks in the accent.
+  // The Dock widget: the real dock, live, with no top bar, and a step flow under it (Type, Finish, Size,
+  // Feel, then a summary). Each pick changes the real dock in place: its stage class, its frame's place on
+  // the edge, its finish, its icon size, and its marks in the accent.
   {
     await page.evaluate(() => document.getElementById("f-dock").scrollIntoView({ block: "start" }));
-    await page.waitForFunction(() => window.lensSite.dock?.doc("top")?.querySelector(".topbar-wrapper"), null, { timeout: 20000 }).catch(() => {});
     const wd = await (async () => { for (let t = 0; t < 40; t++) { const f = await dockIn(page, "#dock-desk"); if (f && (await f.$(".dock-pill").catch(() => null))) return f; await page.waitForTimeout(250); } return null; })();
-    expect(!!wd && (await D(() => !!window.lensSite.dock.doc("top")?.querySelector(".topbar-wrapper"))), "the Dock widget holds the real top bar and the real dock");
-    // Every style in the app's DOCK_STYLES (src/dock/styles.ts) has a card with a drawing, plus the site's
-    // pack variants; the headline counts them; every card's drawing stays inside its box.
+    expect(!!wd && (await D(() => !document.querySelector("#dock-desk .lx-topbar"))), "the Dock widget holds the real dock and no top bar");
+    // The flow: four step tabs, one step showing at a time, and the section far shorter than the old widget.
+    expect(await D(() => document.querySelectorAll(".dk-steps [role=tab]").length === 4 && [...document.querySelectorAll(".dk-p")].filter((p) => !p.hidden).length === 1 && !document.getElementById("dk-p-0").hidden), "the Dock flow has four steps and opens on Type, one step at a time");
+    const secH = await D(() => document.getElementById("f-dock").getBoundingClientRect().height);
+    expect(secH < 1200, "the Dock section stays compact", `${Math.round(secH)} px`);
+    // Every style in the app's DOCK_STYLES (src/dock/styles.ts) has a card with a drawing (the site adds no look-alike
+    // variants, see DOCK_VARIANTS); every card's drawing stays inside its box.
     const want = (await import("./lib/dockstyles.mjs").then((m) => m.loadDockStyles()).catch(() => [])).map((d) => d.id);
     const got = await page.$$eval("#dw-styles [role=radio]", (bs) => bs.map((b) => ({ id: b.dataset.id, name: b.querySelector(".dw-name")?.textContent, drawn: [...b.querySelectorAll(".dw-pic svg rect, .dw-pic svg circle")].filter((r) => r.getBoundingClientRect().width > 0).length })));
-    expect(want.length >= 10 && want.every((id) => got.some((g) => g.id === id && g.drawn >= 4 && g.name)), "every Dock style in DOCK_STYLES (and each pack variant) has a named card with a drawing", JSON.stringify({ want, got }));
+    expect(want.length >= 8 && want.every((id) => got.some((g) => g.id === id && g.drawn >= 4 && g.name)), "every Dock style in DOCK_STYLES has a named card with a drawing", JSON.stringify({ want, got }));
     expect(want.includes("unified") && got.some((g) => g.id === "unified"), "the Unified style has a card");
-    const WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-    expect(new RegExp(`One dock, ${WORD[got.length] ?? got.length} ways`).test(await D(() => document.getElementById("f-dock-h").textContent)) && !/\bnine\b/i.test(await D(() => document.getElementById("f-dock").textContent)), "the Dock headline counts the styles it shows, and nothing there still says nine");
+    expect(/^The Magic Dock$/.test((await D(() => document.querySelector("#f-dock .kicker")?.textContent ?? "")).trim()) && !/\bnine\b|Top Dock/i.test(await D(() => document.querySelector("#f-dock .head").textContent)), "the Dock section is strictly “The Magic Dock”, and nothing there still says nine");
     expect((await page.locator("#dw-edges [role=radio] .dw-pic svg").count()) === 4, "the widget offers four edges, each drawn");
     const spill = await D(() => [...document.querySelectorAll("#dockw .dw-card, #dockw .dw-acc [role=radio]")].flatMap((b) => { const box = b.getBoundingClientRect(); return [...b.querySelectorAll("svg")].filter((g) => { const r = g.getBoundingClientRect(), pic = g.parentElement.getBoundingClientRect(); return r.width > box.width + 0.5 || r.height > box.height + 0.5 || r.width > pic.width + 0.5 || r.height > pic.height + 0.5; }).map(() => b.dataset.id || b.dataset.edge || b.getAttribute("aria-label")); }));
     expect(!spill.length, "no picker icon renders larger than its box", spill.join(", "));
@@ -554,16 +567,37 @@ async function waitDesk(page, sel = "#lab-desk") {
       await page.click('#dw-styles [role=radio]:has-text("Taskbar")');
       expect(await page.waitForFunction(() => window.lensSite.dock.frame.contentDocument?.querySelector(".dock-stage.dock-style-taskbar"), null, { timeout: 5000 }).then(() => true, () => false), "picking Taskbar turns the real dock into the taskbar", await stage());
       await page.click('#dw-styles [role=radio]:has-text("Floating")');
+      // Next walks the steps; Finish puts a real finish on the dock.
+      await page.click(".dk-next");
+      expect(await D(() => !document.getElementById("dk-p-1").hidden && document.getElementById("dk-t-1").getAttribute("aria-selected") === "true" && document.getElementById("dk-t-0").classList.contains("is-done")), "Next opens the Finish step and marks Type done");
+      await page.click('#dw-fin-tabs [data-fam]:nth-child(3)');
+      const fin = await D(() => document.querySelector("#dw-fins .dw-tiles:not([hidden]) [role=radio]").dataset.finish);
+      await page.click(`#dw-fins [data-finish="${fin}"]`);
+      expect(await page.waitForFunction((f) => window.lensSite.dock.frame.contentDocument?.querySelector(`.df-${f}`), fin, { timeout: 4000 }).then(() => true, () => false), "a finish picked in the flow paints the real dock", fin);
+      await page.click('#dw-fins [data-finish="matte"]').catch(async () => { await page.click('#dw-fin-tabs [data-fam]:nth-child(1)'); await page.click('#dw-fins [data-finish="matte"]'); });
+      await page.click(".dk-next");
+      // Size: Large makes the real dock's icons bigger.
+      const icon = () => wd.evaluate(() => document.querySelector(".dock-pill")?.getBoundingClientRect().width ?? 0);
+      const small = await icon();
+      await page.click('#dw-size [data-v="l"]'); await page.waitForTimeout(700);
+      const big = await icon();
+      expect(big > small, "Large icons make the real dock bigger", `${small} → ${big}`);
+      await page.click('#dw-size [data-v="m"]');
       await page.click('#dw-edges [data-edge="left"]'); await page.waitForTimeout(700);
       const geo = await D(() => { const d = window.lensSite.dock, f = d.frame; return { left: f.offsetLeft, w: f.offsetWidth, h: f.offsetHeight, edge: !!f.contentDocument?.querySelector(".dock-stage.dock-edge-left") }; });
       expect(geo.edge && geo.left === 0 && geo.w < geo.h, "picking Left puts the real dock on the left edge", JSON.stringify(geo));
       await page.click('#dw-edges [data-edge="top"]'); await page.waitForTimeout(500);
       expect(await D(() => !!window.lensSite.dock.frame.contentDocument?.querySelector(".dock-stage.dock-edge-top")), "picking Top moves it under the top bar");
       await page.click('#dw-edges [data-edge="bottom"]'); await page.waitForTimeout(400);
+      await page.click(".dk-next");
       await page.click('#dw-acc [data-acc="#FB7185"]');
       const coral = await page.waitForFunction(() => [...(window.lensSite.dock.frame.contentDocument?.querySelectorAll(".dock-indicator") ?? [])].some((e) => getComputedStyle(e).backgroundColor === "rgb(251, 113, 133)"), null, { timeout: 4000 }).then(() => true, () => false);
       expect(coral && (await D(() => /Coral/.test(document.getElementById("dock-info").textContent))), "an accent picked on the widget paints the real dock's marks and is named");
       await page.click('#dw-acc [data-acc=""]');
+      await page.click(".dk-next");
+      expect(await D(() => !document.getElementById("dk-p-4").hidden && document.querySelectorAll("#dk-sum li").length === 10 && /Floating/.test(document.getElementById("dk-sum").textContent)), "Done shows a summary of every pick");
+      await page.click("#dk-again");
+      expect(await D(() => !document.getElementById("dk-p-0").hidden), "Start over goes back to the first step");
       await page.screenshot({ path: join(shots, "dock-widget.png"), clip: await page.locator("#f-dock").boundingBox() });
     }
   }
@@ -571,7 +605,8 @@ async function waitDesk(page, sel = "#lab-desk") {
   // label and one sentence), and each step shows real surfaces.
   {
     const caps = await D(() => [...document.querySelectorAll("[data-exhibit] .xbar")].map((b) => { const c = b.querySelector(".xcap"), cs = getComputedStyle(c), bs = getComputedStyle(b); return { px: parseFloat(cs.fontSize), solid: !/rgba?\(.*,\s*0\)|transparent/.test(bs.backgroundColor), label: !!b.querySelector(".xcap-l")?.textContent.trim(), text: (b.querySelector(".xcap-t")?.textContent ?? "").trim().length }; }));
-    expect(caps.length >= 3 && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
+    expect(caps.length >= (MAGIC_MOUSE_SECTION ? 2 : 1) && caps.every((c) => c.px >= 16 && c.solid && c.label && c.text > 20), "exhibit captions: ≥16 px on a solid strip, with a step label and a sentence", JSON.stringify(caps));
+    if (MAGIC_MOUSE_SECTION) {
     const magicH = await D(() => document.querySelector("#f-magic h2")?.textContent + " | " + document.querySelector("#f-magic .kicker")?.textContent);
     expect(/Magic Mouse/.test(magicH) && !/Right-click anything/.test(magicH), "“Right-click anything” is now Magic Mouse", magicH);
     expect(await D(() => /off by default/i.test(document.querySelector("#f-magic .head").textContent) && /asks before it turns on/i.test(document.querySelector("#f-magic .head").textContent)), "Magic Mouse says it's off by default and asks before it turns on");
@@ -583,15 +618,18 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect(await mm(0, () => { const m = document.querySelector("#f-magic .mx-menu"); return !m.hidden && m.querySelector("iframe")?.contentDocument?.querySelector("[class^='magic-']"); }), "Magic Mouse step 1: holding opens the real Magic window at the pointer");
     expect(await mm(1, () => !document.querySelector("#f-magic .mm-grab").hidden && document.querySelector("#f-magic .mm-grab").offsetWidth > 100), "Magic Mouse step 2: hold, then drag, grabs an area");
     expect(await mm(2, () => { const h = document.querySelector("#f-magic .mx-snip"); return h && !h.hidden && h.querySelector("iframe")?.contentDocument?.querySelector(".snip-root"); }), "Magic Mouse step 3: the grabbed area opens in the real Snip");
+    }
     // Agentic desktop: the voice card hears the command, the Lens cursor opens Lens Browser from the
     // dock and types into it; the risky step shows the real approval card.
     await page.evaluate(() => document.getElementById("byo").scrollIntoView({ block: "center" }));
     await page.waitForFunction(() => document.querySelector("#byo [data-exhibit]")._xloop && window.lensSite.agentDesk, null, { timeout: 10000 }).catch(() => {});
     const ag = async (k, ok, t = 15000) => { await D((i) => document.querySelector("#byo [data-exhibit]")._xloop.show(i), k); return page.waitForFunction(ok, null, { timeout: t }).then(() => true, () => false); };
     expect(await ag(0, () => /book Friday dinner/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 1: the real voice card shows the spoken command");
-    expect(await page.waitForFunction(() => window.lensSite.agentDesk.byApp("browser")?.ready, null, { timeout: 15000 }).then(() => true, () => false), "Agentic step 1: the Lens cursor opens Lens Browser from the dock");
-    expect(await ag(1, () => /dinner for 4/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 2: the Lens cursor types into the page, captioned");
-    expect(await ag(2, () => { const c = document.querySelector("#byo .ag-card"); return !c.hidden && c.querySelector("iframe")?.contentDocument?.querySelector("[class^='ap-']"); }), "Agentic step 3: the risky step shows the real approval card");
+    expect(await ag(1, () => window.lensSite.agentDesk.byApp("browser")?.ready), "Agentic step 2: the Lens cursor opens Lens Browser from the dock");
+    expect(await ag(2, () => /dinner for 4/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 3: the Lens cursor types into the page, captioned");
+    expect(await ag(3, () => /Pick Harbor/i.test([...document.querySelectorAll("#agent-desk .ag-layer")].map((f) => f.contentDocument?.body?.textContent ?? "").join(" "))), "Agentic step 4: it reads and picks a place, captioned");
+    expect(await ag(4, () => { const c = document.querySelector("#byo .ag-card"); return !c.hidden && c.querySelector("iframe")?.contentDocument?.querySelector("[class^='ap-']"); }), "Agentic step 5: the risky step shows the real approval card");
+    expect(await D(() => document.querySelectorAll("#byo .ag-plan li.is-now").length === 1), "the action trail lights one step at a time");
     expect(await D(() => document.querySelectorAll("#byo .ag-plan li.is-done").length >= 3), "the action trail marks the steps done");
   }
   // The Theme lab: hover previews, leaving restores, click keeps; no stray focus rings or half-faded windows.
@@ -633,17 +671,43 @@ async function waitDesk(page, sel = "#lab-desk") {
     const missed = [];
     // The music window is the active one, as when the lab opens (earlier checks moved windows around).
     await D(() => window.lensSite.lab.reset());
-    await page.waitForFunction(() => { const d = window.lensSite.lab; return d.wins.size >= 2 && [...d.wins.values()].every((w) => w.ready); }, null, { timeout: 15000 }).catch(() => {});
-    await D(() => { const d = window.lensSite.lab, w = d.byApp("music"); if (w) d.focus(w.id); });
-    await page.waitForTimeout(600);
-    for (const [hex, name] of accents) {
+    // Ready means every window has said so and holds its real surface, and each element the probe
+    // reads is there: the dock's running marks, the music window's primary button, the browser's
+    // space dot. Returns what isn't ready yet, by name.
+    const labUnready = () => D(() => {
+      const L = window.lensSite, d = L.lab, bad = [];
+      const doc = (f) => { try { return f?.contentDocument ?? null; } catch { return null; } };
+      for (const app of ["browser", "music"]) if (!d.byApp(app)) bad.push(`${app} window (not open)`);
+      for (const w of d.wins.values()) { const dc = doc(w.frame); if (!w.ready) bad.push(`${w.app} window (not ready)`); else if (!dc?.querySelector(L.APPS[w.app].marker)) bad.push(`${w.app} window (no ${L.APPS[w.app].marker})`); }
+      for (const [n, f, sel] of [["dock", d.frame, ".dock-indicator"], ["music window", d.byApp("music")?.frame, ".lm-pill-primary"], ["browser window", d.byApp("browser")?.frame, ".lb-space-dot"]]) if (f && !doc(f)?.querySelector(sel)) bad.push(`${n} (no ${sel})`);
+      return [...new Set(bad)];
+    });
+    const waitLab = async (ms) => { const end = Date.now() + ms; let bad = await labUnready(); while (bad.length && Date.now() < end) { await page.waitForTimeout(200); bad = await labUnready(); } return bad; };
+    const probe = async (hex) => {
       await page.click(`.lab-acc [data-acc="${hex}"]`);
       let hits = [];
       for (let t = 0; t < 30 && hits.length < 4; t++) { await page.waitForTimeout(150); hits = await painted(hex); }
+      return hits;
+    };
+    const unready = [];
+    await waitLab(20000);
+    await D(() => { const d = window.lensSite.lab, w = d.byApp("music"); if (w) d.focus(w.id); });
+    await page.waitForTimeout(600);
+    for (const [hex, name] of accents) {
+      let hits = await probe(hex);
+      // A window that isn't ready can't show the accent: wait for it and try this accent once more. If it
+      // still isn't ready, say which window, not that the accent failed.
+      if (hits.length < 4 && (await labUnready()).length) {
+        const bad = await waitLab(15000);
+        if (bad.length) { unready.push(`${name} ${hex}: ${bad.join(", ")}`); continue; }
+        await D(() => { const d = window.lensSite.lab, w = d.byApp("music"); if (w && d.focused()?.id !== w.id) d.focus(w.id); });
+        hits = await probe(hex);
+      }
       const shown = await D(() => document.querySelector(".lab-acc-now")?.textContent ?? "");
       const checked = await D((h) => document.querySelector(`.lab-acc [data-acc="${h}"]`).getAttribute("aria-checked"), hex);
       if (hits.length < 4 || !shown.includes(name) || checked !== "true") missed.push(`${name} ${hex}: ${hits.join("+") || "nothing"} in the accent, label “${shown}”, checked=${checked}`);
     }
+    expect(!unready.length, "the lab's windows are ready for the accent check (each window's real surface, dock marks, primary button, space dot)", unready.join("; "));
     expect(!missed.length, "each accent visibly repaints the desk (dock marks, primary button, space dot, focus border) and shows its name", missed.join("; "));
     await page.click('.lab-acc [data-acc=""]'); await page.waitForTimeout(300);
     expect((await D(() => window.lensSite.lab.committed?.acc)) == null, "the theme's own accent can be picked back");
@@ -670,22 +734,46 @@ async function waitDesk(page, sel = "#lab-desk") {
     expect(apps.length === 12 && apps.filter((a) => a.img).length >= 8 && !badApps.length, "Lens Apps cards: a lazy, sized screenshot (or Lens's tile), “by” the maker linked to the source, the licence, a screenshot credit and Get", badApps.join(", "));
     expect(await D(() => /screenshots and trademarks belong to each project/i.test(document.querySelector("#apps .apps-fine")?.textContent ?? "")), "the Lens Apps note credits each project's names, screenshots and trademarks");
     expect(!(await page.$("#f-magic video, #byo video, #f-browser video")), "the exhibits are live surfaces, not clips");
-    expect(!!(await page.$("#how-themes")) && (await D(() => /\.lenstheme/.test(document.getElementById("how-themes").textContent))), "“How themes work” sits under the theme lab");
-    for (const id of ["f-magic", "byo", "f-browser"]) {
+    expect(!(await page.$("#how-themes")) && !(await page.$("[data-remix]")), "the old Make-a-look story and its Remix button are gone (Campton, 2026-12-02)");
+    // Themes gallery: sixteen drawn looks, filters, and Try on the demo desk.
+    await page.evaluate(() => document.getElementById("theme-gallery").scrollIntoView({ block: "center" }));
+    const galOk = await page.waitForFunction(() => window.lensSite?.gallery && window.lensSite?.lab && document.querySelectorAll("#theme-gallery .tg-slide .tsc").length, null, { timeout: 20000 }).then(() => true, () => false);
+    expect(galOk && (await page.locator("#theme-gallery .tg-strip button").count()) === 16, "the themes gallery shows sixteen looks with a filmstrip");
+    if (galOk) {
+      await page.click('#theme-gallery [data-fam="retro"]');
+      const retro = await D(() => [...document.querySelectorAll("#theme-gallery .tg-strip button")].filter((b) => !b.hidden).length);
+      expect(retro === 4 && (await D(() => document.querySelector(".tg-of").textContent)) === "04", "the gallery's style filters narrow the looks", String(retro));
+      await page.click('#theme-gallery [data-fam="all"]');
+      await page.click("#theme-gallery [data-try]");
+      expect(await page.waitForFunction(() => window.lensSite.lab.committed?.p?.id === window.lensSite.gallery.current.pack, null, { timeout: 5000 }).then(() => true, () => false), "Try on the demo desk puts the look's real theme on the lab desk");
+      // The click scrolls the desk into view under a resting pointer: the theme pick that lands under
+      // it must not preview over the look (it did, so Try seemed to do nothing).
+      await page.waitForTimeout(1600);
+      const worn = await D(() => ({ now: window.lensSite.lab.pack?.id, want: window.lensSite.gallery.current.pack }));
+      expect(worn.now === worn.want, "after Try scrolls up to the desk, the look stays on (no hover preview from a pick under the resting cursor)", JSON.stringify(worn));
+    }
+    for (const id of [...(MAGIC_MOUSE_SECTION ? ["f-magic"] : []), "byo", "f-browser"]) {
       await page.evaluate((i) => document.getElementById(i).scrollIntoView({ block: "center" }), id);
       const ok = await page.waitForFunction((i) => { const hs = [...document.querySelectorAll(`#${i} .xf`)]; return hs.length && hs.every((h) => { if (h.closest("[hidden]")) return true; const d = h.querySelector("iframe")?.contentDocument; return h.classList.contains("is-ready") && d && (!h.dataset.marker || d.querySelector(h.dataset.marker)); }); }, id, { timeout: 20000 }).then(() => true, () => false);
       expect(ok, `#${id}: every exhibit frame holds its real surface`);
     }
-    expect((await page.locator("#mx .xdots i").count()) === 3 && !!(await page.$("#mx [data-xpause]")), "the Magic Mouse exhibit loops three steps, with Pause");
+    if (MAGIC_MOUSE_SECTION) expect((await page.locator("#mx .xdots i").count()) === 3 && !!(await page.$("#mx [data-xpause]")), "the Magic Mouse exhibit loops three steps, with Pause");
     // Agentic desktop: the action trail, one step waiting for an OK, the real desk and the real card.
     expect((await page.locator("#byo .ag-plan > li").count()) === 5 && (await page.locator("#byo .ag-plan > li.is-ask").count()) >= 1, "the agent exhibit shows an action trail with the risky step waiting for an OK");
     expect(!!(await page.$("#byo #agent-desk .lx-dock")) && (await page.locator("#byo .ag-card .xf").count()) === 1, "the agent exhibit is a real desk and the real approval card");
     expect(!(await D(() => /asks first|AI that asks/i.test([...document.querySelectorAll("main h1, main h2")].map((h) => h.textContent).join(" ")))), "“asks first” is not a headline");
-    // Lens Browser: the steps are states of the real BrowserSurface.
+    // Lens Browser: the real browser with Lens home on (app tiles and Lens chat in the sidebar, no right
+    // panel), opening on the new tab page; "Show me the magic" plays one task through the real states.
     await page.evaluate(() => document.getElementById("f-browser").scrollIntoView({ block: "center" }));
     await page.mouse.move(2, 2);
-    expect(await page.waitForFunction(() => { const h = document.querySelector("#f-browser .xf"); return h.classList.contains("is-ready") && h.querySelector("iframe").contentDocument?.querySelector(".lb-root") && /scene=agent/.test(h.querySelector("iframe").src); }, null, { timeout: 15000 }).then(() => true, () => false), "the browser exhibit moves through the real browser by itself");
-    expect((await page.locator("#f-browser .why li").count()) === 5, "Lens Browser lists five things it does differently");
+    const home = await page.waitForFunction(() => { const d = document.querySelector("#f-browser .xf.is-ready iframe")?.contentDocument; return d && d.querySelectorAll(".lb-htile").length === 6 && d.querySelector(".lb-side-chat input") && d.querySelector(".lb-newtab-search input") && !d.querySelector(".lb-panel:not([aria-hidden])") && d.querySelector(".lb-side-top .lb-orb-btn"); }, null, { timeout: 15000 }).then(() => true, () => false);
+    expect(home, "the browser section opens the real browser on its start page: six app tiles, Lens chat in the sidebar, the orb button, no right panel");
+    expect(!(await page.$("#f-browser .xbar, #f-browser .why, #f-browser [data-tour], #f-browser .bw-pick")) && /little magic/i.test(await page.textContent("#f-browser-h")), "the browser section is “A little magic in your browser”: no tour, picks, slide bar or tiles");
+    await page.click("#f-browser .bw-play");
+    const wrote = await page.waitForFunction(() => /Friday dinner/.test(document.querySelector("#f-browser .xf iframe")?.contentDocument?.querySelector("[data-note-title]")?.textContent ?? ""), null, { timeout: 30000 }).then(() => true, () => false);
+    expect(wrote, "Show me the magic: Lens asks, searches and writes the note in the real browser");
+    await page.waitForFunction(() => !document.querySelector("#f-browser [data-exhibit]")._magic.playing, null, { timeout: 15000 }).catch(() => {});
+    expect(/Notes/.test(await page.textContent("#f-browser .bw-cap")) && /again/i.test(await page.textContent("#f-browser .bw-play")), "the demo ends saying what Lens did, with Play again");
   }
   // The Guide: the orb opens it, / too; a chip acts on the desk; Esc collapses it.
   await page.click("#guide-orb");
@@ -729,9 +817,9 @@ async function waitDesk(page, sel = "#lab-desk") {
     // No "★ 0" / "0" star counts.
     const zero = await page.evaluate(() => [...document.querySelectorAll(".stars")].map((e) => e.textContent.replace(/[★\s]/g, "")).filter((t) => t === "0" || t === ""));
     if (zero.length) lp(`${w}px: a GitHub star count of 0 (or empty) is shown`);
-    // The Dock widget is wide on wide screens.
+    // The Dock widget keeps a readable width on wide screens.
     const dw = await page.$eval("#dock-desk", (d) => d.getBoundingClientRect().width);
-    if (w >= 1440 && dw < 1100) lp(`${w}px: the Dock widget is only ${Math.round(dw)} px wide`);
+    if (w >= 1440 && dw < 960) lp(`${w}px: the Dock widget is only ${Math.round(dw)} px wide`); // a compact card (Campton, 2026-12-02: the old widget was too big)
     // The rainbow word uses the full spectrum (not the accent colour).
     const rb = await page.$eval(".hero .lens-rainbow", (e) => getComputedStyle(e).backgroundImage);
     const dark = /255, 95, 143|ff5f8f/i.test(rb) && /95, 227, 166|5fe3a6/i.test(rb), light = /217, 36, 92|d9245c/i.test(rb) && /15, 138, 95|0f8a5f/i.test(rb);

@@ -32,6 +32,12 @@ export type ModeId =
   | "tiles"
   | "planet"
   | "nebula"
+  | "hills"
+  | "printwave"
+  | "sungrid"
+  | "skyline"
+  | "ribbon"
+  | "crt"
   | "photoglass"
   | "photomap";
 
@@ -719,6 +725,230 @@ vec3 look(vec2 p, vec2 uv) {
   float star = step(0.992, sh) * (0.5 + 0.5 * osc(1.0, sh * 40.0)) * (1.0 - smoothstep(0.0, 0.4, length(fract(sg) - 0.5)));
   float t = clamp(0.04 + dens * 0.75 + core * 0.5 + star * 0.6, 0.0, 1.0);
   return vec3(t, core * 0.5 * uP.y + dens * 0.1, 1.0);
+}`,
+  },
+  {
+    id: "hills",
+    name: "Layered hills",
+    family: "Nature",
+    blurb: "Rolling hills in soft layers under a low sun, far ridges pale, near ones deep.",
+    params: [P("a", "Layers", 2, 6, 4, 1), P("b", "Roughness", 0, 1, 0.3), P("c", "Sun size", 0, 1.5, 0.8), P("d", "Clouds", 0, 1, 0.3)],
+    handles: [H("sun", "Sun", 0.7, 0.3), H("horizon", "Horizon", 0.5, 0.55)],
+    glsl: `
+vec3 look(vec2 p, vec2 uv) {
+  vec2 sun = hpos(uH0);
+  float hz = hpos(uH1).y;
+  float e = 0.0015 + uSoft * 0.01;
+  float sy = clamp((p.y - hz) / max(0.05, 0.5 - hz), 0.0, 1.0);
+  float t = mix(0.86, 0.6, pow(sy, 0.8));
+  float cl = fbm3(vec2(p.x * 1.1, p.y * 4.0) + orbit(1.0, 0.0) * 0.25 + 11.0);
+  float cloud = smoothstep(0.1, 0.45, cl) * uP.w * smoothstep(hz, hz + 0.18, p.y);
+  t = mix(t, 0.92, cloud * 0.55);
+  float d = length(p - sun);
+  float R = uP.z * 0.11;
+  t = mix(t, 1.0, 1.0 - smoothstep(R - e, R + e, d));
+  float glow = exp(-max(d - R, 0.0) * 7.0) * 0.16 * step(0.01, R);
+  int n = int(uP.x + 0.5);
+  float fn = float(max(n - 1, 1));
+  for (int i = 0; i < 6; i++) {
+    if (i >= n) break;
+    float k = float(i) / fn;
+    float y0 = mix(hz + 0.02, -0.36, k);
+    float f = mix(1.3, 2.6, k) * uScale;
+    float sh = float(i) * 3.7;
+    float x = p.x * f + sh + orbit(1.0, float(i)).x * 0.05 * (0.3 + k);
+    float ridge = y0 + mix(0.05, 0.1, k) * (0.6 * sin(x * 1.3) + 0.4 * sin(x * 0.7 + 1.0)) + uP.y * 0.05 * gnoise(vec2(x * 3.0, sh));
+    // The first ridge meets the sky: blending t across that gap would draw a band of in-between colours.
+    float m = i == 0 ? step(p.y, ridge) : smoothstep(ridge + e, ridge - e, p.y);
+    float lt = mix(0.48, 0.04, k) + smoothstep(0.025, 0.0, ridge - p.y) * 0.04 - clamp(ridge - p.y, 0.0, 0.3) * 0.1;
+    t = mix(t, clamp(lt, 0.0, 0.52), m);
+    glow *= 1.0 - m;
+  }
+  return vec3(t, glow, 1.0);
+}`,
+  },
+  {
+    id: "printwave",
+    name: "Print wave",
+    family: "Nature",
+    blurb: "A woodblock-style swell with combed wave lines and foam, a round sun on paper.",
+    params: [P("a", "Swell width", 0.4, 2, 1), P("b", "Line density", 0.4, 2, 1), P("c", "Sun size", 0, 1.5, 0.9), P("d", "Foam", 0, 1, 0.6)],
+    handles: [H("sun", "Sun", 0.78, 0.22), H("crest", "Crest", 0.45, 0.3)],
+    glsl: `
+vec3 look(vec2 p, vec2 uv) {
+  vec2 sun = hpos(uH0);
+  vec2 cr = hpos(uH1);
+  float e = 0.0015 + uSoft * 0.008;
+  float t = 0.78 + 0.015 * fbm(p * 3.0);
+  float d = length(p - sun);
+  float R = uP.z * 0.12;
+  t = mix(t, 1.0, 1.0 - smoothstep(R - e, R + e, d));
+  float x = p.x - cr.x;
+  float w = 0.32 * uP.x;
+  float lean = x < 0.0 ? 0.7 : 1.4;
+  float bump = exp(-(x * x) / (w * w * lean * lean));
+  vec2 o = orbit(1.0, 0.0);
+  float surf = mix(-0.24, cr.y, bump) + 0.012 * sin(p.x * 22.0 + uPhase) + 0.03 * fbm3(vec2(p.x * 2.6, 3.0) + o * 0.3);
+  float depth = surf - p.y;
+  float sea = smoothstep(-e, e, depth);
+  float wl = fract((p.y + 0.012 * sin(p.x * 34.0 + p.y * 12.0)) * 55.0 * uP.y + depth * 8.0);
+  float line = smoothstep(0.0, 0.14, wl) * smoothstep(0.42, 0.26, wl);
+  float st = 0.06 + 0.16 * smoothstep(0.35, 0.0, depth) + line * 0.1;
+  float foam = smoothstep(0.035, 0.0, depth) * uP.w;
+  vec2 fc = floor(p * 70.0);
+  float fleck = step(0.8, hash(fc + 7.0)) * step(0.0, -depth) * step(-depth, 0.07) * smoothstep(0.35, 0.8, bump) * uP.w;
+  st = mix(st, 0.66, foam);
+  t = mix(t, st, sea);
+  t = mix(t, 0.7, fleck * (1.0 - sea));
+  float fg = -0.33 + 0.01 * sin(p.x * 9.0 + uPhase);
+  float near = smoothstep(fg + e, fg - e, p.y);
+  float cap = smoothstep(0.85, 1.0, 0.5 + 0.5 * sin(p.x * 26.0 + floor(p.y * 30.0) * 2.1 + uPhase)) * step(0.55, fract(p.y * 30.0));
+  t = mix(t, 0.34 + cap * 0.3, near);
+  return vec3(t, 0.0, 1.0);
+}`,
+  },
+  {
+    id: "sungrid",
+    name: "Sunset grid",
+    family: "Light",
+    blurb: "A striped sunset over jagged peaks and a glowing grid running to the horizon.",
+    params: [P("a", "Grid", 2, 16, 8), P("b", "Peaks", 0, 1, 0.6), P("c", "Sun size", 0.2, 1.5, 1)],
+    handles: [H("sun", "Sun", 0.5, 0.42), H("horizon", "Horizon", 0.5, 0.62)],
+    glsl: `
+vec3 look(vec2 p, vec2 uv) {
+  float hz = hpos(uH1).y;
+  vec2 sun = hpos(uH0);
+  float e = 0.0015 + uSoft * 0.006;
+  float sy = clamp((p.y - hz) / max(0.05, 0.5 - hz), 0.0, 1.0);
+  float t = mix(0.5, 0.1, sqrt(sy));
+  float d = length(p - sun);
+  float R = uP.z * 0.2;
+  float inS = (1.0 - smoothstep(R - e, R + e, d)) * step(hz, p.y);
+  float v = clamp((p.y - (sun.y - R)) / (2.0 * R), 0.0, 1.0);
+  float below = (sun.y - p.y) / max(R, 1e-3);
+  float gap = clamp(below + 0.15, 0.0, 1.0) * 0.5;
+  float f = fract((sun.y - p.y) / max(R * 0.19, 1e-3));
+  float lines = below > -0.15 ? smoothstep(gap - 0.03, gap + 0.03, f) : 1.0;
+  t = mix(t, mix(0.7, 1.0, v), inS * lines);
+  float glow = exp(-max(d - R, 0.0) * 6.0) * 0.12 * step(hz, p.y);
+  float mx = p.x * 2.4 + 3.0;
+  float h1 = (1.0 - abs(fract(mx) - 0.5) * 2.0) * (0.35 + 0.65 * hash(vec2(floor(mx), 2.0)));
+  float mx2 = p.x * 5.3 + 1.0;
+  float h2 = (1.0 - abs(fract(mx2) - 0.5) * 2.0) * hash(vec2(floor(mx2), 5.0));
+  float ridge = hz + uP.y * (0.17 * h1 + 0.04 * h2);
+  float mtn = smoothstep(ridge + e, ridge - e, p.y) * step(hz, p.y);
+  t = mix(t, mix(0.06, 0.55, smoothstep(0.006, 0.0, ridge - p.y)), mtn);
+  glow *= 1.0 - mtn;
+  float gd = hz - p.y;
+  if (gd > 0.0) {
+    float gy = 0.1 / (gd + 0.004);
+    float rows = gy * uP.x * 0.35 - uPhase / TAU * uKs;
+    float cols = p.x * gy * uP.x * 0.35;
+    float lr = 1.0 - smoothstep(0.0, fwidth(rows) * 1.5 + 0.02, abs(fract(rows + 0.5) - 0.5));
+    float lc = 1.0 - smoothstep(0.0, fwidth(cols) * 1.5 + 0.02, abs(fract(cols + 0.5) - 0.5));
+    float fade = smoothstep(0.0, 0.1, gd);
+    t = 0.05 + max(lr, lc) * mix(0.25, 0.6, fade) * fade + (1.0 - fade) * 0.35;
+    glow = max(lr, lc) * fade * 0.08;
+  }
+  glow += exp(-abs(p.y - hz) * 60.0) * 0.18;
+  return vec3(clamp(t, 0.0, 1.0), glow, 1.0);
+}`,
+  },
+  {
+    id: "skyline",
+    name: "Night skyline",
+    family: "Light",
+    blurb: "Layered city blocks with scattered lit windows and a fine rain falling past.",
+    params: [P("a", "Density", 0.5, 2, 1), P("b", "Lit windows", 0, 1, 0.35), P("c", "Rain", 0, 1, 0.5)],
+    handles: [H("glow", "Sky glow", 0.75, 0.35)],
+    glsl: `
+vec3 look(vec2 p, vec2 uv) {
+  vec2 g = hpos(uH0);
+  float t = mix(0.26, 0.04, smoothstep(-0.35, 0.5, p.y));
+  float glow = exp(-length(p - g) * 3.5) * 0.08;
+  t += exp(-length(p - g) * 2.5) * 0.14;
+  vec2 o = orbit(1.0, 0.0);
+  for (int i = 0; i < 3; i++) {
+    float k = float(i) / 2.0;
+    float cw = mix(0.07, 0.11, k) / uP.x;
+    float x = p.x + o.x * 0.02 * (0.3 + k) + float(i) * 0.37;
+    float col = floor(x / cw);
+    float hgt = mix(0.25, -0.05, k) + hash(vec2(col, float(i) + 3.0)) * mix(0.35, 0.22, k) - 0.18;
+    float inB = step(p.y, hgt) * step(0.06, fract(x / cw)) ;
+    if (inB > 0.5) {
+      float bt = mix(0.1, 0.02, k);
+      vec2 wc = vec2(fract(x / cw) * 6.0, (hgt - p.y) * 70.0);
+      vec2 wi = floor(wc);
+      float win = step(0.3, fract(wc.x)) * step(fract(wc.x), 0.75) * step(0.35, fract(wc.y)) * step(1.0, wi.y) * step(wi.x, 4.5) * step(0.5, wi.x);
+      float lit = step(1.0 - uP.y * 0.5, hash(vec2(col * 13.0 + wi.x, wi.y + float(i) * 31.0)));
+      float hue = hash(vec2(col, wi.y * 3.0 + 1.0));
+      bt = mix(bt, hue > 0.82 ? 0.66 : 0.9, win * lit);
+      glow += win * lit * 0.04;
+      t = bt;
+    }
+  }
+  float rc = floor(p.x * 140.0);
+  float ry = fract(p.y * 1.6 + p.x * 0.25 + hash(vec2(rc, 9.0)) + uPhase / TAU * uKs * 2.0);
+  float rain = step(0.86, hash(vec2(rc, 4.0))) * smoothstep(0.0, 0.02, ry) * smoothstep(0.12, 0.02, ry) * uP.z;
+  t = mix(t, 0.45, rain * 0.35);
+  return vec3(clamp(t, 0.0, 1.0), glow, 1.0);
+}`,
+  },
+  {
+    id: "ribbon",
+    name: "Silk ribbon",
+    family: "Soft",
+    blurb: "A broad ribbon of fine strands sweeping across the frame, lit along its fold.",
+    params: [P("a", "Width", 0.2, 2, 1), P("b", "Strands", 4, 60, 24, 1), P("c", "Curve", 0, 1.5, 0.7), P("d", "Second ribbon", 0, 1, 0.5)],
+    handles: [H("from", "Start", 0.1, 0.95), H("to", "End", 0.95, 0.15)],
+    glsl: `
+float ribbonAt(vec2 p, vec2 a, vec2 b, float w, float curve, float ph, out float core) {
+  vec2 dir = normalize(b - a + vec2(1e-4, 0.0));
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float L = max(length(b - a), 0.2);
+  float x = dot(p - a, dir) / L;
+  float y = dot(p - a, nrm);
+  float c = curve * 0.22 * sin(x * 3.0 + 0.6 + ph) + curve * 0.08 * sin(x * 6.5 + ph * 2.0);
+  float dy = y - c;
+  float ww = w * 0.12 * (0.55 + 0.45 * sin(x * 2.4 + 1.2));
+  float env = exp(-dy * dy / max(ww * ww, 1e-4));
+  float s = 0.5 + 0.5 * sin(dy / max(ww, 1e-3) * uP.y * 0.5 + x * 4.0 + ph);
+  core = exp(-dy * dy / max(ww * ww * 0.05, 1e-5));
+  return env * (0.55 + 0.45 * s);
+}
+vec3 look(vec2 p, vec2 uv) {
+  vec2 a = hpos(uH0);
+  vec2 b = hpos(uH1);
+  float ph = osc(1.0, 0.0) * 0.4 * min(1.0, uSpd * 6.0);
+  float c1, c2;
+  float r1 = ribbonAt(p, a, b, uP.x, uP.z, ph, c1);
+  float r2 = ribbonAt(p, a + vec2(0.12, 0.08), b + vec2(0.05, 0.12), uP.x * 0.6, uP.z * 0.8, ph + 1.7, c2) * uP.w;
+  float base = 0.12 + 0.12 * (1.0 - uv.y) + 0.05 * fbm3(p * 1.5 + orbit(1.0, 0.0) * 0.2);
+  float t = clamp(base + r1 * 0.72 + r2 * 0.45, 0.0, 1.0);
+  return vec3(t, c1 * 0.18 + c2 * 0.08 * uP.w, 1.0);
+}`,
+  },
+  {
+    id: "crt",
+    name: "Phosphor screen",
+    family: "Pattern",
+    blurb: "A dim phosphor field with scanlines, faint ghost text and a slow rolling bar.",
+    params: [P("a", "Scanlines", 0.5, 3, 1), P("b", "Ghost text", 0, 1, 0.4), P("c", "Roll bar", 0, 1, 0.5)],
+    handles: [H("centre", "Bright spot", 0.5, 0.45)],
+    glsl: `
+vec3 look(vec2 p, vec2 uv) {
+  vec2 c = hpos(uH0);
+  float r = length((p - c) * vec2(0.8, 1.0));
+  float t = 0.08 + 0.3 * exp(-r * r * mix(9.0, 3.0, uSoft));
+  vec2 cell = floor(vec2(p.x * 70.0, p.y * 26.0));
+  float row = step(0.45, hash(vec2(cell.y, 2.0))) * step(hash(vec2(cell.y, 5.0)) * 70.0 - 30.0, cell.x) * step(cell.x, hash(vec2(cell.y, 8.0)) * 40.0);
+  float glyph = step(0.35, hash(cell + 3.0)) * row;
+  t += glyph * uP.y * 0.12 * (1.0 - smoothstep(0.2, 0.8, r));
+  float roll = fract(-p.y * 0.5 + uPhase / TAU);
+  t += smoothstep(0.0, 0.15, roll) * smoothstep(0.3, 0.15, roll) * uP.z * 0.08;
+  float sl = 0.5 + 0.5 * sin(p.y * 900.0 * uP.x);
+  t *= mix(1.0, 0.72 + 0.28 * sl, 0.8);
+  return vec3(clamp(t, 0.0, 1.0), exp(-r * 6.0) * 0.06, 1.0);
 }`,
   },
   {

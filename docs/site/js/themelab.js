@@ -5,7 +5,10 @@ import { reducedMotion } from "./site.js";
 import { createDesk, getPacks } from "./desk.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const PICKS = ["obsidian", "alabaster-daylight", "living-sky", "gruvbox-warm", "everforest-dark", "rose-pine", "lens-expressive"];
+// The app's own recommended six (Settings › Appearance: 3 dark, 3 light), then popular colourways.
+const DARK = ["obsidian", "windows-mesh", "catppuccin-mocha"];
+const LIGHT = ["alabaster-daylight", "paper-minimal", "lilac-dawn"];
+const POPULAR = ["tokyo-night", "dracula-glass", "nord-frost", "gruvbox-warm", "rose-pine", "everforest-dark"];
 // Accents to pick, by name. null = the theme's own accent.
 export const ACCENTS = [["#FAFAFA", "Snow"], ["#818CF8", "Iris"], ["#38BDF8", "Sky"], ["#34D399", "Mint"], ["#FBBF24", "Amber"], ["#FB923C", "Tangerine"], ["#FB7185", "Coral"], ["#C084FC", "Violet"]];
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -22,8 +25,9 @@ export async function init(section) {
   // The music window starts active, so its focus border and the dock's focused mark show the accent.
   { const w = desk.byApp("music"); if (w) desk.focus(w.id); }
   const picker = section.querySelector(".lab-picks");
-  const picks = PICKS.map((id) => packs.find((p) => p.id === id)).filter(Boolean);
-  picker.innerHTML = picks.map((p) => `<button type="button" class="tp" data-pack="${p.id}" aria-pressed="false">${swatch(p)}<span>${esc(p.label)}</span></button>`).join("");
+  const btns = (ids) => ids.map((id) => packs.find((p) => p.id === id)).filter(Boolean).map((p) => `<button type="button" class="tp" data-pack="${p.id}" aria-pressed="false">${swatch(p)}<span>${esc(p.label)}</span></button>`).join("");
+  const group = (cls, label, ids) => `<div class="lab-g ${cls}" role="group" aria-label="${label}"><p class="lab-gl">${label}</p>${btns(ids)}</div>`;
+  picker.innerHTML = group("g-dark", "Dark", DARK) + group("g-light", "Light", LIGHT) + group("g-pop", "Popular colourways", POPULAR);
   const out = section.querySelector(".lab-now");
   const mark = () => {
     const c = desk.committed?.p?.id;
@@ -36,11 +40,17 @@ export async function init(section) {
   let accEl = null, accNow = null;
   const nameOf = (a) => ACCENTS.find(([h]) => h === String(a).toUpperCase())?.[1] ?? String(a).toUpperCase();
   const own = () => (desk.committed?.p ?? byId("obsidian")).accent ?? "#fafafa";
-  desk.setPack(byId("tokyo-night"));
+  desk.setPack(byId("obsidian"));
   mark();
   // Hover previews, click keeps, leaving the picker puts the kept theme back.
   let hoverT = 0;
-  picker.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch") return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
+  // Previews follow a pointer that really moves: the page scrolling a pick under a resting cursor (as
+  // "Try on the demo desk" does when it brings the desk into view) must not swap the theme just chosen.
+  let lastMove = 0;
+  addEventListener("pointermove", () => { lastMove = performance.now(); }, { passive: true });
+  const moving = () => performance.now() - lastMove < 150;
+  picker.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch" || !moving()) return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
+  picker.addEventListener("pointermove", (e) => { const b = e.target.closest(".tp"); if (!b || e.pointerType === "touch" || desk.pack?.id === b.dataset.pack) return; clearTimeout(hoverT); hoverT = setTimeout(() => desk.setPack(byId(b.dataset.pack), { preview: true }), 60); });
   picker.addEventListener("pointerleave", () => { clearTimeout(hoverT); if (desk.pack?.id !== desk.committed?.p.id) desk.revert(); });
   picker.addEventListener("click", (e) => { const b = e.target.closest(".tp"); if (!b) return; clearTimeout(hoverT); desk.setPack(byId(b.dataset.pack)); mark(); });
   picker.addEventListener("focusin", (e) => { const b = e.target.closest(".tp"); if (b && e.target.matches(":focus-visible")) desk.setPack(byId(b.dataset.pack), { preview: true }); });
@@ -56,7 +66,7 @@ export async function init(section) {
   const openAll = (on) => { pop.hidden = !on; allBtn.setAttribute("aria-expanded", String(on)); if (on) { renderAll(); q.focus(); } else { desk.revert(); allBtn.focus(); } };
   allBtn.addEventListener("click", () => openAll(pop.hidden));
   q.addEventListener("input", renderAll);
-  grid.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (b) desk.setPack(byId(b.dataset.pack), { preview: true }); });
+  grid.addEventListener("pointerover", (e) => { const b = e.target.closest(".tp"); if (b && moving()) desk.setPack(byId(b.dataset.pack), { preview: true }); });
   grid.addEventListener("pointerleave", () => desk.revert());
   grid.addEventListener("click", (e) => { const b = e.target.closest(".tp"); if (!b) return; desk.setPack(byId(b.dataset.pack)); mark(); pop.hidden = true; allBtn.setAttribute("aria-expanded", "false"); });
   pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); openAll(false); } });
@@ -78,7 +88,7 @@ export async function init(section) {
     accNow.innerHTML = `<i style="--c:${esc(shown)};background:${esc(shown)}"></i><b>${cur ? esc(nameOf(cur)) : "Theme’s own"}</b><code>${esc(String(shown).toUpperCase())}</code>`;
   }
   const setAcc = (a, at) => {
-    desk.setPack(desk.committed?.p ?? byId("obsidian"), { acc: a || null });
+    desk.setPack(desk.committed?.p ?? byId("obsidian"), { acc: a || null, wallpaper: desk.committed?.wallpaper });
     desk.wash(a || own(), at);
     mark();
   };

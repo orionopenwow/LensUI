@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useGrowFromTrigger } from "../ui/motion/origin";
 import { FlyoutClose } from "../ui/FlyoutClose";
+import { PowerButtons } from "../ui/PowerButtons";
 import { invoke } from "@tauri-apps/api/core";
 import { hideSurface } from "../failsafe/calls";
 import { listen } from "@tauri-apps/api/event";
@@ -25,6 +26,7 @@ import type { InstalledApp } from "../types/lens";
 import { useUnifiedSearch } from "../search/useUnifiedSearch";
 import { filterByTab, type RankedItem, type SearchItem } from "../search/engine";
 import { ResultIcon, resultBadge } from "../search/ResultIcon";
+import { FileIcon } from "../icons/fileIcons";
 import { useAiPaletteItems } from "../ai/paletteAi";
 import { AskPanel } from "../ai/AskPanel";
 import { aiRunIntent } from "../ai/client";
@@ -275,7 +277,7 @@ export const CommandPaletteSurface: React.FC = () => {
 
   // Top 4 "Recent & Running" items combining active windows + recent files
   const recentAndRunning = useMemo(() => {
-    const list: { id: string; title: string; badge: string; iconUrl?: string | null; ext?: string; isWin?: boolean; run: () => void }[] = [];
+    const list: { id: string; title: string; badge: string; iconUrl?: string | null; ext?: string; path?: string; isWin?: boolean; run: () => void }[] = [];
     for (const w of runningWindows.slice(0, 2)) {
       list.push({
         id: `rr-w-${w.hwnd}`,
@@ -295,6 +297,7 @@ export const CommandPaletteSurface: React.FC = () => {
         title: rf.name,
         badge: rf.ageLabel,
         ext: rf.ext,
+        path: rf.path,
         run: () => {
           hide();
           invoke("launch_app_cmd", { path: rf.path });
@@ -427,7 +430,7 @@ export const CommandPaletteSurface: React.FC = () => {
                           ) : item.isWin ? (
                             <AppWindow size={17} color="#38BDF8" />
                           ) : (
-                            <FileTypeIcon ext={item.ext} />
+                            <FileIcon path={item.path} size={19} thumb fallback={<FileTypeIcon ext={item.ext} />} />
                           )}
                         </span>
                         <span className="pal-recent-name">{item.title}</span>
@@ -531,6 +534,11 @@ export const CommandPaletteSurface: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Sleep / Restart / Shut down: a quiet footer under the home grid or the results. */}
+        <div className="pal-power-footer">
+          <PowerButtons where="Search" onDone={hide} />
+        </div>
 
         {/* Top-left mode keeps the search bar at top; Bottom-dock mode uses the live expanding-glide search bar inside the Dock itself! */}
       </div>

@@ -44,11 +44,18 @@ Lens Browser window ("browser")                    one native window
 * **Keyboard shortcuts** (Ctrl+L, Ctrl+T, Ctrl+W, Ctrl+F, Ctrl+J) work when the Lens frame has
   focus. While a page has focus, the page gets the keys. Fixing that needs WebView2's
   `AcceleratorKeyPressed` (see "Native WebView2 extras").
-* **Content blocking** stops *tabs* from navigating to a built-in list of ad/tracker hosts (plus
-  your own). It does not filter a page's sub-resources; WebView2's own "strict" tracking prevention
-  does that once the native extras are on.
-* **The approval card shows a replica, not a screenshot.** It redraws the exact element (its text
-  and colours, measured live) and the form's fields. A real cropped capture needs
+* **Content blocking** ("Lens blocks ads and trackers", on by default): every request a page makes
+  goes through WebView2's `WebResourceRequested` and Lens's own matcher (`browser/blocklist/`) with
+  EasyList and EasyPrivacy (downloaded weekly from easylist.to, credited in THIRD_PARTY_NOTICES)
+  plus the built-in host list, which also still stops top-level navigations. Cosmetic rules (hiding
+  page elements), regex and redirect rules are not supported, so some empty ad boxes stay visible.
+  The handler runs on the UI thread; its cost is measured in docs/BENCHMARKS.md once run on Windows.
+* **Split view**: two tabs side by side. Drag a tab onto the page, or Ctrl+Shift+S; Ctrl+Shift+X
+  swaps. The pages are two native webviews; the frame draws the divider in the gap between them.
+* **The approval card shows a drawing, not a screenshot.** Lens Browser asks with the shared
+  approval card (the same one as Command, voice and the Dock). For a click it draws the element
+  from its own label and colours, measured live, and lists the form's fields; payments, messages
+  and deletes use the card's money, message and bulk layouts. A real cropped capture needs
   `ICoreWebView2::CapturePreview` (native extras).
 * **Memory.** Microsoft's guidance is one WebView2 environment per app; every extra user-data
   folder adds its own browser and GPU processes. Separate sign-ins per space therefore cost a
@@ -78,6 +85,23 @@ Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
 ```
 
 These figures are not measured yet: this branch was built in a Linux sandbox without WebView2.
+
+## Privacy: what Lens Browser sends
+
+The pages you open talk to their own sites, as in any browser. Lens Browser itself sends only
+this, and nothing else (no telemetry, no history, no page text):
+
+| What | To | When | Turn it off |
+|---|---|---|---|
+| Ad and tracker filter lists (EasyList, EasyPrivacy) | easylist.to | Once a week, only while "Lens blocks ads and trackers" is on; a failed download waits 6 hours | Settings › Lens Browser › Lens blocks ads and trackers |
+| Site icons | the site you visited (its `/favicon.ico` or its own icon on the same site) | Once per site, refreshed after 30 days | Settings › Lens Browser › Site icons |
+| Update check | github.com (Lens releases) | As set in Settings › About, for all of Lens | Settings › About |
+
+Every request Lens Browser's own code makes goes through one function (`browser/net.rs`): HTTPS
+only, redirects checked, nothing on this PC or the local network, size caps, no cookies. Settings ›
+Lens Browser › Privacy lists what was sent this session (time, purpose, host). AI requests are not
+Lens Browser's: they go only to the provider you chose in Settings › AI & Command, and only when
+you ask.
 
 ## Agent mode and approvals
 
@@ -263,7 +287,7 @@ every button (⏎, Esc, hold ⏎); one light primary button per card.
 
 Settings › (gear in the sidebar) › Make it yours: a 2D accent field (x = hue, y = vivid → deep;
 arrow keys move it), Auto / Light / Dark, six two-tone presets, Dither and Grain (0–100), tabs
-vertical / horizontal, density compact / comfortable, typeface Lens / System / Mono / Serif,
+tab position vertical / horizontal with five horizontal styles (Curved, Joined, Compact, Dynamic, Merged; `src/browser/tabModes.ts`), density compact / comfortable, typeface Lens / System / Mono / Serif,
 Reset, and Customise (opens Lens Theme & Look). Stored in `settings.appearance`.
 
 ## Bring everything with you (import)

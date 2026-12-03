@@ -5,7 +5,9 @@ import { applyThemePack } from "../../../src/themes/packs";
 import { applyFeaturedLook, isFeatured } from "../../../src/themes/featured";
 import { wallpaperHandlers } from "./wallpapers";
 import { emitLocal } from "./event";
+import { shellIconFor } from "./shellIcons";
 import { placeholderArt } from "../../../src/music/art";
+import { applyPatch } from "../../../src/hooks/configPatch";
 const params = new URLSearchParams(location.search);
 const preset = params.get("preset") || "obsidian";
 const W = (globalThis as any);
@@ -38,6 +40,8 @@ const base = {
 };
 // The hyper suite (tools/hyper) seeds a saved config before a reload, to check settings survive it.
 let config: any = JSON.parse(JSON.stringify(W.__lensSeedConfig ?? base));
+// ?livePreviews=1: the Dock's hover card shows window previews (the carousel with ?multi=1).
+if (params.get("livePreviews")) config.dock.livePreviews = true;
 const now = Date.now();
 const note = (id: string, title: string, body: string, appName: string, mins: number) => ({ id, title, body, appName, category: "system", tsMs: now - mins * 60000, source: "lens" });
 const notes = [
@@ -50,11 +54,22 @@ const notes = [
 config.theme.preset = preset;
 // Community packs (cc-*): apply the whole pack, so the accent and surface match the gallery card.
 if (preset.startsWith("cc-") || preset.startsWith("living-")) config = applyThemePack(config, preset);
+// ?pack=1: apply any pack whole (accent, radius, icons), as picking it in Settings does.
+if (params.get("pack")) config = applyThemePack(config, preset);
 // ?look=1: the whole featured look (font, glass, Dock style and feel), as "Apply" does it.
 if (params.get("look") && isFeatured(preset)) config = applyFeaturedLook(config, preset);
+if (params.get("fileicons")) config = { ...config, func: { ...config.func, fileIcons: params.get("fileicons") } };
 // ?shape=expressive|dotmatrix and ?dockStyle=islands: style-layer scenes (tools/parity/styles).
+// ?accent=2563EB (a custom accent, no #) and ?accentStrength=subtle|balanced|vivid: accent scenes.
+if (params.get("accent")) config.theme = { ...config.theme, accentMode: "custom", customAccent: `#${params.get("accent")}` };
+if (params.get("accentStrength")) (config.theme as any).accentStrength = params.get("accentStrength");
 if (params.get("shape")) config.theme.shapeStyle = params.get("shape");
 if (params.get("dockStyle")) config.dock.style = params.get("dockStyle");
+// ?magic=claude|cloud|local: Lens Magic on with that AI (the orb's engine label, Settings).
+if (params.get("magic")) (config as any).ai = { ...((config as any).ai ?? {}), enabled: true, provider: params.get("magic"), cloud_preset: "openai", local_model: "llama3.2:3b" };
+// ?dockFinish=brushed&dockEdge=chamfer: Dock finishes (src/dock/finishes.ts, tools/parity/finishes).
+if (params.get("dockFinish")) config.dock.finish = params.get("dockFinish");
+if (params.get("dockEdge")) config.dock.edge = params.get("dockEdge");
 // ?magic=dashboard,studioV2,… turns on Magic preview flags (and Tester mode, which shows the
 // Settings › About › Magic (preview) section) for the Magic scaffold scenes.
 if (params.get("magic")) {
@@ -106,17 +121,73 @@ const handlers: Record<string, (a: any) => any> = {
   get_keyhook_status_cmd: () => ({ winLauncher: false, altTab: false, active: false, suspended: false, pausedForFullscreen: false, lastProblem: "" }),
   get_ui_scale_support_cmd: () => false,
   get_update_settings_cmd: () => ({ mode: "notify", lastCheckMs: Date.now() - 3600_000 }),
+  // ?update=available|downloading|ready|installing shows a Lens update (Top Bar pill, Settings banner).
+  get_update_state_cmd: () => {
+    const state = params.get("update") || "up-to-date";
+    const messages: Record<string, string> = {
+      downloading: "Getting 0.6.1 from origin/main",
+      installing: "Building the update (about 5 min)",
+    };
+    return {
+      state,
+      currentVersion: "0.6.0",
+      newVersion: state === "up-to-date" ? null : "0.6.1",
+      notes: state === "up-to-date" ? null : "## What's new\n- Restart to update in Settings",
+      message: messages[state] ?? "",
+      progress: state === "downloading" ? 42 : null,
+    };
+  },
   list_crash_reports_cmd: () => [],
   ai_status: () => ({
     providers: [
       { id: "script", kind: "script", label: "Offline helper", available: true, model: "", is_local: true, needs_key: false, has_key: false },
       { id: "local", kind: "local", label: "Ollama", available: true, model: "llama3.2:3b", is_local: true, needs_key: false, has_key: false },
-      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: false },
+      { id: "claude", kind: "claude", label: "Claude", available: true, model: "claude-sonnet-5-5", is_local: false, needs_key: true, has_key: params.get("magic") === "claude" },
+      { id: "cloud", kind: "cloud", label: "OpenAI", available: params.get("magic") === "cloud", model: "gpt-4o-mini", is_local: false, needs_key: true, has_key: params.get("magic") === "cloud" },
     ],
-    active: "off",
+    active: params.get("magic") ?? "off",
     privacy: "local_only",
   }),
   ai_usage_log: () => [],
+  // Lens Magic (docs/LENS_MAGIC.md). ?magicstore=1 has a few routines and skills saved.
+  ai_cloud_presets: () => [
+    { id: "openai", label: "OpenAI", default_model: "gpt-4o-mini", key_url: "https://platform.openai.com/api-keys", has_key: params.get("magic") === "cloud" },
+    { id: "gemini", label: "Google Gemini", default_model: "gemini-2.5-flash", key_url: "https://aistudio.google.com/apikey", has_key: false },
+    { id: "openrouter", label: "OpenRouter", default_model: "openrouter/auto", key_url: "https://openrouter.ai/keys", has_key: false },
+    { id: "groq", label: "Groq", default_model: "llama-3.3-70b-versatile", key_url: "https://console.groq.com/keys", has_key: false },
+    { id: "mistral", label: "Mistral", default_model: "mistral-small-latest", key_url: "https://console.mistral.ai/api-keys", has_key: false },
+  ],
+  magic_get: () =>
+    params.get("magicstore")
+      ? {
+          version: 1,
+          routines: [
+            { id: "r-1", name: "Focus", steps: ["do not disturb for 60 minutes", "volume 20", "open spotify"] },
+            { id: "r-2", name: "Wind down", steps: ["night light on", "brightness 40", "make it cosy"] },
+            { id: "r-3", name: "Present", steps: ["do not disturb for 2 hours", "show desktop"] },
+          ],
+          skills: [
+            { id: "s-1", name: "Short answers", description: "Any question", instructions: "Answer in three sentences or fewer unless I ask for more. Lead with the answer.", enabled: true, source: "you" },
+            { id: "s-2", name: "Release notes", description: "Writing release notes or changelogs", instructions: "Group changes under New, Improved and Fixed.", enabled: false, source: "imported" },
+          ],
+        }
+      : { version: 1, routines: [], skills: [] },
+  magic_save: (a: any) => a.store,
+  magic_reset: () => null,
+  magic_preview_steps: (a: any) =>
+    (a.steps ?? []).map((t: string) => {
+      const known: [RegExp, string, string][] = [
+        [/do not disturb for (\d+) (minutes|hours?)/i, "set_dnd", "Turn on Do not disturb for $1 $2"],
+        [/^volume (\d+)/i, "set_volume", "Set the volume to $1%"],
+        [/^brightness (\d+)/i, "set_brightness", "Set brightness to $1%"],
+        [/night light on/i, "set_night_light", "Turn on night light"],
+        [/^open (\w+)/i, "launch_app", "Open $1"],
+        [/show desktop/i, "show_desktop", "Show the desktop"],
+      ];
+      const hit = known.find(([re]) => re.test(t));
+      return hit ? { text: t, summary: t.replace(hit[0], hit[2]), tool: hit[1], ok: true } : { text: t, summary: "", tool: null, ok: false };
+    }),
+  magic_run_routine: () => "ai-mock-routine",
   // The offline intent engine (ai/intent.rs) for a couple of common phrasings.
   ai_intent: (a: any) =>
     /dark mode/i.test(a.text ?? "")
@@ -167,7 +238,35 @@ const handlers: Record<string, (a: any) => any> = {
   }),
   ...wallpaperHandlers,
   get_config: () => config,
-  get_wallpaper_state_cmd: () => {
+  // Several screens (tools/parity/screens): `?screens=3` is a three-screen desk (one up-left at
+  // negative coordinates, the main one, a 4K at 175 % to the right); `&wpfile=<name>` picks a
+  // picture from wp/, `&wpmode=same|span|each` how it covers the screens.
+  wallpaper_screens_cmd: () => {
+    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    const desk = [
+      { key: "m2560_m517", number: 3, x: -2560, y: -517, width: 2560, height: 1440, scale: 1, main: false },
+      { key: "0_0", number: 1, x: 0, y: 0, width: 1920, height: 1080, scale: 1, main: true },
+      { key: "1920_0", number: 2, x: 1920, y: 0, width: 3840, height: 2160, scale: 1.75, main: false },
+    ];
+    return q.get("screens") === "3" ? desk : [desk[1]];
+  },
+  get_wallpaper_state_cmd: (args?: { label?: string }) => {
+    const wq = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    const wpfile = wq.get("wpfile");
+    if (wpfile) {
+      const mode = wq.get("wpmode") ?? "same";
+      const kind = /\.(mp4|webm)$/.test(wpfile) ? "video" : "image";
+      const perScreen = mode === "each" ? { "1920_0": { show: "file", file: "look-frost-bloom.webp", fit: "cover" }, m2560_m517: { show: "windows", file: "", fit: "cover" } } : {};
+      const settings = { enabled: true, file: wpfile, fit: "cover", blur: 0, dim: 0, saturation: 100, pauseWhenCovered: true, pauseOnBattery: true, accentHex: "", followAccent: false, scene: "", sceneOptions: {}, fps: 30, calm: false, interactive: false, ripples: false, workspaceScenes: {}, idleEnabled: false, idleMinutes: 10, idleScene: "", screens: mode, perScreen };
+      const slices: Record<string, { x: number; y: number; w: number; h: number }> = {
+        "wallpaper-m2560_m517": { x: 0, y: 0, w: 2560, h: 1440 },
+        wallpaper: { x: 2560, y: 517, w: 1920, h: 1080 },
+        "wallpaper-1920_0": { x: 4480, y: 517, w: 3840, h: 2160 },
+      };
+      const sl = args?.label ? slices[args.label] : undefined;
+      const span = mode === "span" && sl ? { ...sl, boxW: 8320, boxH: 2677 } : null;
+      return { settings, path: `wp/${wpfile}`, kind, attached: true, folder: "C:\\Users\\u\\AppData\\Roaming\\LensUI\\wallpapers", screen: "", span };
+    }
     // `?ambient=subtle|lively|still` shows the theme backdrop (docs/AMBIENT.md); `&ambientScene=<id>` overrides it.
     const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
     const amb = q.get("ambient");
@@ -176,7 +275,11 @@ const handlers: Record<string, (a: any) => any> = {
     const sceneOptions = amb ? { ambient: { motion: amb, variant: q.get("ambientScene") ?? "auto" } } : {};
     return { settings: { enabled: !!amb || !!scene, file: "", fit: "cover", blur: 0, dim: 0, saturation: 100, pauseWhenCovered: true, pauseOnBattery: true, accentHex: "", followAccent: false, scene, sceneOptions, fps: 30, calm: false, interactive: false, ripples: false, workspaceScenes: {}, idleEnabled: false, idleMinutes: 10, idleScene: "" }, path: null, kind: null, attached: false, folder: "C:\\Users\\u\\AppData\\Roaming\\LensUI\\wallpapers" };
   },
-  list_wallpapers_cmd: () => [],
+  list_wallpapers_cmd: () => {
+    const wq = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    if (!wq.get("wpfile")) return [];
+    return ["panorama.svg", "look-dune-dusk.webp", "look-frost-bloom.webp", "look-aqua-swoosh.webp", "look-ember-coals.webp"].map((name) => ({ name, path: `wp/${name}`, kind: "image", bytes: 1 }));
+  },
   get_battery_cmd: () => ({ hasBattery: true, percent: 76, charging: false, pluggedIn: false, secondsLeft: 12840, batterySaver: false, powerMode: "balanced", powerModeSupported: true, present: true, minutesRemaining: 214 }),
   get_keyboard_layouts_cmd: () => ({ activeId: "04090409", current: "04090409", layouts: [{ id: "04090409", short: "ENG", name: "English (United States)" }, { id: "08090809", short: "ENG", name: "English (United Kingdom)" }] }),
   // Settings hub (Windows pages)
@@ -233,13 +336,13 @@ const handlers: Record<string, (a: any) => any> = {
   get_search_usage_cmd: () => ({ entries: {} }),
   search_files_cmd: () => [],
   list_user_scripts_cmd: () => [],
-  get_mcp_status_cmd: () => ({ running: false, port: 0, connections: 0, command: "C:\\Program Files\\Lens UI\\lens-ui.exe", args: ["--mcp-stdio"], claudeDesktopSnippet: "{}", endpointFile: "" }),
-  list_mcp_actions_cmd: () => [],
-  get_mcp_audit_cmd: () => [],
   save_config_cmd: (a) => { config = a.newConfig; emitLocal("lens://config-updated", config); return null; },
+  save_config_patch_cmd: (a) => { config = applyPatch(config, a.patch); emitLocal("lens://config-updated", config); return config; },
   get_windows_theme: () => ({ accentHex: "#2D7D9A", accentR: 45, accentG: 125, accentB: 154, appsUseLightTheme: false, systemUsesLightTheme: false, transparencyEnabled: true }),
   get_running_windows: () => running,
   get_icon_for_path: () => null,
+  // Real Windows file icons (src/icons/fileIcons.tsx): harness stand-ins, see mock/shellIcons.ts.
+  get_shell_icon: (a) => shellIconFor(String(a?.path ?? "")),
   // A playing Spotify track with a timeline, for the Dock's music pop-out (DockMusicCard). `?musicArt=1`
   // adds generated artwork (src/music/art.ts, never real album art) so the sound glow takes its
   // colours; without it the glow falls back to the theme accent. `?musicPaused=1` pauses it.
@@ -303,10 +406,10 @@ const handlers: Record<string, (a: any) => any> = {
   // Lens setup scenes: ?setup=first shows the first-launch setup, ?setup=update the "What's new" path.
   setup_status_cmd: () =>
     params.get("setup") === "first"
-      ? { version: "0.3.0", seenVersion: "", onboardingCompleted: false, forced: false }
+      ? { version: "0.5.0", seenVersion: "", onboardingCompleted: false, forced: false }
       : params.get("setup") === "update"
-        ? { version: "0.3.0", seenVersion: "", onboardingCompleted: true, forced: false }
-        : { version: "0.3.0", seenVersion: "0.3.0", onboardingCompleted: true, forced: false },
+        ? { version: "0.5.0", seenVersion: "0.4.0", onboardingCompleted: true, forced: false }
+        : { version: "0.5.0", seenVersion: "0.5.0", onboardingCompleted: true, forced: false },
 };
 // Magic Dashboard (docs/plans/MAGIC_WAVES.md, wave M1): the window's commands, and with
 // ?dashdata=1 a little clearly-invented local data for its lanes (Messages, Feeds, Shelf and
@@ -339,6 +442,26 @@ handlers.toggle_magic_start = () => {
 };
 handlers.magic_start_hide = () => null;
 handlers.open_windows_start = () => null;
+// Lens Magic (the Top Bar orb's flyout, docs/LENS_MAGIC.md): ?magicapp=browser|code|terminal|explorer|none
+// picks the app that was "in front" (sample titles only).
+{
+  const apps: Record<string, [string, string, string]> = {
+    browser: ["msedge", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "Sample: Weekend recipes - Microsoft Edge"],
+    code: ["Code", "C:\\Users\\Sample\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", "Sample: app.tsx - Visual Studio Code"],
+    terminal: ["WindowsTerminal", "C:\\Program Files\\WindowsApps\\WindowsTerminal.exe", "Sample: PowerShell"],
+    explorer: ["explorer", "C:\\Windows\\explorer.exe", "Downloads"],
+  };
+  const pick = params.get("magicapp") ?? "browser";
+  const app = apps[pick];
+  const cat: Record<string, string> = { browser: "browser", code: "code", terminal: "terminal", explorer: "explorer" };
+  handlers.lens_magic_context = () =>
+    app
+      ? { hwnd: 4242, appName: app[0], process: app[1], title: app[2], category: cat[pick], fullscreen: false, monitors: 2 }
+      : { hwnd: 0, appName: "", process: "", title: "", category: "other", fullscreen: false, monitors: 1 };
+  handlers.toggle_lens_magic = () => true;
+  handlers.lens_magic_hide = () => null;
+  handlers.magic_window_action = () => "Done.";
+}
 handlers.save_note_export = (a: any) => {
   if (!(config as any).magicWaves?.shelfNotes) throw new Error("Shelf to Notes is off");
   return `C:\\Users\\Sample\\Downloads\\${a?.stem ?? "note"}.${a?.ext ?? "md"}`;
@@ -386,6 +509,26 @@ export async function invoke<T = any>(cmd: string, args?: any): Promise<T> {
 }
 export function convertFileSrc(p: string) { return p; }
 export function isTauri() { return false; }
+
+// The Desktop tab suite (tools/robust/desktop-tab.mjs, ?dfitems=1): sample desktop items, the
+// icons start shown, and the drawer answers with where its tab sits (the fly-out origin). Without
+// the flag nothing changes, so the goldens stay as they are.
+if (params.get("dfitems") === "1") {
+  let hidden = false;
+  const items = Array.from({ length: 14 }, (_, i) => {
+    const kind = i % 3;
+    const name = kind === 0 ? `Project ${i + 1}` : kind === 1 ? `notes-${i + 1}.md` : `App ${i + 1}.lnk`;
+    return { name, path: `C:\\Users\\u\\Desktop\\${name}`, isDir: kind === 0, ext: kind === 1 ? "md" : kind === 2 ? "lnk" : "", isShortcut: kind === 2 };
+  });
+  Object.assign(handlers, {
+    list_desktop_items_cmd: () => items,
+    get_desktop_icons_hidden_cmd: () => hidden,
+    set_desktop_icons_hidden_cmd: (a: any) => (hidden = !!a?.hide),
+    set_desktop_folder_expanded_cmd: (a: any) => (a?.expanded ? [42, 230] : [42, 34]),
+    desktop_folder_layout_cmd: () => ({ edge: "left" }),
+    desktop_folder_drag_cmd: (a: any) => (a?.phase === "end" ? { edge: "left" } : null),
+  });
+}
 
 // Lens Music for the Now Playing window and Immersive (tools/visual/run.mjs, ?music=1): Music on, a
 // playing sample track with generated artwork and original placeholder lyrics. Without the flag the
@@ -467,6 +610,59 @@ if (params.get("music") === "1") {
   };
 }
 
+// Lens Browser (visual rig: tab modes and the setup). A small, invented sample: no real data.
+// `window.__lensBrowserAppearance` / `__lensBrowserSetup` pick the look before the surface loads.
+{
+  const NOW = Date.UTC(2026, 0, 15, 10, 30);
+  const tab = (id: string, url: string, title: string, o: any = {}) => ({ id, spaceId: "s1", folderId: null, url, title, favicon: null, pinned: false, muted: false, audible: false, life: "live", lastActiveMs: NOW - 60_000, order: 0, zoom: 1, scrollY: 0, badge: null, ...o });
+  const view = () => ({
+    bookmarked: false,
+    live: ["t1", "t3"],
+    downloads: [],
+    unlocked: [],
+    glance: null,
+    state: {
+      version: 1,
+      spaces: [{ id: "s1", name: "Work", profile: "space-s1" }, { id: "s2", name: "Home", profile: "space-s2" }],
+      folders: [{ id: "f1", spaceId: "s1", name: "Errands", collapsed: false }],
+      tabs: [
+        tab("t1", "https://mail.example/inbox", "Inbox – Mail", { pinned: true, order: 0 }),
+        tab("t2", "https://news.example/", "Morning news", { order: 1 }),
+        tab("t3", "https://docs.example/plan", "Q1 plan – Docs", { order: 2 }),
+        tab("t4", "https://code.example/lens", "Lens – Code", { order: 3, life: "sleeping" }),
+        tab("t5", "https://shop.example/returns", "Returns", { order: 4, folderId: "f1" }),
+      ],
+      activeSpace: "s1",
+      activeTab: "t3",
+      bookmarks: [],
+      settings: {
+        sleepAfterMin: 15, maxLiveTabs: 6, searchUrl: "https://duckduckgo.com/?q={q}", blockTrackers: true, lensContextMenu: true, defaultZoom: 1,
+        appearance: { scheme: "auto", accent: null, dither: 40, grain: 20, tabsLayout: "vertical", tabStyle: "dynamic", density: "comfortable", typeface: "lens", ...(W.__lensBrowserAppearance ?? {}) },
+        setupSeen: !W.__lensBrowserSetup,
+      },
+      nextId: 9,
+      closed: [],
+      splits: [],
+    },
+  });
+  Object.assign(handlers, {
+    browser_state: () => view(),
+    browser_set_viewport: () => null,
+    browser_set_overlay: () => null,
+    browser_events: () => [],
+    browser_page: () => ({ canBack: true, canForward: false, ready: "complete", error: "", hasVideo: false }),
+    browser_history_search: () => [],
+    browser_downloads: () => [],
+    browser_permissions_waiting: () => [],
+    browser_permissions_list: () => ({}),
+    browser_shield: () => ({ on: true, site: "docs.example", allowed: false, blocked: 12 }),
+    browser_favicons: () => ({}),
+    browser_archived: () => [],
+    browser_import_detect: () => [{ browser: "chrome", label: "Google Chrome", engine: "chromium", profiles: [{ id: "Default", label: "Default" }] }],
+    browser_import_receipts: () => [],
+  });
+}
+
 // Desktop widgets (docs/features/desktop-widgets.md). An in-memory layout for the `deskwidgets`
 // surface. ?desk=sample starts with one widget of each local kind (and a Weather widget from the
 // Dashboard sample when ?widgets=sample is set too); ?desk=edit opens edit mode as well. Notes and
@@ -539,5 +735,114 @@ if (params.get("music") === "1") {
     } catch {
       /* no storage in this context */
     }
+  }
+}
+
+// Lens Mobile (?mobile=on | pair), camera gestures (?gestures=on), the Lens Arcade (docs/MOBILE.md).
+{
+  const mobileOn = params.get("mobile");
+  if (mobileOn) (config as any).mobile = { enabled: true, level: "full" };
+  if (params.get("gestures")) (config as any).gestures = { enabled: true, when: "media", sensitivity: 3, off: [] };
+  const now = Date.now();
+  const info = () => ({
+    on: !!mobileOn,
+    pairUrl: mobileOn === "pair" ? `http://192.168.1.20:43121/#p=0123456789abcdef.${"Q".repeat(43)}` : null,
+    pairExpiresMs: mobileOn === "pair" ? now + 4.6 * 60_000 : null,
+    address: "192.168.1.20:43121",
+    level: "full",
+    devices: mobileOn
+      ? [
+          { id: "a1", name: "iPhone", addedMs: now - 3 * 864e5, lastSeenMs: now, connected: true },
+          { id: "b2", name: "Pixel 8", addedMs: now - 10 * 864e5, lastSeenMs: now - 2 * 3600e3, connected: false },
+        ]
+      : [],
+    connected: mobileOn ? 1 : 0,
+    note: null,
+  });
+  for (const k of ["mobile_status", "mobile_set_on", "mobile_pair", "mobile_cancel_pair", "mobile_remove_device", "mobile_set_level"]) handlers[k] = info;
+  handlers.mobile_players = () => (mobileOn ? [{ player: 1, name: "iPhone" }, { player: 2, name: "Pixel 8" }] : []);
+  for (const k of ["mobile_game_push", "open_arcade_cmd", "arcade_close", "gestures_apply", "gestures_practice", "gestures_state", "gestures_hand", "gestures_points"]) handlers[k] = () => null;
+  handlers.gestures_should_watch = () => ({ watch: false, games: false, sensitivity: 3 });
+}
+
+// Desktop drawer and Organise (src/surfaces/desktop). The `desktopfolder` surface gets a cluttered
+// sample desktop; Organise moves happen in memory with a journal, so undo works in the harness.
+// ?ai=on makes Lens Magic available (Ollama on this PC) and answers with a fixed suggestion.
+{
+  const D = "C:\\Users\\u\\Desktop\\";
+  const now = Date.now();
+  const day = 86400000;
+  const f = (name: string, o: Record<string, unknown> = {}) => ({
+    name, path: D + name, isDir: false, ext: name.includes(".") ? name.split(".").pop()!.toLowerCase() : "", isShortcut: false, size: 240_000, modified: now - 2 * day, public: false, ...o,
+  });
+  const lnk = (name: string, pub = false) => f(name, { path: (pub ? "C:\\Users\\Public\\Desktop\\" : D) + name + ".lnk", ext: "lnk", isShortcut: true, size: 2_000, public: pub });
+  let desk = params.get("surface") === "desktopfolder" && params.get("desk") !== "empty" ? [
+    lnk("Google Chrome"), lnk("Spotify"), lnk("Visual Studio Code"), lnk("Steam", true),
+    f("Projects", { isDir: true, ext: "", size: 0, modified: now - 1 * day }),
+    f("Lens screenshots", { isDir: true, ext: "", size: 0, modified: now - 6 * day }),
+    f("Screenshot 2026-11-29 211403.png", { size: 1_400_000, modified: now - 1 * day }),
+    f("Screenshot 2026-11-28 090211.png", { size: 1_250_000, modified: now - 2 * day }),
+    f("holiday-lisbon-04.jpg", { size: 4_800_000, modified: now - 60 * day }),
+    f("logo-final-v3.svg", { size: 18_000, modified: now - 9 * day }),
+    f("Invoice 2026-10.pdf", { size: 210_000, modified: now - 35 * day }),
+    f("Tax return 2025.pdf", { size: 880_000, modified: now - 300 * day }),
+    f("Essay draft - history.docx", { size: 54_000, modified: now - 3 * day }),
+    f("Budget.xlsx", { size: 31_000, modified: now - 12 * day }),
+    f("notes.txt", { size: 2_100, modified: now }),
+    f("dock-theme.json", { size: 3_400, modified: now - 4 * day }),
+    f("build.ps1", { size: 1_800, modified: now - 4 * day }),
+    f("SteamSetup.exe", { size: 2_300_000, modified: now - 20 * day }),
+    f("OBS-Studio-31-Installer.exe", { size: 140_000_000, modified: now - 18 * day }),
+    f("photos-backup.zip", { size: 920_000_000, modified: now - 90 * day }),
+    f("podcast-ep12.mp3", { size: 48_000_000, modified: now - 7 * day }),
+    f("clip-2026-11-21.mp4", { size: 310_000_000, modified: now - 9 * day }),
+    f("random.bin", { size: 64_000, modified: now - 400 * day }),
+  ] : [];
+  const runs: any[] = [];
+  handlers.list_desktop_items_cmd = () => JSON.parse(JSON.stringify(desk));
+  handlers.get_desktop_icons_hidden_cmd = () => params.get("icons") !== "shown";
+  handlers.desktop_organise_history = () => [...runs].reverse();
+  handlers.desktop_reveal_cmd = () => null;
+  // Keep desktop icons clear (icon_room): ?iconroom=stuck shows a packed desktop.
+  handlers.icon_room_status = () =>
+    params.get("iconroom") === "stuck"
+      ? { on: true, moved: 2, stuck: 5, autoArrange: false, problem: "" }
+      : { on: config.func?.keepIconsClear === true, moved: 3, stuck: 0, autoArrange: false, problem: "" };
+  handlers.desktop_organise_apply = (a: any) => {
+    const moves = (a?.moves ?? []) as { from: string; folder: string }[];
+    const done = moves.map((m) => ({ from: m.from, to: D + m.folder.replace(/^lib:/, "").replace(/\//g, "\\") + "\\" + m.from.split("\\").pop() }));
+    desk = desk.filter((i) => !moves.some((m) => m.from === i.path));
+    for (const name of new Set(moves.filter((m) => !m.folder.startsWith("lib:")).map((m) => m.folder.split("/")[0]))) {
+      if (!desk.some((i) => i.name === name)) desk.push(f(name, { isDir: true, ext: "", size: 0, modified: Date.now() }));
+    }
+    const run = { id: `run-${runs.length + 1}`, label: a?.label ?? "", at: Date.now(), moves: done, created: [], undone: false };
+    if (done.length) runs.push(run);
+    return { run: done.length ? run : null, skipped: [] };
+  };
+  handlers.desktop_organise_undo = () => {
+    const r = runs.at(-1);
+    if (r) r.undone = true;
+    return { restored: r?.moves.length ?? 0, skipped: [] };
+  };
+  if (params.get("ai") === "on") {
+    const base = handlers.ai_status;
+    handlers.ai_status = () => ({ ...base(), active: "local" });
+    handlers.ai_ask = () => {
+      const id = "ai-desk-1";
+      const answer = JSON.stringify({
+        folders: [
+          { name: "Lens work", why: "Screenshots, theme and build files for Lens", items: ["Screenshot 2026-11-29 211403.png", "Screenshot 2026-11-28 090211.png", "dock-theme.json", "build.ps1", "logo-final-v3.svg"] },
+          { name: "Money", why: "Invoices, taxes and the budget", items: ["Invoice 2026-10.pdf", "Tax return 2025.pdf", "Budget.xlsx"] },
+          { name: "School", why: "Coursework", items: ["Essay draft - history.docx"] },
+          { name: "Installers", why: "Setup files you can delete once installed", items: ["SteamSetup.exe", "OBS-Studio-31-Installer.exe"] },
+          { name: "Memories", why: "Trips and backups", items: ["holiday-lisbon-04.jpg", "photos-backup.zip"] },
+        ],
+      });
+      setTimeout(() => {
+        emitLocal("lens://ai/delta", { id, text: answer });
+        emitLocal("lens://ai/done", { id, provider: "local", model: "llama3.2:3b" });
+      }, Number(params.get("aiDelay") ?? 300));
+      return id;
+    };
   }
 }

@@ -1,6 +1,9 @@
 /* The Dock's search panel (DockSearchDrawer.tsx). These sizes used to be inline styles; they sit
  * on top of the shared palette rows (.pal-*), hence the scoping under the drawer. */
-.dock-stage .dock-launcher-drawer .dsd-filters { padding: 4px 36px 6px 6px; }
+/* Filter pills on the left, Sleep / Restart / Shut down on the right, clear of the pinned ×. */
+.dock-stage .dock-launcher-drawer .dsd-topline { display: flex; align-items: center; gap: 8px; padding-right: 36px; min-width: 0; }
+.dock-stage .dock-launcher-drawer .dsd-filters { padding: 4px 0 6px 6px; flex: 1; min-width: 0; }
+.dock-stage .dock-launcher-drawer .dsd-power { margin-left: auto; padding-bottom: 2px; }
 .dock-stage .dock-launcher-drawer .dsd-fixed { flex-shrink: 0; }
 
 .dock-stage .dock-launcher-drawer .dsd-home {
@@ -84,7 +87,7 @@
   }
 }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(-n + 6) {
-  animation: dsd-row-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: dsd-row-in var(--lens-dur-pop) var(--lens-ease-open) both;
   animation-delay: calc(var(--lens-stagger) * (var(--dsd-i, 1) - 1));
 }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(2) { --dsd-i: 2; }
@@ -92,3 +95,31 @@
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(4) { --dsd-i: 4; }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(5) { --dsd-i: 5; }
 .dock-stage .dock-launcher-drawer .dsd-recent-list > .dsd-recent-row:nth-child(6) { --dsd-i: 6; }
+
+/* The selected filter: one pill that slides to the pressed option (useSlidingIndicator; FLIP,
+   transform only). Until it has measured itself the option paints its own fill, so nothing blinks. */
+.dsd-filters {
+  position: relative;
+}
+.dsd-filter-ind {
+  position: absolute;
+  left: var(--lens-ind-x, 0);
+  top: var(--lens-ind-y, 0);
+  width: var(--lens-ind-w, 0);
+  height: var(--lens-ind-h, 0);
+  border-radius: 999px;
+  background: var(--lens-accent-fill);
+  pointer-events: none;
+  opacity: 0;
+}
+.dsd-filter-ind[data-on="true"] {
+  opacity: 1;
+}
+.dsd-filters .pal-filter-pill {
+  position: relative;
+  z-index: 1;
+}
+.dsd-filters:has(.dsd-filter-ind[data-on="true"]) .pal-filter-pill.active {
+  background: transparent;
+  border-color: transparent;
+}

@@ -1,0 +1,37 @@
+# Supply-chain checks (docs/plans/gaps-0.6.md G12): known-vulnerable Rust crates and JS packages.
+# Runs on every PR that touches a lockfile, and weekly so new advisories show up on their own.
+name: audit
+
+on:
+  pull_request:
+    paths: ["src-tauri/Cargo.lock", "src-tauri/Cargo.toml", "bun.lock", "package.json", ".github/workflows/audit.yml"]
+  push:
+    branches: [main]
+    paths: ["src-tauri/Cargo.lock", "bun.lock"]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: cargo audit
+        working-directory: src-tauri
+        # Warnings (unmaintained, yanked) are listed; only vulnerabilities fail the job.
+        run: cargo audit
+
+  bun-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: bun audit
+        run: bun audit --audit-level=high

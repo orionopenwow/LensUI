@@ -4,13 +4,27 @@
 
    Rules of thumb:
    - Things used 100+ times a day (Dock hover, list hover, tab switch) get --lens-dur-instant or none.
-   - Enter and state change: --lens-ease-out. Moves on screen: --lens-ease-in-out. Leaving: --lens-ease-exit.
+   - Opening (a pop-out, flyout, drawer, menu, toast, dialog): --lens-ease-open over --lens-dur-open
+     (panels) or --lens-dur-pop (small things). Closing: --lens-ease-close over --lens-dur-close /
+     --lens-dur-exit. DESIGN.md §5.0 is the rule book.
+   - State change: --lens-ease-out. Moves on screen: --lens-ease-in-out.
    - Only animate transform and opacity (and colours). Never width/height/top/left.
    - Never scale from 0: start at --lens-enter-scale with opacity 0. */
 :root {
   --lens-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --lens-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --lens-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Leaving: starts softly and lands softly. (It used to accelerate to the end, so things snapped shut.) */
+  --lens-ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Opening: a gentle spring (stiffness 520, damping 37: about 1 % overshoot, 90 % there in 37 % of the
+     time). Sampled from src/ui/motion/spring.ts, so it runs on the compositor. Opacity reaches 1 early
+     and clamps; the overshoot only shows in transform, where it reads as weight, never as a bounce. */
+  --lens-ease-open: linear(
+    0, 0.019, 0.067, 0.134, 0.214, 0.298, 0.384, 0.467, 0.546, 0.618, 0.684, 0.742, 0.793, 0.837, 0.874, 0.906,
+    0.931, 0.952, 0.969, 0.982, 0.992, 1, 1.005, 1.009, 1.011, 1.012, 1.013, 1.013, 1.012, 1.011, 1.01, 1.009,
+    1.008, 1.007, 1.006, 1.005, 1.004, 1.004, 1.003, 1.002, 1
+  );
+  /* Closing: the same soft curve as leaving, over a slightly longer time for whole panels. */
+  --lens-ease-close: cubic-bezier(0.4, 0, 0.2, 1);
   --lens-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* Spring, bounce ≈ 0.2 (critically damped approximation, sampled). Signature moments and Dock only. */
   --lens-ease-spring: linear(
@@ -24,8 +38,13 @@
   --lens-dur-base: 180ms;
   --lens-dur-slow: 240ms;
   --lens-dur-slower: 360ms;
-  /* Leaving is quicker than arriving. */
-  --lens-dur-exit: 120ms;
+  /* Open and close (DESIGN.md §5.0). Panels and pop-outs open over --lens-dur-open (the spring's full
+     settle; it looks done by ~130 ms), menus, toasts, tooltips and rows over --lens-dur-pop.
+     Leaving is quicker than arriving: --lens-dur-close for panels, --lens-dur-exit for small things. */
+  --lens-dur-open: 360ms;
+  --lens-dur-pop: 260ms;
+  --lens-dur-close: 200ms;
+  --lens-dur-exit: 150ms;
   --lens-stagger: 30ms;
 
   --lens-press-scale: 0.97;
@@ -83,6 +102,9 @@
     --lens-dur-slow: 1ms;
     --lens-dur-slower: 1ms;
     --lens-dur-exit: 1ms;
+    --lens-dur-open: 1ms;
+    --lens-dur-pop: 1ms;
+    --lens-dur-close: 1ms;
     --lens-stagger: 0ms;
     --lens-press-scale: 1;
     --lens-enter-scale: 1;
@@ -103,6 +125,9 @@
   --lens-dur-slow: 1ms;
   --lens-dur-slower: 1ms;
   --lens-dur-exit: 1ms;
+  --lens-dur-open: 1ms;
+  --lens-dur-pop: 1ms;
+  --lens-dur-close: 1ms;
   --lens-stagger: 0ms;
   --lens-press-scale: 1;
   --lens-enter-scale: 1;
@@ -119,7 +144,7 @@
 /* ── Press feedback, legacy fallback ─────────────────────────────────────────────────────────────
    Controls that declare a weight (data-weight, src/ui/press) get the weighted press instead
    (DESIGN.md §5.2). This zero-specificity :active scale only covers areas not migrated yet: older
-   apps, and every control in windows in "own" press mode (Dock, Lens Browser), weighted or not.
+   apps, and every control in a window in "own" press mode (none at present), weighted or not.
    Opt out with data-no-press. One selector per kind of control: a selector ending in
    :where(a, b, c) is tried on every element at every restyle (a theme switch restyles all of them);
    one ending in :where(a) only on elements that are an a. */
@@ -156,10 +181,10 @@
   }
 }
 .lens-enter {
-  animation: lens-window-in var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-window-in var(--lens-dur-open) var(--lens-ease-open) both;
 }
 .lens-exit {
-  animation: lens-window-out var(--lens-dur-exit) var(--lens-ease-exit) both;
+  animation: lens-window-out var(--lens-dur-close) var(--lens-ease-close) both;
 }
 @keyframes lens-fade-in {
   from {

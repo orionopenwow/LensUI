@@ -151,7 +151,7 @@ fn json_rpc_tools_actions_audit_and_loopback() {
     for i in 0..5 { let r = call(&mut s, &h, 40 + i, "run_action", &format!(r#"{{"request":"task number {}"}}"#, i)); ids.push(r["result"]["structuredContent"]["id"].as_str().unwrap().to_string()); }
     let over = call(&mut s, &h, 50, "run_action", r#"{"request":"one too many"}"#); assert!(is_err(&over));
     for id in &ids { decline_action(id, &h).unwrap(); }
-    // Lens Intelligence confirm-risk tools join the same approval queue and never run directly.
+    // Lens Magic confirm-risk tools join the same approval queue and never run directly.
     let mut s2 = Session::default(); // fresh rate-limit window
     let cq = call(&mut s2, &h, 60, "close_app", r#"{"name":"mcp-test-word"}"#);
     assert!(text(&cq).contains("Waiting for the user"), "{}", cq);

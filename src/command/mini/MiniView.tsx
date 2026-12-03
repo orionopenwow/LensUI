@@ -223,7 +223,7 @@ function MiniDashboard(p: MiniProps) {
               <p className="mini-muted">{sourceAppName(p.clips[0].sourceApp) ?? ""} · {relativeTime(p.clips[0].tsMs)}</p>
             </>
           ) : (
-            <p className="mini-muted">{p.clipsOn ? "Nothing yet" : "History is off"}</p>
+            <p className="mini-muted">{p.clipsOn ? "Copy something and it shows here, ready to paste or ask about." : "Clipboard history is off. Turn it on in Settings › Lens Magic."}</p>
           )}
         </section>
       ) : null}

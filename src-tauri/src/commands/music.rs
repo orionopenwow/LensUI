@@ -279,6 +279,12 @@ pub(crate) fn music_glow_level() -> f32 {
     }
 }
 
+/// The answer to "Cover Spotify with Lens Music?" from the Notification Overlay (or Settings).
+#[tauri::command]
+pub(crate) fn music_spotify_overlay_answer(app: AppHandle, yes: bool) -> Result<(), String> {
+    music::spotify_overlay::answer(&app, yes)
+}
+
 /// The pop-out's search button: opens Spotify's own search (a fixed link, nothing user-typed).
 #[tauri::command]
 pub(crate) fn music_open_search() -> Result<(), String> {
@@ -473,6 +479,18 @@ pub(crate) fn music_spotify_playlists() -> Result<Vec<spotify::PlaylistItem>, St
 #[tauri::command(async)]
 pub(crate) fn music_spotify_save(uri: String, saved: bool) -> Result<(), String> {
     spotify::set_saved(&uri, saved)
+}
+
+/// Whether one Spotify item is in Liked Songs.
+#[tauri::command(async)]
+pub(crate) fn music_spotify_is_saved(uri: String) -> Result<bool, String> {
+    spotify::is_saved(&uri)
+}
+
+/// The track Spotify is playing and whether it's liked (null when nothing is playing).
+#[tauri::command(async)]
+pub(crate) fn music_spotify_current_like() -> Result<Option<spotify::CurrentLike>, String> {
+    spotify::current_like()
 }
 
 #[tauri::command(async)]

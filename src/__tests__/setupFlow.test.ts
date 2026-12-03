@@ -1,11 +1,14 @@
 // Lens setup (docs/SETUP.md): when it opens, and that Skip and Finish write only what they say.
+import { presetById } from "../studio/backdrop/engine/presets";
 import { describe, expect, it, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   applyChoices,
   compareVersions,
+  describeChoices,
   EXTRAS,
+  STORE_PIN,
   extrasFor,
   looksFor,
   markSeen,
@@ -16,8 +19,17 @@ import {
   DEFAULT_DARK_LOOK,
   DEFAULT_LIGHT_LOOK,
   whatsNewSince,
+  pagesFor,
+  FULL_FIRST_RUN,
+  TOUR_PAGES,
+  WALLPAPER_CHOICES,
+  withWallpaperScene,
+  whatsNewView,
+  highlightKind,
+  quickSum,
   type SetupStatus,
 } from "../setup/flow";
+import { sceneById } from "../playground/registry";
 import { packById } from "../themes/packs";
 import { FEATURED_LOOKS } from "../themes/featured";
 import { sampleConfig } from "./fixtures";
@@ -96,6 +108,39 @@ describe("Skip and Finish", () => {
   });
 });
 
+describe("Apps page", () => {
+  const timer = { id: "lens-app-timer", name: "Lens Timer", path: "lens-app:timer", iconHint: null };
+  const notes = { id: "lens-app-notes", name: "Lens Notes", path: "lens-app:notes", iconHint: null };
+
+  test("ticked Lens apps are added to the Dock, after the ones already pinned, and only once", () => {
+    const base = sampleConfig();
+    const before = base.dock.pinnedApps ?? [];
+    const out = applyChoices(base, { extras: {}, pins: [timer, notes, timer] }, "1");
+    expect(out.dock.pinnedApps).toEqual([...before, timer, notes]);
+    expect(changedPaths(base, out).filter((p) => !["onboardingCompleted", "setupSeenVersion"].includes(p))).toEqual(["dock.pinnedApps"]);
+  });
+
+  test("an app that is already pinned is not pinned twice", () => {
+    const base = { ...sampleConfig(), dock: { ...sampleConfig().dock, pinnedApps: [timer] } };
+    expect(applyChoices(base, { extras: {}, pins: [timer] }, "1").dock.pinnedApps).toEqual([timer]);
+  });
+
+  test("Lens Apps goes on the Dock once, and widgets follow the switch", () => {
+    const base = sampleConfig();
+    const out = applyChoices(base, { extras: {}, pinStore: true, widgets: true }, "1");
+    expect(out.dock.pinnedApps.filter((p) => p.path === STORE_PIN.path)).toHaveLength(1);
+    expect(out.magicWaves?.desktopWidgets).toBe(true);
+    expect(applyChoices(out, { extras: {}, pinStore: true }, "1").dock.pinnedApps.filter((p) => p.path === STORE_PIN.path)).toHaveLength(1);
+    expect(applyChoices(out, { extras: {}, widgets: false }, "1").magicWaves?.desktopWidgets).toBe(false);
+    expect(describeChoices({ extras: {}, pinStore: true, widgets: true }, (id) => id, (id) => id)).toEqual(["Lens Apps on the Dock: on", "Desktop widgets: on"]);
+  });
+
+  test("the Done page lists what gets pinned", () => {
+    expect(describeChoices({ extras: {}, pins: [timer, notes] }, (id) => id, (id) => id)).toEqual(["Pin to the Dock: Lens Timer, Lens Notes"]);
+    expect(describeChoices({ extras: {}, pins: [] }, (id) => id, (id) => id)).toEqual([]);
+  });
+});
+
 describe("pages", () => {
   test("light and dark lists split the featured looks", () => {
     const light = looksFor("light").map((l) => l.id);
@@ -149,5 +194,137 @@ describe("setup starts from the person's desktop colours", () => {
   it("is only a draft: applying no choices leaves the config untouched", () => {
     const cfg = sampleConfig();
     expect(applyChoices(cfg, NO_CHOICES, "")).toEqual(markSeen(cfg, ""));
+  });
+});
+
+describe("the first-run tour", () => {
+  test("the full tour shows every page; Quick setup keeps only the pages that choose something", () => {
+    const full = pagesFor("first", { tour: true, notes: 0, extras: 4 });
+    expect(full).toEqual([...FULL_FIRST_RUN]);
+    const quick = pagesFor("first", { tour: false, notes: 0, extras: 4 });
+    for (const p of TOUR_PAGES) expect(quick).not.toContain(p);
+    expect(quick).toEqual(["welcome", "colour", "desktop", "store", "apps", "extras", "done"]);
+  });
+
+  test("after an update: What's new, new extras when there are any, then Done", () => {
+    expect(pagesFor("update", { tour: true, notes: 1, extras: 0 })).toEqual(["whatsnew", "done"]);
+    expect(pagesFor("update", { tour: true, notes: 1, extras: 2 })).toEqual(["whatsnew", "extras", "done"]);
+    expect(pagesFor("forced", { tour: true, notes: 0, extras: 0 })).toEqual(["done"]);
+  });
+
+  test("every live wallpaper on offer is a real Backdrop Lab preset", () => {
+    for (const w of WALLPAPER_CHOICES) expect(presetById(w.id)?.name).toBe(w.label);
+    expect(sceneById("backdrop")?.interactive).toBeFalsy();
+  });
+
+  test("picking a wallpaper changes only the scene switches, and only at Finish", () => {
+    const s = { enabled: false, scene: "", interactive: true, file: "C:/w.jpg", fps: 30, sceneOptions: { backdrop: { fps: 30 } } };
+    expect(withWallpaperScene(s, "nature-moon-sea")).toEqual({
+      ...s,
+      enabled: true,
+      scene: "backdrop",
+      interactive: false,
+      sceneOptions: { backdrop: { fps: 30, preset: "nature-moon-sea", followTheme: false } },
+    });
+    // The wallpaper is not part of the Lens config: applyChoices leaves the config alone for it.
+    const base = sampleConfig();
+    expect(changedPaths(base, applyChoices(base, { extras: {}, wallpaper: "nature-polar-curtain" }, "0.3.0")).sort()).toEqual(["onboardingCompleted", "setupSeenVersion"]);
+    expect(describeChoices({ extras: {}, wallpaper: "nature-polar-curtain" }, (x) => x, (x) => x)).toContain("Live wallpaper: Polar Curtain");
+  });
+
+  test("the search demo does sums without eval, and ignores anything else", () => {
+    expect(quickSum("12*7")).toBe("84");
+    expect(quickSum("(2+3)*4 - 1")).toBe("19");
+    expect(quickSum("1/3")).toBe("0.333333");
+    expect(quickSum("wallpaper")).toBeNull();
+    expect(quickSum("12")).toBeNull();
+    expect(quickSum("2+(3")).toBeNull();
+  });
+});
+
+describe("What's new highlights", () => {
+  test("added items become cards with a picture word; the rest is kept by section", () => {
+    const v = whatsNewView([
+      { version: "0.5.0", date: "", sections: [{ title: "Added", items: ["Lens Music covers Spotify", "Sleep, Restart and Shut down in Search", "A new thing"] }, { title: "Fixed", items: ["Docks that forgot to hide"] }] },
+    ]);
+    expect(v.highlights.map((h) => h.kind)).toEqual(["music", "power", "spark"]);
+    expect(v.rest).toEqual([{ title: "Fixed", items: ["Docks that forgot to hide"] }]);
+    expect(v.total).toBe(4);
+  });
+
+  test("at most six cards; extra added items fold into the rest", () => {
+    const items = Array.from({ length: 8 }, (_, i) => `Thing ${i}`);
+    const v = whatsNewView([{ version: "1.0.0", date: "", sections: [{ title: "Added", items }] }]);
+    expect(v.highlights).toHaveLength(6);
+    expect(v.rest[0].items).toEqual(["Thing 6", "Thing 7"]);
+  });
+
+  test("the update path's own words pick the right picture", () => {
+    expect(highlightKind("Restart to update for Lens run from the source folder")).toBe("update");
+    expect(highlightKind("Lens Browser, rebuilt")).toBe("browser");
+    expect(highlightKind("Themes: 3 dark and 3 light")).toBe("theme");
+  });
+});
+
+describe("the setup window brings its own styles", () => {
+  test("SetupWizard loads the shared .wiz / .cc-* styles (the setup window loads on its own)", () => {
+    const src = readFileSync(join(import.meta.dir, "..", "components", "SetupWizard.tsx"), "utf8");
+    expect(src).toContain('import "../surfaces/ControlCenterSurface.css";');
+    const cc = readFileSync(join(import.meta.dir, "..", "surfaces", "ControlCenterSurface.css"), "utf8");
+    for (const sel of [".wiz-top {", ".wiz-steps {", ".wiz-foot {", ".wiz-stage {"]) expect(cc).toContain(sel);
+  });
+});
+
+describe("setup chrome follows the full-screen layout", () => {
+  const wiz = readFileSync(join(import.meta.dir, "..", "components", "SetupWizard.tsx"), "utf8");
+  test("no doubled brand icon in the header; Skip stays reachable", () => {
+    expect(wiz).not.toContain("wiz-brand-orb");
+    expect(wiz).toContain("data-setup-skip");
+  });
+  test("Back and Next sit either end of the step tabs", () => {
+    const foot = wiz.slice(wiz.indexOf("<footer"));
+    const back = foot.indexOf("tour-back");
+    const tabs = foot.indexOf("tour-tabs");
+    const next = foot.indexOf("data-wiz-next");
+    expect(back).toBeGreaterThan(-1);
+    expect(back).toBeLessThan(tabs);
+    expect(tabs).toBeLessThan(next);
+  });
+  test("the orb is the real Lens app icon", () => {
+    const tour = readFileSync(join(import.meta.dir, "..", "setup", "Tour.tsx"), "utf8");
+    expect(tour).toContain('new URL("./lens-icon.png", import.meta.url)');
+    expect(statSync(join(import.meta.dir, "..", "setup", "lens-icon.png")).size).toBeGreaterThan(1000);
+  });
+});
+
+describe("Make your desktop", () => {
+  test("Finish writes the Dock finish, rim, displays and Top Bar choices, and only those", () => {
+    const base = sampleConfig();
+    const next = applyChoices(
+      base,
+      { ...NO_CHOICES, dockFinish: "paper", dockRim: "chamfer", monitor: "primary", topBar: { floating: true, autoHide: "never" } },
+      "0.6.0",
+    );
+    expect(next.dock.finish).toBe("paper");
+    expect(next.dock.edge).toBe("chamfer");
+    expect((next.func as { targetMonitor?: string }).targetMonitor).toBe("primary");
+    expect(next.topBar.floating).toBe(true);
+    expect(next.topBar.autoHide).toBe("never");
+    const changed = changedPaths(markSeen(base, "0.6.0"), next).sort();
+    expect(changed).toEqual(["dock.edge", "dock.finish", "func.targetMonitor", "topBar.autoHide", "topBar.floating"].sort());
+  });
+
+  test("a Top Bar choice left undefined keeps the setting", () => {
+    const base = sampleConfig();
+    const next = applyChoices(base, { ...NO_CHOICES, topBar: { enabled: undefined } }, "0.6.0");
+    expect(next.topBar).toEqual(base.topBar);
+  });
+
+  test("the Done page says what changed in plain words", () => {
+    const lines = describeChoices({ ...NO_CHOICES, dockFinish: "matte", dockRim: "pillow", monitor: "cursor", topBar: { enabled: false } }, (id) => id, (id) => id);
+    expect(lines).toContain("Dock edge: Pillow");
+    expect(lines).toContain("Dock and Top Bar: every display");
+    expect(lines).toContain("Top Bar: off");
+    expect(lines.some((l) => l.startsWith("Dock finish: "))).toBe(true);
   });
 });

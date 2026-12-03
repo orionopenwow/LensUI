@@ -1,4 +1,5 @@
-import { openGuide } from "../guide/coach";
+import { LensMagicButton } from "../lensmagic/LensMagicButton";
+import "../lensmagic/lensMagicButton.css";
 import { searchStep, isExpanded, type SearchPhase, type SearchEvent } from "../topbar/searchMachine";
 import { MiniPlayer } from "../music/MiniPlayer";
 import { useMiniPlacement } from "../music/useMiniPlacement";
@@ -10,6 +11,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { logFail, quiet, retryOnce } from "../failsafe/calls";
 import { useMinuteClock } from "../hooks/useMinuteClock";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ChevronLeft,
   ChevronRight,
@@ -39,9 +41,13 @@ import { KeyboardTopBarModule } from "../components/KeyboardLayoutModule";
 import { resolveSystemArea } from "../dock/styles";
 import { TesterBadge } from "../tester/TesterHub";
 import { RemotePill } from "../music/RemotePill";
+import { MobilePill } from "../mobile/MobilePill";
 import "./TopBarSurface.css";
 import { haloAllowed, useTopbarClickThrough } from "../topbar/clickThrough";
 import { TopBarDashboardButton } from "../dashboard/TopBarDashboardButton";
+import { oops } from "../ui/oops";
+import { dockEdgeClasses, dockFinishClasses } from "../dock/finishes";
+import "../dock/finishes.css";
 
 export const TopBarSurface: React.FC = () => {
   const { config, winTheme } = useLensState();
@@ -135,7 +141,8 @@ export const TopBarSurface: React.FC = () => {
       .then((v) => setVisible(v))
       // Stays "shown" until the watcher's next lens://topbar-visible says otherwise.
       .catch(quiet);
-    const unlisten = listen<boolean>("lens://topbar-visible", (e) => {
+    // Per window: each Top Bar (Top Bar on every monitor) has its own auto-hide state.
+    const unlisten = getCurrentWindow().listen<boolean>("lens://topbar-visible", (e) => {
       setVisible(e.payload);
     });
     const unlistenSearch = listen<boolean>("lens://topbar-search-open", (e) => {
@@ -164,7 +171,7 @@ export const TopBarSurface: React.FC = () => {
 
   return (
     <div className={`topbar-wrapper ${!visible ? "is-hidden" : ""} ${isFloating ? "is-floating" : ""}`}>
-      <header ref={barRef} data-guide-id="topbar" className={`topbar ${searchOpen ? "is-search-expanded" : ""}`} style={{ height: barHeight }}>
+      <header ref={barRef} data-guide-id="topbar" className={`topbar ${searchOpen ? "is-search-expanded" : ""} ${dockFinishClasses(config.dock?.finish)} ${dockEdgeClasses(config.dock?.edge)}`} style={{ height: barHeight }}>
       <div className="topbar-left">
         <button
           type="button"
@@ -311,9 +318,8 @@ export const TopBarSurface: React.FC = () => {
         <LowSpacePill />
         {/* "Restart to update" (only while a Lens update is available or ready; docs/RELEASING.md). */}
         <UpdatePill />
-        <button type="button" className="topbar-icon-btn" data-guide-id="topbar.help" aria-label="Ask Lens" onClick={() => void openGuide()}>
-          ?
-        </button>
+        {/* Lens Magic: help and actions for what's on screen (docs/LENS_MAGIC.md). Replaced the "?" in 0.6. */}
+        <LensMagicButton />
         <div
           className={`topbar-search-well ${searchOpen ? "is-open" : ""}`}
           data-opens="palette"
@@ -379,9 +385,10 @@ export const TopBarSurface: React.FC = () => {
         </div>
 
         {config?.tester?.enabled && (
-          <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(() => {})} />
+          <TesterBadge onClick={() => invoke("toggle_surface", { label: "testerhub" }).catch(oops("open Tester Hub"))} />
         )}
         {config?.tester?.enabled && <RemotePill />}
+        {(config?.mobile?.enabled || config?.gestures?.enabled) && <MobilePill />}
         {!systemInDock && (
           <>
           <div className="topbar-utility-group">

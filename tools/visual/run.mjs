@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { serve, launch, openSurface, settingsTabs, PRESETS, here as robustDir } from "../robust/lib.mjs";
+import { loadLookPacks, lookConfig } from "../parity/looks/config.mjs";
 
 const goldenDir = join(robustDir, "../parity/golden");
 const outDir = join(robustDir, "../visual/out");
@@ -31,6 +32,17 @@ const REQUIRE = process.env.VISUAL_REQUIRE_GOLDENS === "1";
 const FIXED_TIME = "2026-01-15T10:30:00";
 const MASK = [".topbar-clock", ".wp-idle-clock", "[data-live]"];
 
+// The theme looks (src/themes/looks, docs/THEME_LOOKS.md): each one wearing its own pack only, on
+// Settings › Appearance, Quick settings, the Top Bar and the Dock. The side-by-side pairing with the
+// gallery art is tools/parity/looks/shoot.mjs.
+const LOOKS = await loadLookPacks();
+const LOOK_STATES = LOOKS.flatMap((p) => [
+  { id: "look-settings", surface: "settings", tab: /Appearance/, sizes: [[760, 560]] },
+  { id: "look-quicksettings", surface: "quicksettings", sizes: [[404, 580]] },
+  { id: "look-topbar", surface: "topbar", sizes: [[1366, 34]] },
+  { id: "look-dock", surface: "dock", sizes: [[1366, 640]] },
+].map((st) => ({ ...st, presets: [p.id], config: lookConfig(p) + (st.surface === "dock" && p.dockStyle ? `c.dock.style = ${JSON.stringify(p.dockStyle === "slim" ? "floating" : p.dockStyle)};` : "") })));
+
 /** Each state at two sizes: the window size Lens uses, and a second common size. */
 const STATES = [
   { id: "dock", surface: "dock", sizes: [[1920, 760], [1366, 640]] },
@@ -39,11 +51,43 @@ const STATES = [
   { id: "dock-music", surface: "dock", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1920, 760], [1366, 640]] },
   { id: "dock-search", surface: "dock", click: ".dock-search-mag-btn", sizes: [[1920, 760], [1366, 640]] },
   { id: "dock-taskbar", surface: "dock", config: "c.dock.style = 'taskbar';", sizes: [[1920, 760], [1366, 640]] },
+  // Dock finishes (src/dock/finishes.css): one per family plus an edge, on the floating and
+  // taskbar styles. The full finish matrix is tools/parity/finishes/shoot.mjs.
+  ...[
+    ["slate-chamfer", "c.dock.finish = 'slate'; c.dock.edge = 'chamfer';"],
+    ["prism", "c.dock.finish = 'prism';"],
+    ["frost", "c.dock.finish = 'frost';"],
+    ["brushed", "c.dock.finish = 'brushed';"],
+    ["neon-taskbar", "c.dock.finish = 'neon'; c.dock.style = 'taskbar';"],
+    ["saddle", "c.dock.finish = 'saddle';"],
+    ["porcelain-taskbar", "c.dock.finish = 'porcelain'; c.dock.style = 'taskbar';"],
+  ].map(([id, config]) => ({ id: `dock-finish-${id}`, surface: "dock", config, sizes: [[1366, 640]] })),
+  // The finish carries into the Dock's flyouts (the hover card and the joined search panel).
+  { id: "dock-finish-saddle-music", surface: "dock", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", hover: '.dock-item[aria-label^="Spotify"]', sizes: [[1366, 640]] },
+  { id: "dock-finish-paper-search", surface: "dock", config: "c.dock.finish = 'paper';", click: ".dock-search-mag-btn", sizes: [[1366, 640]] },
+  // Every desktop flyout wears the Dock's finish and rim (DESIGN.md §3.9, src/styles/flyoutFinish.css):
+  // a light material (Paper), a dark one with stitching and a rim (Saddle + Groove), and glass (Frost),
+  // on the main flyouts. The full matrix with a contrast audit is tools/parity/finishes/surfaces.mjs.
+  { id: "flyfinish-qs-paper", surface: "quicksettings", config: "c.dock.finish = 'paper';", sizes: [[404, 580]] },
+  { id: "flyfinish-qs-saddle-groove", surface: "quicksettings", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[404, 580]] },
+  { id: "flyfinish-launcher-paper", surface: "launcher", config: "c.dock.finish = 'paper';", sizes: [[780, 640]] },
+  { id: "flyfinish-launcher-saddle-groove", surface: "launcher", config: "c.dock.finish = 'saddle'; c.dock.edge = 'groove';", sizes: [[780, 640]] },
+  { id: "flyfinish-palette-frost", surface: "palette", config: "c.dock.finish = 'frost';", query: "spo", sizes: [[660, 460]] },
+  // Lens line icons: the harness hands out app-shortcut icons in request order, which is not stable.
+  { id: "flyfinish-desktop-porcelain", surface: "desktopfolder", params: "dfitems=1&fileicons=minimal", config: "c.dock.finish = 'porcelain';", click: ".df-tab", sizes: [[420, 640]] },
+  { id: "flyfinish-widgets-grove", surface: "widgets", config: "c.dock.finish = 'grove';", sizes: [[360, 680]] },
+  { id: "flyfinish-magicsearch-neon", surface: "magicsearch", config: "c.dock.finish = 'neon';", sizes: [[420, 520]] },
   { id: "topbar", surface: "topbar", sizes: [[1920, 34], [1366, 34]] },
   { id: "settings", surface: "settings", sizes: [[760, 560], [1024, 700]] },
   { id: "settings-theme", surface: "settings", tab: /Appearance/, sizes: [[760, 560], [1024, 700]] },
   { id: "settings-dock", surface: "settings", tab: /Dock/, sizes: [[760, 560], [1024, 700]] },
-  { id: "settings-ai", surface: "settings", tab: /AI/, sizes: [[760, 560], [1024, 700]] },
+  { id: "settings-ai", surface: "settings", tab: /Lens Magic/, sizes: [[760, 560], [1024, 700]] },
+  // The person's accent on Lens's own controls (src/themes/accentTokens.ts): Appearance with the
+  // Accent strength control and its samples, Quick settings, and the Dock's running marks.
+  { id: "settings-accent", surface: "settings", tab: /Appearance/, params: "accent=818CF8", sizes: [[760, 640], [1024, 700]] },
+  { id: "settings-accent-vivid", surface: "settings", tab: /Windows/, params: "accent=F59E0B&accentStrength=vivid", sizes: [[760, 560]] },
+  { id: "quicksettings-accent", surface: "quicksettings", params: "accent=818CF8", sizes: [[404, 580]] },
+  { id: "dock-accent", surface: "dock", params: "accent=F59E0B", sizes: [[1366, 640]] },
   { id: "palette", surface: "palette", sizes: [[660, 460], [760, 560]] },
   { id: "palette-query", surface: "palette", query: "spo", sizes: [[660, 460], [760, 560]] },
   { id: "launcher", surface: "launcher", sizes: [[780, 640], [1024, 720]] },
@@ -51,9 +95,25 @@ const STATES = [
   { id: "quicksettings", surface: "quicksettings", sizes: [[404, 580], [440, 640]] },
   { id: "notifications", surface: "notifications", sizes: [[364, 420], [400, 520]] },
   { id: "desktopfolder", surface: "desktopfolder", sizes: [[420, 640], [520, 700]] },
+  // Organise › Lens Magic in the Desktop drawer: its mark is the Lens orb (DESIGN.md §2.4), not a
+  // purple bubble with a white sparkle.
+  { id: "organise-magic", surface: "desktopfolder", steps: [".df-tab", ".dfo-organise", '.dfo-mode .lens-seg-btn:has-text("Advanced")', '.dfo-method[data-magic="true"]'], sizes: [[780, 600]] },
   { id: "overview", surface: "overview", sizes: [[1120, 700], [1366, 768]] },
   { id: "command-mini", surface: "command", open: { layout: "mini" }, sizes: [[376, 456], [440, 520]] },
   { id: "command-full", surface: "command", open: { layout: "full" }, sizes: [[1000, 640], [760, 560]] },
+  // Lens Browser: tab position and the five horizontal styles (src/browser/tabModes.ts), and the setup.
+  ...["vertical", "curved", "joined", "compact", "dynamic", "merged"].map((m) => ({
+    id: `browser-tabs-${m}`,
+    surface: "browser",
+    init: `window.__lensBrowserAppearance = ${JSON.stringify(m === "vertical" ? { tabsLayout: "vertical" } : { tabsLayout: "horizontal", tabStyle: m })};`,
+    sizes: [[1280, 800], [1024, 700]],
+  })),
+  { id: "browser-setup", surface: "browser", init: "window.__lensBrowserSetup = true;", sizes: [[1280, 800], [1024, 700]] },
+  // The accent tokens in Lens Browser (src/themes/accentTokens.ts): a dark navy accent (the raw colour
+  // fails on dark packs) and a pale yellow one (fails on light packs) must still give readable
+  // switches, selected options, primary buttons and running marks.
+  { id: "browser-accent", surface: "browser", params: "accent=1E3A8A", init: `window.__lensBrowserAppearance = ${JSON.stringify({ tabsLayout: "vertical" })};`, sizes: [[1280, 800]] },
+  { id: "browser-setup-accent", surface: "browser", params: "accent=FDE68A", init: "window.__lensBrowserSetup = true;", sizes: [[1280, 800]] },
   // Lens Music (?music=1 in the mock): Now Playing tinted by the artwork, and Immersive.
   { id: "nowplaying", surface: "nowplaying", params: "music=1", sizes: [[1280, 800], [1024, 700]] },
   { id: "nowplaying-immersive", surface: "nowplaying", params: "music=1&immersive=1", sizes: [[1440, 860], [1024, 700]] },
@@ -72,6 +132,9 @@ const STATES = [
   { id: "feel", surface: "feel", page: "feel/index.html", forceHover: "[data-force-hover]", motion: true, sizes: [[960, 600]] },
   // Lens's own app icons (src/icons/lensApps.ts, DESIGN.md §3.7): the whole set at 16/24/32/48 px.
   { id: "iconsheet", surface: "iconsheet", sizes: [[420, 1080]] },
+  // The Lens orb (src/styles/lens-cloud.css) from the Top Bar's 16 px up, at 100/125/150 % display
+  // scaling: its rim, bezel ring and sparkles must stay smooth, never stair-stepped.
+  { id: "orbsheet", surface: "orbsheet", scales: [1, 1.25, 1.5, 2], sizes: [[280, 96]] },
   // Lens Mission Control (dev builds only, docs/MISSION_CONTROL.md), every page on sample data.
   ...["pulse", "prs", "bugs", "suggestions", "checks", "roadmap", "quality", "releases", "dev", "local", "agents", "brain", "setup"].map((p) => ({
     id: `mission-${p}`,
@@ -79,6 +142,7 @@ const STATES = [
     params: `mcmock=1&page=${p}`,
     sizes: [[1180, 760]],
   })),
+  ...LOOK_STATES,
 ];
 
 /** Force :hover on every element matching `selector` (deterministic hover for a static frame). */
@@ -133,12 +197,15 @@ const diffPage = await (await browser.newContext()).newPage();
 const report = [];
 let failed = 0;
 let missing = 0;
-for (const preset of PRESET_LIST) {
+// States that name their own presets (the theme looks) run once per named preset, not per PRESETS entry.
+const ALL_PRESETS = [...new Set([...PRESET_LIST, ...(process.env.VISUAL_PRESETS ? [] : STATES.flatMap((s) => s.presets ?? []))])];
+for (const preset of ALL_PRESETS) {
   for (const st of STATES) {
+    if (st.presets ? !st.presets.includes(preset) : !PRESET_LIST.includes(preset)) continue;
     if (ONLY.length && !ONLY.includes(st.surface) && !ONLY.includes(st.id)) continue;
-    for (const [width, height] of st.sizes) {
-      const name = `${st.id}-${preset}-${width}x${height}`;
-      const page = await openSurface(browser, server.base, { surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") ? "light" : "dark" });
+    for (const [width, height] of st.sizes) for (const scale of st.scales || [1]) {
+      const name = `${st.id}-${preset}-${width}x${height}${scale === 1 ? "" : `@${scale}x`}`;
+      const page = await openSurface(browser, server.base, { deviceScaleFactor: scale, surface: st.surface, page: st.page, query: st.params ?? "", preset, width, height, reducedMotion: !st.motion, fixedTime: FIXED_TIME, settle: 900, colorScheme: preset.includes("daylight") || LOOKS.find((p) => p.id === preset)?.scheme === "light" ? "light" : "dark", init: st.init });
       if (st.config) {
         await page.evaluate((src) => { const c = JSON.parse(JSON.stringify(window.__lensConfig())); new Function("c", src)(c); window.__lensSetConfig(c); window.__lensEmit("lens://config-updated", c); }, st.config);
       }
@@ -147,6 +214,11 @@ for (const preset of PRESET_LIST) {
       if (st.hover) await page.locator(st.hover).hover();
       if (st.forceHover) await forceHover(page, st.forceHover);
       if (st.click) await page.locator(st.click).first().click();
+      // Several clicks in order (each one opens the next view).
+      for (const sel of st.steps || []) {
+        await page.locator(sel).first().dispatchEvent("click");
+        await page.waitForTimeout(400);
+      }
       // The palette's search field lives in the Top Bar / Dock, which send lens://palette-query.
       if (st.query) await page.evaluate((q) => window.__lensEmit("lens://palette-query", q), st.query);
       await page.waitForTimeout(500);

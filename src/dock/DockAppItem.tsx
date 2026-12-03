@@ -32,6 +32,9 @@ export interface DockItemView {
   urgent: { since: number; count: number } | null | undefined;
   /** Text badge from a Lens core app ("12:04" on Lens Timer). */
   coreBadge?: string;
+  /** A Lens window is open for this pin (Lens Browser). Lens's own windows never appear in the
+   *  running-window list, so this lights the running mark instead. */
+  lensOpen?: boolean;
 }
 
 export interface DockAppItemProps {
@@ -63,7 +66,8 @@ const BADGE_CLASS = {
 export function DockAppItem({ view, dragging, dragOver, fileDrop, launching, pulsing, showLabels, isBar, onWheel, onPointerDown, onHover, onLeave, onCloseAll, onActivate, onContextMenu, onAuxClick }: DockAppItemProps) {
   const { wins, primaryWin, urgent } = view;
   const pinned = view.pinnedId !== undefined;
-  const state = primaryWin?.isFocused ? " (focused)" : wins.length ? " (running)" : "";
+  const running = wins.length > 0 || !!view.lensOpen;
+  const state = primaryWin?.isFocused ? " (focused)" : running ? " (running)" : "";
   const badge = pickBadge({ coreBadge: view.coreBadge, unread: view.unread, urgentCount: urgent?.count ?? 0, windows: wins.length });
   return (
     <div
@@ -113,8 +117,8 @@ export function DockAppItem({ view, dragging, dragOver, fileDrop, launching, pul
         {showLabels && isBar && <span className="dock-label">{view.barLabel}</span>}
       </button>
       {showLabels && !isBar && <span className="dock-label">{view.name}</span>}
-      {(wins.length > 0 || urgent) && (
-        <span className={`dock-indicator ${windowMarkClass(wins.length)} ${primaryWin?.isFocused ? "focused" : ""} ${urgent ? "attention" : ""}`} />
+      {(running || urgent) && (
+        <span className={`dock-indicator ${windowMarkClass(Math.max(wins.length, 1))} ${primaryWin?.isFocused ? "focused" : ""} ${urgent ? "attention" : ""}`} />
       )}
       {urgent && <span className="dock-attention-sr">{view.name} needs your attention</span>}
     </div>

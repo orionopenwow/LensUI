@@ -11,6 +11,7 @@ import { encodeQr, qrSvg } from "./qr";
 import { remoteLine } from "./remoteText";
 import { defaultLanguage } from "./translate";
 import { setupSteps, type SetupStep } from "./setup";
+import { oops } from "../ui/oops";
 
 type Save = (patch: Partial<MusicConfig>) => void;
 
@@ -40,7 +41,7 @@ export const MusicSetup: React.FC<{ cfg: MusicConfig; save: Save; spotifyConnect
   const root = useRef<HTMLDivElement>(null);
   // Content swaps slide 6 px in the direction of travel and crossfade (DESIGN.md §5.3).
   useLayoutEffect(() => {
-    glide(body.current, { x: 6 * dir.current, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "base", ease: "out" });
+    glide(body.current, { x: 6 * dir.current, opacity: 0 }, { x: 0, opacity: 1 }, { duration: "pop", ease: "open" });
   }, [i]);
   const go = (n: number) => {
     dir.current = n > i ? 1 : -1;
@@ -142,7 +143,7 @@ export const MusicLyricExtras: React.FC<{ cfg: MusicConfig; save: Save }> = ({ c
   const fallback = defaultLanguage(typeof navigator !== "undefined" ? navigator.language : "en");
   return (
     <>
-      <Row label="Offer translations" desc="Adds Translate to the lyrics. Lens's AI translates them: your local model when one is running, otherwise the AI chosen in Settings › AI, under its privacy mode (Local only never sends anything; Ask each time asks first). The lyric lines are all it sends. Translations are saved on this PC.">
+      <Row label="Offer translations" desc="Adds Translate to the lyrics. Lens's AI translates them: your local model when one is running, otherwise the AI chosen in Settings › Lens Magic, under its privacy mode (Local only never sends anything; Ask each time asks first). The lyric lines are all it sends. Translations are saved on this PC.">
         <Toggle on={cfg.lyricsTranslate} label="Offer translations" onChange={(v) => save({ lyricsTranslate: v })} />
       </Row>
       {cfg.lyricsTranslate && (
@@ -288,7 +289,7 @@ export const MusicEqualizerRows: React.FC = () => {
     <div data-guide-id="music.equalizer">
       <div className="cc-label lm-settings-head">Equalizer</div>
       <div className="cc-desc">
-        Lens doesn't process sound itself. It works with <button type="button" className="md-link" onClick={() => openExternal("https://sourceforge.net/projects/equalizerapo/")}>Equalizer APO</button>, a free system-wide equalizer by Jonas Thedering: Lens switches its presets (10 bands, 32 Hz – 16 kHz) by adding one marked line to its config and one file beside it. Off takes exactly those out again, and so does Remove all Lens changes.
+        Lens doesn't process sound itself. It works with <button type="button" data-weight="light" className="md-link" onClick={() => openExternal("https://sourceforge.net/projects/equalizerapo/")}>Equalizer APO</button>, a free system-wide equalizer by Jonas Thedering: Lens switches its presets (10 bands, 32 Hz – 16 kHz) by adding one marked line to its config and one file beside it. Off takes exactly those out again, and so does Remove all Lens changes.
       </div>
       {!eq ? null : eq.installed ? (
         <>
@@ -310,7 +311,7 @@ export const MusicEqualizerRows: React.FC = () => {
         </div>
       )}
       <Row label="Spatial sound" desc="Windows Sonic and other spatial sound formats are switched per device in Windows; apps can't change them. This opens the page where you can.">
-        <button type="button" data-weight="medium" className="cc-btn cc-btn-ghost" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(() => {})}>Sound settings</button>
+        <button type="button" data-weight="medium" className="cc-btn cc-btn-ghost" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(oops("open Sound settings"))}>Sound settings</button>
       </Row>
       {error && <div className="cc-desc lm-card-note error" role="alert">{error}</div>}
     </div>

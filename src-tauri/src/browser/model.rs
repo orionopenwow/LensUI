@@ -126,10 +126,19 @@ pub struct Appearance {
     pub grain: u8,
     /// "vertical" | "horizontal"
     pub tabs_layout: String,
+    /// Horizontal tab style: "curved" | "joined" | "compact" | "dynamic" | "merged"
+    /// (src/browser/tabModes.ts). "dynamic" is the toolbar-then-tabs layout Lens always had.
+    pub tab_style: String,
     /// "compact" | "comfortable"
     pub density: String,
     /// "lens" | "system" | "mono" | "serif"
     pub typeface: String,
+    /// The new-tab backdrop (src/browser/themes.ts BACKDROPS).
+    pub backdrop: String,
+    /// The stock theme last picked (src/browser/themes.ts STOCK_THEMES), shown as chosen.
+    pub theme: Option<String>,
+    /// Tint each tab with its site's colour.
+    pub tab_tint: bool,
     /// How the vertical tab sidebar looks.
     pub sidebar: SidebarPrefs,
     /// How the reader view sets its text.
@@ -144,13 +153,20 @@ impl Default for Appearance {
             dither: 40,
             grain: 20,
             tabs_layout: "vertical".into(),
+            tab_style: "dynamic".into(),
             density: "comfortable".into(),
             typeface: "lens".into(),
+            backdrop: "halo".into(),
+            theme: Some("lens".into()),
+            tab_tint: false,
             sidebar: SidebarPrefs::default(),
             reader: ReaderPrefs::default(),
         }
     }
 }
+
+/// New-tab backdrops (src/browser/themes.ts BACKDROPS; a test keeps the two lists equal).
+pub const BACKDROPS: [&str; 9] = ["none", "halo", "aurora", "dusk", "ocean", "forest", "ember", "spectrum", "grid"];
 
 pub const READER_SIZE_MIN: u8 = 14;
 pub const READER_SIZE_MAX: u8 = 26;
@@ -189,6 +205,8 @@ pub struct SidebarPrefs {
     pub show_chats: bool,
     pub show_media: bool,
     pub show_spaces: bool,
+    /// Lens home: pinned apps as big tiles and Lens chat in the sidebar.
+    pub home: bool,
 }
 
 pub const SIDEBAR_WIDTH_MIN: u16 = 200;
@@ -196,7 +214,7 @@ pub const SIDEBAR_WIDTH_MAX: u16 = 380;
 
 impl Default for SidebarPrefs {
     fn default() -> Self {
-        Self { width: 248, mode: "full".into(), side: "left".into(), group: "time".into(), show_chats: true, show_media: true, show_spaces: true }
+        Self { width: 248, mode: "full".into(), side: "left".into(), group: "time".into(), show_chats: true, show_media: true, show_spaces: true, home: false }
     }
 }
 
@@ -281,7 +299,84 @@ pub struct BrowserSettings {
     /// Zoom remembered per site (host → factor). A site opens at the size it was last set to.
     #[serde(default)]
     pub site_zoom: std::collections::BTreeMap<String, f64>,
+    /// Sites (registrable domains) where "Lens blocks ads and trackers" is turned off.
+    #[serde(default)]
+    pub blocking_allow: Vec<String>,
+    /// Fetch real site icons (once per site, from the site itself). On by default.
+    #[serde(default = "yes")]
+    pub favicons: bool,
+    /// The Lens Browser setup (first open) was finished or skipped. People who already have
+    /// tabs never see it on upgrade (`repair`).
+    #[serde(default)]
+    pub setup_seen: bool,
+    /// "Send links from <app or site> to <space>" (applied when a link arrives from outside).
+    #[serde(default)]
+    pub link_rules: Vec<LinkRule>,
+    /// Magic snip: hold the right mouse button on a page, then drag over anything, for the
+    /// actions that fit what's there. A quick right-click is unchanged. On by default.
+    #[serde(default = "yes")]
+    pub magic_hold: bool,
 }
+
+/// One link rule. `when`: "domain" (the link's host or a subdomain), "contains" (text in the
+/// address) or "app" (the app the link came from, by its program name).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkRule {
+    pub id: String,
+    pub when: String,
+    pub value: String,
+    pub space_id: String,
+}
+
+pub const LINK_RULES_CAP: usize = 200;
+
+/// Cleans a rule's value for its kind; None when it can't be used.
+pub fn clean_rule_value(when: &str, value: &str) -> Option<String> {
+    let v = value.trim();
+    let out = match when {
+        "domain" => {
+            let l = v.to_ascii_lowercase();
+            let l = l.split("://").last().unwrap_or("");
+            let host = l.split(['/', '?', '#', ':']).next().unwrap_or("").trim_start_matches("*.").trim_start_matches("www.").trim_end_matches('.');
+            if host.contains('.') && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') { host.to_string() } else { return None }
+        }
+        "contains" => v.to_lowercase(),
+        "app" => {
+            let name = v.rsplit(['\\', '/']).next().unwrap_or(v).to_lowercase();
+            name.trim_end_matches(".exe").to_string()
+        }
+        _ => return None,
+    };
+    (!out.is_empty() && out.chars().count() <= 200).then_some(out)
+}
+
+/// The space a link goes to: the first rule that matches. `source_app` is the program the link
+/// came from ("slack", "Teams.exe"…), when known.
+pub fn route_link<'a>(rules: &'a [LinkRule], url: &str, source_app: Option<&str>) -> Option<&'a str> {
+    let host = super::filter::host_of(url).unwrap_or_default();
+    let lower = url.to_lowercase();
+    let app = source_app.map(|a| a.rsplit(['\\', '/']).next().unwrap_or(a).to_lowercase().trim_end_matches(".exe").to_string());
+    rules
+        .iter()
+        .find(|r| match r.when.as_str() {
+            "domain" => !host.is_empty() && (host == r.value || host.ends_with(&format!(".{}", r.value))),
+            "contains" => lower.contains(&r.value),
+            "app" => app.as_deref() == Some(r.value.as_str()),
+            _ => false,
+        })
+        .map(|r| r.space_id.as_str())
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Horizontal tab styles (mirrors `TAB_STYLES` in src/browser/tabModes.ts).
+pub const TAB_STYLES: &[&str] = &["curved", "joined", "compact", "dynamic", "merged"];
+
+/// Most sites on the blocking allow list.
+pub const BLOCKING_ALLOW_CAP: usize = 500;
 
 /// Most sites whose zoom is remembered; the map is cleared of defaults as it goes.
 pub const SITE_ZOOM_CAP: usize = 500;
@@ -305,6 +400,11 @@ impl Default for BrowserSettings {
             download_rules: vec![],
             page_marks: false,
             site_zoom: Default::default(),
+            blocking_allow: vec![],
+            favicons: true,
+            setup_seen: false,
+            link_rules: vec![],
+            magic_hold: true,
         }
     }
 }
@@ -331,6 +431,40 @@ pub struct BrowserState {
     /// Site permissions answered "on this site" or "Block": origin → kind → allowed.
     #[serde(default)]
     pub site_permissions: std::collections::BTreeMap<String, std::collections::BTreeMap<String, bool>>,
+    /// Split views: two tabs shown side by side while either is active.
+    #[serde(default)]
+    pub splits: Vec<Split>,
+}
+
+/// Two tabs side by side. `left` takes `ratio` of the width.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Split {
+    pub left: String,
+    pub right: String,
+    #[serde(default = "half")]
+    pub ratio: f64,
+}
+
+fn half() -> f64 {
+    0.5
+}
+
+pub const SPLIT_MIN: f64 = 0.2;
+pub const SPLIT_MAX: f64 = 0.8;
+/// Logical pixels between the two pages (the frame draws the divider there).
+pub const SPLIT_GAP: f64 = 6.0;
+
+/// Where the two pages of a split go inside the content rectangle `(x, y, w, h)`.
+/// Edges are rounded to whole logical pixels so the two pages never overlap or leave a seam
+/// wider than the gap at any DPI.
+pub fn split_rects(x: f64, y: f64, w: f64, h: f64, ratio: f64) -> ((f64, f64, f64, f64), (f64, f64, f64, f64)) {
+    let ratio = if ratio.is_finite() { ratio.clamp(SPLIT_MIN, SPLIT_MAX) } else { 0.5 };
+    let usable = (w - SPLIT_GAP).max(2.0);
+    let lw = (usable * ratio).round().max(1.0);
+    let rx = (x + lw + SPLIT_GAP).round();
+    let rw = (x + w - rx).max(1.0);
+    ((x, y, lw, h.max(1.0)), (rx, y, rw, h.max(1.0)))
 }
 
 impl Default for BrowserState {
@@ -347,6 +481,7 @@ impl Default for BrowserState {
             next_id: 1,
             closed: vec![],
             site_permissions: Default::default(),
+            splits: vec![],
         };
         let id = s.add_space("Personal");
         s.active_space = id;
@@ -475,6 +610,8 @@ impl BrowserState {
         self.folders.retain(|f| f.space_id != id);
         let closed: Vec<String> = self.tabs.iter().filter(|t| t.space_id == id).map(|t| t.id.clone()).collect();
         self.tabs.retain(|t| t.space_id != id);
+        self.repair_splits();
+        self.repair_link_rules();
         if self.active_space == id {
             self.active_space = self.spaces[0].id.clone();
             self.active_tab = self.most_recent_in(&self.active_space.clone());
@@ -579,10 +716,13 @@ impl BrowserState {
     /// Closes a tab; returns the tab that should become active (most recently used in the space).
     pub fn close_tab(&mut self, id: &str) -> Option<String> {
         let Some(tab) = self.tab(id).cloned() else { return self.active_tab.clone() };
+        // Closing one side of a split leaves the other side open, and it takes over.
+        let partner = self.split_partner(id);
+        self.unsplit(id);
         self.tabs.retain(|t| t.id != id);
         self.remember_closed(tab.clone(), 0);
         if self.active_tab.as_deref() == Some(id) {
-            self.active_tab = self.most_recent_in(&tab.space_id);
+            self.active_tab = partner.filter(|p| self.tab(p).is_some()).or_else(|| self.most_recent_in(&tab.space_id));
         }
         self.active_tab.clone()
     }
@@ -645,6 +785,7 @@ impl BrowserState {
             t.life = TabLife::Sleeping;
             n += 1;
         }
+        self.repair_splits();
         n
     }
 
@@ -779,11 +920,13 @@ impl BrowserState {
     pub fn sleep_candidates(&self, now: u64) -> Vec<String> {
         let s = &self.settings;
         let active = self.active_tab.as_deref();
+        // The other side of the active split is on screen too.
+        let beside = active.and_then(|a| self.split_partner(a));
         let idle_ms = u64::from(s.sleep_after_min) * 60_000;
         let mut live: Vec<&Tab> = self
             .tabs
             .iter()
-            .filter(|t| t.life == TabLife::Live && Some(t.id.as_str()) != active && !(t.audible && !t.muted) && !t.busy)
+            .filter(|t| t.life == TabLife::Live && Some(t.id.as_str()) != active && Some(&t.id) != beside.as_ref() && !(t.audible && !t.muted) && !t.busy)
             .collect();
         live.sort_by_key(|t| std::cmp::Reverse(t.last_active_ms));
         let mut out: Vec<String> = vec![];
@@ -862,6 +1005,119 @@ impl BrowserState {
         true
     }
 
+    /// Drops link rules for spaces that are gone, cleans values, removes duplicates, caps the list.
+    pub fn repair_link_rules(&mut self) {
+        let spaces: Vec<String> = self.spaces.iter().map(|s| s.id.clone()).collect();
+        let mut seen = std::collections::HashSet::new();
+        let mut next = self.next_id;
+        let rules = std::mem::take(&mut self.settings.link_rules);
+        for mut r in rules {
+            let Some(v) = clean_rule_value(&r.when, &r.value) else { continue };
+            if !spaces.contains(&r.space_id) || !seen.insert((r.when.clone(), v.clone())) {
+                continue;
+            }
+            r.value = v;
+            if r.id.is_empty() || r.id.len() > 40 {
+                r.id = format!("r{next}");
+                next += 1;
+            }
+            self.settings.link_rules.push(r);
+            if self.settings.link_rules.len() >= LINK_RULES_CAP {
+                break;
+            }
+        }
+        self.next_id = next;
+    }
+
+    /// Adds a rule (cleaned). Returns its id.
+    pub fn add_link_rule(&mut self, when: &str, value: &str, space_id: &str) -> Result<String, String> {
+        let v = clean_rule_value(when, value).ok_or("That rule can't be used: give a site like github.com, some words, or an app name.")?;
+        if !self.spaces.iter().any(|s| s.id == space_id) {
+            return Err("That space doesn't exist.".into());
+        }
+        if let Some(r) = self.settings.link_rules.iter().find(|r| r.when == when && r.value == v) {
+            return Ok(r.id.clone());
+        }
+        if self.settings.link_rules.len() >= LINK_RULES_CAP {
+            return Err("That's a lot of rules; remove one first.".into());
+        }
+        let id = self.fresh_id("r");
+        self.settings.link_rules.push(LinkRule { id: id.clone(), when: when.into(), value: v, space_id: space_id.into() });
+        Ok(id)
+    }
+
+    /// The split a tab is part of.
+    pub fn split_of(&self, tab: &str) -> Option<&Split> {
+        self.splits.iter().find(|s| s.left == tab || s.right == tab)
+    }
+
+    /// The other tab of a split.
+    pub fn split_partner(&self, tab: &str) -> Option<String> {
+        self.split_of(tab).map(|s| if s.left == tab { s.right.clone() } else { s.left.clone() })
+    }
+
+    /// Puts `right` beside `left`. Both must be open tabs in the same space; either one leaves
+    /// any split it was in.
+    pub fn split_with(&mut self, left: &str, right: &str) -> Result<(), String> {
+        if left == right {
+            return Err("Pick two different tabs to split.".into());
+        }
+        let (Some(a), Some(b)) = (self.tab(left), self.tab(right)) else { return Err("That tab is closed.".into()) };
+        if a.space_id != b.space_id {
+            return Err("Both tabs need to be in the same space.".into());
+        }
+        if a.archived_ms.is_some() || b.archived_ms.is_some() {
+            return Err("That tab is archived.".into());
+        }
+        self.splits.retain(|s| s.left != left && s.right != left && s.left != right && s.right != right);
+        self.splits.push(Split { left: left.into(), right: right.into(), ratio: 0.5 });
+        Ok(())
+    }
+
+    pub fn unsplit(&mut self, tab: &str) -> bool {
+        let n = self.splits.len();
+        self.splits.retain(|s| s.left != tab && s.right != tab);
+        n != self.splits.len()
+    }
+
+    pub fn swap_split(&mut self, tab: &str) -> bool {
+        match self.splits.iter_mut().find(|s| s.left == tab || s.right == tab) {
+            Some(s) => {
+                std::mem::swap(&mut s.left, &mut s.right);
+                s.ratio = 1.0 - s.ratio;
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn set_split_ratio(&mut self, tab: &str, ratio: f64) -> Option<f64> {
+        let s = self.splits.iter_mut().find(|s| s.left == tab || s.right == tab)?;
+        s.ratio = if ratio.is_finite() { ratio.clamp(SPLIT_MIN, SPLIT_MAX) } else { 0.5 };
+        Some(s.ratio)
+    }
+
+    /// Drops splits whose tabs are gone, archived, in different spaces, or already used.
+    pub fn repair_splits(&mut self) {
+        let mut seen: std::collections::HashSet<String> = Default::default();
+        let tabs = &self.tabs;
+        let ok = |id: &str| tabs.iter().find(|t| t.id == id && t.archived_ms.is_none()).map(|t| t.space_id.clone());
+        self.splits.retain(|s| {
+            let fine = s.left != s.right && matches!((ok(&s.left), ok(&s.right)), (Some(a), Some(b)) if a == b) && !seen.contains(&s.left) && !seen.contains(&s.right);
+            if fine {
+                seen.insert(s.left.clone());
+                seen.insert(s.right.clone());
+            }
+            fine
+        });
+        for s in self.splits.iter_mut() {
+            if !s.ratio.is_finite() {
+                s.ratio = 0.5;
+            }
+            s.ratio = s.ratio.clamp(SPLIT_MIN, SPLIT_MAX);
+        }
+    }
+
     pub fn is_bookmarked(&self, url: &str) -> bool {
         self.bookmarks.iter().any(|b| b.url == url)
     }
@@ -907,6 +1163,12 @@ impl BrowserState {
         let cap = self.closed.len().saturating_sub(CLOSED_CAP);
         self.closed.drain(..cap);
         super::permissions::repair(&mut self.site_permissions);
+        self.repair_splits();
+        self.repair_link_rules();
+        // Upgrading with tabs already open: the browser is set up; don't greet again.
+        if !self.tabs.is_empty() || self.spaces.len() > 1 {
+            self.settings.setup_seen = true;
+        }
         self.repair_settings();
     }
 
@@ -922,6 +1184,14 @@ impl BrowserState {
             s.default_zoom = 1.0;
         }
         s.archive_after_days = s.archive_after_days.min(365);
+        let mut seen = std::collections::HashSet::new();
+        s.blocking_allow = s
+            .blocking_allow
+            .iter()
+            .map(|h| h.trim().to_ascii_lowercase().trim_start_matches("www.").to_string())
+            .filter(|h| !h.is_empty() && h.len() <= 253 && h.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') && seen.insert(h.clone()))
+            .collect();
+        s.blocking_allow.truncate(BLOCKING_ALLOW_CAP);
         s.download_rules.retain(|r| !r.ext.trim().is_empty() && !r.folder.trim().is_empty() && r.ext.len() <= 16);
         s.download_rules.truncate(40);
         s.site_zoom.retain(|host, z| !host.is_empty() && host.len() <= 255 && (0.25..=5.0).contains(z) && (*z - 1.0).abs() > 0.001);
@@ -942,11 +1212,20 @@ impl BrowserState {
         if !["vertical", "horizontal"].contains(&a.tabs_layout.as_str()) {
             a.tabs_layout = d.tabs_layout;
         }
+        if !TAB_STYLES.contains(&a.tab_style.as_str()) {
+            a.tab_style = d.tab_style;
+        }
         if !["compact", "comfortable"].contains(&a.density.as_str()) {
             a.density = d.density;
         }
         if !["lens", "system", "mono", "serif"].contains(&a.typeface.as_str()) {
             a.typeface = d.typeface;
+        }
+        if !BACKDROPS.contains(&a.backdrop.as_str()) {
+            a.backdrop = d.backdrop;
+        }
+        if a.theme.as_deref().is_some_and(|t| t.len() > 32 || !t.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')) {
+            a.theme = None;
         }
         let sb = &mut a.sidebar;
         let sd = SidebarPrefs::default();

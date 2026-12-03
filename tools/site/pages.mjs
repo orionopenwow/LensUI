@@ -1,5 +1,6 @@
 // HTML for the hand-designed pages: Home (hero desk, one section per idea with a real exhibit) and
 // Download. Text lives here and in content/features.mjs; theme values come from the real packs.
+import { miniDemo } from "./lib/minidemos.mjs";
 import { esc } from "./lib/markdown.mjs";
 import { WORKS_ON } from "./content/features.mjs";
 import { THUMBDESK } from "./content/thumbdesk.mjs";
@@ -9,26 +10,38 @@ import { REPO } from "./lib/layout.mjs";
 // The big hero demo desk (js/showcases.js tours) is off for now: the page opens on the Dock widget.
 // Set to true to bring it back; the code stays.
 export const HERO_DESK = false;
+// The Magic Mouse section (hold for Magic, drag to grab) is off the home page for now (Campton, 2026-12-01).
+// Set to true to bring it back; the section, its exhibit (js/exhibits.js) and its styles stay.
+export const MAGIC_MOUSE_SECTION = false;
 // Each exhibit plays three steps, slowly and on repeat: [step id, step label, caption].
+/** A tiny real Dock plate wearing a finish or rim: the app's own finishes.css paints it (media/dock-finishes.css). */
+const finChip = (cls, kind = "fin") => `<span class="dw-chip dfp ${cls}${kind === "rim" ? " dw-chip-rim" : ""}" aria-hidden="true"><span class="dfp-plate"><span class="dfp-tile"><span class="dfp-app dfp-app-1"></span></span><span class="dfp-tile"><span class="dfp-app dfp-app-3"></span></span></span></span>`;
 const MAGIC_STEPS = [
   ["hold", "Hold", "Hold the pointer still on anything, a link here: Magic opens right at the pointer, and knows what it is."],
   ["drag", "Hold, then drag", "Hold the left button a moment, then drag: you grab an area of the screen, once, only when you do."],
   ["grab", "Into Snip", "Let go: the area opens in Snip, ready to copy, copy its text, save, put on the Shelf or ask Claude."],
 ];
+// The Magic Dock's section mark: a little dock in glass, its apps in the logo's nebula colours, magnified
+// under the pointer like the real one. Fixed colours, so it reads the same in every accent.
+const DOCK_MARK = `<svg viewBox="0 22 48 22" aria-hidden="true"><defs><linearGradient id="kd-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset="1" stop-color="#ff9a4d"/></linearGradient><linearGradient id="kd-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a4d"/><stop offset="1" stop-color="#ffd25e"/></linearGradient><linearGradient id="kd-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe3a6"/><stop offset="1" stop-color="#4cc9f0"/></linearGradient><linearGradient id="kd-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4cc9f0"/><stop offset="1" stop-color="#7d86ff"/></linearGradient><linearGradient id="kd-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d86ff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="0.50" y="30" width="47.00" height="11" rx="5.5" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .32)" stroke-width="1"/><rect x="3.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-a)"/><rect x="10.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-b)"/><rect x="18.50" y="27" width="11" height="11" rx="3.1" fill="url(#kd-c)"/><rect x="31.00" y="31" width="7" height="7" rx="2.0" fill="url(#kd-d)"/><rect x="39.50" y="33" width="5" height="5" rx="1.4" fill="url(#kd-e)"/><circle cx="24" cy="39.6" r="0.8" fill="#fff"/></svg>`;
+// Lens Mobile's section mark: a phone in glass, its screen the nebula, a touch ripple on it.
+const MOBILE_MARK = `<svg viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="km-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset=".35" stop-color="#ffd25e"/><stop offset=".65" stop-color="#4cc9f0"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><rect x="3" y="1" width="18" height="30" rx="4.2" fill="rgb(255 255 255 / .12)" stroke="rgb(255 255 255 / .38)" stroke-width="1"/><rect x="5" y="4" width="14" height="22" rx="2.4" fill="url(#km-s)" opacity=".92"/><circle cx="13.5" cy="16" r="3.4" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/><circle cx="13.5" cy="16" r="1.4" fill="#fff"/><rect x="10" y="28" width="4" height="1.2" rx=".6" fill="rgb(255 255 255 / .6)"/></svg>`;
 // The agentic desktop: [step id, step label, caption].
 const AGENT_STEPS = [
-  ["voice", "Say it", "Hold the voice key and say what you want. The Lens cursor opens Lens Browser from the dock on its own."],
-  ["type", "It drives", "The Lens cursor clicks into the page and types. Every click and word lands in the trail beside it."],
-  ["ask", "Big steps wait", "Booking has a $25 no-show fee, so that step stops on “Needs your OK” until you say yes."],
+  ["voice", "You say it", "Hold the voice key and say what you want: “Lens, book Friday dinner for four near me.”"],
+  ["dock", "It opens the app", "The Lens cursor goes to the dock and opens Lens Browser, on its own, where you can see it."],
+  ["type", "It types", "It clicks into the one box and types the search. Every click and word lands in the trail."],
+  ["pick", "It reads and picks", "It reads the results and picks Harbor & Vine: plant mains for Maya, free at 8:00. Reading needs no OK."],
+  ["ask", "Big steps wait for you", "Booking has a $25 no-show fee, so it stops on the real “Needs your OK” card until you say yes."],
 ];
 // The Dock widget's pickers, drawn here so the section has its full height before js/home.js runs
 // (no layout shift); js/home.js wires them from the cards' data attributes. The styles are the app's
 // own list (src/dock/styles.ts via lib/dockstyles.mjs), each drawn with the app's DockStylePreview,
 // so a new style gets a card here with no site change. Accents follow the lab's ACCENTS.
-const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Under the top bar, across the top."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
+const DOCK_EDGES = [["bottom", "Bottom", "Along the bottom, under your windows."], ["top", "Top", "Across the top of the screen."], ["left", "Left", "Up the left side of the screen."], ["right", "Right", "Up the right side of the screen."]];
 /** A tiny screen with the dock on one edge, in the same drawing language as the style cards. */
 function edgeSvg(edge) {
-  const W = 112, H = 64, T = 5, side = edge === "left" || edge === "right";
+  const W = 112, H = 64, T = 0, side = edge === "left" || edge === "right";
   let dock;
   if (side) {
     const h = 6 * 6 + 5 * 2 + 8, y = T + (H - T - h) / 2, x = edge === "left" ? 3 : W - 3 - 11;
@@ -38,8 +51,17 @@ function edgeSvg(edge) {
     dock = `<rect class="dsp-pill" x="${x}" y="${y}" width="${w}" height="11" rx="3"/>` + Array.from({ length: 6 }, (_, i) => `<rect class="dsp-icon" x="${x + 4 + i * 8}" y="${y + 2.5}" width="6" height="6" rx="1.5"/>`).join("");
   }
   const arrow = { bottom: "M56 40v8m-3-3 3 3 3-3", top: "M56 32v-8m-3 3 3-3 3 3", left: "M42 34.5h-8m3-3-3 3 3 3", right: "M70 34.5h8m-3-3 3 3-3 3" }[edge];
-  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><rect class="dsp-topbar" x="0.5" y="0.5" width="111" height="${T}"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
+  return `<svg class="dsp dsp-edge" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect class="dsp-screen" x="0.5" y="0.5" width="111" height="63" rx="3"/><path class="dsp-arrow" d="${arrow}"/>${dock}</svg>`;
 }
+// The Dock flow's steps: [tab name, panel heading]. One step shows at a time, under the live dock.
+const DK_STEPS = [["Type", "Pick a dock type"], ["Finish", "Choose a finish"], ["Size", "Size and place"], ["Feel", "How it feels"]];
+const DK_SIZES = [["s", "Small", "Smaller icons, a slimmer dock."], ["m", "Medium", "The type's own size."], ["l", "Large", "Bigger icons, easy to hit."]];
+const DK_SPACING = [["compact", "Compact", "Icons close together."], ["normal", "Normal", "The usual room between icons."], ["roomy", "Roomy", "More air between icons."]];
+const DK_MAG = [["off", "Off", "A gentle lift on hover, no zoom."], ["subtle", "Subtle", "Icons grow a little under the pointer."], ["classic", "Big", "Icons swell under the pointer, neighbours too."]];
+const DK_LAUNCH = [["lift", "Lift", "The icon rises as the app opens."], ["bounce", "Bounce", "The icon bounces as the app opens."], ["jelly", "Jelly", "The icon wobbles as the app opens."]];
+const DK_MARKS = [["line", "Line", "A short line under running apps."], ["dot", "Dot", "A dot under running apps."], ["none", "None", "No mark under running apps."]];
+/** A row of text options (one radio group with a sliding ring): [value, name, line] each. */
+const seg = (id, label, opts, pick, key = "v") => `<div class="dk-row"><p class="dk-rl" id="${id}-l">${esc(label)}</p><div class="dk-seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l"><span class="dw-ind" aria-hidden="true"></span>${opts.map(([v, n, line]) => `<button type="button" role="radio" class="dk-opt" data-${key}="${v}" data-label="${esc(n)}" data-line="${esc(line)}" aria-checked="${v === pick}" tabindex="${v === pick ? 0 : -1}">${esc(n)}</button>`).join("")}</div></div>`;
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 const word = (n) => WORDS[n] ?? String(n);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -50,20 +72,20 @@ const radio = (i, inner, cls, extra = "") => `<button type="button" role="radio"
 // The Dock widget's capabilities, as one short line of chips.
 const DOCK_CHIPS = (n) => [`${cap(word(n))} styles`, "Any edge", "Live window previews", "Calm attention", "Magic from the dock", "Settings joined to the dock"];
 // Scenes of the real BrowserSurface (tools/parity/browser/entry.tsx).
-const BROWSER_STEPS = [
-  ["home", "One box", "One box for a search, an address or a question."],
-  ["agent", "AI beside the page", "Ask it to do something: the AI works beside the page and lists every step."],
-  ["results", "Its pick, with why", "Then it shows what it found: a map, a table and its pick, with why."],
-];
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// The Lens Browser section: the real browser with Lens home on (browser.html?site=1&home=1), and one
+// button that plays Lens Magic in it (the steps live in tools/parity/browser/entry.tsx, the pointer and
+// captions in docs/site/js/exhibits.js). Keep the facts true on main (docs/LENS_BROWSER.md,
+// src/lensmagic/brand.ts, src-tauri/src/browser/import/mod.rs).
+const BROWSER_FACTS = ["Built from scratch, and light", "Moves in from Chrome, Edge, Firefox, Arc and more", "Any AI you like, or none", "No telemetry, ever"];
 // What Lens Browser does differently, true on main today (docs/BROWSER_AAA.md, docs/LENS_BROWSER.md,
 // docs/BROWSER_RESEARCH.md for what other AI browsers do).
-const WHY_BROWSER = [
-  [S('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'), "AI beside the page", "The page stays yours. The panel lists every click and word, and Esc stops it."],
-  [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Big steps stay yours", "Booking, paying, sending and submitting wait for you. Passwords: never."],
-  [S('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'), "Hidden instructions get flagged", "Text on a page that tries to steer the AI is shown to you, not obeyed."],
-  [S('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), "You decide what sites get", "Camera, mic, location and notifications ask under the address bar, once or per site."],
-  [S('<path d="M12 4v10M8 10l4 4 4-4M5 19h14"/>'), "Light, and easy to move to", "Bring bookmarks and tabs from Chrome, Edge, Arc and more, item by item, never passwords."],
+const WHY_MOBILE = [
+  [S('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'), "Scan, and you're in", "No app and no account. Point your camera at the QR code and the page opens in your phone's browser."],
+  [S('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'), "Trackpad, keys and remote", "Multi-finger gestures, typing into any app, music and slides, your apps and windows."],
+  [S('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'), "Sealed and local", "Home Wi-Fi only. Every message is encrypted with a key that never crosses the network."],
+  [S('<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4L2.4 16a2 2 0 0 1 2.8-2.8L7 15"/>'), "Or just wave", "Camera gestures (preview, off by default): open palm to wake, then swipe or pinch. Recognised on your PC."],
+  [S('<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>'), "Lens Arcade", "Star Catcher, Paddle Duel and Lens Says, for phones, hands or the keyboard."],
 ];
 // The Dock: what it does (docs/brain/FEATURES.md › Desktop shell and docks). Shown as tiles when the
 // hero desk is on; the Dock widget shows DOCK_CHIPS instead.
@@ -93,6 +115,28 @@ const SMALL = [
   ["thumbdesk", "ThumbDesk", "The PC from a controller", "shot-thumbdesk-studio", false],
 ];
 const CORE = [["monitor", "Monitor", "What's slowing your PC"], ["timer", "Timer", "Timers, pomodoro, alarms"], ["notes", "Notes", "Checklists and stickies"], ["calculator", "Calculator", "Units and history"], ["color", "Color", "Pick any pixel"], ["power", "Power", "Battery health"], ["network", "Network", "Who's using the network"], ["clipboard", "Clipboard", "History, pins"], ["startup", "Startup", "What runs at sign-in"]];
+// What a card's pop-out says under its picture: three short descriptors each.
+const POP = {
+  music: ["Now Playing for Spotify, browsers and any app that reports media", "Play, skip and scrub from the dock, the top bar or the music card", "Album colours tint the card; lyrics when the app shares them"],
+  cleaner: ["Finds caches, temp files and leftovers worth removing", "Shows what each item is before anything goes", "One click undoes a clean-up"],
+  notes: ["Checklists, notes and stickies on the desktop", "Pin a note above your windows", "Saved on your PC, no account"],
+  feeds: ["RSS, YouTube and news in calm columns", "No algorithm: newest first, your sources only", "Read later and offline"],
+  messages: ["Your inboxes in one list", "Reply from Lens, open in the real app when you need it", "Quiet hours and per-chat mutes"],
+  thumbdesk: ["Drive the whole PC with a game controller", "On-screen keyboard, mouse and app launcher", "From the makers of Lens"],
+  monitor: ["CPU, memory, disk and network at a glance", "Names what is slowing your PC right now", "End or pause a busy app in one click"],
+  timer: ["Timers, a pomodoro and alarms", "Shows its countdown in the top bar", "Rings even when its window is closed"],
+  calculator: ["Maths, unit and currency conversions", "Keeps a history you can copy from", "Type sums straight into Lens Command too"],
+  color: ["Pick any pixel on any screen", "Copy as HEX, RGB or HSL", "Keeps the colours you picked"],
+  power: ["Battery health and wear", "What used the most power today", "Power plans in one switch"],
+  network: ["Which apps are using the network", "Live speed and data used", "Wi-Fi details and a quick speed check"],
+  clipboard: ["Everything you copied, searchable", "Pin the snippets you reuse", "Clear it any time; never leaves your PC"],
+  startup: ["What runs when you sign in", "How much each one slows start-up", "Turn one off, and back on, in a click"],
+  "backdrop-lab": ["Animated gradient wallpapers", "Set it live or save it into a theme", "Light on power, pauses for games"],
+  snip: ["Capture a window, an area or the screen", "Blur what's private, mark it up", "Copy, save or send it on"],
+  shelf: ["A clipboard for everything you collect", "Drop files, links, text and images on it", "Drag them back out where you need them"],
+  arcade: ["Star Catcher, Paddle Duel and Lens Says on the PC screen", "Phones join from Lens Mobile's Play tab; your hand works with camera gestures", "The arrow keys always work, and one player gets a fair computer opponent"],
+  voice: ["Hold a key and speak", "“Lens, tile my windows”, “open Music”, “dark mode”", "Speech stays on your PC unless you pick a cloud model"],
+};
 const SUITE = ["artcraft", "wordcraft", "deckcraft", "gridcraft"];
 const PICKS = ["thumbdesk", "concat", "degenview", "ollama", "obs-studio", "krita", "blender", "affine"];
 const LINES = {
@@ -114,7 +158,7 @@ export function home(o) {
   // A stage reserves its room before its frames load (no layout shift).
   return homeHtml(o).replace(/data-w="(\d+)" data-h="(\d+)"/g, (m, w, h) => `${m} style="aspect-ratio:${w}/${h}"`);
 }
-function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = null, dockStyles = [] }) {
+function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = null, dockStyles = [], dockFinishes = { families: [], finishes: [], edges: [] } }) {
   void packs;
   const PAUSE = `<button type="button" class="sb-btn x-pause" data-xpause aria-pressed="false"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span class="sr">Pause</span></button>`;
   // The caption strip under each exhibit: a solid matte bar, the step's label and one clear sentence.
@@ -124,13 +168,13 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   <div class="inner hero-copy">
     <span class="hero-logo hero-mark" data-logo data-speed="0.8" data-site="./"><img class="poster" src="brand/lens-logo.svg" alt="The Lens logo: a silver lens holding a rainbow nebula" width="144" height="144" fetchpriority="high"></span>
     <h1 id="hero-h">The <span class="lens-rainbow">everything</span> desktop.</h1>
-    <p class="lede">The open-source desktop where look, apps and AI finally work as one.</p>
+    <p class="lede">An open-source desktop where look, apps and AI finally work as one.</p>
     <div class="actions">
       <a class="btn primary hero-dl" data-dl href="download.html">${OS_ICON.windows}<span class="lbl">Download for Windows</span></a>
       <a class="btn ghost hero-gh" href="${REPO}">${GH}<span>View on GitHub</span>${stars != null ? `<span class="stars" aria-label="${stars} stars">★ ${fmtStars(stars)}</span>` : ""}</a>
     </div>
-    <p class="dl-more" aria-label="Other ways to install"><a href="${REPO}/releases">Installer .exe &amp; .msi</a><a href="download.html#platforms">Build from source</a><span class="soon" title="Coming later">winget</span><span class="soon">Portable .zip</span><a class="os" href="download.html#platforms">${OS_ICON.mac}${OS_ICON.linux}macOS &amp; Linux: on the roadmap</a></p>
-    <p class="dl-fine">Windows 10 &amp; 11 · free and open source · installers from 0.3.0 on GitHub Releases · winget and .zip later</p>
+    <p class="dl-more" aria-label="Other ways to install"><a href="${REPO}/releases">Installer .exe &amp; .msi</a><a href="download.html#platforms">Build from source</a></p>
+    <p class="dl-fine">Windows 10 &amp; 11 · free and open source · <a href="download.html#platforms">winget, .zip, macOS and Linux are coming</a></p>
   </div>
   ${HERO_DESK ? `<div class="stage-wrap">
     <div class="stage" id="stage">
@@ -148,27 +192,48 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>` : ""}
 </section>
 
+<link rel="stylesheet" href="media/dock-finishes.css">
 <section id="f-dock" class="sec xsec feature dockw-sec" aria-labelledby="f-dock-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.dock}</span>Magic Dock + Top Dock</p><h2 id="f-dock-h">One dock, ${word(dockStyles.length)} ways.</h2><p>The real Lens top bar and dock, live. Pick a style, then an edge, then an accent: the dock changes in place.</p></div>
-    <div class="dockw" id="dockw">
-      <div class="dockw-frame"><div id="dock-desk" class="desk-host"></div></div>
-      <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b> on the bottom edge. ${esc(dockStyles[0]?.description ?? "")}</span></p>
-      <div class="dockw-ctl" role="group" aria-label="Dock controls">
-        <div class="dw-step dw-step-style">
-          <div class="dw-h"><span class="dw-n" aria-hidden="true">1</span><p class="dw-l" id="dw-style-l">Style</p><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
-          <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
-          <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-dock">${DOCK_MARK}</span>The Magic Dock</p><h2 id="f-dock-h">Make the dock yours.</h2><p>Pick a type, then a finish, a size and how it feels. This is the real Lens dock, live.</p></div>
+    <div class="dk" id="dockw">
+      <div class="dk-stage"><div id="dock-desk" class="desk-host"></div></div>
+      <div class="dk-flow">
+        <div class="dk-steps" role="tablist" aria-label="Dock steps">${DK_STEPS.map(([n], i) => `<button type="button" role="tab" class="dk-st" id="dk-t-${i}" aria-controls="dk-p-${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="dk-sn" aria-hidden="true"><b>${i + 1}</b>${CHECK_SVG}</span><span class="dk-sl">${esc(n)}</span></button>`).join("")}</div>
+        <div class="dk-panels">
+          <div class="dk-p" role="tabpanel" id="dk-p-0" aria-labelledby="dk-t-0" data-step="0">
+            <div class="dk-ph"><h3 id="dw-style-l">${esc(DK_STEPS[0][1])}</h3><p class="dw-hint" id="dw-style-hint" aria-hidden="true">${esc(dockStyles[0]?.description ?? "")}</p></div>
+            <div class="dw-cards dw-styles" id="dw-styles" role="radiogroup" aria-labelledby="dw-style-l"><span class="dw-ind" aria-hidden="true"></span>${dockStyles.map((d, i) => radio(i, `<span class="dw-pic">${d.svg}</span><span class="dw-name">${esc(d.label)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-style", ` data-id="${d.id}" data-style="${d.style}" data-label="${esc(d.label)}" data-line="${esc(d.description)}" data-rec="${d.recommendedIconSize ?? 40}"${d.shape ? ` data-shape="${d.shape}"` : ""}${d.pack ? ` data-pack="${d.pack}"` : ""} aria-describedby="dw-d-${d.id}" data-weight="medium"`)).join("")}</div>
+            <div hidden>${dockStyles.map((d) => `<span id="dw-d-${d.id}">${esc(d.description)}</span>`).join("")}</div>
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-1" aria-labelledby="dk-t-1" data-step="1" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[1][1])}</h3><p class="dw-hint" id="dw-fin-hint" aria-hidden="true">${dockFinishes.finishes.length} materials, on any type</p></div>
+            <div class="dw-tabs" id="dw-fin-tabs" role="tablist" aria-label="Finish families">${dockFinishes.families.map((fam, i) => `<button type="button" role="tab" class="dw-tab" id="dw-tab-${fam.id}" aria-controls="dw-fam-${fam.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-fam="${fam.id}">${esc(fam.label)}<span class="dw-tab-dot" aria-hidden="true"></span></button>`).join("")}</div>
+            <div class="dw-fins" id="dw-fins">${dockFinishes.families.map((fam, i) => `<div class="dw-tiles" role="radiogroup" id="dw-fam-${fam.id}" aria-labelledby="dw-tab-${fam.id}" data-fam="${fam.id}"${i === 0 ? "" : " hidden"}>${dockFinishes.finishes.filter((f) => f.family === fam.id).map((f) => `<button type="button" role="radio" class="dw-tile" data-finish="${f.id}" data-label="${esc(f.label)}" data-line="${esc(f.description)}" aria-checked="${f.id === "matte"}" tabindex="${f.id === "matte" ? 0 : -1}">${finChip(f.id === "classic" ? "df-classic" : `df-on df-${f.id}${f.ink && f.ink !== "theme" ? ` df-ink-${f.ink}` : ""}`)}<span class="dw-tile-l">${esc(f.label)}</span></button>`).join("")}</div>`).join("")}</div>
+            ${seg("dw-rims", "Rim", dockFinishes.edges.map((e) => [e.id, e.id === "none" ? "None" : e.label, e.id === "none" ? "No extra rim." : e.description]), "none", "rim")}
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-2" aria-labelledby="dk-t-2" data-step="2" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[2][1])}</h3></div>
+            ${seg("dw-size", "Icons", DK_SIZES, "m")}
+            ${seg("dw-space", "Spacing", DK_SPACING, "normal")}
+            <div class="dk-row"><p class="dk-rl" id="dw-edge-l">Edge</p><div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p" role="tabpanel" id="dk-p-3" aria-labelledby="dk-t-3" data-step="3" hidden>
+            <div class="dk-ph"><h3>${esc(DK_STEPS[3][1])}</h3><p class="dw-hint">Every change shows on the dock above.</p></div>
+            ${seg("dw-mag", "Magnify", DK_MAG, "subtle")}
+            ${seg("dw-launch", "On click", DK_LAUNCH, "bounce")}
+            ${seg("dw-run", "Running", DK_MARKS, "line")}
+            <div class="dk-row"><p class="dk-rl" id="dw-acc-l">Accent</p><div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div></div>
+          </div>
+          <div class="dk-p dk-done" id="dk-p-4" data-step="4" role="region" aria-labelledby="dk-done-h" hidden>
+            <div class="dk-ph"><h3 id="dk-done-h">That's your dock.</h3><p class="dw-hint">Every pick here is a setting in Lens, under Dock &amp; Bar.</p></div>
+            <ul class="dk-sum" id="dk-sum" aria-label="Your picks"></ul>
+            <div class="dk-done-go"><a class="btn primary" href="download.html">Get Lens</a><button type="button" class="btn ghost" id="dk-again">Start over</button></div>
+          </div>
         </div>
-        <div class="dw-side">
-          <div class="dw-step dw-step-edge">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">2</span><p class="dw-l" id="dw-edge-l">Edge</p></div>
-            <div class="dw-cards dw-edges" id="dw-edges" role="radiogroup" aria-labelledby="dw-edge-l"><span class="dw-ind" aria-hidden="true"></span>${DOCK_EDGES.map(([id, n, line], i) => radio(i, `<span class="dw-pic">${edgeSvg(id)}</span><span class="dw-name">${esc(n)}</span><span class="dw-mark" aria-hidden="true">${CHECK_SVG}</span>`, "dw-card dw-edge", ` data-edge="${id}" data-label="${esc(n)}" data-line="${esc(line)}" data-weight="medium"`)).join("")}</div>
-          </div>
-          <div class="dw-step dw-step-acc">
-            <div class="dw-h"><span class="dw-n" aria-hidden="true">3</span><p class="dw-l" id="dw-acc-l">Accent</p><p class="dw-hint" id="dw-acc-name" aria-hidden="true">Theme's own</p></div>
-            <div class="dw-acc" id="dw-acc" role="radiogroup" aria-labelledby="dw-acc-l">${PICK_ACCENTS.map(([h, n], i) => radio(i, CHECK_SVG, h ? "" : "auto", ` data-acc="${h}" data-name="${esc(n)}" aria-label="${esc(n)}" style="--c:${h || "#fafafa"};--on:${inkOn(h || "#fafafa")}"`)).join("")}</div>
-          </div>
+        <div class="dk-foot">
+          <p class="dw-info" id="dock-info" aria-live="polite"><span class="dw-info-t"><b>${esc(dockStyles[0]?.label ?? "Floating")}</b>. ${esc(dockStyles[0]?.description ?? "")}</span></p>
+          <div class="dk-nav"><button type="button" class="btn ghost dk-back" disabled>Back</button><button type="button" class="btn primary dk-next">Next: ${esc(DK_STEPS[1][0])}</button></div>
         </div>
       </div>
     </div>
@@ -176,26 +241,26 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
-<section id="f-browser" class="sec xsec feature" aria-labelledby="f-browser-h">
+<section id="f-browser" class="sec xsec feature bw-sec" aria-labelledby="f-browser-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A light browser, with AI beside the page.</h2><p>Ask in the one box. The AI works next to the page and lists every step it takes.</p></div>
-    <div class="bx xmain" data-exhibit="browser">
-      <div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?scene=home" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app, on its new tab page: one box for search, addresses and questions"></div></div>
-      ${xbar("Lens Browser", BROWSER_STEPS[0].slice(1))}
-      <script type="application/json" class="xdata">${JSON.stringify(BROWSER_STEPS)}</script>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.browser}</span>Lens Browser</p><h2 id="f-browser-h">A little magic in your browser.</h2><p>Your apps up top, Lens chat beside every page. Click around, or let Lens show you.</p></div>
+    <div class="bw bx" data-exhibit="browser">
+      <div class="bw-frame"><div class="xstage" data-w="1180" data-h="660"><div class="xf" data-xf="browser.html?site=1&home=1&scene=home" data-marker=".lb-root" role="group" aria-label="Lens Browser, the real app, live. Click around to try it."></div></div><div class="bw-ptr" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="bw-bar">
+        <button type="button" class="bw-play" data-weight="medium"><span class="bw-play-orb" aria-hidden="true"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="bw-play-l">Show me the magic</span></button>
+        <p class="bw-cap" aria-live="polite">Lens finds things, compares them and writes it up, right in the browser.</p>
+      </div></div>
+      <p class="bw-facts">${BROWSER_FACTS.map((f) => `<span>${esc(f)}</span>`).join("")}</p>
     </div>
-    <ul class="why">
-      ${WHY_BROWSER.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
-    </ul>
   </div>
 </section>
 
-<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
+${MAGIC_MOUSE_SECTION ? `<section id="f-magic" class="sec xsec" aria-labelledby="f-magic-h">
   <div class="inner">
     <div class="head center"><p class="kicker"><span class="k-ic">${IC.magic}</span>Magic Mouse</p><h2 id="f-magic-h">Hold for Magic. Drag to grab.</h2><p>An optional pointer that works like your normal one, plus two moves: hold to open Magic where you point, or hold and drag to grab any area into Snip. It's off by default, and Lens asks before it turns on.</p></div>
     <div class="mx xmain" id="mx" data-exhibit="magic">
       <div class="xstage" data-w="1180" data-h="640">
-        <div class="xf mx-target" data-xf="browser.html?scene=frame" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app, with a page open"></div>
+        <div class="xf mx-target" data-xf="browser.html?site=1&scene=frame" data-marker=".lb-root" role="img" aria-label="Lens Browser, the real app, with a page open"></div>
         <div class="mx-dim" aria-hidden="true" hidden></div>
         <div class="mm-grab" aria-hidden="true" hidden></div>
         <div class="mm-ptr" aria-hidden="true"><span class="mm-cloud"><span class="lens-cloud"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><svg class="mm-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/></svg></div>
@@ -205,6 +270,23 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
       <script type="application/json" class="xdata">${JSON.stringify(MAGIC_STEPS)}</script>
     </div>
     <p class="fine center-fine">Today, Ctrl + Alt + right-click opens the same Magic window, and every Lens menu ends with a “Lens ›” row.</p>
+  </div>
+</section>` : ""}
+
+<section id="f-mobile" class="sec xsec" aria-labelledby="f-mobile-h">
+  <div class="inner">
+    <div class="head center"><p class="kicker kicker-lg"><span class="k-ic k-mark k-mobile">${MOBILE_MARK}</span>Lens Mobile</p><h2 id="f-mobile-h">Run your PC from the sofa.</h2><p>Scan once and your phone is a trackpad, keyboard, music remote and game controller, with no app to install. Off until you turn it on in Settings&nbsp;›&nbsp;Lens&nbsp;Mobile.</p></div>
+    <div class="mob" data-exhibit="phone">
+      <figure class="mphone">
+        <div class="mphone-body">
+          <div class="mphone-screen" data-src="mobile/index.html"></div>
+        </div>
+        <figcaption class="mphone-cap" aria-live="polite"><b>Trackpad</b> <span>Glide to move, tap to click.</span></figcaption>
+      </figure>
+      <ul class="why mob-why">
+        ${WHY_MOBILE.map(([ic, t, d]) => `<li><span class="why-ic">${ic}</span><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -224,12 +306,32 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
         <p class="lab-now" aria-live="polite"></p>
       </aside>
     </div>
-    <div class="how-themes" id="how-themes">
-      <h3>How themes work</h3>
-      <ul>
-        <li><b>One file</b><span>A <code>.lenstheme</code> carries the colours, glass, corners, dock style and backdrop.</span></li>
-        <li><b>Export and share</b><span>“Download .lenstheme” saves the look on this desk. Import it in Settings › Appearance.</span></li>
-      </ul>
+    <link rel="stylesheet" href="css/themeshow.css">
+    <div class="tg" id="theme-gallery" data-offscreen-still aria-labelledby="tg-h">
+      <div class="tg-head">
+        <div><h3 id="tg-h">Looks people build</h3><p>From tiling rices to CRT glow. Try one on the demo desk.</p></div>
+        <div class="tg-filters" role="group" aria-label="Show styles">${TG_FAMILIES.map(([id, t], i) => `<button type="button" data-fam="${id}" aria-pressed="${i ? "false" : "true"}">${esc(t)}</button>`).join("")}</div>
+      </div>
+      <div class="tg-main">
+        <div class="tg-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Theme looks. Use the arrow keys to move.">
+          <div class="tg-slides" aria-live="off"></div>
+          <button type="button" class="tg-nav prev" data-step="-1" aria-label="Previous look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="tg-nav next" data-step="1" aria-label="Next look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <div class="tg-prog" aria-hidden="true"><i></i></div>
+        </div>
+        <aside class="tg-side" aria-live="polite">
+          <p class="tg-count"><span class="tg-n">01</span> / <span class="tg-of">${TG_COUNT}</span> <span class="tg-fam"></span></p>
+          <h4 class="tg-name">Neon Tiles</h4>
+          <p class="tg-style"></p>
+          <p class="tg-blurb"></p>
+          <div class="tg-pal" role="img" aria-label="The look\u2019s palette"></div>
+          <dl class="tg-specs"></dl>
+          <div class="tg-acts"><button type="button" class="btn small primary" data-try>Try on the demo desk</button><button type="button" class="tg-pause" data-pause aria-pressed="false" aria-label="Pause the slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pz" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button></div>
+          <p class="tg-near"></p>
+        </aside>
+      </div>
+      <div class="tg-strip" role="tablist" aria-label="All looks"></div>
+      <p class="fine tg-fine">Every look here ships in Lens as a built-in theme, with its own fonts, materials, title bars and a Backdrop Lab wallpaper. Try it puts the real theme, its Dock and its wallpaper on the demo desk. Original names and artwork, no OS logos or wallpapers. A <code>.lenstheme</code> carries the whole look, checked field by field when it is imported.</p>
     </div>
   </div>
 </section>
@@ -267,10 +369,11 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   </div>
 </section>
 
+<link rel="stylesheet" href="css/minidemos.css">
 <section id="overlays" class="sec xsec" aria-labelledby="ov-h">
   <div class="inner">
-    <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to open it on the theme desk.</p></div>
-    <div class="mini-grid" id="core-grid" data-cycle>
+    <div class="head center"><p class="kicker"><span class="k-ic">${IC.layers}</span>Also in Lens</p><h2 id="ov-h">Small apps, already there.</h2><p>Themed tools for the jobs Windows makes awkward. Click one to see what it does.</p></div>
+    <div class="mini-grid" id="core-grid" data-cycle data-offscreen-still>
       ${SMALL.map(([id, t, d, img, live]) => miniTile(id, t, d, img, live)).join("")}
       ${CORE.filter(([id]) => id !== "notes").map(([id, t, d]) => miniTile(id, t, d, `core-${id}`, true)).join("")}
     </div>
@@ -281,36 +384,38 @@ function homeHtml({ visionHref, apps = {}, catalog = [], packs = [], stars = nul
   <div class="inner">
     <div class="head center"><h2 id="more-h">And the extras.</h2></div>
     <div class="ex-grid">
-      ${extra("Backdrop Lab", "Animated gradient wallpapers, set live or saved as a theme.", { img: "shot-backdrop-lab.webp", alt: "Backdrop Lab with a gradient preview and its controls" })}
-      ${extra("Snip", "Capture, blur what's private, mark it up, send it.", { clip: "snip" })}
-      ${extra("The Shelf", "A clipboard for everything you collect.", { clip: "shelf-packs" })}
-      ${extra("Voice", "Hold a key and say “Lens, tile my windows”.", { clip: "voice" })}
+      ${extra("backdrop-lab", "Backdrop Lab", "Animated gradient wallpapers, set live or saved as a theme.", { img: "shot-backdrop-lab.webp", alt: "Backdrop Lab with a gradient preview and its controls" })}
+      ${extra("snip", "Snip", "Capture, blur what's private, mark it up, send it.", { clip: "snip" })}
+      ${extra("shelf", "The Shelf", "A clipboard for everything you collect.", { clip: "shelf-packs" })}
+      ${extra("voice", "Voice", "Hold a key and say “Lens, tile my windows”.", { clip: "voice" })}
+      ${extra("arcade", "Lens Arcade", "Party games for phones, hands or the keyboard.", { img: "shot-lens-arcade.webp", alt: "The Lens Arcade with Star Catcher, Paddle Duel and Lens Says" })}
     </div>
   </div>
 </section>
-
-<section id="trust" class="sec" aria-labelledby="trust-h">
-  <div class="inner">
-    <div class="head"><h2 id="trust-h">Safe to try, easy to leave.</h2></div>
-    <ul class="trust">
-      <li><strong>Off until you turn it on</strong>New features ship disabled.</li>
-      <li><strong>Every change undoes</strong>One button puts Windows back, even if Lens isn't running.</li>
-      <li><strong>Games are left alone</strong>Overlays pause for full-screen apps and games. Nothing loads into other apps unless you turn on an optional styling extra.</li>
-      <li><strong>Local first</strong>AI is opt-in and shows what it would send. No telemetry, no account.</li>
-    </ul>
-    <p class="vision-line">One app instead of a dozen utilities: dock, launcher, themes, browser, apps and an AI co-pilot that works across all of them. <a href="${visionHref}">Read the vision</a></p>
+<dialog class="pop" id="pop" aria-labelledby="pop-t">
+  <figure class="pop-pic"></figure>
+  <div class="pop-body">
+    <h3 id="pop-t"></h3><p class="pop-line"></p>
+    <ul class="pop-pts"></ul>
+    <div class="pop-acts"><a class="btn small primary pop-go" hidden></a><button type="button" class="btn small primary pop-open" hidden>Open it on the theme desk</button></div>
   </div>
-</section>`;
+  <button type="button" class="pop-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+`;
 }
-/** A small app in the compact grid: a small real picture, its name, one line. */
+/** A small app in the compact grid: a live mini demo of it (or a small real picture), its name, one line. */
 function miniTile(id, t, d, img, live) {
-  const how = id === "thumbdesk" ? "From the makers of Lens: opens its website" : live ? "Opens on the desk above" : "";
-  const pic = `<span class="mini-pic"><img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200"></span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span>${how ? `<span class="sr">. ${esc(how)}</span>` : ""}</span>`;
-  if (id === "thumbdesk") return `<a class="mini" href="${THUMBDESK.home}">${pic}</a>`;
-  return live ? `<button type="button" class="mini" data-open-app="${id}">${pic}</button>` : `<div class="mini">${pic}</div>`;
+  const demo = miniDemo(id);
+  const pic = `<span class="mini-pic">${demo || `<img src="media/${img}.webp" alt="" loading="lazy" width="320" height="200">`}</span><span class="mini-cap"><b>${esc(t)}</b><span>${esc(d)}</span></span>`;
+  const act = id === "thumbdesk" ? { href: THUMBDESK.home } : live ? { open: id } : {};
+  return `<button type="button" class="mini" ${popAttrs(id, t, d, `media/${img}.webp`, act)}>${pic}</button>`;
 }
 /** A short clip that plays only when asked (click, or hover with a mouse). */
 const clip = (id, label) => `<figure class="clip" data-clip><video preload="none" muted playsinline loop poster="media/poster-${id}.webp" aria-label="${esc(label)}"><source src="media/${id}.mp4" type="video/mp4"></video><button type="button" class="clip-play" aria-label="Play: ${esc(label)}"><span aria-hidden="true">▶</span></button></figure>`;
+// Themes: the gallery's style filters (js/themescenes.js FAMILIES).
+const TG_FAMILIES = [["all", "All"], ["linux", "Linux"], ["windows", "Windows"], ["mac", "Mac"], ["retro", "Retro"], ["art", "Art"]];
+const TG_COUNT = 16;
+
 const IC = {
   magic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`,
   browser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>`,
@@ -344,7 +449,9 @@ export const appGlyph = (id) => {
   if (!g) return "";
   return `<span class="app-ic" style="--a:${g.a}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g>${g.main}</g><g class="acc">${g.acc}</g></svg></span>`;
 };
-const extra = (t, line, { clip: c, img, alt } = {}) => `<article class="ex">${c ? clip(c, t) : img ? `<figure class="clip still"><img src="media/${img}" alt="${esc(alt ?? t)}" loading="lazy" width="1100" height="619"></figure>` : ""}<h3>${esc(t)}</h3><p>${esc(line)}</p></article>`;
+const extra = (id, t, line, { clip: c, img, alt } = {}) => `<article class="ex">${c ? clip(c, t) : img ? `<figure class="clip still"><img src="media/${img}" alt="${esc(alt ?? t)}" loading="lazy" width="1100" height="619"></figure>` : ""}<h3><button type="button" class="ex-more" ${popAttrs(id, t, line, c ? `media/poster-${c}.webp` : `media/${img}`, { clip: c ? `media/${c}.mp4` : "" })}>${esc(t)}<span class="sr">: more about it</span></button></h3><p>${esc(line)}</p></article>`;
+/** The data a card's pop-out shows: its picture on top, the name and line, three descriptors, an action. */
+const popAttrs = (id, t, line, img, { clip: v = "", open = "", href = "" } = {}) => `data-pop="${esc(id)}" data-pop-t="${esc(t)}" data-pop-line="${esc(line)}" data-pop-img="${esc(img)}"${v ? ` data-pop-clip="${esc(v)}"` : ""}${open ? ` data-pop-open="${esc(open)}"` : ""}${href ? ` data-pop-href="${esc(href)}"` : ""} data-pop-points="${esc(JSON.stringify(POP[id] ?? []))}" aria-haspopup="dialog"`;
 
 /** One app, once: a real screenshot from its own repository (or Lens's drawn tile when the repo has
  *  none), its name and line, who makes it (linked to the source), its licence, the credit, and Get. */
@@ -364,7 +471,7 @@ function appTile(id, c, m = {}) {
     </div>
     <button class="get-pill" type="button" data-get="${esc(name)}" aria-live="polite">Get</button>
   </div>
-  ${thumb ? `<p class="apt-credit">Screenshot: ${esc(name)}, ${esc(license)}</p>` : ""}
+  ${thumb ? `<p class="apt-credit">Screenshot: ${esc(c?.thumb?.credit ?? name)}, ${esc(license)}</p>` : ""}
 </article>`;
 }
 

@@ -1,0 +1,133 @@
+/* "Make your desktop" (src/setup/DesktopStudio.tsx): steps and options on the left, a live
+   miniature of the desktop on the right. Only transform and opacity animate. */
+.dsk { display: grid; grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); gap: 28px; align-items: start; width: 100%; min-height: 0; }
+.dsk-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.dsk-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dsk-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: rgb(var(--lens-ink) / 0.05); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--lens-dur-fast) var(--lens-ease-out), box-shadow var(--lens-dur-fast) var(--lens-ease-out); }
+.dsk-step:hover { background: rgb(var(--lens-ink) / 0.09); }
+.dsk-step.is-on { background: color-mix(in srgb, var(--lens-accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--lens-accent); }
+.dsk-step-icon { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgb(var(--lens-ink) / 0.07); }
+.dsk-step.is-on .dsk-step-icon { background: var(--lens-accent); color: #fff; }
+.dsk-step.is-done .dsk-step-icon { color: var(--lens-accent); }
+.dsk-step-text { display: flex; flex-direction: column; min-width: 0; }
+.dsk-step-label { font-size: 13px; font-weight: 700; }
+.dsk-step-value { font-size: 11px; color: var(--lens-fg-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dsk-options { display: flex; flex-direction: column; gap: 12px; min-height: 0; max-height: min(56vh, 600px); overflow: auto; padding: 2px; animation: dsk-in var(--lens-dur-pop) var(--lens-ease-open) both; scrollbar-width: thin; }
+@keyframes dsk-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.dsk-help { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.04); font-size: 13px; line-height: 1.45; color: var(--lens-fg-secondary); }
+.dsk-help svg { flex: none; margin-top: 2px; color: var(--lens-accent); }
+
+.dsk-styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dsk-card, .dsk-mon { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; border: 0; border-radius: 12px; background: rgb(var(--lens-ink) / 0.05); box-shadow: inset 0 0 0 1px rgb(var(--lens-ink) / 0.07); color: var(--lens-fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--lens-dur-fast) var(--lens-ease-out), box-shadow var(--lens-dur-fast) var(--lens-ease-out), transform var(--lens-dur-fast) var(--lens-ease-out); }
+.dsk-card:hover, .dsk-mon:hover { background: rgb(var(--lens-ink) / 0.09); }
+.dsk-card:active, .dsk-mon:active { transform: scale(0.985); }
+.dsk-card.is-on, .dsk-mon.is-on { box-shadow: inset 0 0 0 2px var(--lens-accent); background: color-mix(in srgb, var(--lens-accent) 10%, transparent); }
+.dsk-card > svg, .dsk-card > div:first-child { width: 100%; height: auto; }
+.dsk-card-name { font-size: 13px; font-weight: 700; }
+.dsk-card-desc { font-size: 11.5px; line-height: 1.4; color: var(--lens-fg-secondary); }
+
+.dsk-finish .dfk { gap: 10px; }
+
+.dsk-field-label { margin-top: 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lens-fg-secondary); }
+.dsk-place, .dsk-switches, .dsk-sub { display: flex; flex-direction: column; gap: 8px; }
+.dsk-sub.is-off { opacity: 0.4; pointer-events: none; }
+.dsk-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: rgb(var(--lens-ink) / 0.06); }
+.dsk-seg-btn { flex: 1; min-height: 32px; padding: 5px 10px; border: 0; border-radius: 8px; background: none; color: var(--lens-fg); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color var(--lens-dur-fast) var(--lens-ease-out); }
+.dsk-seg-btn:hover { background: rgb(var(--lens-ink) / 0.07); }
+.dsk-seg-btn.is-on { background: var(--lens-bg-surface, #18181b); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(var(--lens-ink) / 0.1); }
+
+.dsk-monitors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dsk-mon-art { display: flex; gap: 6px; align-items: flex-end; margin-bottom: 4px; }
+.dsk-mon-screen { position: relative; display: block; width: 64px; height: 40px; border-radius: 4px; background: linear-gradient(135deg, color-mix(in srgb, var(--lens-accent) 40%, #1e1b4b), #0f172a); box-shadow: inset 0 0 0 1.5px rgb(var(--lens-ink) / 0.25); }
+.dsk-mon-screen.is-second { width: 52px; height: 34px; }
+.dsk-mon-screen i { position: absolute; left: 50%; bottom: 3px; width: 26px; height: 5px; margin-left: -13px; border-radius: 3px; background: rgb(255 255 255 / 0.85); }
+.dsk-mon-art.is-primary .dsk-mon-screen.is-second i { opacity: 0; }
+.dsk-mon-art.is-cursor .dsk-mon-screen.is-second i { opacity: 0.85; }
+
+.dsk-walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dsk-wall { position: relative; display: block; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--lens-ink) / 0.06); color: var(--lens-fg); font: inherit; cursor: pointer; transition: box-shadow var(--lens-dur-fast) var(--lens-ease-out), background-color var(--lens-dur-fast) var(--lens-ease-out); }
+.dsk-wall:hover { background: rgb(var(--lens-ink) / 0.1); }
+.dsk-wall-mini { position: absolute; inset: 0; pointer-events: none; }
+.dsk-wall-keep { position: absolute; inset: 0; display: grid; place-items: center; color: var(--lens-fg-secondary); }
+.dsk-wall-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 14px 8px 6px; font-size: 12px; font-weight: 700; text-align: left; color: rgb(255 255 255); background: linear-gradient(transparent, rgb(0 0 0 / 0.65)); }
+.dsk-wall.is-on::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--lens-accent); pointer-events: none; }
+.dsk-wall-keep + .dsk-wall-name { color: var(--lens-fg); background: none; }
+
+.dsk-switch { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--lens-ink) / 0.05); }
+.dsk-switch-text { flex: 1; min-width: 0; }
+
+.dsk-next { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 999px; background: rgb(var(--lens-ink) / 0.08); color: var(--lens-fg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color var(--lens-dur-fast) var(--lens-ease-out); }
+.dsk-next:hover { background: rgb(var(--lens-ink) / 0.14); }
+
+.dsk-step:focus-visible, .dsk-card:focus-visible, .dsk-mon:focus-visible, .dsk-seg-btn:focus-visible, .dsk-wall:focus-visible, .dsk-next:focus-visible { outline: 2px solid var(--lens-accent); outline-offset: 2px; }
+
+/* ── The live preview ─────────────────────────────────────────────────────────────────────── */
+.dsk-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dsk-screen { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 14px; background: #0b0b10; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 80px rgb(0 0 0 / 0.45), 0 0 0 10px rgb(var(--lens-ink) / 0.04); isolation: isolate; }
+.dsk-wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.dsk-wallpaper-plain { display: block; background: radial-gradient(80% 70% at 20% 10%, color-mix(in srgb, var(--lens-accent) 55%, transparent), transparent 70%), radial-gradient(70% 70% at 90% 90%, rgb(255 140 90 / 0.35), transparent 70%), linear-gradient(160deg, #13132a, #07070c); }
+.dsk-caption { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--lens-fg-secondary); }
+.dsk-caption-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgb(34 197 94 / 0.2); }
+
+.dsk-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: 5.2%; min-height: 18px; padding: 0 10px; background: rgb(12 12 16 / 0.86); color: #f4f4f5; font-size: 9px; font-weight: 700; transition: transform var(--lens-dur-base) var(--lens-ease-out), opacity var(--lens-dur-base) var(--lens-ease-out); }
+.dsk-bar.is-floating { left: 2%; right: 2%; top: 1.6%; border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.dsk-bar.is-hidden { opacity: 0.35; transform: translateY(-60%); }
+.dsk-bar-pill { padding: 2px 7px; border-radius: 999px; background: rgb(255 255 255 / 0.08); }
+.dsk-bar-music { color: #86efac; }
+.dsk-bar-gap { flex: 1; }
+.dsk-bar-orb { position: relative; width: 12px; height: 12px; border-radius: 50%; overflow: hidden; --lc-bezel: 1px; }
+.dsk-bar-clock { opacity: 0.9; }
+
+.dsk-widgets { position: absolute; left: 3%; top: 10%; z-index: 1; display: flex; flex-direction: column; gap: 8px; animation: dsk-in var(--lens-dur-pop) var(--lens-ease-open) both; }
+.dsk-widget { display: flex; flex-direction: column; gap: 1px; min-width: 92px; padding: 8px 10px; border-radius: 10px; background: rgb(14 14 20 / 0.55); backdrop-filter: blur(10px); color: #f4f4f5; font-size: 9px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.dsk-widget b { font-size: 11px; }
+.dsk-widget-clock b { font-size: 20px; letter-spacing: -0.02em; }
+.dsk-widget small { opacity: 0.75; }
+
+.dsk-window { position: absolute; z-index: 1; left: 30%; top: 20%; width: 46%; height: 52%; border-radius: 8px; background: rgb(250 250 250 / 0.07); backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 40px rgb(0 0 0 / 0.3); }
+.dsk-window i { position: absolute; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.35); }
+.dsk-window i:nth-child(1) { right: 26px; }
+.dsk-window i:nth-child(2) { right: 16px; }
+.dsk-window i:nth-child(3) { right: 6px; }
+
+.dsk-dock-wrap { position: absolute; z-index: 2; display: flex; justify-content: center; transition: transform var(--lens-dur-base) var(--lens-ease-out); }
+.dsk-dock-wrap.at-bottom { left: 0; right: 0; bottom: 2.2%; }
+.dsk-dock-wrap.at-top { left: 0; right: 0; top: 8%; }
+.dsk-dock-wrap.at-left { top: 0; bottom: 0; left: 1.6%; align-items: center; }
+.dsk-dock-wrap.at-right { top: 0; bottom: 0; right: 1.6%; align-items: center; }
+.dsk-dock { --dock-effective-icon-size: 26px; --dock-full-icon-size: 26px; display: flex; }
+.dsk-dock-wrap.style-slim .dsk-dock { --dock-effective-icon-size: 20px; --dock-full-icon-size: 20px; }
+.dsk-dock .dfp-plate { gap: 5px; padding: 6px 8px; border-radius: 12px; }
+.dsk-dock .dfp-tile { overflow: hidden; }
+.dsk-dock .dfp-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dsk-dock .dfp-tile.dfp-tool { background: rgb(var(--lens-ink) / 0.08); }
+.dsk-dock-wrap.is-vertical .dfp-plate { flex-direction: column; }
+.dsk-dock-wrap.is-vertical .dfp-divider { width: 60%; height: 1px; margin: 1px 0; }
+/* Taskbar and Unified run the full width (or height) of the screen. */
+.dsk-dock-wrap.is-wide:not(.is-vertical) { left: 0; right: 0; bottom: 0; }
+.dsk-dock-wrap.is-wide.at-top { top: 5.2%; bottom: auto; }
+.dsk-dock-wrap.is-wide .dsk-dock, .dsk-dock-wrap.is-wide .dfp-plate { width: 100%; }
+.dsk-dock-wrap.is-wide:not(.is-vertical) .dfp-plate { justify-content: center; border-radius: 0; }
+.dsk-dock-wrap.is-wide.is-vertical { top: 0; bottom: 0; }
+.dsk-dock-wrap.is-wide.is-vertical .dsk-dock, .dsk-dock-wrap.is-wide.is-vertical .dfp-plate { height: 100%; width: auto; justify-content: center; border-radius: 0; }
+.dsk-split-gap { width: 14px; }
+.dsk-dock-wrap.style-islands .dfp-plate { gap: 9px; }
+
+/* The step being set gets a soft spotlight in the preview. */
+.dsk-preview.is-focus-dock .dsk-dock-wrap, .dsk-preview.is-focus-finish .dsk-dock-wrap, .dsk-preview.is-focus-place .dsk-dock-wrap { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--lens-accent) 55%, transparent)); }
+.dsk-preview.is-focus-topbar .dsk-bar { box-shadow: 0 0 0 2px var(--lens-accent), 0 0 20px color-mix(in srgb, var(--lens-accent) 50%, transparent); }
+.dsk-preview.is-focus-widgets .dsk-widget { box-shadow: 0 0 0 1.5px var(--lens-accent), 0 0 18px color-mix(in srgb, var(--lens-accent) 40%, transparent); }
+
+@media (max-width: 1100px) {
+  .dsk { grid-template-columns: 1fr; }
+  .dsk-preview { position: relative; order: -1; max-width: 640px; }
+  .dsk-options { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsk-options, .dsk-widgets { animation: none; }
+}

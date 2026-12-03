@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lens UI",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "identifier": "com.lens.ui",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -12,6 +12,23 @@
   "app": {
     "withGlobalTauri": false,
     "windows": [
+      {
+        "label": "boot",
+        "title": "Lens",
+        "url": "boot.html",
+        "width": 340,
+        "height": 132,
+        "center": true,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": true,
+        "create": false
+      },
       {
         "label": "dock",
         "title": "Lens Dock",
@@ -250,6 +267,22 @@
         "create": false
       },
       {
+        "label": "sizeflyout",
+        "title": "Lens Size and place",
+        "url": "index.html?surface=sizeflyout",
+        "width": 340,
+        "height": 380,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "visible": false,
+        "focus": true,
+        "create": false
+      },
+      {
         "label": "magicsearch",
         "title": "Lens Magic Search",
         "url": "index.html?surface=magicsearch",
@@ -382,6 +415,19 @@
         "transparent": true
       },
       {
+        "label": "setup",
+        "url": "index.html?surface=setup",
+        "title": "Lens setup",
+        "width": 1280,
+        "height": 800,
+        "center": true,
+        "visible": false,
+        "decorations": false,
+        "transparent": false,
+        "resizable": true,
+        "create": false
+      },
+      {
         "label": "cleaner",
         "url": "index.html?surface=cleaner",
         "title": "Lens Cleaner",
@@ -396,6 +442,22 @@
         "create": false
       },
       {
+        "label": "lensmagic",
+        "title": "Lens Magic",
+        "url": "index.html?surface=lensmagic",
+        "width": 420,
+        "height": 620,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "visible": false,
+        "focus": false,
+        "create": false
+      },
+      {
         "label": "magicstart",
         "title": "Lens Magic Start",
         "url": "index.html?surface=magicstart",
@@ -407,6 +469,33 @@
         "skipTaskbar": true,
         "resizable": false,
         "shadow": false,
+        "visible": false,
+        "focus": false,
+        "create": false
+      },
+      {
+        "label": "arcade",
+        "title": "Lens Arcade",
+        "url": "index.html?surface=arcade",
+        "width": 1280,
+        "height": 800,
+        "center": true,
+        "decorations": false,
+        "transparent": false,
+        "resizable": true,
+        "visible": false,
+        "create": false
+      },
+      {
+        "label": "gestures",
+        "title": "Lens Gestures",
+        "url": "index.html?surface=gestures",
+        "width": 320,
+        "height": 240,
+        "backgroundThrottling": "disabled",
+        "decorations": false,
+        "skipTaskbar": true,
+        "resizable": false,
         "visible": false,
         "focus": false,
         "create": false
@@ -431,14 +520,16 @@
         "label": "snip",
         "title": "Lens Snip",
         "url": "index.html?surface=snip",
-        "width": 800,
-        "height": 600,
+        "width": 1100,
+        "height": 760,
+        "minWidth": 640,
+        "minHeight": 420,
         "decorations": false,
         "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "shadow": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": false,
+        "resizable": true,
+        "shadow": true,
         "visible": false,
         "focus": false,
         "create": false
@@ -479,7 +570,7 @@
     "security": {
       "csp": {
         "default-src": "'self' ipc: http://ipc.localhost",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' asset: http://asset.localhost data: blob:",
         "media-src": "'self' asset: http://asset.localhost blob:",
@@ -534,7 +625,24 @@
     "publisher": "Lens contributors",
     "copyright": "MIT \u00a9 2026 Lens contributors",
     "shortDescription": "Calm, themeable desktop shell for Windows 10 and 11",
-    "homepage": "https://orionopenwow.github.io/LensUI/"
+    "homepage": "https://orionopenwow.github.io/LensUI/",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "windows/nsis-header.bmp",
+        "sidebarImage": "windows/nsis-sidebar.bmp",
+        "installerHooks": "windows/hooks.nsh"
+      },
+      "wix": {
+        "bannerPath": "windows/wix-banner.bmp",
+        "dialogImagePath": "windows/wix-dialog.bmp"
+      }
+    }
   },
   "plugins": {
     "updater": {

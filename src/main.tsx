@@ -4,17 +4,24 @@ import ReactDOM from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import "./styles/tokens.css";
 import "./styles/global.css";
+// Flyouts in the Dock's style (src/shell/flyoutFinish.ts): the finish tokens and the flyout rules, once
+// per window. Imported here, not from flyoutFinish.ts, so the stylesheet is not repeated in every
+// lazily loaded surface's CSS.
+import "./dock/finishes.css";
+import "./styles/flyoutFinish.css";
 import { CrashProbe, QuietBoundary, SurfaceBoundary } from "./failsafe/SurfaceBoundary";
 import { installGlobalHandlers } from "./failsafe/report";
 import { FailsafeNotices } from "./failsafe/FailsafeNotices";
 import { installPress } from "./ui/press";
 import { installOriginBeacon } from "./ui/motion/origin";
+import { toastBus } from "./ui/toastBus";
 
 // Each surface is its own window, so each window only downloads, parses and runs its own code.
 // (The Dock no longer carries the Control Center, and so on.)
 const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> = {
   dock: lazy(() => import("./surfaces/DockSurface").then((m) => ({ default: m.DockSurface }))),
   topbar: lazy(() => import("./surfaces/TopBarSurface").then((m) => ({ default: m.TopBarSurface }))),
+  setup: lazy(() => import("./setup/SetupSurface").then((m) => ({ default: m.SetupSurface }))),
   settings: lazy(() =>
     import("./surfaces/ControlCenterSurface").then((m) => ({ default: m.ControlCenterSurface }))
   ),
@@ -56,6 +63,8 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   // The Magic selection bar (formerly the selection bubble) and Magic Search (docs/plans/SELECTION_BAR.md).
   bubble: lazy(() => import("./magic/selection/SelectionBar").then((m) => ({ default: m.SelectionBar }))),
   magicsearch: lazy(() => import("./magic/search/MagicSearch").then((m) => ({ default: m.MagicSearch }))),
+  // Hold to size: the flyout on the green dot (docs/plans/window-size-flyout.md).
+  sizeflyout: lazy(() => import("./sizeflyout/SizeFlyout").then((m) => ({ default: m.SizeFlyout }))),
   // Lens Browser frame UI (docs/LENS_BROWSER.md).
   browser: lazy(() => import("./browser/BrowserSurface").then((m) => ({ default: m.BrowserSurface }))),
   // Lens Snip: selection overlay + studio, pins, recording frame (docs/SNIP.md).
@@ -67,6 +76,7 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   // Desktop widgets host (only built while magicWaves.desktopWidgets is on; docs/features/desktop-widgets.md).
   deskwidgets: lazy(() => import("./deskwidgets/DeskWidgetsSurface").then((m) => ({ default: m.DeskWidgetsWindow }))),
   // Magic Start (wave M4; only opened while magicWaves.startButton is on).
+  lensmagic: lazy(() => import("./lensmagic/LensMagicSurface").then((m) => ({ default: m.LensMagicSurface }))),
   magicstart: lazy(() => import("./magic/start/MagicStartWindow").then((m) => ({ default: m.MagicStartWindow }))),
   // Tester Hub: what's new, checklist, session log, redacted report (docs/TESTER_HUB.md).
   testerhub: lazy(() => import("./tester/TesterHubSurface").then((m) => ({ default: m.TesterHubSurface }))),
@@ -87,6 +97,9 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   presence: lazy(() => import("./presence/PresenceSurface").then((m) => ({ default: m.PresenceSurface }))),
   presencebar: lazy(() => import("./presence/PresenceBar").then((m) => ({ default: m.PresenceBarSurface }))),
   voicehud: lazy(() => import("./surfaces/VoiceHudSurface").then((m) => ({ default: m.VoiceHudSurface }))),
+  // Lens Mobile's Arcade and the hidden camera-gestures window (docs/MOBILE.md, docs/GESTURES.md).
+  arcade: lazy(() => import("./arcade/ArcadeSurface").then((m) => ({ default: m.ArcadeSurface }))),
+  gestures: lazy(() => import("./gestures/GesturesSurface").then((m) => ({ default: m.GesturesSurface }))),
   // Lens Studio: Backdrop Lab (docs/BACKDROP_LAB.md).
   studio: lazy(() => import("./studio/StudioSurface").then((m) => ({ default: m.StudioSurface }))),
   conversation: lazy(() =>
@@ -94,6 +107,8 @@ const surfaces: Record<string, React.LazyExoticComponent<React.ComponentType>> =
   ),
   // Test-only: Lens's app-icon sheet for the visual suite (src/icons/lensApps.ts).
   iconsheet: lazy(() => import("./icons/IconSheetSurface").then((m) => ({ default: m.IconSheetSurface }))),
+  // Test-only: the Lens orb at every size, for the visual suite (src/styles/lens-cloud.css).
+  orbsheet: lazy(() => import("./presence/OrbSheetSurface").then((m) => ({ default: m.OrbSheetSurface }))),
   // Lens Mission Control (docs/MISSION_CONTROL.md): dev builds only. `__LENS_ADMIN__` is false in
   // every `vite build`, so this entry and its chunk are not in any release bundle.
   ...(typeof __LENS_ADMIN__ !== "undefined" && __LENS_ADMIN__
@@ -113,13 +128,21 @@ installGlobalHandlers();
 const surfaceName = params.get("surface") || "dock";
 const Surface = surfaces[surfaceName] ?? surfaces.dock;
 // The feel (DESIGN.md §5): weighted presses for every control that declares a weight, and pop-outs
-// that grow from the control that opened them. The Dock and Lens Browser still draw their own
-// presses (:active rules) until their pass removes them, so their windows keep "own" press mode:
-// no weighted press there yet, or the two would stack (DESIGN.md §5.5, "Adopting the feel").
-const ownPress = surfaceName === "dock" || surfaceName === "browser";
+// that grow from the control that opened them. A window that still draws its own presses (:active
+// rules) would list itself here and keep "own" press mode, so the two never stack (DESIGN.md §5.5,
+// "Adopting the feel"). None does now: the Dock adopted the shared press in the Settings and themes
+// pass, and Lens Browser in the accent-tokens pass (its :active rules are gone, every control
+// declares a weight).
+const OWN_PRESS_SURFACES: readonly string[] = [];
+const ownPress = OWN_PRESS_SURFACES.includes(surfaceName);
 if (ownPress) document.documentElement.dataset.pressMode = "own";
 else installPress();
 installOriginBeacon();
+// Errors you can see (gaps-0.6 G2): windows without their own toast area (Top Bar, Command,
+// overlays) hand a failure to Lens notifications instead of dropping it.
+toastBus.setOrphanHandler((text) => {
+  invoke("push_notification_cmd", { title: "Lens", body: text, appName: "Lens", category: "system" }).catch((e) => console.warn("[lens] couldn't show an error notice", e));
+});
 // Smoothness probe (docs/SMOOTHNESS.md): idle until Tester Hub starts a check.
 import("./smooth/probe").then((m) => m.installSmoothProbe(surfaceName)).catch(() => {});
 // "Lens at work" in-app twin (docs/PRESENCE.md): not on the overlay windows themselves.

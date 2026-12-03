@@ -14,7 +14,7 @@ export type UpdateState =
   | "installing"
   | "error";
 
-export const IDLE: UpdateStatus = { state: "idle", currentVersion: "", newVersion: null, notes: null, message: "" };
+export const IDLE: UpdateStatus = { state: "idle", currentVersion: "", newVersion: null, notes: null, message: "", progress: null };
 
 /** Same rule as `win_update::may_replace`: a ready update is never hidden by a later check. */
 export function mayReplace(prev: string, next: string): boolean {
@@ -34,22 +34,47 @@ export interface UpdateView {
   /** What clicking the pill (or Enter on `/update`) does. */
   action: "restart" | "download" | "open" | "none";
   busy: boolean;
+  /** 0-100 while an update is fetched or built: the pill draws a ring. Null otherwise. */
+  progress: number | null;
+}
+
+/** Clamps the backend's percentage for the ring; null when there is none. */
+export function progressOf(s: UpdateStatus): number | null {
+  const p = s.progress;
+  return typeof p === "number" && Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null;
 }
 
 export function viewOf(s: UpdateStatus): UpdateView {
-  const v = s.newVersion ? ` ${s.newVersion}` : "";
+  const quiet: UpdateView = { pill: null, action: "open", busy: false, progress: null };
   switch (s.state) {
-    case "ready":
-      return { pill: "Restart to update", action: "restart", busy: false };
     case "available":
-      return { pill: `Lens${v} available`, action: "open", busy: false };
-    case "downloading":
-      return { pill: `Downloading${v}…`, action: "open", busy: true };
+      // One click gets it in the background; nothing restarts until "Update ready" is clicked.
+      return { pill: "Update available", action: "download", busy: false, progress: null };
+    case "downloading": {
+      const p = progressOf(s);
+      return { pill: p === null ? "Getting the update…" : `Updating ${p}%`, action: "open", busy: true, progress: p ?? 0 };
+    }
+    case "ready":
+      return { pill: "Update ready", action: "restart", busy: false, progress: null };
     case "installing":
-      return { pill: "Updating…", action: "none", busy: true };
+      return { pill: installingPill(s.message), action: "none", busy: true, progress: null };
+    case "error":
+      // Only an update that was under way gets a pill; a failed background check stays quiet.
+      return s.newVersion ? { pill: "Update didn't finish", action: "open", busy: false, progress: null } : quiet;
     default:
-      return { pill: null, action: "open", busy: false };
+      return quiet;
   }
+}
+
+/** The short pill text for a running update (the full step is in the Updates card and tooltip).
+ *  A source build reports its steps (src-tauri/src/source_update.rs) while Lens keeps running. */
+export function installingPill(message: string): string {
+  const m = message.toLowerCase();
+  if (m.startsWith("getting") || m.startsWith("making room") || m.startsWith("moving")) return "Getting the update…";
+  if (m.startsWith("installing changed dependencies")) return "Installing dependencies…";
+  if (m.startsWith("building")) return "Building the update…";
+  if (m.includes("restarting") || m.startsWith("switching")) return "Switching…";
+  return "Updating…";
 }
 
 /** Every release; the in-app updater reads the newest one (`win_update::RELEASES_URL`). */
@@ -81,4 +106,39 @@ export function notesLines(notes: string | null | undefined, max = 40): string[]
     .map((l) => l.replace(/^#+\s*/, "").replace(/\*\*/g, "").trimEnd())
     .filter((l, i, all) => l.trim() !== "" || (i > 0 && all[i - 1].trim() !== ""))
     .slice(0, max);
+}
+
+export interface UpdateBanner {
+  /** One line on what is happening, e.g. "Lens 0.6.1 is ready". */
+  title: string;
+  /** The step, in plain words. */
+  sub: string;
+  /** The banner's button, or null while a step runs on its own. */
+  button: { label: string; action: "restart" | "download" | "open" } | null;
+  ready: boolean;
+}
+
+/** The banner pinned under the Settings page header (src/update/SettingsUpdateBanner.tsx), so an
+ *  update is never only on the Top Bar: people who turn the Top Bar off still see Restart to
+ *  update in every page of Settings. Null when there is nothing to say. Same states as the pill. */
+export function bannerOf(s: UpdateStatus): UpdateBanner | null {
+  const v = s.newVersion ? `Lens ${s.newVersion}` : "A Lens update";
+  switch (s.state) {
+    case "available":
+      return { title: `${v} is available`, sub: "Lens gets it in the background. Nothing restarts until you choose to.", button: { label: "Get the update", action: "download" }, ready: false };
+    case "downloading": {
+      const p = progressOf(s);
+      return { title: `Getting ${v}${p === null ? "…" : ` · ${p}%`}`, sub: s.message || "You can keep working. Lens says when it's ready.", button: null, ready: false };
+    }
+    case "ready":
+      return { title: `${v} is ready`, sub: "Restart to update. Lens starts again on its own in a few seconds.", button: { label: "Restart to update", action: "restart" }, ready: true };
+    case "installing":
+      return { title: installingPill(s.message), sub: s.message || "Lens starts again on its own.", button: null, ready: true };
+    case "error":
+      return s.newVersion
+        ? { title: "The update didn't finish", sub: s.message || "Updates has the reason and a way to try again.", button: { label: "Details", action: "open" }, ready: false }
+        : null;
+    default:
+      return null;
+  }
 }

@@ -227,6 +227,8 @@ describe("usePress timing (DESIGN.md §5.1)", () => {
     // Depth through scale/translate (never transform, never layout); the fill step is a box-shadow.
     expect(press).toMatch(/scale: var\(--lens-p-scale\)/);
     expect(press).toMatch(/inset 0 0 0 100vmax rgb\(var\(--lens-press-tint\)/);
+    // The fill is the LAST shadow, so a rest ring (inset 0 0 0 1px) never interpolates across 100vmax.
+    expect(press).toMatch(/--lens-shade-k, 1\)\)\),\s*inset 0 0 0 100vmax rgb\(var\(--lens-press-tint\) \/ var\(--lens-p-fill\)\);/);
     expect(press).not.toMatch(/\b(width|height|top|left|margin|padding)\s*:\s*[^;]*var\(--lens-p-/);
     expect(press).toContain("var(--lens-ease-spring)");
   });
@@ -240,7 +242,7 @@ describe("class weights (shared classes inherit the feel)", () => {
     expect(classWeight(has(["cc-nav-btn"]))).toBe("light");
     expect(classWeight(has(["qs-tile"]))).toBe("medium");
     expect(classWeight(has(["dock-item"]))).toBeNull();
-    // The Dock and Lens Browser adopt in their own pass.
+    // The Dock and Lens Browser declare data-weight on their own controls instead.
     expect(CLASS_WEIGHTS.some(([s]) => /dock|browser|lb-/.test(s))).toBe(false);
   });
 });
@@ -389,11 +391,11 @@ describe("feel guardrail (migrated surfaces)", () => {
   test("global.css no longer hand-writes :active presses for the migrated classes", () => {
     const g = readFileSync(join(ROOT, "src/styles/global.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const actives = [...g.matchAll(/([^{}]+):active\s*[{,]/g)].map((m) => m[1].trim().split(/\s|,/).pop());
-    // Only the Dock's context menu keeps its own press until the Dock's pass.
-    expect(actives).toEqual([".dock-ctx-item"]);
+    // None left: the Dock's context menu adopted the shared press in the Settings and themes pass.
+    expect(actives).toEqual([]);
     // The legacy :active fallback skips anything that declares a weight.
     expect(readFileSync(join(ROOT, "src/styles/motion.css"), "utf8")).toContain(':where(:active):where(:not(:root:not([data-press-mode="own"]) [data-weight]))');
-    // Windows in "own" press mode (Dock, Lens Browser, until their pass) get no weighted press.
+    // A window in "own" press mode (none at present) gets no weighted press.
     const main = readFileSync(join(ROOT, "src/main.tsx"), "utf8");
     expect(main).toMatch(/if \(ownPress\) document\.documentElement\.dataset\.pressMode = "own";\s*else installPress\(\);/);
   });

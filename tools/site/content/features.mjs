@@ -9,6 +9,21 @@ export const REPO = "https://github.com/orionopenwow/LensUI";
 
 export const FEATURES = [
   {
+    id: "ai",
+    title: "Lens Magic",
+    lede: "A little magic across your desktop. Any model. Your PC. No telemetry, ever.",
+    status: "built",
+    clips: ["ai-dock", "approvals"],
+    bullets: [
+      "Helpful everywhere: the Magic orb on the Top Bar, Lens Command, the Magic menu on right-click, Magic snip in Lens Browser and asking from the dock.",
+      "Any model you choose: Claude, OpenAI, Gemini, OpenRouter, Groq or Mistral with your own key, a local model through Ollama or LM Studio, or the built-in offline engine.",
+      "Off until you turn it on and local by default. Every cloud request shows exactly what it would send, and the usage log never stores your text.",
+      "Make it yours with routines (a few plain steps, one press) and skills you can share as SKILL.md files. Risky steps still wait for your OK.",
+    ],
+    docs: ["docs/LENS_MAGIC.md", "docs/AI.md", "docs/MCP.md"],
+    lesson: "ai-privacy",
+  },
+  {
     id: "dock",
     title: "Dock",
     lede: "Six dock styles with the same physics, and search that opens inside the dock.",
@@ -17,7 +32,7 @@ export const FEATURES = [
     bullets: [
       "Floating, Slim, Taskbar (a Windows 11-style bar), Studio, Minimal and Split, on any screen edge.",
       "Optional macOS-style magnification, bounce or jelly launch animations, app labels and a minimise pulse.",
-      "Search spreads out of the magnifier inside the dock. The dock never gets wider and your icons stay visible.",
+      "Search spreads out of the magnifier inside the dock, and your icons stay visible.",
     ],
     docs: ["docs/DOCK_STYLES.md"],
     lesson: "make-it-yours",
@@ -52,16 +67,16 @@ export const FEATURES = [
   },
   {
     id: "living-desktop",
-    title: "Living desktop",
-    lede: "Playground scenes run as your wallpaper. Some are calm, some you can play with.",
+    title: "Moving desktop",
+    lede: "Backdrop Lab looks play as your wallpaper: animated gradients, light and glass.",
     status: "built",
-    clips: ["playground-sand", "playground-ink"],
+    clips: [],
     bullets: [
-      "Falling Sand, Ink, Flow Field, Constellation, Aurora, Rain on Glass, Starfield and Sky Clock, coloured by your theme.",
-      "Click ripples on empty desktop, an idle-mode screensaver and a different scene per workspace.",
-      "Scenes pause when a game or full-screen app is in front, and Calm freezes them into a still picture.",
+      "Lens Nebula, Lagoon, Gallery Beam, Polar Curtain, Moon Sea, Afternoon Wall, Midnight Tiles, Night Drive and more, or one in your theme's colours.",
+      "Make your own in Backdrop Lab: press Inspire, tweak it, then set it live or turn it into a theme.",
+      "Moving wallpapers pause when a window fills the screen or you're on battery, and always rest while battery saver is on.",
     ],
-    docs: ["docs/PLAYGROUND.md"],
+    docs: ["docs/BACKDROP_LAB.md"],
     lesson: "living-desktop",
   },
   {
@@ -100,11 +115,26 @@ export const FEATURES = [
     clips: ["voice"],
     bullets: [
       "Windows, apps, workspaces, themes, volume, timers, the Shelf and questions, with confirm and undo.",
-      "Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. One-click setup of the speech model stays off until its download checksums are pinned.",
+      "Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.",
       "\"Hey Lens\" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.",
     ],
     docs: [],
     lesson: "voice-control",
+  },
+  {
+    id: "mobile",
+    title: "Lens Mobile & gestures",
+    lede: "Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.",
+    status: "built",
+    clips: [],
+    bullets: [
+      "Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.",
+      "Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.",
+      "Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.",
+      "Lens Arcade: three party games for phones, hands or the keyboard.",
+    ],
+    docs: ["docs/MOBILE.md", "docs/GESTURES.md"],
+    lesson: "phone-and-gestures",
   },
   {
     id: "browser",
@@ -115,24 +145,10 @@ export const FEATURES = [
     bullets: [
       "Spaces with their own profiles, vertical tabs that sleep when idle, reader view and picture-in-picture.",
       "YouTube transcripts with timestamps you can click, summarise or add to the Shelf.",
-      "Submit, book, send and delete always ask first. Passwords, payments and CAPTCHAs are never touched.",
+      "Submit, book, send and delete always ask first. Passwords, card numbers and CAPTCHAs are never touched, and paying is blocked unless you allow it for one task.",
     ],
     docs: [],
     lesson: "browser-and-approvals",
-  },
-  {
-    id: "ai",
-    title: "AI helper & approvals",
-    lede: "Off until you turn it on. Local first, Claude when you choose, and nothing happens without your OK.",
-    status: "built",
-    clips: ["ai-dock", "approvals"],
-    bullets: [
-      "An instant offline command engine (no model), your own local model through Ollama or LM Studio, or Claude with your key.",
-      "Every cloud request shows exactly what it would send. The usage log never stores your text.",
-      "Risky steps show a Needs your OK card: what it will click, the details, Deny or hold to approve.",
-    ],
-    docs: ["docs/AI.md", "docs/AI_SURFACES.md", "docs/MCP.md"],
-    lesson: "ai-privacy",
   },
   {
     id: "snip",
@@ -184,7 +200,7 @@ export const TRUST = [
 ];
 
 export const WORKS_ON = [
-  ["Dock, Top Bar, themes, Playground, Command, Shelf", "Windows 10 (1809+) and 11", "Windows 10 (1809+) and 11"],
+  ["Dock, Top Bar, themes, Backdrop Lab, Command, Shelf", "Windows 10 (1809+) and 11", "Windows 10 (1809+) and 11"],
   ["Dark title bars on other apps", "Yes (1809+)", "Yes"],
   ["Window frame colours and rounded corners", "No", "Yes"],
   ["Glass backdrops (Mica / acrylic)", "No", "22H2 and later"],

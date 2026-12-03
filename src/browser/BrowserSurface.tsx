@@ -4,8 +4,11 @@ import {
   ArrowLeft, ArrowRight, Bookmark as BookmarkIcon, BookOpen, Captions, ChevronDown, ChevronUp, Download, ExternalLink, Fingerprint, Globe, History as HistoryIcon, Lock,
   Minus, NotebookPen, PanelLeft, PanelRight, PictureInPicture2, Plus, RotateCw, Search, SlidersHorizontal, Sparkles, Star, X,
 } from "lucide-react";
+import { LensCloud } from "../presence/LensCloud";
 import { glideIn, useLingering, usePresence, type Pose } from "../ui/motion";
 import { useLensState } from "../hooks/useLensState";
+import { useScopedAccent } from "../themes/useScopedAccent";
+import { browserAccentLook, SCHEME_TOKENS } from "./accentLook";
 import { shelfAdd } from "../shelf/contract";
 import { applyDither } from "../style/dither";
 import "../style/dither.css";
@@ -16,7 +19,13 @@ import {
   type Appearance, type ArchivedTab, type BrowserAi, type BrowserView, type Download as Dl, type HistoryEntry, type ImportSource, type MenuEvent,
   EVT_BROWSER_PERMISSION, EVT_BROWSER_PERMISSION_DONE, permissionAnswer, permissionForget, permissionsList, permissionsWaiting,
   type PermissionAnswer, type PermissionAsk, type PermissionKind, type SitePermissions,
+  split as splitCmd, shield as shieldCmd, shieldAllow, type Shield, importRun,
 } from "./api";
+import { ShieldButton, SplitDivider, SplitDropZone, SplitPill } from "./SplitView";
+import { clampRatio, pairFor, splitOf, splitRects, type Rect } from "./split";
+import { TabStrip } from "./TabStrip";
+import { BrowserSetup, type SetupSeed } from "./BrowserSetup";
+import { cssVars, geometry, validStyle } from "./tabModes";
 import { askFor, lateFor, PermissionBar, PermissionTimedOut, SiteStrip } from "./SitePermissions";
 import { AgentPanel, type AgentSeed, type QuickAsk } from "./AgentPanel";
 import { AiPanel } from "./AiPanel";
@@ -34,6 +43,11 @@ import { TranscriptPanel, type TranscriptSeed } from "./TranscriptPanel";
 import "./Browser.css";
 import { oops, quiet } from "./oops";
 import { toastBus } from "../ui/toastBus";
+import { magicCapture } from "./api";
+import { askSummary, gateFor, isMagicEvent, planFor, type MagicEvent, type MagicPlan } from "./magicSnip";
+import { safetyCheck } from "../agentsafe/contract";
+import { snipAnalyze, snipExport } from "../snip/api";
+import { ApprovalCard, requestForProposal, type ApprovalRequest } from "../approval";
 
 type Panel = "ask" | "transcript" | "downloads" | "history" | "bookmarks" | "notes" | "customise" | "import" | "ai" | null;
 
@@ -70,7 +84,18 @@ export interface BrowserInitial {
   perms?: SitePermissions;
   /** Parity: a Lens plan waiting in the sidebar. */
   proposal?: TabProposal;
+  /** Parity: a tab being dragged over the page (split view drop zones). */
+  dragTab?: string;
+  /** Parity: the address bar's ads-and-trackers shield. */
+  shield?: Shield;
+  /** Parity: the stand-in page for the right side of a split. */
+  mockPageRight?: React.ReactNode;
+  /** Parity: the first-open setup, on this step. */
+  setup?: SetupSeed;
 }
+
+/** Parity: where a split's stand-in page sits (the live app places native webviews instead). */
+const mockAt = (r: Rect): React.CSSProperties => ({ left: r.x, width: r.w });
 
 /** `https://host[:port]` of a web page, or "" (mirrors `permissions::origin_of`). */
 function originOf(url: string): string {
@@ -100,6 +125,7 @@ const SUGGEST_ICON: Record<Suggestion["kind"], React.ComponentType<{ size?: numb
 /** Shortcuts the frame handles itself (the page agent forwards the same set while a page has focus). */
 const FRAME_KEYS = new Set([
   "ctrl+l", "ctrl+t", "ctrl+w", "ctrl+f", "ctrl+j", "ctrl+shift+t", "ctrl+d", "ctrl+shift+k", "ctrl+shift+a", "ctrl+tab", "ctrl+shift+tab", "ctrl+h", "ctrl+r",
+  "ctrl+shift+s", "ctrl+shift+x",
   "ctrl+=", "ctrl++", "ctrl+shift++", "ctrl+shift+=", "ctrl+-", "ctrl+shift+_", "ctrl+0", "ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4", "ctrl+5", "ctrl+6", "ctrl+7", "ctrl+8", "ctrl+9",
 ]);
 
@@ -107,7 +133,7 @@ const FRAME_KEYS = new Set([
 function useEnter<T extends HTMLElement>(on: boolean, from: Pose = { y: -4, opacity: 0 }) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
-    if (on) glideIn(ref.current, from, { duration: "fast" });
+    if (on) glideIn(ref.current, from, { duration: "pop" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   return ref;
@@ -137,20 +163,6 @@ const SETTINGS_PANELS: PanelDef[] = [
   ["ai", "AI", Sparkles],
 ];
 
-/** Light/dark tokens for when the browser's own scheme differs from Lens's. */
-const SCHEME_TOKENS: Record<"light" | "dark", Record<string, string>> = {
-  dark: {
-    "--lens-pack-base": "#0a0a0b", "--lens-bg-base": "#0a0a0b", "--lens-bg-surface": "#111113", "--lens-bg-elevated": "#18181b", "--lens-bg-hover": "rgba(255,255,255,.06)",
-    "--lens-fg": "#ededef", "--lens-fg-strong": "#fafafa", "--lens-fg-secondary": "#b4b4b9", "--lens-fg-muted": "#86868c", "--lens-border": "rgba(255,255,255,.08)",
-    "--lens-border-strong": "rgba(255,255,255,.14)", "--lens-on-fg": "#0a0a0b",
-  },
-  light: {
-    "--lens-pack-base": "#f5f5f3", "--lens-bg-base": "#f5f5f3", "--lens-bg-surface": "#fbfbfa", "--lens-bg-elevated": "#ffffff", "--lens-bg-hover": "rgba(0,0,0,.05)",
-    "--lens-fg": "#1c1c1e", "--lens-fg-strong": "#0a0a0b", "--lens-fg-secondary": "#4a4a50", "--lens-fg-muted": "#6e6e75", "--lens-border": "rgba(0,0,0,.08)",
-    "--lens-border-strong": "rgba(0,0,0,.14)", "--lens-on-fg": "#ffffff",
-  },
-};
-
 const TYPEFACES: Record<Appearance["typeface"], string> = {
   lens: "",
   system: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
@@ -173,6 +185,8 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   const [quick, setQuick] = useState<QuickAsk | null>(null);
   const [awaiting, setAwaiting] = useState(initial?.agent?.pending ? 1 : 0);
   const [toast, setToast] = useState<string | null>(null);
+  // Magic snip: a choice the shared safety check wants the person to OK first.
+  const [magicAsk, setMagicAsk] = useState<{ request: ApprovalRequest; run: () => Promise<void> } | null>(null);
   const [downloads, setDownloads] = useState<Dl[]>(initial?.view.downloads ?? []);
   const [recent, setRecent] = useState<HistoryEntry[]>(initial?.history ?? []);
   const [nav, setNav] = useState<NavState>({ ...IDLE_NAV, ...(initial?.nav ?? {}) });
@@ -198,12 +212,22 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   const tab = s?.tabs.find((t) => t.id === s.activeTab) ?? null;
   const url = tab?.url ?? "";
   const appearance: Appearance = { ...DEFAULT_APPEARANCE, ...(s?.settings.appearance ?? {}) };
+  const accentVars = useScopedAccent(browserAccentLook(appearance));
   const ai: BrowserAi = { ...DEFAULT_BROWSER_AI, ...(s?.settings.ai ?? {}) };
   const aiOn = ai.enabled;
   const space = s?.spaces.find((x) => x.id === s.activeSpace);
   const locked = !!space?.locked && !(view?.unlocked ?? []).includes(space.id);
 
   const origin = originOf(url);
+  // Split view: the active tab's pair, the tab being dragged over the page, the page's area.
+  const sp = splitOf(s, tab?.id);
+  const [dragTab, setDragTab] = useState<string | null>(initial?.dragTab ?? null);
+  const [area, setArea] = useState<Rect>({ x: 0, y: 0, w: 0, h: 0 });
+  const [ratio, setRatio] = useState<number | null>(null);
+  const shownSplit = sp ? { ...sp, ratio: ratio ?? sp.ratio } : null;
+  const ratioFrame = useRef(0);
+  // The address bar's ads-and-trackers shield.
+  const [shieldState, setShield] = useState<Shield | null>(initial?.shield ?? null);
   const ask = askFor(asks, tab?.id);
   // Requests that timed out unanswered (Lens blocked them): said once on their tab.
   const [late, setLate] = useState<PermissionAsk[]>(initial?.late ?? []);
@@ -257,6 +281,8 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   // The sidebar's look, and Lens acting on tabs: every plan is shown in the sidebar first and only
   // applied from its Apply button (Summarise changes nothing, it opens the Ask panel).
   const sidePrefs = sidebarPrefs(appearance.sidebar, DEFAULT_SIDEBAR, SIDEBAR_WIDTH);
+  // Lens home: Lens chat lives in the sidebar, so "Ask" opens the sidebar instead of the side panel.
+  const homeChat = !!sidePrefs.home && sidePrefs.mode === "full" && appearance.tabsLayout !== "horizontal";
   const proposeRef = useRef<(k: TabActionKind) => void>(() => {});
   proposeRef.current = (k) => {
     if (!s) return;
@@ -317,6 +343,10 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   useEffect(() => {
     if (!aiOn && (panel === "ask" || panel === "transcript")) setPanel(null);
   }, [aiOn, panel]);
+  // Lens home: anything that opens Ask opens the sidebar, where Lens chat lives.
+  useEffect(() => {
+    if (homeChat && panel === "ask") { setPanel(null); setSideOpen(true); }
+  }, [homeChat, panel]);
 
   useEffect(() => {
     if (!live) return;
@@ -360,19 +390,41 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
     const el = pageRef.current;
     const send = () => {
       const r = el.getBoundingClientRect();
+      setArea({ x: r.left, y: r.top, w: r.width, h: r.height });
       void setViewport(r.left, r.top, r.width, r.height).catch(quiet);
     };
     const ro = new ResizeObserver(send);
     ro.observe(el);
     send();
     return () => ro.disconnect();
-  }, [live, panelP.mounted, sideOpen, find, view?.glance, appearance.tabsLayout, glanceSummary, sidePrefs.side, sidePrefs.mode, sidePrefs.width]);
+  }, [live, panelP.mounted, sideOpen, find, view?.glance, appearance.tabsLayout, appearance.tabStyle, appearance.density, glanceSummary, sidePrefs.side, sidePrefs.mode, sidePrefs.width]);
+
+  useLayoutEffect(() => {
+    if (live || !pageRef.current) return;
+    const r = pageRef.current.getBoundingClientRect();
+    setArea({ x: r.left, y: r.top, w: r.width, h: r.height });
+  }, [live, panelP.mounted, sideOpen]);
+
+  // The shield's count, while a page is showing.
+  useEffect(() => {
+    if (!live || !tab) return;
+    let gone = false;
+    const read = () => void shieldCmd(tab.id).then((x) => { if (!gone) setShield(x); }).catch(quiet);
+    read();
+    const id = window.setInterval(() => document.visibilityState === "visible" && read(), 1500);
+    return () => { gone = true; window.clearInterval(id); };
+  }, [live, tab?.id, tab?.url]);
 
   // The page draws above the frame UI, so hide it while suggestions, the new-tab page or an
   // error page are showing.
   // The icon stack's Lens menu and plan float over the page, so the page hides while they show.
   const [stackPop, setStackPop] = useState(false);
-  const overlay = rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
+  // A horizontal strip's folder or space list is open over the page.
+  const [stripPop, setStripPop] = useState(false);
+  // First open (or "Run setup again" in Settings): the setup covers the frame until Done or Skip.
+  const [setupDismissed, setSetupDismissed] = useState(false);
+  const setupOpen = !setupDismissed && (live ? !!view && view.state.settings.setupSeen === false : !!initial?.setup);
+  const overlay = !!magicAsk || setupOpen || !!dragTab || stripPop || rows.length > 0 || crashed || startOpen || !!nav.error || !!reader || (sideOpen && sidePrefs.mode === "stack" && (stackPop || !!proposal));
   useEffect(() => {
     if (live) void setOverlay(overlay).catch(quiet);
   }, [overlay, live]);
@@ -492,7 +544,9 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           void historyNav("forward").catch(oops("go forward"));
           break;
         case "esc":
-          if (reader) setReader(null);
+          window.speechSynthesis?.cancel();
+          if (magicAsk) setMagicAsk(null);
+          else if (reader) setReader(null);
           else if (startOpen && tab) setStartOpen(false);
           else if (nav.loading) void historyNav("stop").then(() => setNav((n) => ({ ...n, loading: false }))).catch(oops("stop loading"));
           break;
@@ -533,6 +587,13 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           setSideOpen(true);
           setFindSignal((n) => n + 1);
           break;
+        case "ctrl+shift+s":
+          // Split the active tab with the most recent other tab, or close the split.
+          if (tab) void apply(splitOf(s, tab.id) ? splitCmd("close", { tab: tab.id }) : splitCmd("with", { tab: tab.id }));
+          break;
+        case "ctrl+shift+x":
+          if (tab && splitOf(s, tab.id)) void apply(splitCmd("swap", { tab: tab.id }));
+          break;
         default: {
           const n = /^ctrl\+([1-9])$/.exec(k);
           const id = n && s ? tabAt(s, Number(n[1])) : null;
@@ -540,12 +601,93 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         }
       }
     },
-    [tab, apply, aiOn, s, startOpen, nav.loading, zoomTo, reload, reader]
+    [tab, apply, aiOn, s, startOpen, nav.loading, zoomTo, reload, reader, magicAsk]
+  );
+
+  // Magic snip (hold the right button on a page, drag over anything): run the person's choice.
+  const execMagic = useCallback(
+    async (ev: MagicEvent, plan: MagicPlan) => {
+      switch (plan.type) {
+        case "copy":
+          await navigator.clipboard.writeText(plan.text);
+          return flash(plan.toast);
+        case "ai":
+          if (!aiOn) return flash("Turn on the AI helper to use this");
+          setPanel("ask");
+          setQuick({ prompt: plan.prompt, selection: plan.selection, url: ev.url, title: ev.title, page: plan.page });
+          return;
+        case "capture": {
+          const info = await magicCapture(ev.magic.rect, ev.magic.dpr, plan.mode);
+          if (plan.mode !== "capture" || !info) return plan.toast ? flash(plan.toast) : undefined;
+          if (plan.then === "ocr") {
+            const a = await snipAnalyze(info.id);
+            const text = a.ocr?.text?.trim() ?? "";
+            if (!text) return flash(a.error || "No text found in this area");
+            await navigator.clipboard.writeText(text);
+            return flash(plan.toast ?? "Copied the text");
+          }
+          const action = plan.then === "copy" || plan.then === "pin" || plan.then === "save" || plan.then === "shelf" ? plan.then : "copy";
+          const r = await snipExport({ id: info.id, png: info.png, action, title: ev.title, tags: action === "shelf" ? ["magic", ev.magic.kind] : undefined });
+          return flash(r.ok ? plan.toast ?? r.message : r.message);
+        }
+        case "shelf":
+          await shelfAdd(plan.item);
+          return flash(plan.toast);
+        case "open": {
+          const r = await navigate(plan.url, true);
+          if (r.view) setView(r.view);
+          return;
+        }
+        case "glance":
+          return void openGlance(plan.url);
+        case "panel":
+          if (aiOn && ai.transcripts) setPanel("transcript");
+          else flash("Turn on transcripts in the AI helper settings");
+          return;
+        case "speak": {
+          const synth = window.speechSynthesis;
+          if (!synth) return flash("Read aloud isn't available here");
+          synth.cancel();
+          const u = new SpeechSynthesisUtterance(plan.text);
+          if (ev.magic.lang) u.lang = ev.magic.lang;
+          synth.speak(u);
+          return flash("Reading aloud. Press Esc in Lens Browser to stop.");
+        }
+        case "page":
+        case "none":
+          return flash(plan.toast);
+      }
+    },
+    [aiOn, ai.transcripts, openGlance]
+  );
+
+  const runMagic = useCallback(
+    async (ev: MagicEvent) => {
+      const id = ev.action.slice("magic:".length);
+      const plan = planFor(id, ev, { userLang: navigator.language || "en", searchUrl: s?.settings.searchUrl ?? "" });
+      const run = () => execMagic(ev, plan).catch((e) => flash(String(e)));
+      // Every choice passes the shared safety check first. If the check can't run, nothing runs.
+      let verdict: Awaited<ReturnType<typeof safetyCheck>>;
+      try {
+        verdict = await safetyCheck(gateFor(id, ev, plan));
+      } catch (e) {
+        return flash(`Lens couldn't check this step, so it didn't run (${String(e)})`);
+      }
+      if (verdict.verdict === "block") return flash(verdict.reasons[0]?.detail || "Lens stopped this step");
+      if (verdict.verdict === "ask") {
+        const request = requestForProposal({ call_id: `magic-${ev.at}-${id}`, tool: "magic_snip", summary: askSummary(id, ev, plan), risk: "low", safety: verdict.reasons });
+        setMagicAsk({ request: { ...request, source: "Magic snip", preview: { ...request.preview, holdToConfirm: verdict.holdToConfirm } }, run });
+        return;
+      }
+      await run();
+    },
+    [execMagic, s?.settings.searchUrl]
   );
 
   const onMenu = useCallback(
     async (ev: MenuEvent) => {
       if (ev.action === "key") return combo((ev as MenuEvent & { key: string }).key);
+      if (isMagicEvent(ev)) return runMagic(ev);
       if (ev.action === "glance") return void openGlance(ev.linkUrl);
       if (ev.action.startsWith("mark:")) {
         // In-page Lens marks (docs/IN_PAGE_LENS.md). Copies happen in the page; these need Lens.
@@ -604,7 +746,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           return;
       }
     },
-    [combo, openGlance, aiOn, ai.transcripts]
+    [combo, openGlance, aiOn, ai.transcripts, runMagic]
   );
 
   // Collect Lens right-click choices and shortcuts from the active page. Repeated failures from a
@@ -686,26 +828,144 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
   const findStep = (back: boolean) => find && void findInPage(find, back).then(setFindInfo).catch(oops("search the page"));
   const crumbs = breadcrumb(url);
   const zoom = tab?.zoom ?? 1;
-  const pagePanels = PAGE_PANELS.filter(([id]) => (id === "ask" ? aiOn : id === "transcript" ? aiOn && ai.transcripts : true));
+  const pagePanels = PAGE_PANELS.filter(([id]) => (id === "ask" ? aiOn && !homeChat : id === "transcript" ? aiOn && ai.transcripts : true));
   const inSettings = panel === "customise" || panel === "import" || panel === "ai";
   const panelTabs = inSettings ? SETTINGS_PANELS : pagePanels;
   const horizontal = appearance.tabsLayout === "horizontal";
+  // Tab position and style decide the top chrome (tabModes.ts); the page's rectangle follows.
+  const tabStyle = validStyle(appearance.tabStyle);
+  const geo = geometry(horizontal ? "horizontal" : "vertical", tabStyle, appearance.density);
   const schemeVars = appearance.scheme === "auto" ? {} : SCHEME_TOKENS[appearance.scheme];
   const rootStyle = {
     ...schemeVars,
     ...(appearance.accent ? { "--lens-accent": appearance.accent } : {}),
+    // The browser's own accent and scheme feed the accent tokens; never the raw --lens-accent.
+    ...accentVars,
     ...(TYPEFACES[appearance.typeface] ? { "--lens-font": TYPEFACES[appearance.typeface] } : {}),
     "--lb-side": `${sidePrefs.mode === "stack" ? 56 : sidePrefs.width}px`,
+    ...cssVars(geo),
   } as React.CSSProperties;
   const sleeping = s.tabs.filter((t) => t.life === "sleeping" && !t.archivedMs).length;
   const audible = s.tabs.find((t) => t.audible && t.spaceId === s.activeSpace && t.id !== s.activeTab);
-  const spaceTabs = s.tabs.filter((t) => t.spaceId === s.activeSpace && !t.archivedMs).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.order - b.order);
+
+  // The address box: in the toolbar, or (merged tabs) in place of the open tab.
+  const addressBox = (
+    <div className={`lb-addr${editing ? " is-editing" : ""}`}>
+      {editing ? (
+        <>
+          <Search size={14} className="lb-dim" />
+          <input
+            ref={addrRef}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            onBlur={() => window.setTimeout(() => { setEditing(false); setSuggest([]); }, 120)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                if (active && sel > 0) pick(active, e.altKey || e.ctrlKey);
+                else void go(address, e.altKey || e.ctrlKey);
+              }
+              if (e.key === "ArrowDown" && rows.length) { e.preventDefault(); setSel((i) => (i + 1) % rows.length); }
+              if (e.key === "ArrowUp" && rows.length) { e.preventDefault(); setSel((i) => (i - 1 + rows.length) % rows.length); }
+              if (e.key === "Tab" && !e.shiftKey && active?.url && sel > 0) { e.preventDefault(); setAddress(active.url); }
+              if (e.key === "Escape") { setEditing(false); setSuggest([]); if (tab) setStartOpen(false); }
+            }}
+            placeholder={aiOn && ai.askInAddressBar ? "Search, enter an address, or start with ask" : "Search or enter an address"}
+            aria-label="Address"
+            role="combobox"
+            aria-expanded={rows.length > 0}
+            aria-controls="lb-suggest"
+            aria-autocomplete="list"
+            aria-activedescendant={active ? `lb-sg-${rows.indexOf(active)}` : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            autoFocus
+          />
+          {showKind ? <Key k={showKind.kind === "ask" ? "Ask ⏎" : showKind.kind === "url" ? "Go ⏎" : "Search ⏎"} /> : null}
+        </>
+      ) : (
+        <button data-weight="light" className="lb-addr-view" onClick={() => { setAddress(url); setEditing(true); window.setTimeout(() => addrRef.current?.select(), 0); }} aria-label="Edit address">
+          {tab ? <Avatar url={url} title={tab.title} size={14} /> : null}
+          <span className="lb-crumbs">
+            {crumbs.map((c, i) => (
+              <React.Fragment key={i}>
+                {i ? <span className="lb-crumb-sep">/</span> : null}
+                <span className={i === 0 ? "lb-crumb-host" : "lb-crumb"}>{c}</span>
+              </React.Fragment>
+            ))}
+          </span>
+        </button>
+      )}
+      {!editing && tab && origin ? (
+        <button data-weight="medium" className={`lb-icon-btn sm${siteOpen ? " is-on" : ""}`} aria-label={`Site permissions for ${hostOf(url)}`} aria-expanded={siteOpen} onClick={() => setSiteOpen((o) => !o)}>
+          <SlidersHorizontal size={13} />
+        </button>
+      ) : null}
+      {!editing && tab && shieldState ? (
+        <ShieldButton
+          shield={shieldState}
+          onToggle={() => {
+            const next = !shieldState.allowed;
+            setShield({ ...shieldState, allowed: next, blocked: next ? 0 : shieldState.blocked });
+            if (live) void shieldAllow(shieldState.site, next).then(setShield).catch(oops("change blocking for this site"));
+            flash(next ? `Ads and trackers allowed on ${shieldState.site}` : `Lens blocks ads and trackers on ${shieldState.site} again`);
+          }}
+        />
+      ) : null}
+      {!editing && tab ? (
+        <button data-weight="medium" className={`lb-icon-btn sm${view.bookmarked ? " is-on" : ""}`} aria-label={view.bookmarked ? "Remove bookmark" : "Bookmark"} onClick={() => combo("ctrl+d")}>
+          <Star size={14} fill={view.bookmarked ? "currentColor" : "none"} />
+        </button>
+      ) : null}
+      {rows.length ? (
+        <ul className="lb-suggest" role="listbox" id="lb-suggest" aria-label="Suggestions" ref={suggestRef}>
+          {rows.map((r, i) => {
+            const Icon = SUGGEST_ICON[r.kind];
+            const on = r === active;
+            return (
+              <li data-weight="light" key={r.key} id={`lb-sg-${i}`} role="option" aria-selected={on} className={on ? "is-on" : undefined} onMouseEnter={() => setSel(i)} onMouseDown={(e) => { e.preventDefault(); pick(r, e.ctrlKey || e.metaKey); }}>
+                {r.url && r.kind !== "url" ? <Avatar url={r.url} title={r.title} size={14} /> : <Icon size={14} className="lb-dim" />}
+                <span className="lb-tab-title">{r.title}</span>
+                <span className="lb-mono lb-dim">{r.detail}</span>
+                {on ? <Key k={r.kind === "tab" ? "Switch ⏎" : r.kind === "ask" ? "Ask ⏎" : r.kind === "search" ? "Search ⏎" : "Go ⏎"} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+
+  const strip = horizontal ? (
+    <TabStrip
+      state={s}
+      style={tabStyle}
+      addressSlot={geo.merged ? addressBox : undefined}
+      ai={aiOn}
+      onActivate={(id) => { setStartOpen(false); void apply(tabActivate(id)); }}
+      onClose={(id) => void apply(tabClose(id))}
+      onNewTab={() => combo("ctrl+t")}
+      onSpace={(id) => void apply(spaceSwitch(id))}
+      onPopover={setStripPop}
+      onDragTab={setDragTab}
+    />
+  ) : null;
+
+  const agentPanel = (
+    <AgentPanel
+      seed={initial?.agent}
+      quick={quick}
+      onAwaiting={setAwaiting}
+      now={initial?.now}
+      acting={tab ? { tabId: tab.id, url: tab.url, title: tab.title, kept: Math.max(0, view.live.length - 1) } : null}
+      onOpenUrl={(u) => void go(u, true)}
+    />
+  );
 
   return (
     <div
       ref={rootRef}
       data-guide-id="browser"
-      className={`lb-root${sideOpen && !horizontal ? "" : " no-side"}${shown ? " has-panel" : ""} lb-${appearance.density}${appearance.scheme === "auto" ? "" : ` lb-scheme-${appearance.scheme}`}${sidePrefs.side === "right" ? " lb-side-right" : ""}${sidePrefs.mode === "stack" ? " lb-side-stack" : ""}`}
+      className={`lb-root${sideOpen && !horizontal ? "" : " no-side"}${shown ? " has-panel" : ""} lb-${appearance.density}${appearance.scheme === "auto" ? "" : ` lb-scheme-${appearance.scheme}`}${sidePrefs.side === "right" ? " lb-side-right" : ""}${sidePrefs.mode === "stack" ? " lb-side-stack" : ""}${appearance.tabTint ? " lb-tint" : ""}`}
       style={rootStyle}
       data-lb-scheme={appearance.scheme}
     >
@@ -745,157 +1005,73 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
           onApplyProposal={() => void applyPlan()}
           findSignal={findSignal}
           onPopover={setStackPop}
+          onDragTab={setDragTab}
           onLock={() => space && void spaceLock(space.id, !space.locked).then(() => browserState().then(setView)).catch((e) => flash(String(e)))}
           onSettings={() => setPanel(inSettings ? null : "customise")}
+          chat={homeChat && aiOn ? agentPanel : undefined}
         />
       ) : null}
 
       <main className="lb-main">
-        <header className="lb-top" data-tauri-drag-region>
+        {horizontal && geo.rows[0] === "strip" ? strip : null}
+        <header className={`lb-top lb-top-${geo.mode}`} data-tauri-drag-region>
           {sideOpen && !horizontal ? null : (
-            <button className="lb-icon-btn" aria-label="Show sidebar" onClick={() => { setSideOpen(true); if (horizontal) saveSettings({ appearance: { ...appearance, tabsLayout: "vertical" } }); }}>
-              <PanelLeft size={16} />
+            <button data-weight="medium" className={`lb-icon-btn${homeChat ? " lb-orb-btn" : ""}`} aria-label={homeChat ? "Show Lens sidebar" : "Show sidebar"} onClick={() => { setSideOpen(true); if (horizontal) saveSettings({ appearance: { ...appearance, tabsLayout: "vertical" } }); }}>
+              {homeChat ? <span className="lb-orb"><LensCloud /></span> : <PanelLeft size={16} />}
             </button>
           )}
-          <button className="lb-icon-btn" aria-label="Back" disabled={!nav.canBack} onClick={() => combo("alt+left")}><ArrowLeft size={16} /></button>
-          <button className="lb-icon-btn" aria-label="Forward" disabled={!nav.canForward} onClick={() => combo("alt+right")}><ArrowRight size={16} /></button>
+          <button data-weight="medium" className="lb-icon-btn" aria-label="Back" disabled={!nav.canBack} onClick={() => combo("alt+left")}><ArrowLeft size={16} /></button>
+          <button data-weight="medium" className="lb-icon-btn" aria-label="Forward" disabled={!nav.canForward} onClick={() => combo("alt+right")}><ArrowRight size={16} /></button>
           {nav.loading ? (
-            <button className="lb-icon-btn" aria-label="Stop loading" onClick={() => combo("esc")}><X size={15} /></button>
+            <button data-weight="medium" className="lb-icon-btn" aria-label="Stop loading" onClick={() => combo("esc")}><X size={15} /></button>
           ) : (
-            <button className="lb-icon-btn" aria-label="Reload" disabled={!tab} onClick={reload}><RotateCw size={15} /></button>
+            <button data-weight="medium" className="lb-icon-btn" aria-label="Reload" disabled={!tab} onClick={reload}><RotateCw size={15} /></button>
           )}
 
-          <div className={`lb-addr${editing ? " is-editing" : ""}`}>
-            {editing ? (
-              <>
-                <Search size={14} className="lb-dim" />
-                <input
-                  ref={addrRef}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  onBlur={() => window.setTimeout(() => { setEditing(false); setSuggest([]); }, 120)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      if (active && sel > 0) pick(active, e.altKey || e.ctrlKey);
-                      else void go(address, e.altKey || e.ctrlKey);
-                    }
-                    if (e.key === "ArrowDown" && rows.length) { e.preventDefault(); setSel((i) => (i + 1) % rows.length); }
-                    if (e.key === "ArrowUp" && rows.length) { e.preventDefault(); setSel((i) => (i - 1 + rows.length) % rows.length); }
-                    if (e.key === "Tab" && !e.shiftKey && active?.url && sel > 0) { e.preventDefault(); setAddress(active.url); }
-                    if (e.key === "Escape") { setEditing(false); setSuggest([]); if (tab) setStartOpen(false); }
-                  }}
-                  placeholder={aiOn && ai.askInAddressBar ? "Search, enter an address, or start with ask" : "Search or enter an address"}
-                  aria-label="Address"
-                  role="combobox"
-                  aria-expanded={rows.length > 0}
-                  aria-controls="lb-suggest"
-                  aria-autocomplete="list"
-                  aria-activedescendant={active ? `lb-sg-${rows.indexOf(active)}` : undefined}
-                  autoComplete="off"
-                  spellCheck={false}
-                  autoFocus
-                />
-                {showKind ? <Key k={showKind.kind === "ask" ? "Ask ⏎" : showKind.kind === "url" ? "Go ⏎" : "Search ⏎"} /> : null}
-              </>
-            ) : (
-              <button className="lb-addr-view" onClick={() => { setAddress(url); setEditing(true); window.setTimeout(() => addrRef.current?.select(), 0); }} aria-label="Edit address">
-                {tab ? <Avatar url={url} title={tab.title} size={14} /> : null}
-                <span className="lb-crumbs">
-                  {crumbs.map((c, i) => (
-                    <React.Fragment key={i}>
-                      {i ? <span className="lb-crumb-sep">/</span> : null}
-                      <span className={i === 0 ? "lb-crumb-host" : "lb-crumb"}>{c}</span>
-                    </React.Fragment>
-                  ))}
-                </span>
-              </button>
-            )}
-            {!editing && tab && origin ? (
-              <button className={`lb-icon-btn sm${siteOpen ? " is-on" : ""}`} aria-label={`Site permissions for ${hostOf(url)}`} aria-expanded={siteOpen} onClick={() => setSiteOpen((o) => !o)}>
-                <SlidersHorizontal size={13} />
-              </button>
-            ) : null}
-            {!editing && tab ? (
-              <button className={`lb-icon-btn sm${view.bookmarked ? " is-on" : ""}`} aria-label={view.bookmarked ? "Remove bookmark" : "Bookmark"} onClick={() => combo("ctrl+d")}>
-                <Star size={14} fill={view.bookmarked ? "currentColor" : "none"} />
-              </button>
-            ) : null}
-            {rows.length ? (
-              <ul className="lb-suggest" role="listbox" id="lb-suggest" aria-label="Suggestions" ref={suggestRef}>
-                {rows.map((r, i) => {
-                  const Icon = SUGGEST_ICON[r.kind];
-                  const on = r === active;
-                  return (
-                    <li key={r.key} id={`lb-sg-${i}`} role="option" aria-selected={on} className={on ? "is-on" : undefined} onMouseEnter={() => setSel(i)} onMouseDown={(e) => { e.preventDefault(); pick(r, e.ctrlKey || e.metaKey); }}>
-                      {r.url && r.kind !== "url" ? <Avatar url={r.url} title={r.title} size={14} /> : <Icon size={14} className="lb-dim" />}
-                      <span className="lb-tab-title">{r.title}</span>
-                      <span className="lb-mono lb-dim">{r.detail}</span>
-                      {on ? <Key k={r.kind === "tab" ? "Switch ⏎" : r.kind === "ask" ? "Ask ⏎" : r.kind === "search" ? "Search ⏎" : "Go ⏎"} /> : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-          </div>
+          {geo.merged ? null : addressBox}
+          {geo.inline ? strip : null}
 
           {Math.abs(zoom - 1) > 0.01 ? (
             <span className="lb-zoom" role="group" aria-label="Zoom">
-              <button className="lb-icon-btn sm" aria-label="Zoom out" onClick={() => zoomTo(zoomStep(zoom, -1))}><Minus size={12} /></button>
-              <button className="lb-zoom-val lb-mono" aria-label={`Zoom ${zoomPct}%. Reset to 100%`} onClick={() => zoomTo(1)}>{zoomPct}%</button>
-              <button className="lb-icon-btn sm" aria-label="Zoom in" onClick={() => zoomTo(zoomStep(zoom, 1))}><Plus size={12} /></button>
+              <button data-weight="medium" className="lb-icon-btn sm" aria-label="Zoom out" onClick={() => zoomTo(zoomStep(zoom, -1))}><Minus size={12} /></button>
+              <button data-weight="medium" className="lb-zoom-val lb-mono" aria-label={`Zoom ${zoomPct}%. Reset to 100%`} onClick={() => zoomTo(1)}>{zoomPct}%</button>
+              <button data-weight="medium" className="lb-icon-btn sm" aria-label="Zoom in" onClick={() => zoomTo(zoomStep(zoom, 1))}><Plus size={12} /></button>
             </span>
           ) : null}
           {downloads.length ? (
-            <button className={`lb-icon-btn lb-tray${panel === "downloads" ? " is-on" : ""}`} aria-label={running ? `Downloads: ${running} running` : "Downloads"} onClick={() => setPanel(panel === "downloads" ? null : "downloads")}>
+            <button data-weight="medium" className={`lb-icon-btn lb-tray${panel === "downloads" ? " is-on" : ""}`} aria-label={running ? `Downloads: ${running} running` : "Downloads"} onClick={() => setPanel(panel === "downloads" ? null : "downloads")}>
               <Download size={15} />
               {running ? <span className="lb-tray-n" aria-hidden>{running}</span> : null}
             </button>
           ) : null}
+          {tab && shownSplit ? (
+            <SplitPill
+              split={shownSplit}
+              tabs={s.tabs}
+              active={tab.id}
+              onActivate={(id) => void apply(tabActivate(id))}
+              onSwap={() => void apply(splitCmd("swap", { tab: tab.id }))}
+              onClose={() => void apply(splitCmd("close", { tab: tab.id }))}
+            />
+          ) : null}
           {tab && !showStart ? (
-            <button className={`lb-icon-btn${reader ? " is-on" : ""}`} aria-label={reader ? "Close reader view" : "Reader view"} aria-pressed={!!reader} onClick={() => void toggleReader()}>
+            <button data-weight="medium" className={`lb-icon-btn${reader ? " is-on" : ""}`} aria-label={reader ? "Close reader view" : "Reader view"} aria-pressed={!!reader} onClick={() => void toggleReader()}>
               <BookOpen size={15} />
             </button>
           ) : null}
-          <button className="lb-icon-btn" aria-label={live && !nav.hasVideo ? "Picture in picture (no video on this page)" : "Picture in picture"} disabled={live && !nav.hasVideo} onClick={() => void pip().then((ok) => { if (!ok) flash("This page doesn't allow picture in picture"); }).catch(oops("start picture in picture"))}><PictureInPicture2 size={15} /></button>
+          <button data-weight="medium" className="lb-icon-btn" aria-label={live && !nav.hasVideo ? "Picture in picture (no video on this page)" : "Picture in picture"} disabled={live && !nav.hasVideo} onClick={() => void pip().then((ok) => { if (!ok) flash("This page doesn't allow picture in picture"); }).catch(oops("start picture in picture"))}><PictureInPicture2 size={15} /></button>
           {aiOn && awaiting ? (
-            <button className="lb-approve-pill" onClick={() => setPanel("ask")}>
+            <button data-weight="medium" className="lb-approve-pill" onClick={() => setPanel("ask")}>
               <Sparkles size={12} /> Approve {awaiting} action{awaiting > 1 ? "s" : ""} <Key k="Ctrl J" />
             </button>
           ) : null}
-          <button className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn ? "ask" : "bookmarks")}>
+          <button data-weight="medium" className={`lb-icon-btn${panel ? " is-on" : ""}`} aria-label={panel ? "Hide side panel" : "Show side panel"} onClick={() => setPanel(panel ? null : aiOn && !homeChat ? "ask" : "bookmarks")}>
             <PanelRight size={15} />
           </button>
           {nav.loading ? <span className="lb-loadbar" role="status" aria-label="Loading page" /> : null}
         </header>
 
-        {horizontal ? (
-          <div className="lb-hstrip" role="tablist" aria-label="Tabs">
-            {spaceTabs.map((t) => (
-              <div
-                key={t.id}
-                role="tab"
-                tabIndex={t.id === s.activeTab ? 0 : -1}
-                aria-selected={t.id === s.activeTab}
-                className={`lb-htab${t.id === s.activeTab ? " is-active" : ""}${t.life === "sleeping" ? " is-sleeping" : ""}`}
-                onClick={() => void apply(tabActivate(t.id))}
-                onAuxClick={(e) => e.button === 1 && void apply(tabClose(t.id))}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void apply(tabActivate(t.id)); }
-                  if (e.key === "Delete") void apply(tabClose(t.id));
-                  const to = e.key === "ArrowRight" ? e.currentTarget.nextElementSibling : e.key === "ArrowLeft" ? e.currentTarget.previousElementSibling : null;
-                  if (to instanceof HTMLElement && to.getAttribute("role") === "tab") to.focus();
-                }}
-              >
-                <Avatar url={t.url} title={t.title} size={14} />
-                <span className="lb-tab-title">{t.title || hostOf(t.url)}</span>
-                {t.badge === "approve" && aiOn ? <span className="lb-pill">approve</span> : null}
-                <button className="lb-icon-btn sm lb-tab-x" aria-label={`Close ${t.title || hostOf(t.url)}`} onClick={(e) => { e.stopPropagation(); void apply(tabClose(t.id)); }}><X size={11} /></button>
-              </div>
-            ))}
-            <button className="lb-icon-btn sm" aria-label="New tab" onClick={() => combo("ctrl+t")}><Plus size={13} /></button>
-          </div>
-        ) : null}
+        {horizontal && geo.rows[1] === "strip" ? strip : null}
 
         {find !== null ? (
           <div className="lb-find" ref={findRef} role="search">
@@ -915,7 +1091,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               <>
                 <span className="lb-mono lb-dim">no matches</span>
                 {aiOn ? (
-                  <button className="lb-chip" onClick={() => { setPanel("ask"); setQuick({ prompt: `This page doesn't contain the words "${find}". Answer what I'm looking for from the page: ${find}`, url, page: true }); }}>
+                  <button data-weight="light" className="lb-chip" onClick={() => { setPanel("ask"); setQuick({ prompt: `This page doesn't contain the words "${find}". Answer what I'm looking for from the page: ${find}`, url, page: true }); }}>
                     <Sparkles size={12} /> Ask about this page <Key k="⏎" />
                   </button>
                 ) : null}
@@ -923,9 +1099,9 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
             ) : (
               <span className="lb-mono lb-dim" aria-live="polite">{find && findInfo ? `${findInfo.total} found` : ""}</span>
             )}
-            <button className="lb-icon-btn sm" aria-label="Previous match" disabled={!find || !findInfo?.total} onClick={() => findStep(true)}><ChevronUp size={13} /></button>
-            <button className="lb-icon-btn sm" aria-label="Next match" disabled={!find || !findInfo?.total} onClick={() => findStep(false)}><ChevronDown size={13} /></button>
-            <button className="lb-icon-btn sm" aria-label="Close find" onClick={() => { setFind(null); setFindInfo(null); }}><X size={12} /></button>
+            <button data-weight="medium" className="lb-icon-btn sm" aria-label="Previous match" disabled={!find || !findInfo?.total} onClick={() => findStep(true)}><ChevronUp size={13} /></button>
+            <button data-weight="medium" className="lb-icon-btn sm" aria-label="Next match" disabled={!find || !findInfo?.total} onClick={() => findStep(false)}><ChevronDown size={13} /></button>
+            <button data-weight="medium" className="lb-icon-btn sm" aria-label="Close find" onClick={() => { setFind(null); setFindInfo(null); }}><X size={12} /></button>
           </div>
         ) : null}
 
@@ -934,11 +1110,11 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
             <span className="lb-ok-tag"><ExternalLink size={13} /> Glance</span>
             <span className="lb-mono lb-dim">{hostOf(view.glance)}</span>
             {aiOn && ai.pageSummaries && glanceSummary === null ? (
-              <button className="lb-chip" onClick={() => void glanceSummarise(setGlanceSummary)}><Sparkles size={12} /> 5-second summary <Key k="S" /></button>
+              <button data-weight="light" className="lb-chip" onClick={() => void glanceSummarise(setGlanceSummary)}><Sparkles size={12} /> 5-second summary <Key k="S" /></button>
             ) : null}
             <span className="lb-push" />
-            <button className="lb-btn lb-btn-sm lb-btn-primary" onClick={() => void glance("promote").catch((e) => flash(String(e)))}>Open as tab <Key k="⏎" /></button>
-            <button className="lb-btn lb-btn-sm" onClick={() => { setGlanceSummary(null); void glance("close").catch(quiet); }}>Close <Key k="Esc" /></button>
+            <button data-weight="heavy" className="lb-btn lb-btn-sm lb-btn-primary" onClick={() => void glance("promote").catch((e) => flash(String(e)))}>Open as tab <Key k="⏎" /></button>
+            <button data-weight="medium" className="lb-btn lb-btn-sm" onClick={() => { setGlanceSummary(null); void glance("close").catch(quiet); }}>Close <Key k="Esc" /></button>
             {glanceSummary ? <p className="lb-glance-sum">{glanceSummary}</p> : null}
           </div>
         ) : null}
@@ -966,7 +1142,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               <Lock size={22} />
               <h1>{space?.name} is locked</h1>
               <p className="lb-dim">Its tabs stay hidden until you unlock it.</p>
-              <button className="lb-btn lb-btn-primary" onClick={() => space && void spaceLock(space.id, false).then((how) => { if (how === "unavailable") flash("Windows Hello isn't set up, so this space only hides its tabs."); return browserState().then(setView); }).catch((e) => flash(String(e)))}>
+              <button data-weight="heavy" className="lb-btn lb-btn-primary" onClick={() => space && void spaceLock(space.id, false).then((how) => { if (how === "unavailable") flash("Windows Hello isn't set up, so this space only hides its tabs."); return browserState().then(setView); }).catch((e) => flash(String(e)))}>
                 <Fingerprint size={14} /> Unlock with Windows Hello <Key k="⏎" />
               </button>
             </div>
@@ -974,7 +1150,7 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
             <div className="lb-start lens-dither lens-dither-vignette">
               <h1>This tab stopped responding</h1>
               <p className="lb-dim">{hostOf(url)} crashed or froze. Your other tabs are fine.</p>
-              <button className="lb-btn lb-btn-primary" onClick={() => { setCrashed(false); failures.current = 0; void historyNav("reload").catch(oops("reload the page")); }}>
+              <button data-weight="heavy" className="lb-btn lb-btn-primary" onClick={() => { setCrashed(false); failures.current = 0; void historyNav("reload").catch(oops("reload the page")); }}>
                 <RotateCw size={14} /> Reload <Key k="⏎" />
               </button>
             </div>
@@ -1013,10 +1189,46 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
               onReopen={() => { setStartOpen(false); void apply(reopenClosed()); }}
               onImport={() => setPanel("import")}
               onHistory={() => setPanel("history")}
+              backdrop={appearance.backdrop}
             />
+          ) : shownSplit && !live && area.w > 0 ? (
+            // Parity: stand-ins where the core puts the two pages.
+            <>
+              {splitRects({ ...area, x: 0, y: 0 }, shownSplit.ratio).map((r, i) => (
+                <div key={i} className={`lb-split-mock${(i === 0 ? shownSplit.left : shownSplit.right) === tab?.id ? " is-active" : ""}`} style={mockAt(r)}>
+                  {i === 0 ? initial?.mockPage ?? null : initial?.mockPageRight ?? initial?.mockPage ?? null}
+                </div>
+              ))}
+            </>
           ) : (
-            initial?.mockPage ?? null
+            // The real page is hidden while a tab is dragged over it; so is the stand-in.
+            dragTab ? null : initial?.mockPage ?? null
           )}
+          {shownSplit && tab && area.w > 0 && !overlay ? (
+            <SplitDivider
+              area={area}
+              split={shownSplit}
+              onRatio={(r) => {
+                setRatio(clampRatio(r));
+                if (!live) return;
+                cancelAnimationFrame(ratioFrame.current);
+                ratioFrame.current = requestAnimationFrame(() => void splitCmd("ratio", { tab: tab.id, ratio: r }).catch(quiet));
+              }}
+              onCommit={(r) => void apply(splitCmd("ratio", { tab: tab.id, ratio: r })).then(() => setRatio(null))}
+            />
+          ) : null}
+          {dragTab && tab && dragTab !== tab.id && area.w > 0 ? (
+            <SplitDropZone
+              area={area}
+              dragged={s.tabs.find((t) => t.id === dragTab) ?? null}
+              onDrop={(side, id) => {
+                setDragTab(null);
+                const pair = pairFor(side, tab.id, id);
+                if (pair) void apply(splitCmd("with", { tab: pair.left, other: pair.right }));
+              }}
+              onCancel={() => setDragTab(null)}
+            />
+          ) : null}
         </div>
       </main>
 
@@ -1024,22 +1236,15 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
         <aside className="lb-panel" ref={panelP.ref} aria-label={panelTabs.find((p) => p[0] === shown)?.[1]} aria-hidden={panel ? undefined : true}>
           <div className={`lb-panel-head${panelTabs.length > 4 ? " is-tight" : ""}`} role="tablist" aria-label="Side panel">
             {panelTabs.map(([id, label, Icon]) => (
-              <button key={id} role="tab" aria-selected={shown === id} aria-label={label} className={`lb-ptab${shown === id ? " is-on" : ""}`} onClick={() => setPanel(id)}>
+              <button data-weight="light" key={id} role="tab" aria-selected={shown === id} aria-label={label} className={`lb-ptab${shown === id ? " is-on" : ""}`} onClick={() => setPanel(id)}>
                 <Icon size={13} />
                 <span>{label}</span>
               </button>
             ))}
           </div>
-          {aiOn ? (
+          {aiOn && !homeChat ? (
             <div className="lb-panel-body" hidden={shown !== "ask"}>
-              <AgentPanel
-                seed={initial?.agent}
-                quick={quick}
-                onAwaiting={setAwaiting}
-                now={initial?.now}
-                acting={tab ? { tabId: tab.id, url: tab.url, title: tab.title, kept: Math.max(0, view.live.length - 1) } : null}
-                onOpenUrl={(u) => void go(u, true)}
-              />
+              {agentPanel}
             </div>
           ) : null}
           {shown === "transcript" && aiOn ? (
@@ -1103,6 +1308,37 @@ export function BrowserSurface({ initial }: { initial?: BrowserInitial }) {
       ) : null}
 
       {toastP.mounted ? <div className="lb-toast" role="status" ref={toastP.ref}>{toastP.value}</div> : null}
+      {magicAsk ? (
+        <div className="lb-magic-ask" role="dialog" aria-label="Magic snip needs your OK">
+          <ApprovalCard
+            request={magicAsk.request}
+            compact
+            onApprove={async () => {
+              const go = magicAsk.run;
+              setMagicAsk(null);
+              await go();
+              return true;
+            }}
+            onDeny={() => setMagicAsk(null)}
+          />
+        </div>
+      ) : null}
+      {setupOpen ? (
+        <BrowserSetup
+          settings={s.settings}
+          seed={initial?.setup}
+          live={live}
+          onFinish={(next, from) => {
+            setSetupDismissed(true);
+            setView({ ...view, state: { ...s, settings: next } });
+            if (!live) return;
+            void settingsSet(next)
+              .then(setView)
+              .then(() => (from ? importRun(from.browser, from.profile, { bookmarks: true, history: true, tabs: true, spaces: true }).then(() => { flash(`Imported from ${from.label}. Remove it any time in Import.`); return browserState().then(setView); }) : undefined))
+              .catch(oops("finish setting up Lens Browser"));
+          }}
+        />
+      ) : null}
     </div>
   );
 }

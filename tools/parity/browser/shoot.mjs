@@ -11,7 +11,11 @@ const shots = join(here, "shots");
 await mkdir(shots, { recursive: true });
 const { chromium } = await import(process.env.PARITY_PLAYWRIGHT ? pathToFileURL(process.env.PARITY_PLAYWRIGHT).href : "playwright");
 const AAA = ["reader", "newtab", "newtab-empty", "suggest", "loading", "error-dns", "error-cert", "error-offline", "history", "downloads", "downloads-empty", "import-pick"];
-const SCENES = ["sidebar", "sidebar-stack", "sidebar-many", "sidebar-plan", "sidebar-stack-plan", "sidebar-right", "frame", "agent", "approval", "transcript", "address", "customise", "import", "ai", "timeline", "results", "aioff", "horizontal", "locked", "presentation", ...AAA];
+const ONLY = process.env.PARITY_SCENES?.split(",");
+const ALL_SCENES = ["sidebar", "sidebar-stack", "sidebar-many", "sidebar-plan", "sidebar-stack-plan", "sidebar-right", "frame", "agent", "approval", "transcript", "address", "customise", "import", "ai", "timeline", "results", "aioff", "horizontal", "locked", "presentation", ...AAA, "split", "split-drop", "shield", "shield-off", "import-arc",
+  "tabs-vertical", "tabs-curved", "tabs-joined", "tabs-compact", "tabs-dynamic", "tabs-merged", "tabs-customise",
+  "setup-welcome", "setup-tour", "setup-tour-colour", "newtab-aurora", "newtab-paper", "tabs-tint", "setup-import", "setup-look", "setup-privacy", "setup-ai", "setup-done"];
+const SCENES = ONLY ? ALL_SCENES.filter((s) => ONLY.includes(s)) : ALL_SCENES;
 const SIZES = { presentation: [1440, 1720] };
 const PRESETS = (process.env.PARITY_PRESETS || "obsidian,alabaster-daylight").split(",");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
@@ -73,6 +77,16 @@ const check = (name, ok, detail = "") => { checks.push({ name, ok, detail }); co
   const party = snap.elements.find((e) => e.name === "party");
   check("submit button is reported in a form", submit && submit.inForm && submit.inputType === "submit");
   check("sign-in button's form has a password", signin && signin.formHasPassword === true);
+  // The compact outline (lens browse read) numbers the same elements act/describe use.
+  const comp = (await run(31, { op: "compact" })).data;
+  const m = /\[(\d+)\] button "Complete reservation"/.exec(comp.text || "");
+  check("compact outline lists the submit button", !!m, (comp.text || "").slice(0, 200));
+  if (m) {
+    const d = (await run(32, { op: "describe", ref: Number(m[1]) })).data;
+    check("compact numbers match describe", d.ok && d.target.text === "Complete reservation", JSON.stringify(d).slice(0, 160));
+  }
+  check("compact outline flags the password field", /password .*Lens never types here/.test(comp.text || ""), "");
+  await run(33, { op: "snapshot" });
   const typed = await run(12, { op: "act", action: { do: "type", ref: party.ref, text: "4" } });
   const val = await page.evaluate(() => document.querySelector('[name="party"]').value);
   check("typing uses the native setter", typed.data.ok && val === "4", JSON.stringify(typed));

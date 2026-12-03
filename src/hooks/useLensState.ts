@@ -1,20 +1,24 @@
-import { useEffect, useLayoutEffect, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useState, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { LensConfig, WindowsThemeInfo, RunningWindow } from "../types/lens";
 import { packById, lighten } from "../themes/packs";
-import { liftsText } from "../themes/contrastAudit";
+import { liftsText, textTokensFor, TEXT_TOKENS } from "../themes/contrastAudit";
+import { applyAccentTokens, normalizeAccentStrength, paintedSurfaces } from "../themes/accentTokens";
 import { ensurePackLoaded, loadCustomPacksFromDisk } from "../themes/customPacks";
 import { setLocale } from "../i18n";
 import { applyUiScale } from "../shell/uiScale";
 import { applyDockEdge } from "../shell/dockEdge";
+import { applyFlyoutFinish } from "../shell/flyoutFinish";
 import { applyShapeStyle } from "../themes/shapes/shapes";
 import "../themes/shapes/expressive.css";
 import "../themes/dotmatrix/dotmatrix.css";
+import { applyLook, fontStack } from "../themes/looks/look";
 import { installKeyhookResponder } from "../shell/keyhookResponder";
 import { syncLivingTint } from "../themes/living/tint";
 import { useSurfaceExitAck } from "../ui/motion/useSurfaceTransition";
 import { readSchedule } from "../themes/schedule";
+import { applyPatch, diffConfig, mergePatch, type ConfigPatch } from "./configPatch";
 
 /** Sets `data-<key>` on the root, or removes it when the value is empty; untouched when unchanged. */
 function setRootFlag(root: HTMLElement, key: string, value: string) {
@@ -55,7 +59,26 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
     root.style.removeProperty("--lens-pack-elevated");
   }
   root.style.setProperty("--lens-accent", activeAccent);
+  // The accent on Lens's own controls (switches, marks, rings, selected items): contrast-checked
+  // tokens for this accent on this pack's surfaces, at the chosen strength. Written before the
+  // living tint below, which re-derives them for its own colours.
+  {
+    const scheme = pack?.scheme === "light" ? "light" : "dark";
+    const text = pack ? textTokensFor(pack) : TEXT_TOKENS.dark;
+    applyAccentTokens(root, {
+      accent: activeAccent,
+      ...paintedSurfaces(pack?.base, scheme, activeAccent, cfg.theme.accentTintStrength),
+      scheme,
+      strength: normalizeAccentStrength(cfg.theme.accentStrength),
+      fg: text.fg,
+      secondary: text.secondary,
+      highContrast: cfg.theme.contrast === "high",
+    });
+  }
   applyShapeStyle(root, cfg.theme.shapeStyle, activeAccent, packById(cfg.theme.preset)?.base ?? "#09090B");
+  // The pack's look: glow, scanlines, bevels, textures, chrome, bar (src/themes/looks/look.ts).
+  // Nothing is set for packs without one, so they render exactly as before.
+  applyLook(root, pack?.look, activeAccent, pack?.scheme === "light", pack?.base);
   root.style.setProperty("--lens-windows-accent", winTheme.accentHex);
   root.style.setProperty("--lens-glass-opacity", String(cfg.theme.glassOpacity));
   root.style.setProperty("--lens-glass-opacity-pct", `${Math.round(cfg.theme.glassOpacity * 100)}%`);
@@ -71,14 +94,10 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
   root.style.setProperty("--dock-hover-scale", String(cfg.dock.hoverScale));
   root.style.setProperty("--dock-hover-lift", `${cfg.dock.hoverLift}px`);
 
-  // Live Font Family across all Lens surfaces
-  const fontMap: Record<string, string> = {
-    "rounded-arial": '"Arial Rounded MT Bold", "Arial Rounded", "Segoe UI Variable", system-ui, sans-serif',
-    "inter-sans": '"Segoe UI Variable Display", "Inter", system-ui, -apple-system, sans-serif',
-    "tech-mono": '"Cascadia Code", "JetBrains Mono", Consolas, monospace',
-    "editorial-serif": 'Georgia, Cambria, "Times New Roman", serif',
-  };
-  const chosenFont = fontMap[cfg.theme.fontFamily || "rounded-arial"] || fontMap["rounded-arial"];
+  // Live Font Family across all Lens surfaces (stacks in src/themes/looks/look.ts). `data-font` lets
+  // a face that needs it adjust (Lens Pixel turns off smoothing so its pixels stay square).
+  const chosenFont = fontStack(cfg.theme.fontFamily);
+  setRootFlag(root, "font", cfg.theme.fontFamily === "pixel" ? "pixel" : "");
   root.style.setProperty("--font-sans", chosenFont);
   if (document.body.style.fontFamily !== chosenFont) document.body.style.fontFamily = chosenFont;
 
@@ -86,6 +105,8 @@ export function applyThemeToDocument(cfg: LensConfig, winTheme: WindowsThemeInfo
   applyUiScale(cfg.theme.uiScale);
   // Which edge the Dock is on, for flyouts that attach to it (src/shell/dockEdge.ts)
   applyDockEdge(cfg.dock.position);
+  // Every menu and flyout of the desktop wears the Dock's finish and rim (src/shell/flyoutFinish.ts)
+  applyFlyoutFinish(cfg.dock.finish, cfg.dock.edge);
   installKeyhookResponder();
 
   // Inject user Custom CSS override safely
@@ -121,7 +142,8 @@ export function applyThemeWithTransition(cfg: LensConfig, winTheme: WindowsTheme
 /** What a theme switch changes: when this differs, every colour on the page changes at once. */
 function themeKey(cfg: LensConfig, winTheme: WindowsThemeInfo): string {
   const t = cfg.theme;
-  return [t.preset, t.accentMode, t.customAccent, winTheme.accentHex, t.contrast, t.fontFamily, t.shapeStyle, t.glassOpacity, t.blurPx, t.borderRadius, t.accentTintStrength].join("|");
+  // The Dock's finish and rim repaint every flyout too (src/shell/flyoutFinish.ts): one frame, no fade.
+  return [t.preset, t.accentMode, t.customAccent, winTheme.accentHex, t.contrast, t.fontFamily, t.shapeStyle, t.glassOpacity, t.blurPx, t.borderRadius, t.accentTintStrength, t.accentStrength ?? "", cfg.dock?.finish ?? "", cfg.dock?.edge ?? ""].join("|");
 }
 let lastThemeKey: string | null = null;
 let releaseTimer: number | null = null;
@@ -148,36 +170,61 @@ function holdTransitions() {
 // Saves are coalesced: rapid changes (clicking through themes, dragging a slider) update this
 // window at once but reach the backend as one save per quiet moment, one at a time. Every other
 // window then re-renders once instead of once per click.
+//
+// A save carries only what this window changed (a patch, see ./configPatch.ts), merged into the
+// current settings by the backend, so a window can never put back what another window changed.
 const SAVE_QUIET_MS = 90;
-let saveLatest: LensConfig | null = null;
+/** Changes made here and not yet sent. */
+let pendingPatch: ConfigPatch | null = null;
+/** Changes sent and not yet confirmed. */
+let inFlightPatch: ConfigPatch | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveInFlight: Promise<void> | null = null;
 let saveWaiters: Array<{ resolve: () => void; reject: (e: unknown) => void }> = [];
+
+/** True while this window has changes the backend has not confirmed yet. */
+export function hasUnsavedChanges(): boolean {
+  return pendingPatch !== null || inFlightPatch !== null;
+}
+
+/**
+ * Settings from the backend, with this window's own unconfirmed changes laid on top: another
+ * window's change is taken in at once, and this window's newer change is not flicked back.
+ */
+export function withLocalChanges<T extends object>(incoming: T): T {
+  return applyPatch(applyPatch(incoming, inFlightPatch), pendingPatch);
+}
 
 function flushSave() {
   saveTimer = null;
   if (saveInFlight) {
     // One at a time: try again when the current save finishes.
     saveInFlight.finally(() => {
-      if (!saveTimer && saveLatest) saveTimer = setTimeout(flushSave, 0);
+      if (!saveTimer && pendingPatch) saveTimer = setTimeout(flushSave, 0);
     });
     return;
   }
-  const cfg = saveLatest;
+  const patch = pendingPatch;
   const waiters = saveWaiters;
-  saveLatest = null;
+  pendingPatch = null;
   saveWaiters = [];
-  if (!cfg) return;
-  saveInFlight = invoke("save_config_cmd", { newConfig: cfg })
+  if (!patch) {
+    waiters.forEach((w) => w.resolve());
+    return;
+  }
+  inFlightPatch = patch;
+  saveInFlight = invoke("save_config_patch_cmd", { patch })
     .then(() => waiters.forEach((w) => w.resolve()))
     .catch((e) => waiters.forEach((w) => w.reject(e)))
     .finally(() => {
+      inFlightPatch = null;
       saveInFlight = null;
     }) as Promise<void>;
 }
 
-export function queueSave(cfg: LensConfig): Promise<void> {
-  saveLatest = cfg;
+/** Queues the change from `prev` to `next` (this window's settings before and after an edit). */
+export function queueSave(next: LensConfig, prev: LensConfig | null = null): Promise<void> {
+  pendingPatch = mergePatch(pendingPatch, diffConfig(prev, next));
   return new Promise<void>((resolve, reject) => {
     saveWaiters.push({ resolve, reject });
     if (saveTimer) clearTimeout(saveTimer);
@@ -220,12 +267,11 @@ export function useLensState() {
     })().catch(console.error);
 
     const unlistenCfg = listen<LensConfig>("lens://config-updated", (event) => {
-      // A newer change from this window is still waiting to be saved: the echo of an older save
-      // would flick the window back to the previous theme for a moment.
-      if (saveLatest) return;
       // A custom pack imported in another window is unknown here until its file is read.
       ensurePackLoaded(event.payload.theme.preset).finally(() => {
-        if (mounted && !saveLatest) setConfig({ ...event.payload });
+        // Never dropped: another window's change is taken in, with this window's own unsaved
+        // change kept on top (dropping it, then saving the whole old copy, undid it).
+        if (mounted) setConfig(withLocalChanges({ ...event.payload }));
       });
     });
     const unlistenTheme = listen<WindowsThemeInfo>("lens://windows-theme", (event) => {
@@ -247,6 +293,10 @@ export function useLensState() {
     }
   }, [config, winTheme]);
 
+  // The settings this window shows right now, for working out what an edit changed.
+  const shown = useRef<LensConfig | null>(null);
+  shown.current = config;
+
   const updateConfig = useCallback(async (incoming: LensConfig) => {
     // Keep the native titlebar color in step with the active pack, whichever surface changed the preset.
     const surfaceHex = packById(incoming.theme.preset)?.base ?? "";
@@ -254,8 +304,10 @@ export function useLensState() {
       (incoming.theme.surfaceHex ?? "") === surfaceHex
         ? incoming
         : { ...incoming, theme: { ...incoming.theme, surfaceHex } };
+    const prev = shown.current;
+    shown.current = next;
     setConfig(next);
-    await queueSave(next);
+    await queueSave(next, prev);
   }, []);
 
   return { config, winTheme, updateConfig };

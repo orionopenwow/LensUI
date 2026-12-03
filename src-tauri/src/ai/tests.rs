@@ -855,3 +855,87 @@ fn scan_context_leaves_clean_text_alone() {
     assert!(!safety.untrusted);
     assert_eq!(StepSafety::person(), StepSafety { untrusted: false, granted: true, injection: None });
 }
+
+#[test]
+fn other_cloud_ai_is_a_keyed_cloud_row() {
+    let cfg = AiConfig { enabled: true, provider: "cloud".into(), cloud_preset: "gemini".into(), ..Default::default() };
+    let st = build_status(&cfg, &|p| p == "gemini", None);
+    assert_eq!(st.active, "cloud");
+    let row = st.providers.iter().find(|p| p.id == "cloud").unwrap();
+    assert_eq!(row.label, "Google Gemini");
+    assert!(row.available && row.needs_key && row.has_key && !row.is_local);
+    assert_eq!(row.model, providers::cloud::preset("gemini").unwrap().default_model);
+    // Another preset's key doesn't count.
+    let st = build_status(&cfg, &|p| p == "openai", None);
+    assert!(!st.providers.iter().find(|p| p.id == "cloud").unwrap().available);
+    // Unknown presets fall back; models are tidied.
+    let s = AiConfig { cloud_preset: "evil".into(), cloud_model: " gpt x ".into(), ..Default::default() }.sanitized();
+    assert_eq!(s.cloud_preset, "openai");
+    assert_eq!(s.cloud_model, "gptx");
+    // Local only refuses it like Claude.
+    assert!(matches!(privacy::gate(PrivacyMode::LocalOnly, false, "OpenAI"), Gate::Deny(_)));
+}
+
+#[test]
+fn routines_run_each_step_through_the_same_gating() {
+    let cancel = AtomicBool::new(false);
+    let steps: Vec<String> = vec!["volume 40".into(), "close notepad".into(), "make me a sandwich please".into(), "2+2".into()];
+    let previews = preview_steps(&steps);
+    assert!(previews[0].ok && previews[0].tool.as_deref() == Some("set_volume"));
+    assert!(previews[1].ok);
+    assert!(!previews[2].ok && previews[2].summary.is_empty());
+    assert!(previews[3].ok);
+
+    // The confirm step is declined; the rest still run; one done at the end.
+    let (rec, host) = (Recorder::with(Some(false)), Host::default());
+    let (d, ran) = run_routine("r1", "Start work", &steps, &deps_for(&rec, &host, &cancel));
+    assert!(d.error.is_none(), "some steps ran");
+    assert_eq!(ran, vec!["set_volume".to_string()]);
+    assert_eq!(*host.calls.lock().unwrap(), vec![("set_volume".to_string(), json!({"level": 40}))]);
+    assert_eq!(rec.all("proposal")[1]["risk"], "confirm");
+    assert_eq!(rec.kinds().iter().filter(|k| **k == "done").count(), 1);
+    let text = rec.text();
+    assert!(text.contains("Running Start work."));
+    assert!(text.contains("didn't understand"));
+    assert!(text.contains("2+2 = 4"));
+
+    // Nothing understood: an error.
+    let (rec, host) = (Recorder::with(None), Host::default());
+    let (d, _) = run_routine("r2", "Junk", &["blorp".to_string()], &deps_for(&rec, &host, &cancel));
+    assert!(d.error.unwrap().contains("None of"));
+}
+
+/// The starter routines offered in Settings (src/lensmagic/magicApi.ts) only use steps the
+/// offline engine understands.
+#[test]
+fn starter_routine_steps_are_all_understood() {
+    let ts = include_str!("../../../src/lensmagic/magicApi.ts");
+    let start = ts.find("STARTER_ROUTINES").unwrap();
+    let block = &ts[start..start + ts[start..].find("];").unwrap()];
+    let mut steps = Vec::new();
+    for part in block.split("steps: [").skip(1) {
+        let list = &part[..part.find(']').unwrap()];
+        for s in list.split('"').skip(1).step_by(2) {
+            steps.push(s.to_string());
+        }
+    }
+    assert!(steps.len() >= 6);
+    for p in preview_steps(&steps) {
+        assert!(p.ok && p.tool.is_some(), "starter step not understood: {}", p.text);
+    }
+}
+
+#[test]
+fn claude_through_the_app_needs_no_key() {
+    let cfg = AiConfig { enabled: true, provider: "claude".into(), claude_via: "app".into(), ..Default::default() };
+    let st = build_status(&cfg, &|_| false, None);
+    let claude = st.providers.iter().find(|p| p.id == "claude").unwrap();
+    assert!(claude.available && !claude.needs_key && !claude.has_key);
+    assert_eq!(claude.label, "Claude app · your Claude plan");
+    let code = AiConfig { claude_via: "code".into(), ..cfg.clone() };
+    assert_eq!(build_status(&code, &|_| false, None).providers.iter().find(|p| p.id == "claude").unwrap().label, "Claude Code · your Claude plan");
+    assert_eq!(AiConfig { claude_via: "oauth".into(), ..Default::default() }.sanitized().claude_via, "key");
+    assert_eq!(AiConfig::default().claude_via, "key");
+    let key = AiConfig { claude_via: "key".into(), ..cfg };
+    assert!(!build_status(&key, &|_| false, None).providers.iter().find(|p| p.id == "claude").unwrap().available);
+}

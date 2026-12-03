@@ -53,8 +53,16 @@ export interface Appearance {
   dither: number;
   grain: number;
   tabsLayout: "vertical" | "horizontal";
+  /** Horizontal tab style (src/browser/tabModes.ts); missing in settings saved before it existed. */
+  tabStyle?: "curved" | "joined" | "compact" | "dynamic" | "merged";
   density: "compact" | "comfortable";
   typeface: "lens" | "system" | "mono" | "serif";
+  /** The new-tab backdrop (src/browser/themes.ts BACKDROPS); missing in settings saved before it existed. */
+  backdrop?: string;
+  /** The stock theme last picked (src/browser/themes.ts), for showing it as chosen. */
+  theme?: string;
+  /** Tint each tab with its site's colour. */
+  tabTint?: boolean;
   /** The vertical tab sidebar (missing in settings saved before it existed). */
   sidebar?: SidebarPrefs;
   /** The reader view's text (missing in settings saved before it existed). */
@@ -80,9 +88,11 @@ export interface SidebarPrefs {
   showChats: boolean;
   showMedia: boolean;
   showSpaces: boolean;
+  /** Lens home: pinned apps as big tiles at the top, and Lens chat in the sidebar instead of the side panel. */
+  home?: boolean;
 }
 
-export const DEFAULT_SIDEBAR: SidebarPrefs = { width: 248, mode: "full", side: "left", group: "time", showChats: true, showMedia: true, showSpaces: true };
+export const DEFAULT_SIDEBAR: SidebarPrefs = { width: 248, mode: "full", side: "left", group: "time", showChats: true, showMedia: true, showSpaces: true, home: false };
 export const SIDEBAR_WIDTH = { min: 200, max: 380 } as const;
 
 export interface BrowserAi {
@@ -93,7 +103,7 @@ export interface BrowserAi {
   transcripts: boolean;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { scheme: "auto", accent: null, dither: 40, grain: 20, tabsLayout: "vertical", density: "comfortable", typeface: "lens", sidebar: DEFAULT_SIDEBAR, reader: DEFAULT_READER };
+export const DEFAULT_APPEARANCE: Appearance = { scheme: "auto", accent: null, dither: 40, grain: 20, tabsLayout: "vertical", tabStyle: "dynamic", density: "comfortable", typeface: "lens", backdrop: "halo", theme: "lens", tabTint: false, sidebar: DEFAULT_SIDEBAR, reader: DEFAULT_READER };
 export const DEFAULT_BROWSER_AI: BrowserAi = { enabled: true, agentInNewTabs: false, pageSummaries: true, askInAddressBar: true, transcripts: true };
 
 export interface BrowserSettings {
@@ -106,10 +116,34 @@ export interface BrowserSettings {
   searchUrl: string;
   blockTrackers: boolean;
   lensContextMenu: boolean;
+  /** Magic snip: hold the right button on a page, then drag over anything (on by default). */
+  magicHold?: boolean;
   pageMarks?: boolean;
   defaultZoom: number;
   /** Zoom remembered per site (host → factor). */
   siteZoom?: Record<string, number>;
+  /** Sites where "Lens blocks ads and trackers" is off. */
+  blockingAllow?: string[];
+  /** Fetch real site icons (once per site, from the site). */
+  favicons?: boolean;
+  /** The first-open setup was finished or skipped. */
+  setupSeen?: boolean;
+  /** "Send links from <app or site> to <space>". */
+  linkRules?: LinkRule[];
+}
+
+export interface LinkRule {
+  id: string;
+  when: "domain" | "contains" | "app";
+  value: string;
+  spaceId: string;
+}
+
+/** Two tabs side by side; `left` takes `ratio` of the width. */
+export interface Split {
+  left: string;
+  right: string;
+  ratio: number;
 }
 
 export interface BrowserState {
@@ -126,6 +160,8 @@ export interface BrowserState {
   closed?: { tab: Tab; closedMs: number }[];
   /** Site permissions answered "on this site" or "Block". */
   sitePermissions?: SitePermissions;
+  /** Split views (two tabs side by side). */
+  splits?: Split[];
 }
 
 export interface Download {
@@ -325,6 +361,10 @@ export const untrusted = (url: string, text: string) => invoke<string>("browser_
 export const captions = (lang?: string, tab?: string) => invoke<CaptionReply>("browser_captions", { lang: lang ?? null, tab: tab ?? null });
 export const seek = (seconds: number) => invoke<void>("browser_seek", { seconds });
 export const pip = () => invoke<boolean>("browser_pip");
+/** Magic snip: hand the area (page CSS px) to Snip. "capture" returns the picture; "studio" and
+ *  "record" open Snip's own studio or stop bar. */
+export const magicCapture = (rect: { x: number; y: number; w: number; h: number }, dpr: number, action: "studio" | "record" | "capture") =>
+  invoke<import("../snip/api").SnipInfo | null>("browser_magic_capture", { rect, dpr, action });
 export const downloadReveal = (id: number) => invoke<void>("browser_download_reveal", { id });
 
 export interface CaptionReply {
@@ -341,8 +381,8 @@ export type Engine = "chromium" | "firefox" | "arc";
 export interface ImportProfile { id: string; label: string }
 export interface ImportSource { browser: string; label: string; engine: Engine; profiles: ImportProfile[] }
 export interface ImportKinds { bookmarks: boolean; history: boolean; tabs: boolean; spaces: boolean }
-export interface ImportCounts { bookmarks: number; history: number; openTabs: number; pinnedTabs: number; spaces: number; notes: string[] }
-export interface ImportApplied { bookmarks: number; history: number; tabs: number; spaces: number }
+export interface ImportCounts { bookmarks: number; history: number; openTabs: number; pinnedTabs: number; spaces: number; folders?: number; splits?: number; rules?: number; notes: string[] }
+export interface ImportApplied { bookmarks: number; history: number; tabs: number; spaces: number; rules?: number }
 export interface ImportProgress { browser: string; step: "bookmarks" | "history" | "tabs" | "spaces" | "done"; state: "running" | "done" | "skipped" | "failed"; count: number; note?: string | null }
 export const EVT_BROWSER_IMPORT = "lens://browser/import";
 export const importDetect = () => invoke<ImportSource[]>("browser_import_detect");
@@ -379,3 +419,28 @@ export const focusPage = () => invoke<void>("browser_focus_page");
 
 /** Rough memory saved by sleeping tabs (a WebView2 renderer for a typical page is ~60–120 MB). */
 export const SLEEP_SAVING_MB = 80;
+
+// ---- Split view, ads and trackers, favicons, privacy ----
+export const split = (action: "with" | "close" | "swap" | "ratio", o: { tab?: string; other?: string; ratio?: number } = {}) =>
+  invoke<BrowserView>("browser_split", { action, tab: o.tab ?? null, other: o.other ?? null, ratio: o.ratio ?? null });
+export interface Shield { on: boolean; site: string; allowed: boolean; blocked: number }
+export const shield = (tab?: string) => invoke<Shield>("browser_shield", { tab: tab ?? null });
+export const shieldAllow = (site: string, allow: boolean) => invoke<Shield>("browser_shield_allow", { site, allow });
+export interface ListStatus { id: string; name: string; licence: string; home: string; fetchedMs: number; failedMs: number; bytes: number }
+export interface BlockingStatus { on: boolean; rules: number; skipped: number; lists: ListStatus[]; updating: boolean }
+export const blockingStatus = () => invoke<BlockingStatus>("browser_blocking_status");
+export const blockingUpdate = () => invoke<BlockingStatus>("browser_blocking_update");
+export const EVT_BROWSER_ICONS = "lens://browser/icons";
+export const favicons = () => invoke<Record<string, string>>("browser_favicons");
+export const faviconsClear = () => invoke<void>("browser_favicons_clear");
+export interface SentRequest { purpose: "filter_list" | "favicon"; host: string; atMs: number; ok: boolean }
+export const sentRequests = () => invoke<SentRequest[]>("browser_sent");
+export const linkRuleAdd = (when: LinkRule["when"], value: string, space: string) => invoke<BrowserView>("browser_link_rule_add", { when, value, space });
+export const linkRuleRemove = (id: string) => invoke<BrowserView>("browser_link_rule_remove", { id });
+
+/** Lens Browser as a Windows browser (src-tauri/src/browser/default_browser.rs). */
+export interface DefaultBrowserStatus { registered: boolean; isDefault: boolean }
+export const defaultBrowserStatus = () => invoke<DefaultBrowserStatus>("browser_default_status");
+/** Registers Lens Browser with Windows and opens Default apps on it; the person picks it there. */
+export const makeDefaultBrowser = () => invoke<DefaultBrowserStatus>("browser_make_default");
+export const unregisterDefaultBrowser = () => invoke<string>("browser_unregister_default");

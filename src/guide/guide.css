@@ -528,7 +528,7 @@
   background: var(--lens-surface-solid, #111116);
   border: 1px solid rgb(var(--lens-ink, 255 255 255) / 0.12);
   box-shadow: var(--lens-shadow-panel, 0 16px 40px rgb(0 0 0 / 0.4));
-  animation: guide-drawer-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: guide-drawer-in var(--lens-dur-open) var(--lens-ease-open);
   overflow: hidden;
 }
 @keyframes guide-drawer-in {

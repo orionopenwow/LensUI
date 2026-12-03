@@ -4,8 +4,9 @@ import ReactDOM from "react-dom/client";
 import "../../../src/styles/tokens.css";
 import "../../../src/styles/global.css";
 import { BrowserSurface, type BrowserInitial } from "../../../src/browser/BrowserSurface";
-import { ApprovalCard, Key } from "../../../src/browser/ApprovalCard";
-import { cardModel } from "../../../src/browser/approvalShape";
+import { Key } from "../../../src/browser/ApprovalCard";
+import { ApprovalCard } from "../../../src/approval/ApprovalCard";
+import { toApprovalRequest } from "../../../src/browser/approvalShape";
 import { CustomisePanel } from "../../../src/browser/CustomisePanel";
 import { AiPanel } from "../../../src/browser/AiPanel";
 import { DEFAULT_APPEARANCE, DEFAULT_BROWSER_AI } from "../../../src/browser/api";
@@ -15,6 +16,7 @@ import "../../../src/browser/Browser.css";
 import { DEFAULT_APPEARANCE, DEFAULT_SIDEBAR, type BrowserView, type SidebarPrefs, type Tab } from "../../../src/browser/api";
 import { propose } from "../../../src/browser/tabAi";
 import type { AgentItem, PendingOk } from "../../../src/browser/agent";
+import { SitePage } from "./sitePage";
 import captionsBody from "../../../src/__tests__/fixtures/yt-captions.json3.json";
 
 const p = new URLSearchParams(location.search);
@@ -66,6 +68,38 @@ const view: BrowserView = {
     nextId: 20,
   },
 };
+// The website (?site=1): a clean sidebar. Lens's own apps as tabs in one "Lens" folder, the page the AI
+// is working on, and nothing else (no sample tabs, pinned sites, folders or media row).
+if (p.get("site") === "1") {
+  const icon = (n: string) => new URL(`../../media/icons/lens-${n}.svg`, location.href).href;
+  const LENS = [["apps", "Lens Apps"], ["music", "Lens Music"], ["notes", "Notes"], ["messages", "Lens Messages"], ["feeds", "Lens Feeds"]] as const;
+  view.state.folders = [{ id: "lens", spaceId: "s1", name: "Lens", collapsed: false }];
+  view.state.tabs = [
+    t("t3", activeUrl, youtube ? "Fish & chips at home — YouTube" : "Harbor & Vine · Tables", { order: 0 }),
+    ...LENS.map(([id, name], i) => t(`l-${id}`, `lens://${id}/`, name, { order: 1 + i, folderId: "lens" })),
+  ];
+  view.state.bookmarks = [];
+  // A roomier sidebar, without the sample chats list, so the tabs and Lens's apps read at a glance.
+  view.state.settings = { ...view.state.settings, appearance: { ...DEFAULT_APPEARANCE, sidebar: { ...DEFAULT_SIDEBAR, width: 284, showChats: false } } } as any;
+  view.live = ["t3", "l-music"];
+  // Lens's own app icons, handed over as data URLs the way the core hands over site icons.
+  void Promise.all(LENS.map(([id]) => fetch(icon(id)).then((r) => r.text()).then((svg) => [id, `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`] as const).catch(() => null)))
+    .then((pairs) => (globalThis as any).__lensEmit?.("lens://browser/icons", Object.fromEntries(pairs.filter(Boolean) as [string, string][])));
+}
+// The website's Lens Browser section (?site=1&home=1): Lens home is on. Lens's apps are pinned as big tiles,
+// Lens chat sits in the sidebar, and the window opens on the new tab page with no other tabs.
+const lensHome = p.get("site") === "1" && p.get("home") === "1";
+const HOME_APPS = [["apps", "Lens Apps", "lens-apps"], ["notes", "Notes", "lens-notes"], ["guide", "Docs", "file-doc"], ["music", "Lens Music", "lens-music"], ["messages", "Lens Messages", "lens-messages"], ["feeds", "Lens Feeds", "lens-feeds"]] as const;
+if (lensHome) {
+  view.state.folders = [];
+  view.state.tabs = HOME_APPS.map(([id, name], i) => t(`l-${id}`, `lens://${id}/`, name, { order: i, pinned: true }));
+  view.state.activeTab = null;
+  view.state.settings = { ...view.state.settings, appearance: { ...DEFAULT_APPEARANCE, sidebar: { ...DEFAULT_SIDEBAR, width: 300, showChats: false, home: true } } } as any;
+  view.live = ["l-music"];
+  const icon = (f: string) => new URL(`../../media/icons/${f}.svg`, location.href).href;
+  void Promise.all(HOME_APPS.map(([id, , f]) => fetch(icon(f)).then((r) => r.text()).then((svg) => [id, `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`] as const).catch(() => null)))
+    .then((pairs) => (globalThis as any).__lensEmit?.("lens://browser/icons", Object.fromEntries(pairs.filter(Boolean) as [string, string][])));
+}
 (globalThis as any).__lensBrowserView = view;
 
 const chats = [
@@ -87,6 +121,7 @@ function MockPage() {
       </div>
     );
   }
+  if (p.get("site") === "1") return <SitePage />;
   const rows = [
     ["1", "Harbor & Vine", "Seafood · $$$ · 4.7", "12 min", "9", "8:00", "$25 / person"],
     ["2", "Brine", "Oyster bar · $$ · 4.8", "6 min", "1", "7:30", "None"],
@@ -121,6 +156,22 @@ function MockPage() {
         </tbody>
       </table>
       <button style={{ marginTop: 16, background: "#d4383c", color: "#fff", border: 0, borderRadius: 8, padding: "10px 18px", fontWeight: 600, fontSize: 14 }}>Complete reservation</button>
+    </div>
+  );
+}
+
+// The right side of a split: a quiet document page.
+function MockSide() {
+  return (
+    <div style={{ position: "absolute", inset: 0, background: "#ffffff", color: "#18181b", font: "14px/22px system-ui", padding: "24px 28px", boxSizing: "border-box", overflow: "hidden" }}>
+      <div style={{ fontSize: 12, color: "#71717a" }}>github.com / orionopenwow / LensUI</div>
+      <h2 style={{ fontSize: 18, margin: "8px 0 12px" }}>Pull requests</h2>
+      {["Split view in Lens Browser", "Real favicons from the core", "Filter lists for ads and trackers", "Arc import: colours and splits"].map((x, i) => (
+        <div key={x} style={{ padding: "10px 0", borderTop: "1px solid #e4e4e7", display: "flex", gap: 8 }}>
+          <span style={{ width: 10, height: 10, borderRadius: 5, marginTop: 6, background: i ? "#16a34a" : "#8250df" }} />
+          <span>{x}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -289,6 +340,9 @@ const manyTabs: Tab[] = [
   t("m8", "https://news.ycombinator.com/", "Hacker News", { order: 17, lastActiveMs: NOW - 4 * 86_400_000 }),
 ];
 const dupState = withState({ tabs: manyTabs }).state;
+const withAppearance = (a: Partial<typeof DEFAULT_APPEARANCE>): BrowserView =>
+  withState({ settings: { ...view.state.settings, appearance: { ...DEFAULT_APPEARANCE, ...a } }, spaces: view.state.spaces, splits: [{ left: "t1", right: "t9", ratio: 0.5 }] });
+const setupView: BrowserView = withState({ tabs: [], activeTab: null, settings: { ...view.state.settings, setupSeen: false } }, { live: [] });
 const planSeed = propose("tidy", dupState, NOW) ?? undefined;
 
 const readerSeed = [
@@ -334,6 +388,29 @@ const scenes: Record<string, BrowserInitial> = {
   "downloads-empty": { view, panel: "downloads", chats, mockPage: <MockPage />, now: NOW, nav: back },
   "import-pick": { view, panel: "import", chats, mockPage: <MockPage />, now: NOW, nav: back, importSeed: { sources: importSources, pick: { browser: "chrome", profile: "Default" }, counts: { bookmarks: 7, history: 18_204, openTabs: 2, pinnedTabs: 1, spaces: 0, notes: [] }, items: importItemsSeed, receipts: receiptsSeed, open: "bookmarks", skip: ["https://oldjob.example/wiki", "https://oldjob.example/payroll"], now: NOW } },
   frame: { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  // ---- Ardia lessons pass: split view, the ads-and-trackers shield, the fuller Arc import ----
+  split: { view: withState({ splits: [{ left: "t3", right: "t9", ratio: 0.58 }] }), panel: null, chats, mockPage: <MockPage />, mockPageRight: <MockSide />, now: NOW, nav: back, shield: { on: true, site: "tables.example", allowed: false, blocked: 14 } },
+  "split-drop": { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back, dragTab: "t9" },
+  shield: { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back, shield: { on: true, site: "tables.example", allowed: false, blocked: 27 } },
+  "shield-off": { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back, shield: { on: true, site: "tables.example", allowed: true, blocked: 0 } },
+  // ---- Tab position and the five horizontal styles (src/browser/tabModes.ts) ----
+  "tabs-vertical": { view: withAppearance({ tabsLayout: "vertical" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-curved": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "curved" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-joined": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "joined" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-compact": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "compact" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-dynamic": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "dynamic" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-merged": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "merged" }), panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back },
+  "tabs-customise": { view: withAppearance({ tabsLayout: "horizontal", tabStyle: "joined" }), panel: "customise", chats, mockPage: <MockPage />, now: NOW, nav: back },
+  // ---- First-open setup, one scene per step ----
+  "setup-welcome": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "welcome" } },
+  "setup-tour": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "welcome", tour: 0 } },
+  "setup-tour-colour": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "welcome", tour: 4 } },
+  "setup-import": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "import", sources: importSources, draft: { importFrom: { browser: "arc", profile: "arc", label: "Arc" } }, counts: { bookmarks: 412, history: 18_204, openTabs: 0, pinnedTabs: 23, spaces: 3, notes: [] } } },
+  "setup-look": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "look", draft: { tabsLayout: "horizontal", tabStyle: "compact" } } },
+  "setup-privacy": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "privacy" } },
+  "setup-ai": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "ai", provider: "Ollama (llama3.2:3b, on this PC)" } },
+  "setup-done": { view: setupView, panel: null, chats: [], now: NOW, setup: { step: "done", draft: { importFrom: { browser: "arc", profile: "arc", label: "Arc" }, tabsLayout: "horizontal", tabStyle: "compact" } } },
+  "import-arc": { view, panel: "import", chats, mockPage: <MockPage />, now: NOW, importSeed: { sources: importSources, pick: { browser: "arc", profile: "arc" }, counts: { bookmarks: 412, history: 18_204, openTabs: 0, pinnedTabs: 23, spaces: 3, folders: 9, splits: 2, rules: 4, notes: [] } } },
   // Site permissions: a page asks for the camera; the site strip with remembered answers.
   permission: { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back, asks: [{ id: 1, tab: view.state.activeTab ?? "", origin: new URL(activeUrl).origin, kind: "camera" }, { id: 2, tab: view.state.activeTab ?? "", origin: new URL(activeUrl).origin, kind: "location" }] },
   "permission-site": { view, panel: null, chats, mockPage: <MockPage />, now: NOW, nav: back, perms: { [new URL(activeUrl).origin]: { location: true, notifications: false } } },
@@ -354,6 +431,9 @@ const scenes: Record<string, BrowserInitial> = {
     },
   },
   customise: { view, panel: "customise", chats, mockPage: <MockPage />, now: NOW },
+  "newtab-aurora": { view: withAppearance({ scheme: "dark", accent: "#7dd3fc", backdrop: "aurora", theme: "aurora" }), panel: null, chats, now: NOW, start: true, history: historySeed },
+  "newtab-paper": { view: withAppearance({ scheme: "light", accent: "#3f3f46", backdrop: "none", theme: "paper", dither: 20, grain: 30 }), panel: null, chats, now: NOW, start: true, history: historySeed },
+  "tabs-tint": { view: withAppearance({ tabTint: true }), panel: "customise", chats, mockPage: <MockPage />, now: NOW },
   import: { view, panel: "import", chats, mockPage: <MockPage />, now: NOW, importSeed: { sources: importSources, pick: { browser: "arc", profile: "arc" }, counts: { bookmarks: 412, history: 18_204, openTabs: 0, pinnedTabs: 23, spaces: 3, notes: [] }, progress: { bookmarks: "done", history: "done", spaces: "running" } } },
   ai: { view, panel: "ai", chats, mockPage: <MockPage />, now: NOW, aiStatus: aiStatusMock },
   timeline: { view, panel: "ask", chats, mockPage: <MockPage />, now: NOW, agent: { items: timelineItems, startedAt: NOW - 72_000, actions: 5, running: true, pending: payPending } },
@@ -391,7 +471,7 @@ function Presentation() {
     if (ref.current) applyDither(ref.current, { dither: 55, grain: 25 });
   }, []);
   const noop = () => {};
-  const card = (p: PendingOk) => <div className="pres-ok"><ApprovalCard pending={p} model={cardModel(p, NOW)} onDeny={noop} onApprove={noop} now={NOW} /></div>;
+  const card = (p: PendingOk) => <div className="pres-ok"><ApprovalCard request={toApprovalRequest(p, `pres-${p.element}`, [], NOW)} onDeny={noop} onApprove={noop} /></div>;
   return (
     <div ref={ref} className="lb-root pres" style={{ position: "fixed", overflow: "auto" }}>
       <div className="pres-grid">
@@ -422,4 +502,61 @@ function Presentation() {
 }
 void Key;
 
-ReactDOM.createRoot(document.getElementById("root")!).render(scene === "presentation" ? <Presentation /> : <BrowserSurface initial={scenes[scene] ?? scenes.frame} />);
+// The website's new tab page is just the one box: no sample "Most visited" or recently closed sites.
+if (p.get("site") === "1") for (const k of ["home", "newtab"]) if (scenes[k]) scenes[k] = { ...scenes[k], history: [], view: { ...scenes[k].view, state: { ...scenes[k].view.state, closed: [] } } };
+
+// ---- The website's Magic demo (?site=1&home=1&scene=home) ------------------------------------------------
+// The site steps the real browser through one task: you ask in Lens chat, Lens searches, compares the places
+// and writes the best three into Notes. Each step is a state of the real BrowserSurface; the site moves the
+// Lens pointer and types into the real boxes between them (docs/site/js/exhibits.js, browser()).
+const DEMO_ASK = "Find seafood for Friday and save the best three to Notes";
+const DEMO_NOTE = [
+  "Friday dinner, for four",
+  "1. Harbor & Vine · 8:00 · nine plant mains · $25 no-show fee",
+  "2. Brine · 7:30 · oyster bar, one plant main",
+  "3. Little Gem · 9:00 · seafood and veg",
+  "Booking waits for your OK.",
+];
+/** Lens Notes as a page: the note Lens writes, a letter at a time. */
+function NotesPage({ writing }: { writing: boolean }) {
+  const full = DEMO_NOTE.join("\n");
+  const [n, setN] = React.useState(writing ? 0 : full.length);
+  React.useEffect(() => {
+    if (!writing) return;
+    const id = window.setInterval(() => setN((k) => (k >= full.length ? (window.clearInterval(id), k) : k + 3)), 28);
+    return () => window.clearInterval(id);
+  }, [writing, full.length]);
+  const [title, ...rest] = full.slice(0, n).split("\n");
+  return (
+    <div className="lb-demo-notes" style={{ position: "absolute", inset: 0, background: "var(--lens-bg-base)", color: "var(--lens-fg)", font: "15px/1.6 var(--lens-font-sans, system-ui)", padding: "40px 56px", boxSizing: "border-box", overflow: "hidden" }}>
+      <div style={{ font: "600 11px var(--lens-font-mono, monospace)", letterSpacing: ".06em", color: "var(--lens-fg-muted)", textTransform: "uppercase", marginBottom: 14 }}>Notes · on this PC</div>
+      <h1 data-note-title style={{ font: "700 28px/1.2 var(--lens-font-sans, system-ui)", margin: "0 0 18px", minHeight: 34 }}>{title}</h1>
+      {rest.map((l, i) => <p key={i} style={{ margin: "0 0 10px", color: i === DEMO_NOTE.length - 2 ? "var(--lens-fg-secondary)" : undefined }}>{l}</p>)}
+      {n < full.length ? <span style={{ display: "inline-block", width: 2, height: 18, background: "var(--lens-accent)", verticalAlign: "-3px" }} /> : null}
+    </div>
+  );
+}
+const demoTabs = (active: string | null) => {
+  const tabs = [...view.state.tabs];
+  if (active === "t3") tabs.push(t("t3", "https://tables.example/search?q=seafood", "Seafood near Harbor Rd · Tables", { order: 9 }));
+  return { ...view, live: active ? ["l-music", active] : view.live, state: { ...view.state, tabs, activeTab: active, closed: [] } };
+};
+const demoUser: AgentItem = { kind: "user", key: "mu", text: DEMO_ASK, at: NOW - 40_000 };
+const demoSearch: AgentItem = { kind: "group", key: "mg1", title: "Searched seafood near you", icon: "search", host: "tables.example", verbs: ["search", "open", "open", "read"], why: "Kept places free on Friday with plant mains.", at: NOW - 30_000 };
+const demoPick: AgentItem = { kind: "say", key: "ms1", text: "Four places do seafood and plant mains. Harbor & Vine is the pick: free at 8:00, with nine plant mains.", at: NOW - 20_000 };
+const demoNotes: AgentItem = { kind: "action", key: "ma1", text: "Opened Notes and wrote “Friday dinner”.", ok: true, at: NOW - 8_000 };
+const demoDone: AgentItem = { kind: "say", key: "ms2", text: "Saved to Notes: three places with times. Want me to book Harbor & Vine? That step waits for your OK.", at: NOW };
+const DEMO_STEPS: BrowserInitial[] = [
+  { view: demoTabs(null), panel: null, chats: [], now: NOW, history: [] },
+  { view: demoTabs(null), panel: null, chats: [], now: NOW, history: [], agent: { items: [demoUser], startedAt: NOW - 40_000, actions: 0, running: true } },
+  { view: demoTabs("t3"), panel: null, chats: [], now: NOW, nav: back, mockPage: <SitePage />, agent: { items: [demoUser, demoSearch, demoPick], startedAt: NOW - 40_000, actions: 4, running: true } },
+  { view: demoTabs("l-notes"), panel: null, chats: [], now: NOW, mockPage: <NotesPage writing />, agent: { items: [demoUser, demoSearch, demoPick, demoNotes], startedAt: NOW - 40_000, actions: 6, running: true } },
+  { view: demoTabs("l-notes"), panel: null, chats: [], now: NOW, mockPage: <NotesPage writing={false} />, agent: { items: [demoUser, demoSearch, demoPick, demoNotes, demoDone], startedAt: NOW - 40_000, actions: 6, running: false } },
+];
+function Demo() {
+  const [step, setStep] = React.useState(0);
+  React.useEffect(() => { (globalThis as any).__lensDemo = { step: (k: number) => setStep(Math.max(0, Math.min(DEMO_STEPS.length - 1, k))), steps: DEMO_STEPS.length }; }, []);
+  return <BrowserSurface key={step} initial={DEMO_STEPS[step]} />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(scene === "presentation" ? <Presentation /> : lensHome ? <Demo /> : <BrowserSurface initial={scenes[scene] ?? scenes.frame} />);

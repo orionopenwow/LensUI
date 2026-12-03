@@ -182,6 +182,35 @@ export function normalizeLaunchAnimation(raw?: string | null): DockLaunchAnimati
   return raw === "none" || raw === "bounce" || raw === "jelly" ? raw : "lift";
 }
 
+/** Space between Dock icons (`dock.iconSpacing`). "normal" is each style's own spacing. */
+export type DockIconSpacing = "compact" | "normal" | "roomy";
+export const DOCK_ICON_SPACINGS: readonly { id: DockIconSpacing; label: string }[] = [
+  { id: "compact", label: "Compact" },
+  { id: "normal", label: "Normal" },
+  { id: "roomy", label: "Roomy" },
+];
+export function normalizeIconSpacing(raw?: string | null): DockIconSpacing {
+  return raw === "compact" || raw === "roomy" ? raw : "normal";
+}
+
+/** How running apps are marked (`dock.indicator`). "line" is today's mark. */
+export type DockIndicator = "line" | "dot" | "none";
+export const DOCK_INDICATORS: readonly { id: DockIndicator; label: string }[] = [
+  { id: "line", label: "Line" },
+  { id: "dot", label: "Dot" },
+  { id: "none", label: "None" },
+];
+export function normalizeIndicator(raw?: string | null): DockIndicator {
+  return raw === "dot" || raw === "none" ? raw : "line";
+}
+
+/** Stage classes for spacing and marks; the defaults add nothing, so today's Dock is unchanged. */
+export function dockSpacingClasses(dock: { iconSpacing?: string; indicator?: string } | undefined): string {
+  const sp = normalizeIconSpacing(dock?.iconSpacing);
+  const ind = normalizeIndicator(dock?.indicator);
+  return `${sp === "normal" ? "" : `space-${sp}`} ${ind === "line" ? "" : `ind-${ind}`}`.trim();
+}
+
 export function clampMagnificationRange(raw?: number | null): number {
   const n = typeof raw === "number" && Number.isFinite(raw) ? Math.round(raw) : 2;
   return Math.max(1, Math.min(4, n));
@@ -196,11 +225,15 @@ export const DOCK_OPTIONS: readonly {
   description: string;
 }[] = [
   { path: "dock.style", label: "Dock style", kind: "choice", defaultValue: "floating", description: "Shape of the Dock (see DOCK_STYLES)." },
+  { path: "dock.finish", label: "Dock finish", kind: "choice", defaultValue: "matte", description: "Material of the Dock plate and tiles, with any style (see DOCK_FINISHES)." },
+  { path: "dock.edge", label: "Dock edge", kind: "choice", defaultValue: "none", description: "Rim treatment over the finish: chamfer, pillow, trench, stepped, lip, groove or razor." },
   { path: "dock.alignment", label: "Taskbar icons", kind: "choice", defaultValue: "center", description: "Centre or left-align apps on the Taskbar style." },
   { path: "dock.systemArea", label: "Clock & system icons", kind: "choice", defaultValue: "auto", description: "In the Dock, in the Top Bar, or automatic per style." },
   { path: "dock.magnification", label: "Magnification", kind: "choice", defaultValue: "off", description: "Off, subtle or classic icon growth under the pointer." },
   { path: "dock.magnificationRange", label: "Magnification reach", kind: "range", defaultValue: 2, description: "Neighbouring icons each side that grow (1-4)." },
   { path: "dock.launchAnimation", label: "Launch animation", kind: "choice", defaultValue: "lift", description: "None, lift, bounce or jelly." },
+  { path: "dock.iconSpacing", label: "Icon spacing", kind: "choice", defaultValue: "normal", description: "Compact, normal or roomy space between Dock icons." },
+  { path: "dock.indicator", label: "Running app marks", kind: "choice", defaultValue: "line", description: "A line, a dot or no mark under open apps." },
   { path: "dock.minimizeFeedback", label: "Minimise pulse", kind: "toggle", defaultValue: false, description: "Pulse an icon when its window is minimised or restored." },
   { path: "dock.iconSizes", label: "Icon size per style", kind: "per-style-size", defaultValue: {}, description: "Remember a separate icon size for each style." },
   { path: "dock.showLabels", label: "Show app names", kind: "toggle", defaultValue: false, description: "Names beside icons on Taskbar/Studio (never combine), under icons elsewhere." },

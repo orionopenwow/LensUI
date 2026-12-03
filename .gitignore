@@ -33,6 +33,7 @@ desktop.ini
 # Parity harness output
 tools/parity/out/
 tools/parity/shots/
+tools/parity/screens/shots/
 tools/parity/ai/out/
 tools/parity/ai/shots/
 tools/parity/approval/out/
@@ -76,3 +77,14 @@ tools/apps/.media-cache/
 tools/parity/setup/shots/
 tools/parity/magicwaves/shots/
 tools/parity/mission/shots/
+
+# Build-Lens-UI.bat logs and installer smoke-test output
+build-logs/
+installer-out/
+tools/parity/finishes/shots/
+tools/parity/mobile/shots/
+public/mediapipe/
+tools/parity/desktop/shots/
+tools/parity/lensmagic/shots/
+tools/parity/looks/shots/
+tools/parity/looks/out-packs.mjs

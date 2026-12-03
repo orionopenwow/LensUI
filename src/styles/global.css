@@ -1,3 +1,8 @@
+/* Theme looks (docs/THEME_LOOKS.md): imported here, once per page, so code-split surfaces don't each
+ * carry a copy. Every rule sits behind a data-look-* attribute on <html>. */
+@import "../themes/looks/pixelFont.css";
+@import "../themes/looks/looks.css";
+
 *,
 *::before,
 *::after {
@@ -165,16 +170,17 @@ button {
 .traffic-style-accent-pills .tl-red { background: #ef4444; }
 
 /* ==================== CALM WEIGHTED HYDRAULIC GLIDE ENGINE ==================== */
-/* Window enter/exit, one motion for every surface (AAA_WAVE_PLAN C1/C5): enter grows from the
-   anchor edge (6px + --lens-enter-scale → rest) over --lens-dur-base; exit is quicker (120ms,
-   --lens-ease-exit) and shrinks to the press scale. Only the direction differs per anchor. */
+/* Window enter/exit, one motion for every surface (DESIGN.md §5.0): enter grows from the anchor
+   edge (6px + --lens-enter-scale → rest) on the gentle opening spring (--lens-ease-open over
+   --lens-dur-open; opacity is done sooner, over --lens-dur-pop); closing is quicker and soft at both
+   ends (--lens-dur-close, --lens-ease-close). Only the direction differs per anchor. */
 .lens-glide-dock,
 .lens-glide-top,
 .lens-glide-right {
   will-change: transform, opacity;
   transition:
-    transform var(--lens-dur-base) var(--lens-ease-out),
-    opacity var(--lens-dur-base) var(--lens-ease-out);
+    transform var(--lens-dur-open) var(--lens-ease-open),
+    opacity var(--lens-dur-pop) var(--lens-ease-out);
 }
 .lens-glide-dock {
   transform-origin: bottom center;
@@ -202,8 +208,8 @@ button {
   transform: var(--lens-glide-from);
   pointer-events: none;
   transition:
-    transform var(--lens-dur-exit) var(--lens-ease-exit),
-    opacity var(--lens-dur-exit) var(--lens-ease-exit);
+    transform var(--lens-dur-close) var(--lens-ease-close),
+    opacity var(--lens-dur-close) var(--lens-ease-close);
 }
 
 @keyframes lens-tab-glide-in {
@@ -221,7 +227,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: lens-tab-glide-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: lens-tab-glide-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 /* Content swaps (DESIGN.md §5.3): a page change or a setup step crossfades with a 6px slide in the
@@ -249,11 +255,11 @@ button {
 }
 .lens-tab-stage[data-swap="forward"],
 .lens-swap[data-swap="forward"] {
-  animation: lens-swap-forward var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-swap-forward var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 .lens-tab-stage[data-swap="back"],
 .lens-swap[data-swap="back"] {
-  animation: lens-swap-back var(--lens-dur-base) var(--lens-ease-out) both;
+  animation: lens-swap-back var(--lens-dur-pop) var(--lens-ease-open) both;
 }
 
 /* Pop-outs that grow from their trigger (src/ui/motion/origin.ts): the start pose and origin come
@@ -333,11 +339,22 @@ button {
 /* Presses: the weighted press from src/ui/press (DESIGN.md §5.2) replaced the per-class :active
    scales that used to live here. These classes get their weight from src/ui/press/weights.ts
    (cc-btn medium, cc-btn-primary heavy, cc-nav-btn / cc-chip / rows light, Quick settings tiles
-   medium …), or from data-weight where a surface declares it. The Dock keeps its own press until
-   its Fable pass (the Dock is not migrated in this wave). */
-.dock-ctx-item:active {
-  transform: scale(var(--lens-press-scale));
-  transition-duration: var(--lens-dur-instant);
+   medium …), or from data-weight where a surface declares it. The Dock uses it too (its menu rows
+   declare data-weight). */
+
+/* Text selection: the person's accent, with its readable ink (src/themes/accentTokens.ts; >= 4.5:1
+   by construction), instead of the webview's fixed blue. With a white, black or grey accent the
+   tokens are the monochrome defaults, so selected text is ink-inverted. High contrast keeps the
+   system's own selection colours (unchanged), and so does Windows' contrast themes. */
+:root:not([data-contrast="high"]) ::selection {
+  background: var(--lens-accent-ui);
+  color: var(--lens-on-accent-ui);
+}
+@media (forced-colors: active) {
+  :root:not([data-contrast="high"]) ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* ==================== ACCESSIBILITY ==================== */
@@ -493,4 +510,18 @@ button {
 .lens-meter-fill.is-upright {
   transform: translateY(calc((1 - var(--fill, 0)) * 100%));
   transition-duration: var(--lens-dur-base);
+}
+
+/* Real Windows file and folder icons in Lens file lists (src/icons/fileIcons.tsx). */
+.lens-file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.lens-file-icon > img {
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
 }

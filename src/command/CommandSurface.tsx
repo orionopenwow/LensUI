@@ -32,9 +32,12 @@ import {
 } from "../clip/contract";
 import { DEFAULT_SHELF, approxTokens, formatTokens, shelfAdd, shelfAsContext, type ShelfItem } from "../shelf/contract";
 import { answersInText, runDo } from "./doMode";
+import { magicGet, magicRunRoutine, matchRoutine } from "../lensmagic/magicApi";
+import { quiet } from "../failsafe/calls";
 import { isNewOpen, pendingOpen } from "./openSeq";
 import { whereItLives } from "./teach";
 import { DO_EXAMPLES } from "./examples";
+import { Hint } from "../ui/Hint";
 import { openSettingsAt } from "../update/useLensUpdate";
 import "./Command.css";
 import { coreAppTemplates, isCoreAppStub, runCoreAppSlash } from "../coreapps/registry";
@@ -45,6 +48,7 @@ import { dashboardTemplates, isDashboardPhrase, isDashboardStub, openDashboard }
 import { immersiveTemplates, isImmersivePhrase, isImmersiveStub, openImmersive } from "../music/command";
 import { isSearchThat, magicSearchQuery, openMagicSearch } from "../magic/search/command";
 import { editDesktopWidgets, isEditWidgetsPhrase } from "../deskwidgets/api";
+import { oops } from "../ui/oops";
 
 const MODE_ICON: Record<Mode, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
   ask: Sparkles,
@@ -247,7 +251,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
   // "open" event was lost; and the backend's replay of the first open could then land after the
   // user had typed and pressed Enter, resetting the input. Now the handler reads the latest state
   // through a ref, and each open carries a `seq` from the backend so a replay is applied only once.
-  type OpenPayload = { mode?: Mode; text?: string; layout?: "mini" | "full"; anchor?: string; seq?: number } | null;
+  // `run` (Lens Magic's commands and Ask box): run `text` as if Enter were pressed, once the
+  // context chips are offered, through the same path (AI client, safety check, approvals).
+  type OpenPayload = { mode?: Mode; text?: string; layout?: "mini" | "full"; anchor?: string; seq?: number; run?: boolean } | null;
+  const [runRequest, setRunRequest] = useState(0);
   const onOpenRef = useRef<(p: OpenPayload) => void>(() => {});
   const lastOpenSeq = useRef<number | null>(null);
   // Ready handshake with the backend (docs/brain/BUGS.md B-12). `linked` turns true once this
@@ -277,7 +284,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (payload?.mode) setMode(payload.mode);
     if (typeof payload?.text === "string") setText(payload.text);
     if (!settings.keepThread) dispatch({ type: "clear" });
-    offerContext();
+    const offered = offerContext();
+    if (payload?.run && typeof payload.text === "string" && payload.text.trim()) {
+      void offered.finally(() => setRunRequest((n) => n + 1));
+    }
     window.setTimeout(() => inputRef.current?.focus(), 30);
   };
   useEffect(() => {
@@ -483,7 +493,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (typeof __LENS_ADMIN__ !== "undefined" && __LENS_ADMIN__ && !template && isMissionControlPhrase(rest)) {
       setText("");
       await hide();
-      void invoke("mc_open").catch(() => {});
+      void invoke("mc_open").catch(oops("open Mission Control"));
       return;
     }
 
@@ -502,7 +512,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
       if (isLensAppStub(template)) {
         // /report opens Report a problem; /update checks, or restarts into an update that's ready.
         hide();
-        void runLensAppSlash(template.id).catch(() => {});
+        void runLensAppSlash(template.id).catch(oops("run that Lens App"));
         return setText("");
       }
       if (isWallpaperStub(template)) {
@@ -525,7 +535,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
           return setText(arg);
         case "clean":
           // Lens Cleaner opens on demand; nothing is deleted until you click (docs/CLEANER.md).
-          await invoke("open_surface", { label: "cleaner" }).catch(() => {});
+          await invoke("open_surface", { label: "cleaner" }).catch(oops("open Clean up"));
           hide();
           return setText("");
         case "shelf":
@@ -578,7 +588,7 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
       dispatch({ type: "attachReq", key: ansKey, reqId: id });
     } catch (err) {
       dispatch({ type: "attachReq", key: ansKey, reqId: `failed-${ansKey}` });
-      dispatch({ type: "done", done: { id: `failed-${ansKey}`, provider: "", model: "", error: String(err) || "AI is not set up yet. Choose a provider in Settings › AI." } });
+      dispatch({ type: "done", done: { id: `failed-${ansKey}`, provider: "", model: "", error: String(err) || "AI is not set up yet. Choose a provider in Settings › Lens Magic." } });
     }
   };
 
@@ -649,12 +659,12 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     },
     onStop: (key) => {
       const item = thread.find((i) => i.key === key);
-      if (item?.kind === "answer" && item.reqId) aiCancel(item.reqId).catch(() => {});
+      if (item?.kind === "answer" && item.reqId) aiCancel(item.reqId).catch(oops("stop the answer"));
       dispatch({ type: "cancel", key });
     },
     onTool: (callId, approve) => {
       dispatch({ type: "toolDecision", callId, approve });
-      aiConfirmTool(callId, approve).catch(() => {});
+      aiConfirmTool(callId, approve).catch(oops(approve ? "run that step" : "decline that step"));
     },
     onBridge: (key, run) => {
       const item = thread.find((i) => i.key === key);
@@ -718,6 +728,22 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
     if (isEditWidgetsPhrase(typed) && (await invoke<boolean>("desktop_widgets_available").catch(() => false))) {
       await hide();
       void editDesktopWidgets().then((err) => err && flash(err, false));
+      return;
+    }
+    // "focus", "run Wind down": one of the person's Lens Magic routines (Settings › Lens Magic ›
+    // Make it yours). Each step still goes through the usual approvals.
+    // No routines file yet (or it can't be read) just means no routine matches.
+    const routine = matchRoutine(typed, (await magicGet().catch(quiet))?.routines ?? []);
+    if (routine) {
+      try {
+        const reqId = await magicRunRoutine(routine.id);
+        dispatch({ type: "push", item: { kind: "action", key: newKey("act"), title: `Run ${routine.name}`, detail: "Your routine · offline", ok: true, ts: Date.now() } });
+        const rKey = newKey("a");
+        dispatch({ type: "push", item: { kind: "answer", key: rKey, reqId: null, text: "", status: "streaming", ts: Date.now() } });
+        dispatch({ type: "attachReq", key: rKey, reqId });
+      } catch (e) {
+        dispatch({ type: "push", item: { kind: "action", key: newKey("act"), title: `Run ${routine.name}`, detail: String(e), ok: false, ts: Date.now() } });
+      }
       return;
     }
     const out = await runDo(
@@ -792,6 +818,10 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
   };
 
   runActiveRef.current = runActive;
+  // After the render that holds the opened text and chips (see OpenPayload.run).
+  useEffect(() => {
+    if (runRequest) runActiveRef.current(false, false);
+  }, [runRequest]);
 
   // B-12b: the page marks when it has painted twice while visible and focused. Chromium does not
   // deliver input to a page that was hidden until it has produced frames again, so a key sent in
@@ -1108,7 +1138,12 @@ export function CommandSurface({ initial }: { initial?: CommandInitial } = {}) {
                     ))}
                   </div>
                 ) : (
-                  <Starters templates={templates} onPick={(id) => setText(`/${id} `)} />
+                  <>
+                    <Hint id="command-intro" title="One box for everything">
+                      Type a question, or / for commands like /summarise and /translate. Tab switches between Ask, Do, Clipboard and Shelf. Nothing is sent until you press Enter.
+                    </Hint>
+                    <Starters templates={templates} onPick={(id) => setText(`/${id} `)} />
+                  </>
                 )
               ) : null}
               {mode === "do" ? (

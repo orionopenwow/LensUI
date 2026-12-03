@@ -216,7 +216,7 @@ export const NotificationCenterPane: React.FC = () => {
     [state, windowsOk, windowsInfo]
   );
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  // "Summarise" (only while Lens Intelligence is on; docs/AI_SURFACES.md §5).
+  // "Summarise" (only while Lens Magic is on; docs/AI_SURFACES.md §5).
   const { config: lensConfig } = useLensState();
   const aiOn = !!lensConfig?.ai?.enabled;
   const [digest, setDigest] = useState<{ prompt: string; context: AiContext } | null>(null);
@@ -511,7 +511,7 @@ export const NotificationCenterPane: React.FC = () => {
         <div className="nc-empty">
           <Bell size={20} strokeWidth={2.2} />
           <strong>You're all caught up</strong>
-          <span>New notifications will be kept here.</span>
+          <span>New notifications are kept here until you clear them. Want a break? Turn on Quiet from the Lens orb on the Top Bar.</span>
         </div>
       )}
 

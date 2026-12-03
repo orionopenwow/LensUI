@@ -11,7 +11,7 @@ Everything is **off until you turn it on** (Settings › Lens Snip), local, and 
 
 | Area | What it does |
 |---|---|
-| Capture | Region (with snapping to windows and UI Automation element edges), window (rendered on its own with `PrintWindow`, even when covered), screen, all screens, last region, freeform lasso, 3/5/10 s delay, optional pointer. Frozen-screen overlay with a loupe (8×, pixel grid, coordinates, hex colour), size label with the monitor's scale, arrow-key nudge (Alt+arrows resize), Tab to switch modes. |
+| Capture | Works like Windows Snipping Tool: the screen freezes and dims at once, a toolbar at the top of the display under the pointer picks **Rectangle**, **Window**, **Full screen** (click a screen, Enter for all) or **Freeform**, plus Lens's **Scrolling** and **Record**. Esc, a right-click or ✕ cancels. The snip goes straight to the clipboard and opens in the editor. Also: last region, 3/5/10 s delay, optional pointer, Tab or 1–6 to switch modes. See [the overlay](#the-selection-overlay-native). |
 | Studio (before save) | Arrow, box, highlight, text, numbered steps (renumber on delete), pixelate, blur, spotlight, pen, crop; 7 colours, 4 widths; undo/redo (100 steps); select + Delete. |
 | Hide sensitive details | Windows OCR on this PC → suggestions for emails, phone numbers, card numbers (Luhn), API keys/tokens (known prefixes, `key=value`, `Bearer x`, high-entropy strings), IPv4/IPv6, links with secrets. Each one ticks on/off; **Hide all** takes the likely ones. Hidden areas are burned into the exported pixels, and the words under them become `•••` in every text Lens copies or sends. |
 | Live text | The **Select text** tool (L): the words OCR found are selectable on the image. Drag across words, double-click a line, Shift+click to extend, or use the arrow keys (Shift extends, Home/End, Ctrl+A). A small bar follows the selection: **Copy** (Ctrl+C or Enter), **Highlight** and **Hide**, each snapped to the words and one undo step. Links, email addresses, phone numbers and sign-in codes found in the snip are listed as one-press copies. Words under a hidden area copy as `•••` and never produce a chip. |
@@ -20,11 +20,55 @@ Everything is **off until you turn it on** (Settings › Lens Snip), local, and 
 | Actions bar | `1` Copy · `2` Copy text · `3` Save · `4` Pin · `5` Shelf · `6` Paste to Claude · `7` Ask · `8` Translate · `9` Share · `0` Send to…, plus Ctrl+C / Ctrl+Shift+C / Ctrl+S, arrows + Enter, Esc. **Recent** chips for the targets you used last. A drag handle drops the PNG into any app. |
 | Paste to Claude | **Claude Desktop**: image on the clipboard, Claude brought forward — you press Ctrl+V; Lens sends nothing. **Lens Command**: opens Command with the snip attached (image path + OCR text); Command's AI privacy rules decide where it's answered. |
 | Share / Send to… | Windows share sheet (Nearby Share, Phone Link, Mail, any share target) over the Lens window; "Send to…" copies the image and brings an app forward (or starts it). **Lens never sends a message** — you press Send. |
+| Magic | The Magic snip moves for what's in the picture, read from its own text on this PC: text → Copy text, Summarise, Translate, Explain; code → Copy code, Explain, Check for bugs; links → Open, Copy; tables → Copy as CSV, Summarise. Ask moves go to Lens Magic with the snip (only when a model is on). `src/snip/studioMagic.ts`. |
 | Pins | Always-on-top windows: drag to move, Ctrl+wheel zoom, Ctrl+0 reset, opacity, click-through (turn off from the card: "Make pins clickable"), copy, Esc / double-click to close. Up to 12. |
 | Recording | Region recording through ffmpeg `gdigrab` (the ffmpeg Lens already uses for transcription) to MP4 or GIF; mic off by default; border and control bar excluded from capture (`WDA_EXCLUDEFROMCAPTURE`) so they never appear in the video; the hotkey stops; trim after stopping (stream copy, new file). |
 | Scrolling capture | Experimental: wheel messages posted only to the chosen window (pointer never moves), frames stitched by row matching that ignores sticky headers/footers and the scrollbar; stops at the end, 40 steps or 20 000 px. |
 | History | Local library of every snip you copy, save, pin, share or send: OCR-searchable, `#tags`, keep (pin) to protect from retention, reopen in the studio. Index and images sealed with DPAPI under `%APPDATA%\LensUI\snip\history`. Never synced. Retention by days, count and size. |
 | Print Screen | Optional. Sets `HKCU\Control Panel\Keyboard\PrintScreenKeyForSnippingEnabled` to 0 and registers Print Screen; the original value — including "didn't exist" — is backed up once and restored exactly when you turn it off, turn Snip off, or close Lens. A machine policy can still keep the key; Lens says so and your own shortcut keeps working. |
+
+## The selection overlay (native)
+
+Since 0.6 the selection is not a web page. Snip used to open a transparent, top-most WebView over
+the screen; on Campton's multi-display, mixed-DPI PC that froze Lens's main thread, every Lens
+window stopped answering and Windows dropped Lens's mouse hook, so the whole desktop seized (B-151).
+Now it works the way Snipping Tool does:
+
+1. **Freeze.** One `BitBlt` of the virtual desktop (no `CAPTUREBLT`), on a worker thread.
+2. **Overlay.** `snip/overlay_win.rs` opens one plain Win32 popup per display at its exact physical
+   rect, on its own thread with its own message loop, per-monitor-DPI aware, ignoring
+   `WM_DPICHANGED`. It draws the frozen frame dimmed (GDI), the selection bright with a white
+   outline and a size label, and the toolbar. No WebView, no Tauri, no main-thread calls, nothing
+   sent to other apps.
+3. **Pick.** All the logic is pure (`snip/overlay.rs`, unit tested): Rectangle (drag), Window
+   (click; cut from the frozen frame so a hung app can't hang the snip), Full screen (click a
+   screen, Enter for all), Freeform (lasso; outside becomes transparent white), Scrolling, Record.
+4. **Deliver.** The snip goes on the clipboard (CF_DIB + PNG), then the editor opens as an ordinary
+   window sized to the snip on its display (`geom::studio_placement`). Lens's main thread is only
+   used after the overlay is gone.
+
+Ways out, always: Esc (from the window and polled with `GetAsyncKeyState`, so it works without
+focus), right-click, ✕, closing the window, 3 idle minutes, 15 minutes at most. A panic cancels the
+snip. If the overlay can't open at all, Windows' own Snipping Tool (`ms-screenclip:`) opens instead.
+`overlay_win.rs`'s test opens the real overlay over two made-up displays (100 % and 150 %) on CI
+and drives it with window messages, failing if it ever stops answering.
+
+On a real Windows desktop, `tests/e2e/snip.mjs` (CI, End-to-end on Windows) checks every promise
+above with the real cursor, keyboard and clipboard: the shortcut and a click open the overlay at
+once, each mode snips exactly what it should, the toolbar, ✕, right-click and Esc (also without
+focus) work, the editor opens with markup, blur, undo, Magic and copy, the shortcut pressed five
+times opens one overlay, and twenty snips in a row stay fast. A freeze detector runs through every
+check: every 100 ms Lens's Dock and Top Bar (its main thread) and each overlay window must answer
+`WM_NULL` (1 s and 250 ms budgets) and the sampler must never be starved (400 ms). The job prints
+a truth score; anything under 100 % fails.
+
+**Full-screen games.** When a full-screen app is in front (Windows reports a Direct3D full-screen
+app, or a borderless window covers its whole display), Snip puts up no overlay and opens no
+editor: both would pull the game out of focus (AGENTS.md: no overlays over full-screen games).
+It snips that display straight to the clipboard and says so beside the Dock. If Windows hands back
+a black picture (games it won't let other apps read), nothing is copied and the note says why.
+The E2E checks this with a borderless stand-in window, and checks that the game keeps the
+foreground. The editor must also have the keyboard when it opens: the E2E presses a real Esc.
 
 ## Live text: where it comes from
 
@@ -54,7 +98,8 @@ UI: `src/snip/LiveTextLayer.tsx`. Windows OCR runs on this PC; nothing is sent.
 | `src-tauri/src/snip/{win,ocr,share}.rs` | Windows: capture, windows, UI Automation, clipboard, registry; Windows OCR; share sheet. |
 | `src-tauri/src/commands/snip.rs` | 32 commands, hotkeys, recording, pins, scrolling capture. |
 | `src/snip/{liveText.ts,LiveTextLayer.tsx,keys.ts,historyModel.ts,StudioPopover.tsx,studioShapes.tsx}` | Live text model and layer, studio key routing, history ordering and Undo, the hand-off cards and shape helpers split out of `Studio.tsx`. |
-| `src/snip/*` | Overlay (`Select`), `Studio`, `Pin`, `Record`, `HistoryView`, pure models (`geom`, `annotations`, `actions`), `render` (burn-in), `api`. |
+| `src-tauri/src/snip/{overlay,overlay_win}.rs` | The native selection overlay: pure logic (modes, toolbar, drag, lasso) and the Win32 windows. |
+| `src/snip/*` | Editor window (`Overlay` hosts `Studio`; the old WebView `Select` stays for screenshots), `studioMagic` (Magic chips), `Pin`, `Record`, `HistoryView`, pure models (`geom`, `annotations`, `actions`), `render` (burn-in), `api`. |
 | `src/components/SnipCard.tsx` | Settings card. |
 | `tools/parity/snip/*` | Screenshot gallery (15 scenes × 2 themes) — runs in CI. |
 
@@ -106,7 +151,7 @@ UI: `src/snip/LiveTextLayer.tsx`. Windows OCR runs on this PC; nothing is sent.
 
 ## Needs real hardware
 
-- Capture on mixed-DPI multi-monitor setups (overlay spans monitors with different scale; Lens re-applies the window rect after Windows' DPI change), negative coordinates, HDR displays (BitBlt returns SDR).
+- The native overlay on mixed-DPI multi-monitor setups (one window per display, physical pixels), drags across displays, negative coordinates, HDR displays (BitBlt returns SDR).
 - `PrintWindow(PW_RENDERFULLCONTENT)` on Chromium, UWP and DirectX apps; fallback to on-screen pixels.
 - UI Automation element snapping latency (150 ms budget) on heavy apps.
 - Live text: OCR word boxes line up with the words at 100 %, 150 % and 200 % scale; drag-select across two columns; highlight and hide land on the words.

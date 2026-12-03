@@ -22,6 +22,8 @@ export interface ThemeConfig {
   shapeStyle?: string;
   /** Also write a custom accent into Windows' own accent colour. Off by default. */
   writeWindowsAccent?: boolean;
+  /** "subtle" | "balanced" | "vivid": how much of the accent Lens's own surfaces show (src/themes/accentTokens.ts). */
+  accentStrength?: string;
 }
 
 export interface PinnedApp {
@@ -57,6 +59,10 @@ export interface DockConfig {
   livePreviews?: boolean;
   /** Dock shape (see src/dock/styles.ts). Missing = "floating". */
   style?: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified" | string;
+  /** Dock finish: the plate and tile material (see src/dock/finishes.ts). Missing = "matte". */
+  finish?: string;
+  /** Dock edge: rim treatment layered over the finish (see DOCK_EDGES). Missing = "none". */
+  edge?: string;
   /** Taskbar icon alignment. Missing = "center". */
   alignment?: "center" | "left" | string;
   /** Where the clock and system icons live. Missing = "auto". */
@@ -73,6 +79,10 @@ export interface DockConfig {
   iconSizes?: Record<string, number>;
   /** App names beside (bars) or under (centred Docks) app icons. */
   showLabels?: boolean;
+  /** Space between Dock icons. Missing = "normal". */
+  iconSpacing?: "compact" | "normal" | "roomy" | string;
+  /** How running apps are marked. Missing = "line". */
+  indicator?: "line" | "dot" | "none" | string;
   /** Drop files on a Dock app to open them with it. */
   fileDropOpen?: boolean;
   /** Mouse wheel over an app icon cycles its windows. */
@@ -94,6 +104,10 @@ export interface FuncConfig {
   autoClosePopouts?: boolean;
   /** How long a pop-out waits before closing: "short" | "normal" (default) | "long". */
   popoutCloseDelay?: "short" | "normal" | "long" | string;
+  /** File lists in flyouts: real Windows icons ("windows", default) or Lens line icons ("minimal"). */
+  fileIcons?: "windows" | "minimal" | string;
+  /** Desktop icons under the Dock or a Top Bar move to the nearest free spot, and go back when it moves or Lens quits. Off by default. */
+  keepIconsClear?: boolean;
   /** Legacy in-process window styling (loads a DLL into every app). Off by default. */
   injectedHook?: boolean;
   /** Lens hosts tray icons itself in the Top Bar (experimental). */
@@ -124,6 +138,8 @@ export interface WindowControlsConfig {
   frameBorderEnabled?: boolean;
   frameStyle?: "accent-glow" | "obsidian-hairline" | "neon" | "none" | string;
   excludedProcesses: string[];
+  /** Hold (or right-click) the green dot for the size flyout (0.6, off by default). */
+  holdToSize?: boolean;
 }
 
 export interface IconStyleConfig {
@@ -194,7 +210,7 @@ export interface LensConfig {
   desktopGroups?: unknown;
   configVersion?: number;
   mcp?: import("../components/McpCard").McpConfig;
-  /** Lens Intelligence settings (off by default). Keys are never part of the config. */
+  /** Lens Magic settings (off by default). Keys are never part of the config. */
   ai?: import("../ai/contract").AiConfig;
   hotCorners?: import("../types/generated").HotCornersConfig;
   altDrag?: import("../types/generated").AltDragConfig;
@@ -208,6 +224,10 @@ export interface LensConfig {
   magicWaves?: Gen.MagicWavesConfig;
   /** The Magic selection bar and Magic Search (docs/plans/SELECTION_BAR.md); off by default. */
   selectionBar?: Gen.SelectionBarConfig;
+  /** Lens Mobile, the phone companion (docs/MOBILE.md). Off by default. */
+  mobile?: Gen.MobileConfig;
+  /** Camera gestures, preview (docs/GESTURES.md). Off by default. */
+  gestures?: Gen.GesturesConfig;
 }
 
 /** OS fields are optional on the frontend: older backends and the initial state omit them. */

@@ -1,4 +1,4 @@
-//! Lens Intelligence: the AI core shared by the command palette, the dock assistant, browser
+//! Lens Magic: the AI core shared by the command palette, the dock assistant, browser
 //! and desktop "send to AI" actions, and the MCP server.
 //!
 //! Layout:
@@ -15,6 +15,7 @@
 
 pub mod calc;
 pub mod intent;
+pub mod magic;
 pub mod privacy;
 pub mod providers;
 pub mod secrets;
@@ -43,12 +44,12 @@ pub const EVENT_TOOL_RESULT: &str = "lens://ai/tool-result";
 /// The agent-safety gate found something or stopped a step (see [`SafetyFlagEvent`]).
 pub const EVENT_SAFETY_FLAG: &str = "lens://agentsafe/flag";
 
-pub const PROVIDER_IDS: [&str; 4] = ["off", "script", "local", "claude"];
+pub const PROVIDER_IDS: [&str; 5] = ["off", "script", "local", "claude", "cloud"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProviderInfo {
     pub id: String,
-    /// "off" | "script" | "local" | "claude"
+    /// "off" | "script" | "local" | "claude" | "cloud"
     pub kind: String,
     pub label: String,
     pub available: bool,
@@ -70,7 +71,7 @@ pub struct AiStatus {
 #[serde(default)]
 pub struct AiConfig {
     pub enabled: bool,
-    /// "script" | "local" | "claude"
+    /// "script" | "local" | "claude" | "cloud"
     pub provider: String,
     pub privacy: PrivacyMode,
     /// Let models call Lens tools (each still gated by its risk level).
@@ -89,6 +90,14 @@ pub struct AiConfig {
     /// Record provider, model, token counts and which context fields were sent (never content)
     /// in %APPDATA%\LensUI\ai-usage.jsonl.
     pub usage_log: bool,
+    /// Which other cloud AI the "cloud" provider uses (providers::cloud::PRESETS).
+    pub cloud_preset: String,
+    /// "" = the preset's default model.
+    pub cloud_model: String,
+    /// How the "claude" provider reaches Claude: "key" (Anthropic API with your own key, answers
+    /// inside Lens), "app" (opens Claude for Windows on your Claude plan) or "code" (opens
+    /// Claude Code on your Claude plan). See providers::claude_app.
+    pub claude_via: String,
 }
 
 impl Default for AiConfig {
@@ -105,13 +114,16 @@ impl Default for AiConfig {
             local_allowed_hosts: Vec::new(),
             system_prompt: String::new(),
             usage_log: true,
+            cloud_preset: providers::cloud::DEFAULT_PRESET.into(),
+            cloud_model: String::new(),
+            claude_via: "key".into(),
         }
     }
 }
 
 impl AiConfig {
     pub fn sanitized(mut self) -> Self {
-        if !["script", "local", "claude"].contains(&self.provider.as_str()) {
+        if !["script", "local", "claude", "cloud"].contains(&self.provider.as_str()) {
             self.provider = "script".into();
         }
         if !providers::claude::valid_model(&self.claude_model) {
@@ -131,6 +143,13 @@ impl AiConfig {
             .take(8)
             .collect();
         self.system_prompt = self.system_prompt.chars().take(2000).collect();
+        if providers::cloud::preset(&self.cloud_preset).is_none() {
+            self.cloud_preset = providers::cloud::DEFAULT_PRESET.into();
+        }
+        self.cloud_model = providers::cloud::clean_model(&self.cloud_model);
+        if !["key", "app", "code"].contains(&self.claude_via.as_str()) {
+            self.claude_via = "key".into();
+        }
         self
     }
 }
@@ -240,6 +259,11 @@ pub struct AiRequest {
     pub provider: Option<String>,
     #[serde(default)]
     pub allow_tools: bool,
+    /// The person typed this ask and may answer it in their Claude app. Only then does Claude
+    /// through the Claude app (`claude_via` app/code) hand off; callers that need the answer back
+    /// in Lens leave it false and get a plain error instead of a Claude window opening.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub handoff: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -493,15 +517,36 @@ pub fn build_status(cfg: &AiConfig, has_key: &dyn Fn(&str) -> bool, detected: Op
         has_key: has_key("local"),
     });
     let claude_key = has_key("claude");
+    let claude_app = providers::claude_app::ClaudeApp::from_via(&cfg.claude_via);
     list.push(ProviderInfo {
         id: "claude".into(),
         kind: "claude".into(),
-        label: "Claude (Anthropic)".into(),
-        available: claude_key,
-        model: cfg.claude_model.clone(),
+        label: match claude_app {
+            Some(providers::claude_app::ClaudeApp::Desktop) => "Claude app · your Claude plan".into(),
+            Some(providers::claude_app::ClaudeApp::Code) => "Claude Code · your Claude plan".into(),
+            None => "Claude (Anthropic)".into(),
+        },
+        // Through an app there's no key to wait for: Lens opens the app and the person sends.
+        available: claude_app.is_some() || claude_key,
+        model: match claude_app {
+            Some(_) => String::new(),
+            None => cfg.claude_model.clone(),
+        },
+        is_local: false,
+        needs_key: claude_app.is_none(),
+        has_key: claude_key,
+    });
+    let preset = providers::cloud::preset(&cfg.cloud_preset).unwrap_or(&providers::cloud::PRESETS[0]);
+    let cloud_key = has_key(preset.id);
+    list.push(ProviderInfo {
+        id: "cloud".into(),
+        kind: "cloud".into(),
+        label: preset.label.into(),
+        available: cloud_key,
+        model: if cfg.cloud_model.is_empty() { preset.default_model.into() } else { cfg.cloud_model.clone() },
         is_local: false,
         needs_key: true,
-        has_key: claude_key,
+        has_key: cloud_key,
     });
     AiStatus {
         providers: list,
@@ -852,6 +897,101 @@ pub fn run_intent(id: &str, intent: &Intent, deps: &RunDeps) -> (DoneEvent, Vec<
     } else {
         finish(Some(message), ran)
     }
+}
+
+/// A routine step, as checked before it runs (and shown in Settings while editing).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepPreview {
+    pub text: String,
+    /// What Lens will do, in words; "" when the step isn't understood.
+    pub summary: String,
+    /// The registry tool it runs, if any.
+    pub tool: Option<String>,
+    pub ok: bool,
+}
+
+/// Parses each routine step with the offline intent engine. A step is `ok` when it maps to a
+/// registry tool (or is a calculation); nothing runs.
+pub fn preview_steps(steps: &[String]) -> Vec<StepPreview> {
+    steps
+        .iter()
+        .map(|t| match intent_for(t) {
+            Some(i) => {
+                let tool = intent_tool(&i).map(|(n, _)| n.to_string());
+                let ok = tool.is_some() || matches!(i.action.as_str(), "calculate" | "convert");
+                StepPreview { text: t.clone(), summary: if ok { i.summary.clone() } else { String::new() }, tool, ok }
+            }
+            None => StepPreview { text: t.clone(), summary: String::new(), tool: None, ok: false },
+        })
+        .collect()
+}
+
+/// The registry tool an intent runs, and the arguments its schema declares.
+fn intent_tool(intent: &Intent) -> Option<(&'static str, Value)> {
+    let name: &'static str = intent
+        .args
+        .get("_tool")
+        .and_then(Value::as_str)
+        .and_then(tools::spec)
+        .map(|s| s.name)
+        .or_else(|| tools::tool_for_action(&intent.action).map(|(t, _)| t))?;
+    let schema = tools::schema(name);
+    let mut args = Map::new();
+    if let Value::Object(m) = &intent.args {
+        for (k, v) in m {
+            if schema["properties"].get(k).is_some() {
+                args.insert(k.clone(), v.clone());
+            }
+        }
+    }
+    Some((name, Value::Object(args)))
+}
+
+/// Runs a routine: each step is parsed by the offline intent engine and runs through the same
+/// tool registry and risk gating as a typed command (`confirm` steps wait for the person). No
+/// model, no network. One request id, one `done` at the end; a step that isn't understood or
+/// fails is reported and the rest still run.
+pub fn run_routine(id: &str, name: &str, steps: &[String], deps: &RunDeps) -> (DoneEvent, Vec<String>) {
+    let mut ran = Vec::new();
+    let mut failed = 0usize;
+    let say = |t: String| deps.sink.delta(&DeltaEvent { id: id.into(), text: t });
+    say(format!("Running {}.\n", privacy::cap(name, 60)));
+    for (i, step) in steps.iter().enumerate() {
+        if deps.cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let shown = privacy::cap(step, 80);
+        match intent_for(step) {
+            Some(intent) => match intent_tool(&intent) {
+                Some((tool, args)) => {
+                    let (ok, message) = run_tool_call(id, &format!("{}-r{}", id, i), tool, &args, deps, &StepSafety::person(), &mut ran);
+                    if !ok {
+                        failed += 1;
+                    }
+                    say(format!("{} {}\n", if ok { "✓" } else { "✗" }, message));
+                }
+                None if matches!(intent.action.as_str(), "calculate" | "convert") => say(format!("✓ {}\n", privacy::cap(&intent.summary, 200))),
+                None => {
+                    failed += 1;
+                    say(format!("✗ Lens can't run \"{}\".\n", shown));
+                }
+            },
+            None => {
+                failed += 1;
+                say(format!("✗ Lens didn't understand \"{}\".\n", shown));
+            }
+        }
+    }
+    let error = if deps.cancel.load(Ordering::Relaxed) {
+        Some("Cancelled.".to_string())
+    } else if !steps.is_empty() && failed == steps.len() {
+        Some(format!("None of {}'s steps ran.", privacy::cap(name, 60)))
+    } else {
+        None
+    };
+    let ev = DoneEvent { id: id.into(), provider: "script".into(), model: providers::script::MODEL.into(), usage: None, error };
+    deps.sink.done(&ev);
+    (ev, ran)
 }
 
 /// Runs one `ai_ask` to completion: privacy gate, streaming, tool rounds. Emits every event,

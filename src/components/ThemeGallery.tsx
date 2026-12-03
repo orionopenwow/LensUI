@@ -18,17 +18,17 @@ interface Props {
   onClose?: () => void;
 }
 
-const TIER_ORDER: ThemePack["tier"][] = ["Core", "Linux Suite", "Studio", "Light", "Living", "Community", "Custom"];
+const TIER_ORDER: ThemePack["tier"][] = ["Core", "Looks", "Linux Suite", "Studio", "Light", "Living", "Community", "Custom"];
 
-type FilterId = "all" | "featured" | "dark" | "light" | "linux" | "studio" | "living" | "claude" | "custom";
+type FilterId = "all" | "featured" | "looks" | "dark" | "light" | "linux" | "studio" | "claude" | "custom";
 const FILTERS: { id: FilterId; label: string; test: (p: ThemePack) => boolean }[] = [
   { id: "all", label: "All", test: () => true },
   { id: "featured", label: "Featured", test: (p) => isFeatured(p.id) },
+  { id: "looks", label: "Looks", test: (p) => p.tier === "Looks" },
   { id: "dark", label: "Dark", test: (p) => p.scheme !== "light" },
   { id: "light", label: "Light", test: (p) => p.scheme === "light" },
   { id: "linux", label: "Linux classics", test: (p) => p.tier === "Linux Suite" },
   { id: "studio", label: "Studio", test: (p) => p.tier === "Studio" },
-  { id: "living", label: "Living", test: (p) => p.tier === "Living" },
   { id: "claude", label: "Claude Code", test: (p) => p.collection === CLAUDE_COLLECTION },
   { id: "custom", label: "Custom", test: (p) => p.tier === "Custom" },
 ];
@@ -46,8 +46,14 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
   const base = pack.base ?? "#09090B";
   const elevated = light ? "#FFFFFF" : lighten(base, 0.045);
   const ink = light ? "0 0 0" : "255 255 255";
-  const text = light ? "#18181B" : "#FAFAFA";
-  const radius = Math.max(2, Math.round(pack.radius * 0.55));
+  const look = pack.look;
+  const text = look?.text ?? (light ? "#18181B" : "#FAFAFA");
+  const radius = look?.square ? 0 : Math.max(2, Math.round(pack.radius * 0.55));
+  // A look draws its own top bar, title bar and panels: show those in the preview too.
+  const lookFill = (from?: string, to?: string) => (from ? (to && to !== from ? `linear-gradient(180deg, ${from}, ${to})` : from) : undefined);
+  const barFill = look?.bar && look.bar !== "theme" ? lookFill(look.barFrom, look.barTo) : undefined;
+  const chromeFill = look?.chrome && look.chrome !== "plain" ? lookFill(look.chromeFrom, look.chromeTo) : undefined;
+  const panelFill = lookFill(look?.panelFrom, look?.panelTo);
   const frame =
     pack.frameStyle === "none"
       ? "transparent"
@@ -88,7 +94,7 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
           position: "absolute",
           inset: "0 0 auto 0",
           height: compact ? 7 : 9,
-          background: elevated,
+          background: barFill ?? elevated,
           borderBottom: `1px solid rgb(${ink} / 0.1)`,
           display: "flex",
           alignItems: "center",
@@ -110,9 +116,9 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
           top: compact ? 12 : 16,
           height: compact ? height - 30 : 36,
           borderRadius: radius,
-          background: elevated,
-          border: `1px solid ${frame}`,
-          boxShadow:
+          background: panelFill ?? elevated,
+          border: look?.edge === "solid" || look?.edge === "double" ? `1px solid ${look.edgeColor ?? frame}` : `1px solid ${frame}`,
+          boxShadow: look?.shadow === "hard" && look.shadowColor ? `2px 2px 0 ${look.shadowColor}` :
             pack.frameStyle === "neon" ? `0 0 8px ${accent}88` : `0 3px 8px rgb(0 0 0 / ${light ? 0.12 : 0.45})`,
           padding: compact ? "4px 5px" : "5px 6px",
           display: "flex",
@@ -121,7 +127,7 @@ export const PackPreview: React.FC<{ pack: ThemePack; accent: string; height?: n
           overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", gap: 3, justifyContent: "flex-end" }}>
+        <div style={{ display: "flex", gap: 3, justifyContent: "flex-end", ...(chromeFill ? { background: chromeFill, margin: compact ? "-4px -5px 0" : "-5px -6px 0", padding: "2px 4px" } : {}) }}>
           {dots.map((c, i) => (
             <span key={i} style={{ width: pill ? 8 : 5, height: pill ? 4 : 5, borderRadius: 3, background: c }} />
           ))}
@@ -170,7 +176,7 @@ const PackCardBase: React.FC<{
   const small = size === "small";
   const look = featuredLook(pack.id);
   const card = (
-    <button
+    <button data-weight="medium"
       type="button"
       className={`tux-pack ${active ? "active" : ""} ${small ? "small" : ""} ${small && describe && pack.description ? "has-desc" : ""}`}
       aria-pressed={active}
@@ -192,6 +198,7 @@ const PackCardBase: React.FC<{
           ) : (
             family && <span className="tux-badge muted">Like {family}</span>
           )}
+          {pack.tier === "Looks" && pack.family && <span className="tux-badge muted">{pack.family} look</span>}
           <span className="tux-badge muted">{pack.tier === "Living" ? "Light by day" : pack.scheme === "light" ? "Light" : "Dark"}</span>
           {look && <span className="tux-badge muted">{FONT_LABEL[look.font]}</span>}
           {look && <span className="tux-badge muted">{FEEL_LABEL[look.feel]}</span>}
@@ -208,7 +215,7 @@ const PackCardBase: React.FC<{
         <span className="tux-pack-credit" aria-label={`From ${src.name} by ${src.author}, ${src.license}`}>
           {src.author}
         </span>
-        <button
+        <button data-weight="light"
           type="button"
           className="cc-btn-ghost tux-pack-link"
           aria-label={`Open the original ${pack.label} theme by ${src.author}`}
@@ -278,7 +285,7 @@ export const ThemeGallery: React.FC<Props> = ({ config, onApply, windowsAccent, 
           </div>
         </div>
         {onClose && (
-          <button type="button" className="cc-btn-ghost tux-icon-btn" aria-label="Close all themes" onClick={onClose}>
+          <button data-weight="medium" type="button" className="cc-btn-ghost tux-icon-btn" aria-label="Close all themes" onClick={onClose}>
             <X size={14} />
           </button>
         )}
@@ -287,7 +294,7 @@ export const ThemeGallery: React.FC<Props> = ({ config, onApply, windowsAccent, 
       <div className="tux-gallery-tools">
         <div className="tux-seg" role="tablist" aria-label="Filter themes">
           {FILTERS.filter((f) => f.id !== "custom" || counts.custom > 0).map((f) => (
-            <button
+            <button data-weight="light"
               key={f.id}
               type="button"
               role="tab"

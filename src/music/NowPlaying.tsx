@@ -12,7 +12,8 @@ import {
 import { ProposalApproval } from "../approval/LocalApproval";
 import { ImmersiveView, type ImmersiveFrom, type Rect } from "./Immersive";
 import type { LyricsView } from "./immersiveModel";
-import { heroBackgrounds, pickTint } from "./tint";
+import { heroBackgrounds, pickTint, tintInk, tintLook } from "./tint";
+import { useScopedAccent } from "../themes/useScopedAccent";
 import { useLyricTranslation } from "./useTranslation";
 import { music, useNowPlaying, type LyricsResult, type MusicConfig, type Played, type PlaylistItem, type Queue } from "./api";
 import {
@@ -22,8 +23,13 @@ import {
 import { placeholderArt, samplePalette } from "./art";
 import { SpotifyConnectInline } from "./spotifyConnect";
 import "./music.css";
+import { oops } from "../ui/oops";
 
 export type NowPlayingMode = "compact" | "expanded" | "fullscreen";
+
+/** The field Immersive's accent sits on: paper on light themes, near-black on dark. */
+const IMM_FIELD_LIGHT = ["#f3f3f5", "#e4e4e8"];
+const IMM_FIELD_DARK = ["#060607", "#1a1a1f"];
 
 /** Lens's own accent (the theme's), read from the page. */
 function themeAccent(): string {
@@ -159,6 +165,16 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
   const translation = useLyricTranslation(lyrics, !!cfg?.lyricsTranslate, cfg?.lyricsTranslateTo ?? "");
   const translated = demoTranslation ?? translation.lines;
   const caps = sourceCaps(now?.sessionId ?? "", spotify);
+  // The heart shows whether this song is already in Liked Songs (it always started empty).
+  const likeUri = caps.like ? queue?.current?.uri ?? null : null;
+  useEffect(() => {
+    if (!likeUri || fixed) return;
+    let alive = true;
+    music.spotifyIsSaved(likeUri).then((v) => alive && setLiked(!!v)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [likeUri, fixed]);
   useEffect(() => {
     if (!caps.queue) return setQueue(null);
     music.spotifyQueue().then(setQueue).catch(() => setQueue(null));
@@ -199,21 +215,22 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
   const base = typeof document !== "undefined" ? cssBase() : "#09090b";
   const hero = useMemo(() => heroGradient(palette, base), [palette, base]);
   // Accents from the artwork, checked for 4.5:1 on every part of the hero; the theme accent otherwise.
-  const tint = useMemo(
-    () => pickTint(cfg?.artTint === false ? [] : palette, heroBackgrounds(palette, base, pickVivid(palette)), themeAccent()),
-    [palette, base, cfg?.artTint]
-  );
+  const heroBgs = useMemo(() => heroBackgrounds(palette, base, pickVivid(palette)), [palette, base]);
+  const tint = useMemo(() => pickTint(cfg?.artTint === false ? [] : palette, heroBgs, themeAccent()), [palette, heroBgs, cfg?.artTint]);
+  // The tint feeds the accent tokens (switches, selected chips, fills, focus rings) at the theme's
+  // strength, so they are contrast-checked on the hero like the rest of Lens's controls.
+  const accentVars = useScopedAccent(tintLook(tint, heroBgs, "dark"), tintInk(tint));
   const rootStyle = {
     ["--lm-hero" as string]: hero,
     ["--lens-accent" as string]: tint.accent,
     ["--lm-on-accent" as string]: tint.onAccent,
+    ...accentVars,
   } as React.CSSProperties;
   const light = typeof document !== "undefined" && document.documentElement.dataset.scheme === "light";
   // Immersive sits on its own field (paper on light themes, near-black on dark): checked against that.
-  const immTint = useMemo(
-    () => pickTint(cfg?.artTint === false ? [] : palette, light ? ["#f3f3f5", "#e4e4e8"] : ["#060607", "#1a1a1f"], themeAccent()),
-    [palette, light, cfg?.artTint]
-  );
+  const immField = light ? IMM_FIELD_LIGHT : IMM_FIELD_DARK;
+  const immTint = useMemo(() => pickTint(cfg?.artTint === false ? [] : palette, immField, themeAccent()), [palette, immField, cfg?.artTint]);
+  const immAccentVars = useScopedAccent(tintLook(immTint, immField, light ? "light" : "dark"), tintInk(immTint));
   const totalOffset = (cfg?.lyricsOffsetMs ?? 0) + songOffset;
   const { main, sub } = splitTitle(now?.title ?? "", now?.album ?? "");
   const artists = splitArtists(now?.artist ?? "");
@@ -238,6 +255,7 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
         onView={changeView}
         accent={immTint.accent}
         onAccent={immTint.onAccent}
+        accentVars={immAccentVars}
         light={light}
         from={immersive.from}
         trigger={immersive.trigger}
@@ -252,11 +270,38 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
       <div ref={rootRef} className={`lm-np lm-mode-${mode} lm-empty`} style={rootStyle}>
         {onClose && <FlyoutClose onClose={onClose} />}
         <div className="lm-backdrop" aria-hidden><div className="lm-hero-wash" />{cfg?.dither !== false && <div className="lm-dither" />}</div>
-        <div className="lm-empty-card">
-          <Disc3 size={28} aria-hidden />
-          <div className="lm-empty-title">Nothing is playing</div>
-          <div className="lm-empty-desc">Play something in Spotify, Apple Music, your browser or any player that shows up in Windows' media controls.</div>
-        </div>
+        {cfg && !cfg.enabled && !fixed ? (
+          // Music is off (the default): Lens isn't reading the media session, so it would say
+          // "Nothing is playing" even while Spotify plays. Say why, and turn it on in one click.
+          <div className="lm-empty-card">
+            <Disc3 size={28} aria-hidden />
+            <div className="lm-empty-title">Lens Music is off</div>
+            <div className="lm-empty-desc">Turn it on to see and control what Spotify, Apple Music, your browser or any other player is playing. Lens only reads Windows' media controls.</div>
+            <button
+              type="button"
+              data-weight="heavy"
+              className="lm-empty-action"
+              onClick={() =>
+                music
+                  .setConfig({ ...cfg, enabled: true })
+                  .then((c) => {
+                    setCfg(c);
+                    return music.now();
+                  })
+                  .catch((e) => setProblem(String(e)))
+              }
+            >
+              Turn on Lens Music
+            </button>
+            {problem && <div className="lm-empty-desc" role="status">{problem}</div>}
+          </div>
+        ) : (
+          <div className="lm-empty-card">
+            <Disc3 size={28} aria-hidden />
+            <div className="lm-empty-title">Nothing is playing</div>
+            <div className="lm-empty-desc">Play something in Spotify, Apple Music, your browser or any player that shows up in Windows' media controls.</div>
+          </div>
+        )}
       </div>
     );
   }
@@ -314,7 +359,7 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
                 {moreOpen && (
                   <div className="lm-menu lm-menu-down" role="menu">
                     <button type="button" role="menuitem" data-weight="light" onClick={() => (addToShelf(now), setMoreOpen(false))}>Add to Shelf</button>
-                    <button type="button" role="menuitem" data-weight="light" onClick={() => (navigator.clipboard?.writeText(songText(now)).catch(() => {}), setMoreOpen(false))}>Copy song and artist</button>
+                    <button type="button" role="menuitem" data-weight="light" onClick={() => (navigator.clipboard?.writeText(songText(now)).catch(oops("copy it")), setMoreOpen(false))}>Copy song and artist</button>
                   </div>
                 )}
               </div>
@@ -338,7 +383,7 @@ export const NowPlayingView: React.FC<Props> = ({ mode: modeProp, onMode, onClos
 
       <PlayerBar now={now} position={position} mode={mode} onMode={changeMode} volume={volume} setVolume={setVolume}
         showLyrics={showLyrics} setShowLyrics={setShowLyrics} showQueue={showQueue} setShowQueue={setShowQueue}
-        art={art} likeUri={caps.like ? queue?.current?.uri ?? null : null} liked={liked} setLiked={setLiked} onProblem={setProblem} onImmersive={openImmersive} />
+        art={art} likeUri={likeUri} liked={liked} setLiked={setLiked} onProblem={setProblem} onImmersive={openImmersive} />
     </div>
   );
 };
@@ -634,7 +679,7 @@ const PlayerBar: React.FC<{
               setVolume(v);
               invoke("set_volume_cmd", { level: v }).catch(() => {});
             }} />
-          <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Sound output" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(() => {})}><Speaker size={16} /></button>
+          <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Sound output" onClick={() => invoke("open_windows_setting_cmd", { uri: "ms-settings:sound" }).catch(oops("open Sound settings"))}><Speaker size={16} /></button>
           <button type="button" data-weight="medium" className={`lm-icon-btn ${mode === "compact" ? "on" : ""}`} aria-label="Mini player" onClick={() => onMode(mode === "compact" ? "expanded" : "compact")}><Minimize2 size={16} /></button>
           <button type="button" data-weight="medium" className={`lm-icon-btn ${mode === "fullscreen" ? "on" : ""}`} aria-label="Full screen" onClick={() => onMode(mode === "fullscreen" ? "expanded" : "fullscreen")}><Maximize2 size={16} /></button>
           <button type="button" data-weight="medium" className="lm-icon-btn" aria-label="Immersive (F11)" onClick={onImmersive}><Expand size={16} /></button>

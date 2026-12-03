@@ -4,8 +4,10 @@
 //! keys, clicks and pointer moves that close it; no keys, no text and no positions are stored).
 //!
 //! Never uses the clipboard trick (no simulated Ctrl+C). Every read goes through
-//! `selection_rules::may_read` first, and runs on a worker thread with a 150 ms timeout. Classic
-//! Win32 Edit controls, which have no TextPattern, are read with their own EM_GETSEL / WM_GETTEXT.
+//! `selection_rules::may_read` first, and runs on a worker thread with a 150 ms timeout (the
+//! selection bar waits once more, up to 250 ms, for a read that ran out of time:
+//! `bar::retry_after_timeout`). Classic Win32 Edit controls, which have no TextPattern, are read
+//! with their own EM_GETSEL / WM_GETTEXT.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -121,6 +123,40 @@ pub fn foreground() -> Option<ForegroundInfo> {
     LAST_FOREGROUND.get_or_init(Default::default).lock().ok().and_then(|l| l.clone())
 }
 
+/// The app window the person is working in, for Lens Magic: the foreground window when it isn't
+/// Lens, otherwise the topmost visible, uncloaked, titled top-level window that isn't Lens's own or
+/// a tool window (clicking the Top Bar can make Lens the foreground before the flyout asks).
+pub fn front_app_window() -> Option<ForegroundInfo> {
+    use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetTopWindow, GetWindow, GetWindowLongW, IsIconic, IsWindowVisible, GWL_EXSTYLE, GW_HWNDNEXT, WS_EX_TOOLWINDOW,
+    };
+    let own = std::process::id();
+    let fg = info_for(unsafe { GetForegroundWindow() });
+    if fg.pid != 0 && fg.pid != own && !fg.title.is_empty() {
+        return Some(fg);
+    }
+    unsafe {
+        let mut h = GetTopWindow(None).unwrap_or_default();
+        let mut steps = 0;
+        while !h.0.is_null() && steps < 400 {
+            steps += 1;
+            let visible = IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool();
+            let tool = (GetWindowLongW(h, GWL_EXSTYLE) as u32) & WS_EX_TOOLWINDOW.0 != 0;
+            let mut cloaked = 0u32;
+            let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut _, 4);
+            if visible && !tool && cloaked == 0 && h != GetShellWindow() && h != GetDesktopWindow() {
+                let info = info_for(h);
+                if info.pid != 0 && info.pid != own && !info.title.is_empty() {
+                    return Some(info);
+                }
+            }
+            h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
+        }
+    }
+    foreground()
+}
+
 /// What one read found: the text, the app, and what the bar needs to know about the element
 /// (editable or not, where the selection's lines are). No clipboard is involved.
 #[derive(Debug, Clone, Default)]
@@ -166,15 +202,37 @@ pub fn read_facts(policy: &SelectionPolicy, excluded: &[String], trigger: Trigge
             let _ = j.reply.send(r);
         });
     }
-    match rx.recv_timeout(READ_TIMEOUT) {
+    let bubble = trigger == Trigger::Bubble;
+    let mut answer = rx.recv_timeout(READ_TIMEOUT);
+    // A cold UI Automation read is slow, not lost: the bar waits once more, briefly, for the same
+    // read (`bar::retry_after_timeout`). No second read, no new thread; success costs nothing.
+    if let Err(e) = &answer {
+        let disconnected = matches!(e, mpsc::RecvTimeoutError::Disconnected);
+        if let Some(ms) = bar::retry_after_timeout(bubble, 1, disconnected) {
+            eprintln!(
+                "[Lens UI] selection bar: the selection read took longer than {} ms (cold UI Automation?); retrying once for up to {ms} ms",
+                READ_TIMEOUT.as_millis()
+            );
+            let started = Instant::now();
+            answer = rx.recv_timeout(Duration::from_millis(ms));
+            if answer.is_ok() {
+                eprintln!("[Lens UI] selection bar: the retry got an answer after {} ms more", started.elapsed().as_millis());
+            }
+        }
+    }
+    match answer {
         Ok(Ok(mut f)) => {
             f.fg = fg;
             Ok(f)
         }
         Ok(Err(e)) => Err(e),
-        Err(_) => {
-            if trigger == Trigger::Bubble {
-                eprintln!("[Lens UI] selection bar: the selection read took longer than {} ms", READ_TIMEOUT.as_millis());
+        Err(e) => {
+            if bubble {
+                let why = match e {
+                    mpsc::RecvTimeoutError::Timeout => "ran out of time after its one retry",
+                    mpsc::RecvTimeoutError::Disconnected => "ended without an answer",
+                };
+                eprintln!("[Lens UI] selection bar: the selection read {why}; giving up");
             }
             Err(Refusal::NoTextPattern)
         }

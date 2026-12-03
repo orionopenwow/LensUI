@@ -6,7 +6,7 @@ One box for asking and doing, a pocket version, and a standing clipboard for con
 
 ## 1. Turn on Lens Command
 
-**Where:** Settings › AI & Command › Lens Command
+**Where:** Settings › Lens Magic › Lens Command
 
 Lens Command is one input with modes: Ask, Do, Shelf, Clipboard and Actions. Tab cycles modes, "/" lists commands, "@" attaches context.
 
@@ -22,7 +22,7 @@ Tap the Command shortcut once for Mini next to your pointer; tap again for the f
 
 ## 4. Add things to the Shelf
 
-**Where:** Settings › AI & Command › Clipboard history
+**Where:** Settings › Lens Magic › Clipboard history
 
 The Shelf keeps selections, pages, files and answers ready to use as context. Drag things onto the edge Shelf tab, or use "Add to Shelf" on any answer.
 

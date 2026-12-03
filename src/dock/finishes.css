@@ -1,0 +1,625 @@
+/*
+ * Dock finishes (`dock.finish`, src/dock/finishes.ts): the material of the Dock plate and its icon
+ * tiles, independent of the Dock style (layout). Plan: docs/plans/dock-finishes-0.6.md.
+ *
+ * Contract. A finish is one block of tokens on `.df-<id>` (and `:root[data-scheme="light"] .df-<id>`
+ * when the light theme needs different values). The same rules below paint the real Dock and the
+ * picker thumbnail (`.dfp-plate`, `.dfp-tile`), so a preview cannot drift from the Dock.
+ *
+ *   --df-plate-bg / -border / -shadow      plate fill (gradients only), border shorthand, shadows
+ *   --df-plate-outline / -outline-offset   an inner line: stitching, inlay (outline shorthand)
+ *   --df-plate-blur                        backdrop-filter of the plate
+ *   --df-plate-text-shadow                 for plate-less finishes, keeps the clock legible
+ *   --df-tile-bg / -border / -shadow       the tile behind each icon (Classic keeps the theme's)
+ *   --df-tile-hover-border / -hover-shadow
+ *   --df-img-filter                        drop shadows / glow on app icons. Never grayscale or tint
+ *                                          (AGENTS.md §1).
+ *   --df-divider, --df-ind                 divider and running-indicator colours
+ *   --df-sample                            not painted: the plate colour the contrast test checks
+ *                                          ink against (src/__tests__/dockFinishes.test.ts)
+ *
+ * `.df-ink-dark` / `.df-ink-light` (from the finish's `ink`) give the plate the text and hairline
+ * tokens of a light or dark surface, for materials that keep their colour in every theme; popups that
+ * live inside the plate (tooltips, the search panel) get the theme's own tokens back.
+ *
+ * Performance: gradients, outlines and shadows only. No images, nothing animates at rest, and the
+ * magnify transform stays on the icons, never the textured plate. Forced colours drop all of it.
+ */
+
+/* ---------- Plates and tiles ---------- */
+
+.df-on {
+  /* The theme's own text tokens, captured outside the plate so popups inside it can restore them. */
+  --df-t-ink: var(--lens-ink);
+  --df-t-fg: var(--lens-fg);
+  --df-t-fg-strong: var(--lens-fg-strong);
+  --df-t-fg-2: var(--lens-fg-2);
+  --df-t-fg-3: var(--lens-fg-3);
+  --df-t-fg-secondary: var(--lens-fg-secondary);
+  --df-t-fg-muted: var(--lens-fg-muted);
+  --df-t-shade-k: var(--lens-shade-k);
+  --df-t-well-k: var(--lens-well-k);
+  --df-t-border: var(--lens-border);
+  --df-t-border-strong: var(--lens-border-strong);
+  --df-t-bg-hover: var(--lens-bg-hover);
+  --df-t-focus-ring: var(--lens-focus-ring);
+  --df-t-positive: var(--lens-positive);
+  --df-t-danger: var(--lens-danger);
+  --df-t-link: var(--lens-link);
+
+  --df-plate-bg: var(--lens-bg-elevated);
+  --df-plate-border: 1px solid rgb(var(--lens-ink) / 0.11);
+  --df-plate-shadow: var(--lens-shadow-dock);
+  --df-plate-outline: 0 solid transparent;
+  --df-plate-outline-offset: 0px;
+  --df-plate-blur: none;
+  --df-plate-text-shadow: none;
+  --df-tile-bg: transparent;
+  --df-tile-border: transparent;
+  --df-tile-shadow: none;
+  --df-img-filter: drop-shadow(0 2px 4px rgb(0 0 0 / calc(0.35 * var(--lens-shade-k))));
+  /* Flyouts (tooltips, menus, previews): the solid colour under the plate fill, and their shadow. */
+  --df-flyout-base: var(--df-sample, var(--lens-pack-base, #08080b));
+  --df-flyout-shadow: 0 14px 34px rgb(0 0 0 / calc(0.6 * var(--lens-shade-k)));
+  /* The search panel joined to the Dock: one flat fill. */
+  --df-panel: color-mix(in srgb, var(--lens-pack-elevated, #141418) var(--lens-glass-opacity-pct), transparent);
+}
+/* Materials that keep their colour in every theme: the joined search panel is that colour. */
+.df-ink-dark,
+.df-ink-light {
+  --df-panel: var(--df-sample);
+}
+
+/* The plate: the Dock pill (Minimal: only while it shows its plate), the Split system pill, each
+ * Islands island, and the preview. A launcher or Settings joined to the Dock keeps its panel look. */
+:root .dock-stage.df-on:not(.dock-style-islands):not(.dock-style-minimal) .dock-pill:not(.is-expanded-launcher):not(.is-fused-top),
+:root .dock-stage.df-on.dock-style-minimal .dock-pill:is(:hover, .is-menu-open):not(.is-expanded-launcher):not(.is-fused-top),
+:root .dock-stage.df-on .dock-split-pill,
+:root .dock-stage.df-on.dock-style-islands.is-bar :is(.dock-icons-row, .dock-sys, .lds-island),
+.df-on .dfp-plate {
+  background: var(--df-plate-bg);
+  border: var(--df-plate-border);
+  box-shadow: var(--df-plate-shadow);
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+  backdrop-filter: var(--df-plate-blur);
+  -webkit-backdrop-filter: var(--df-plate-blur);
+  text-shadow: var(--df-plate-text-shadow);
+}
+
+/* Tiles. Higher specificity than the theme's icon-theme-* tiles; icon-shape-* still sets the
+ * corner unless a finish has its own. `icon-shape-borderless` (!important) still wins. */
+:root .dock-stage.df-on .dock-item,
+.df-on .dfp-tile {
+  background: var(--df-tile-bg);
+  border-color: var(--df-tile-border);
+  box-shadow: var(--df-tile-shadow);
+}
+:root .dock-stage.df-on .dock-item:hover {
+  border-color: var(--df-tile-hover-border, var(--df-tile-border));
+  box-shadow: var(--df-tile-hover-shadow, var(--df-tile-shadow));
+}
+/* The focused app keeps its wash (strongest on the bar styles), drawn over the finish's tile. */
+:root .dock-stage.df-on .dock-item.dock-item.is-focused {
+  background: linear-gradient(rgb(var(--lens-ink) / 0.1), rgb(var(--lens-ink) / 0.1)), var(--df-tile-bg);
+  border-color: rgb(var(--lens-ink) / 0.16);
+}
+:root .dock-stage.df-on .dock-item img,
+.df-on .dfp-app {
+  filter: var(--df-img-filter);
+}
+:root .dock-stage.df-on .dock-divider {
+  background: var(--df-divider, rgb(var(--lens-ink) / 0.14));
+}
+:root .dock-stage.df-on .dock-indicator {
+  background: var(--df-ind, var(--lens-fg));
+}
+
+/* ---------- Ink: text and hairlines that suit the plate's material ---------- */
+
+/* The plate and everything inside it (tooltips, notices, the joined search panel), plus the menus,
+ * preview cards and the Dock-anchored Quick Settings panel, which live outside it. */
+:root .dock-stage.df-ink-dark :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
+.qs-shell.is-bottom-right.df-ink-dark .qs-panel,
+:root .topbar.df-ink-dark,
+.df-ink-dark .dfp-plate {
+  --lens-ink: 0 0 0;
+  --lens-fg: #18181b;
+  --lens-fg-strong: #09090b;
+  --lens-fg-2: #27272a;
+  --lens-fg-3: #3f3f46;
+  --lens-fg-secondary: #45454d;
+  --lens-fg-muted: #52525b;
+  --lens-shade-k: 0.22;
+  --lens-well-k: 0.12;
+  --lens-border: rgb(0 0 0 / 0.12);
+  --lens-border-strong: rgb(0 0 0 / 0.22);
+  --lens-bg-hover: rgb(0 0 0 / 0.05);
+  --lens-focus-ring: rgb(0 0 0 / 0.92);
+  --lens-positive: #15803d;
+  --lens-danger: #be123c;
+  --lens-link: #1d4ed8;
+  --lens-badge-active: #065f46;
+  --lens-badge-open: #1d4ed8;
+  color: var(--lens-fg);
+}
+:root .dock-stage.df-ink-light :is(.dock-pill:not(.is-fused-top), .dock-split-pill, .dock-ctx-menu, .dock-hover-card),
+.qs-shell.is-bottom-right.df-ink-light .qs-panel,
+:root .topbar.df-ink-light,
+.df-ink-light .dfp-plate {
+  --lens-ink: 255 255 255;
+  --lens-fg: #fafafa;
+  --lens-fg-strong: #ffffff;
+  --lens-fg-2: #e4e4e7;
+  --lens-fg-3: #d4d4d8;
+  --lens-fg-secondary: #c4c4cc;
+  --lens-fg-muted: #a8a8b0;
+  --lens-shade-k: 1;
+  --lens-well-k: 1;
+  --lens-border: rgb(255 255 255 / 0.11);
+  --lens-border-strong: rgb(255 255 255 / 0.2);
+  --lens-bg-hover: rgb(255 255 255 / 0.06);
+  --lens-focus-ring: rgb(255 255 255 / 0.92);
+  --lens-positive: #4ade80;
+  --lens-danger: #fb7185;
+  --lens-link: #60a5fa;
+  --lens-badge-active: #34d399;
+  --lens-badge-open: #93c5fd;
+  color: var(--lens-fg);
+}
+/* The Launcher glyph is drawn in the theme accent, which is checked against the theme's surface,
+ * not this material: use the plate's own ink. */
+:root .dock-stage:is(.df-ink-dark, .df-ink-light) .dock-launcher-btn {
+  color: var(--lens-fg);
+}
+/* Popups that are not Dock surfaces (the AI answer, menus inside it) keep the theme's own look, so
+ * they get its tokens back. The Dock's own flyouts below take the finish instead. */
+:root .dock-stage.df-on :is(.dock-pill, .dock-split-pill) :is([role="dialog"], [role="menu"], [role="listbox"]):not(.ai-drop-menu):not(.dock-launcher-drawer *),
+:root .topbar.df-on :is([role="dialog"], [role="menu"], [role="listbox"]) {
+  --lens-ink: var(--df-t-ink);
+  --lens-fg: var(--df-t-fg);
+  --lens-fg-strong: var(--df-t-fg-strong);
+  --lens-fg-2: var(--df-t-fg-2);
+  --lens-fg-3: var(--df-t-fg-3);
+  --lens-fg-secondary: var(--df-t-fg-secondary);
+  --lens-fg-muted: var(--df-t-fg-muted);
+  --lens-shade-k: var(--df-t-shade-k);
+  --lens-well-k: var(--df-t-well-k);
+  --lens-border: var(--df-t-border);
+  --lens-border-strong: var(--df-t-border-strong);
+  --lens-bg-hover: var(--df-t-bg-hover);
+  --lens-focus-ring: var(--df-t-focus-ring);
+  --lens-positive: var(--df-t-positive);
+  --lens-danger: var(--df-t-danger);
+  --lens-link: var(--df-t-link);
+  color: var(--lens-fg);
+  text-shadow: none;
+}
+
+/* ---------- Flyouts: the Dock's own popups wear its finish ---------- */
+
+/* Tooltips, the app menu, hover previews (windows and music), notices, the find chip, the AI drop
+ * menu and the voice Dock's cards. They get the plate's material and border, the edge treatment,
+ * and its ink, on a solid base so text stays readable over any wallpaper: glass finishes show their
+ * sheen over the theme surface (or their sample colour), never a see-through popup. */
+:root .dock-stage.df-on:not(.df-bare) :is(.dock-tooltip, .dock-ctx-menu, .dock-hover-card, .dock-notice, .dock-find-chip, .ai-drop-menu, .vdk-flyout, .vdk-approve) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--df-flyout-shadow);
+  text-shadow: none;
+}
+:root .dock-stage.df-on:not(.df-bare) .dock-hover-card.is-music .dmc {
+  background: transparent;
+}
+/* Quick Settings opened from the Dock (bottom-right) wears the Dock's finish and edge too. Its
+ * borders stay the panel's own (they are drawn per side to meet the screen edges). */
+.qs-shell.is-bottom-right.df-on:not(.df-bare) .qs-panel {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  box-shadow: var(--de-shadow, 0 0 #0000), var(--lens-shadow-panel);
+}
+/* The Top Bar wears the Dock's finish and edge too, so the two bars read as one set. Like the
+ * Dock's flyouts it sits on a solid base (its text stays readable over any wallpaper); the docked
+ * bar keeps only its bottom border, a floating bar gets the full border. Bare leaves it as is. */
+:root .topbar.df-on:not(.df-bare) {
+  background: var(--df-flyout-bg, var(--df-plate-bg));
+  background-color: var(--df-flyout-base);
+  border-bottom: var(--df-flyout-border, var(--df-plate-border));
+  outline: var(--df-plate-outline);
+  outline-offset: var(--df-plate-outline-offset);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--de-shadow, 0 0 #0000), 0 3px 14px rgb(0 0 0 / calc(0.42 * var(--lens-shade-k)));
+  text-shadow: none;
+}
+:root .topbar-wrapper.is-floating .topbar.df-on:not(.df-bare) {
+  border: var(--df-flyout-border, var(--df-plate-border));
+}
+:root .topbar.df-classic.de-on {
+  box-shadow: var(--de-shadow), 0 3px 14px rgb(0 0 0 / calc(0.42 * var(--lens-shade-k)));
+}
+/* The search panel joined to the Dock: both halves share one flat fill across the joint, so a
+ * material reads as its solid colour there (gradients would break at the seam). */
+:root .dock-stage.df-on:not(.dock-style-islands) .dock-pill.is-expanded-launcher,
+:root .dock-stage.df-on .dock-pill.is-expanded-launcher > .dock-launcher-drawer {
+  background: var(--df-panel);
+}
+
+/* ======================================================================================
+ * Everyday: plain plates, each its own colour (Classic and Tint follow the theme and accent).
+ * ====================================================================================== */
+
+/* The default (src/dock/finishes.ts DEFAULT_DOCK_FINISH): one flat matte plate in the theme's own
+ * colour, no gloss, no framed tiles, no icon shadows. Quiet in every theme. */
+.df-matte {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
+  --df-plate-bg: color-mix(in srgb, var(--lens-pack-elevated, #141418), rgb(var(--lens-ink)) 6%);
+  --df-plate-border: 1px solid rgb(var(--lens-ink) / 0.07);
+  --df-plate-shadow: 0 8px 22px rgb(0 0 0 / calc(0.36 * var(--lens-shade-k)));
+  --df-tile-bg: transparent;
+  --df-tile-border: transparent;
+  --df-img-filter: none;
+}
+
+.df-plum {
+  --df-sample: #45213f;
+  --df-plate-bg: linear-gradient(180deg, #552a4d, #3c1c37);
+  --df-plate-border: 1px solid #74406a;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 220 245 / 0.12), 0 10px 26px rgb(30 5 25 / 0.45);
+  --df-divider: rgb(255 200 240 / 0.24);
+  --df-ind: #f3b8e2;
+}
+
+.df-slate {
+  --df-sample: #5a616d;
+  --df-plate-bg: linear-gradient(180deg, #666d7a, #4f5662);
+  --df-plate-border: 1px solid #7d8594;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 10px 24px rgb(0 0 0 / 0.36);
+  --df-tile-bg: rgb(255 255 255 / 0.08);
+  --df-divider: rgb(255 255 255 / 0.24);
+}
+
+.df-tint {
+  --df-flyout-base: var(--df-plate-bg);
+  --df-panel: var(--df-plate-bg);
+  --df-plate-bg: color-mix(in oklab, var(--lens-pack-elevated, #141418), var(--lens-accent-ui) 34%);
+  --df-plate-border: 1px solid color-mix(in srgb, var(--lens-accent-ui) 60%, transparent);
+  --df-plate-shadow: 0 0 18px color-mix(in srgb, var(--lens-accent-ui) 26%, transparent), 0 10px 24px rgb(0 0 0 / calc(0.38 * var(--lens-shade-k)));
+  --df-tile-bg: color-mix(in srgb, var(--lens-accent-ui) 14%, transparent);
+  --df-tile-hover-border: color-mix(in srgb, var(--lens-accent-ui) 70%, transparent);
+  --df-ind: var(--lens-accent-ui);
+}
+:root[data-scheme="light"] .df-tint {
+  --df-plate-bg: color-mix(in oklab, var(--lens-pack-elevated, #ffffff), var(--lens-accent-ui) 24%);
+}
+
+.df-bezel {
+  --df-sample: #141518;
+  --df-plate-bg: #141518;
+  --df-plate-border: 1px solid #6b7079;
+  --df-plate-shadow:
+    inset 0 0 0 2px #b4b9c1,
+    inset 0 0 0 3px #3e4248,
+    inset 0 0 0 4px #0b0b0d,
+    0 10px 26px rgb(0 0 0 / 0.45);
+}
+
+.df-bare {
+  --df-plate-bg: transparent;
+  --df-plate-border: 1px solid transparent;
+  --df-plate-shadow: none;
+  --df-plate-text-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+  --df-tile-bg: transparent;
+  --df-tile-border: transparent;
+  --df-img-filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+}
+
+.df-navy {
+  --df-sample: #18265a;
+  --df-plate-bg: linear-gradient(180deg, #1e2f6b, #142152);
+  --df-plate-border: 1px solid #33478f;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 10px 26px rgb(5 10 40 / 0.45);
+  --df-divider: rgb(170 190 240 / 0.26);
+  --df-ind: #9fb6ff;
+}
+
+.df-paper {
+  --df-sample: #f4eee2;
+  /* Warm off-white with a faint fibre, so it never reads as a light theme's own white Dock. */
+  --df-plate-bg:
+    repeating-linear-gradient(8deg, rgb(120 90 40 / 0.035) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #f8f3e9, #efe7d8);
+  --df-plate-border: 1px solid #d8ccb6;
+  --df-plate-shadow: 0 8px 24px rgb(60 40 10 / 0.16), 0 1px 2px rgb(60 40 10 / 0.1);
+  --df-img-filter: drop-shadow(0 1px 2px rgb(60 40 10 / 0.16));
+  --df-divider: rgb(90 70 30 / 0.22);
+}
+
+/* ======================================================================================
+ * Bold, glass and materials (src/dock/finishes.ts groups them for the pickers)
+ * ====================================================================================== */
+
+.df-clay {
+  --df-sample: #b9e6cf;
+  --df-plate-bg: linear-gradient(180deg, #cdf0dd, #a6dcc0);
+  --df-plate-border: 1px solid rgb(255 255 255 / 0.6);
+  --df-plate-shadow: inset 0 2px 1px rgb(255 255 255 / 0.75), inset 0 -3px 6px rgb(20 90 60 / 0.18), 0 12px 26px rgb(10 60 40 / 0.25);
+  --df-tile-bg: radial-gradient(120% 90% at 30% 18%, #f1fbf5, #bfe7d2 75%);
+  --df-tile-border: rgb(255 255 255 / 0.8);
+  --df-tile-shadow: inset 0 -3px 5px rgb(20 90 60 / 0.16), 0 4px 8px rgb(10 60 40 / 0.2);
+  --df-divider: rgb(20 90 60 / 0.25);
+  --df-ind: #187a52;
+}
+:root .dock-stage.df-clay:not(.is-bar) .dock-pill:not(.is-expanded-launcher):not(.is-fused-top),
+:root .dock-stage.df-clay .dock-split-pill,
+.df-clay .dfp-plate {
+  border-radius: calc(var(--dock-full-icon-size, 40px) * 0.5 + 9px);
+}
+:root .dock-stage.df-clay .dock-item,
+.df-clay .dfp-tile {
+  border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.36);
+}
+
+.df-prism {
+  --df-sample: #cfd9ee;
+  --df-plate-bg: linear-gradient(100deg, #ffd6e7 0%, #ffe6c6 20%, #f7f4c2 38%, #cdf2d8 56%, #c8e4ff 76%, #e1d3ff 100%);
+  --df-plate-border: 1px solid rgb(255 255 255 / 0.75);
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 10px 26px rgb(80 60 140 / 0.25);
+  --df-tile-bg: rgb(255 255 255 / 0.45);
+  --df-tile-border: rgb(255 255 255 / 0.75);
+  --df-tile-shadow: 0 2px 6px rgb(60 40 120 / 0.15);
+  --df-img-filter: drop-shadow(0 1px 2px rgb(60 40 120 / 0.2));
+}
+
+.df-hairline {
+  /* No fill at all: the wallpaper shows straight through an outline of the plate and each tile. */
+  --df-plate-bg: transparent;
+  --df-plate-border: 1.5px solid rgb(var(--lens-ink) / 0.62);
+  --df-plate-shadow: none;
+  --df-plate-text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  --df-tile-bg: transparent;
+  --df-tile-border: rgb(var(--lens-ink) / 0.45);
+  --df-tile-hover-border: var(--lens-accent-ui);
+  --df-img-filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
+}
+
+.df-pods {
+  --df-flyout-bg: var(--df-tile-bg);
+  --df-flyout-border: 1px solid rgb(255 255 255 / 0.1);
+  --df-sample: #1d1e22;
+  --df-plate-bg: transparent;
+  --df-plate-border: 1px solid transparent;
+  --df-plate-shadow: none;
+  --df-plate-text-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+  --df-tile-bg: linear-gradient(180deg, #2a2b31, #141418);
+  --df-tile-border: rgb(255 255 255 / 0.1);
+  --df-tile-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 14px rgb(0 0 0 / 0.45);
+  --df-tile-hover-border: color-mix(in srgb, var(--lens-accent-ui) 70%, transparent);
+  --df-tile-hover-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px color-mix(in srgb, var(--lens-accent-ui) 40%, transparent), 0 8px 16px rgb(0 0 0 / 0.5);
+}
+
+.df-frost {
+  /* See-through milk: the wallpaper's colour glows through, softened by the blur. */
+  --df-plate-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(235 242 255 / 0.2)),
+    color-mix(in srgb, var(--lens-pack-elevated, #141418) 22%, transparent);
+  --df-plate-border: 1px solid rgb(255 255 255 / 0.4);
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 30px rgb(0 0 0 / calc(0.3 * var(--lens-shade-k)));
+  --df-plate-blur: blur(24px) saturate(1.6);
+  --df-tile-bg: rgb(255 255 255 / 0.12);
+  --df-tile-border: rgb(255 255 255 / 0.22);
+}
+:root[data-scheme="light"] .df-frost {
+  --df-plate-bg: linear-gradient(180deg, rgb(240 246 255 / 0.5), rgb(215 228 250 / 0.32));
+  --df-plate-border: 1px solid rgb(255 255 255 / 0.85);
+  --df-plate-shadow: inset 0 1px 0 #ffffff, 0 10px 30px rgb(0 0 0 / 0.12);
+  --df-tile-bg: rgb(255 255 255 / 0.35);
+  --df-tile-border: rgb(255 255 255 / 0.8);
+}
+
+.df-daylight {
+  --df-sample: #9ccbf3;
+  --df-plate-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0 44%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, #c4e3ff, #79b6ee);
+  --df-plate-border: 1px solid #5d9bd6;
+  --df-plate-shadow: inset 0 1px 0 #ffffff, 0 10px 26px rgb(30 80 150 / 0.3);
+  --df-tile-bg: rgb(255 255 255 / 0.35);
+  --df-tile-border: rgb(255 255 255 / 0.7);
+  --df-tile-hover-shadow: 0 0 0 1px rgb(40 100 190 / 0.45), 0 4px 10px rgb(30 80 150 / 0.22);
+  --df-img-filter: drop-shadow(0 2px 3px rgb(30 70 130 / 0.25));
+  --df-divider: rgb(20 60 120 / 0.28);
+  --df-ind: #1d5fb8;
+}
+
+.df-shelf {
+  /* Worst case over a white wallpaper. */
+  --df-sample: #5d5f64;
+  --df-plate-bg:
+    linear-gradient(0deg, rgb(255 255 255 / 0.2) 0 2px, rgb(255 255 255 / 0.05) 2px 5px, transparent 5px),
+    linear-gradient(180deg, rgb(70 76 86 / 0.6) 0%, rgb(30 33 40 / 0.74) 60%, rgb(20 22 28 / 0.86) 100%);
+  --df-plate-border: 1px solid rgb(255 255 255 / 0.22);
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 12px 28px rgb(0 0 0 / 0.38);
+  --df-plate-blur: blur(16px) saturate(1.2);
+  --df-tile-bg: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05));
+  --df-tile-border: rgb(255 255 255 / 0.24);
+  --df-tile-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), 0 3px 6px rgb(0 0 0 / 0.3);
+}
+
+.df-brushed {
+  --df-sample: #c9ccd1;
+  --df-plate-bg:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, rgb(0 0 0 / 0.035) 1px 2px, transparent 2px 4px),
+    linear-gradient(180deg, #e3e5e8 0%, #c9ccd1 50%, #b9bdc3 100%);
+  --df-plate-border: 1px solid #8d9198;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(0 0 0 / 0.15), 0 8px 22px rgb(0 0 0 / 0.3);
+  --df-tile-bg: linear-gradient(180deg, #f1f2f4, #c8cbd0);
+  --df-tile-border: #9599a0;
+  --df-tile-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(0 0 0 / 0.25);
+  --df-img-filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+  --df-divider: rgb(0 0 0 / 0.18);
+}
+
+.df-gel {
+  --df-sample: #ffb366;
+  --df-plate-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.6) 0 40%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(180deg, #ffc98a, #ff9a3d);
+  --df-plate-border: 1px solid #d9741c;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -2px 3px rgb(150 60 0 / 0.25), 0 8px 20px rgb(150 70 10 / 0.3);
+  --df-tile-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.85) 0 42%, rgb(255 255 255 / 0.35) 52%),
+    #fff1e2;
+  --df-tile-border: rgb(190 90 20 / 0.45);
+  --df-tile-shadow: inset 0 -2px 3px rgb(170 80 10 / 0.2), 0 2px 4px rgb(140 60 0 / 0.3);
+  --df-divider: rgb(140 60 0 / 0.3);
+  --df-ind: #8a3d00;
+}
+:root .dock-stage.df-gel .dock-item,
+.df-gel .dfp-tile {
+  border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.3);
+}
+
+.df-neon {
+  --df-sample: #0b0816;
+  --df-plate-bg:
+    linear-gradient(180deg, #0d0a1a, #07060f) padding-box,
+    linear-gradient(90deg, #ff3df2, #8a5cff 50%, #29e7ff) border-box;
+  --df-plate-border: 1px solid transparent;
+  --df-plate-shadow: 0 0 12px rgb(255 61 242 / 0.4), 0 0 26px rgb(41 231 255 / 0.22), inset 0 0 14px rgb(138 92 255 / 0.22);
+  --df-tile-border: rgb(255 255 255 / 0.06);
+  --df-tile-hover-border: rgb(41 231 255 / 0.8);
+  --df-tile-hover-shadow: 0 0 10px rgb(41 231 255 / 0.55), inset 0 0 6px rgb(41 231 255 / 0.25);
+  --df-img-filter: drop-shadow(0 0 4px rgb(255 61 242 / 0.35));
+  --df-divider: rgb(255 61 242 / 0.45);
+  --df-ind: #29e7ff;
+}
+
+.df-carbon {
+  --df-sample: #23262a;
+  --df-plate-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 48%, rgb(0 0 0 / 0.25)),
+    conic-gradient(#1b1d20 0 25%, #2b2e33 0 50%, #1b1d20 0 75%, #2b2e33 0) 0 0 / 6px 6px;
+  --df-plate-border: 1px solid #3b3f45;
+  --df-plate-shadow: inset 0 -2px 0 rgb(41 200 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 26px rgb(0 0 0 / 0.5);
+  --df-tile-hover-shadow: 0 0 0 1px rgb(41 200 255 / 0.45), 0 0 10px rgb(41 200 255 / 0.25);
+  --df-ind: #29c8ff;
+}
+
+.df-grove {
+  --df-sample: #d6b483;
+  --df-plate-bg:
+    repeating-linear-gradient(92deg, rgb(255 245 225 / 0.18) 0 2px, transparent 2px 7px, rgb(120 70 20 / 0.12) 7px 9px, transparent 9px 15px),
+    repeating-radial-gradient(ellipse 140% 40% at 30% 120%, transparent 0 6px, rgb(120 70 20 / 0.14) 7px 8px),
+    linear-gradient(180deg, #e2c494, #c9a46f);
+  --df-plate-border: 1px solid #a17a45;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 245 225 / 0.6), 0 10px 24px rgb(80 50 15 / 0.35);
+  --df-tile-bg: linear-gradient(180deg, rgb(255 245 225 / 0.35), rgb(120 70 20 / 0.1));
+  --df-tile-border: rgb(130 85 35 / 0.45);
+  --df-tile-shadow: inset 0 1px 0 rgb(255 245 225 / 0.5), inset 0 -2px 3px rgb(110 65 20 / 0.2), 0 2px 3px rgb(80 50 15 / 0.25);
+  --df-divider: rgb(110 65 20 / 0.3);
+  --df-ind: #5a3410;
+}
+
+.df-saddle {
+  --df-sample: #4c2717;
+  --df-plate-bg:
+    repeating-radial-gradient(circle at 0 0, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #5a2f1c, #3f1f12);
+  --df-plate-border: 1px solid #2a140a;
+  --df-plate-outline: 1.5px dashed rgb(232 196 150 / 0.72);
+  --df-plate-outline-offset: -5px;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 210 170 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.35), 0 10px 24px rgb(0 0 0 / 0.45);
+  --df-tile-border: rgb(0 0 0 / 0.35);
+  --df-tile-shadow: inset 0 1px 0 rgb(255 210 170 / 0.12), 0 1px 0 rgb(255 210 170 / 0.08);
+  --df-divider: rgb(232 196 150 / 0.3);
+  --df-ind: #e8c496;
+}
+
+.df-porcelain {
+  --df-sample: #f2efe8;
+  --df-plate-bg: radial-gradient(120% 140% at 30% 0%, #ffffff, #f2efe8 60%, #e7e2d7);
+  --df-plate-border: 1px solid #b8962e;
+  --df-plate-outline: 1px solid rgb(201 166 70 / 0.85);
+  --df-plate-outline-offset: -4px;
+  --df-plate-shadow: inset 0 1px 0 #ffffff, 0 8px 22px rgb(60 45 20 / 0.22);
+  --df-tile-bg: radial-gradient(100% 100% at 30% 20%, #ffffff, #eeeae0);
+  --df-tile-border: rgb(180 150 70 / 0.55);
+  --df-tile-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgb(80 60 20 / 0.2);
+  --df-img-filter: drop-shadow(0 1px 2px rgb(80 60 20 / 0.2));
+  --df-divider: rgb(184 150 46 / 0.55);
+  --df-ind: #a8841f;
+}
+
+.df-enamel {
+  --df-sample: #f2a7b6;
+  --df-plate-bg:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #f7b6c2, #ee97a8);
+  --df-plate-border: 1px solid #c86b80;
+  --df-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 22px rgb(120 30 60 / 0.25);
+  --df-tile-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55) 0 38%, rgb(255 255 255 / 0) 46%),
+    #fdf6ee;
+  --df-tile-border: #c9a646;
+  --df-tile-shadow: 0 0 0 1.5px #e7cf86, 0 3px 5px rgb(120 30 60 / 0.35);
+  --df-divider: rgb(120 30 60 / 0.3);
+  --df-ind: #7a1f3d;
+}
+:root .dock-stage.df-enamel .dock-item,
+.df-enamel .dfp-tile {
+  border-radius: calc(var(--dock-effective-icon-size, var(--dock-icon-size, 40px)) * 0.3);
+}
+
+/* ======================================================================================
+ * Edges (`dock.edge`): a rim treatment layered over any finish, Classic included. Inset shadows
+ * only (no clip-path, which would clip tooltips and the magnified icons).
+ * ====================================================================================== */
+
+.de-chamfer {
+  --de-shadow: inset 0 2px 0 rgb(255 255 255 / 0.22), inset 0 -2px 0 rgb(0 0 0 / 0.45), inset 2px 0 0 rgb(255 255 255 / 0.08), inset -2px 0 0 rgb(0 0 0 / 0.25);
+}
+.de-pillow {
+  --de-shadow: inset 0 3px 4px rgb(255 255 255 / 0.14), inset 0 -4px 7px rgb(0 0 0 / 0.38);
+}
+.de-trench {
+  --de-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.05), inset 0 5px 9px rgb(0 0 0 / 0.55);
+}
+.de-groove {
+  --de-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.04), inset 0 0 0 5px rgb(0 0 0 / 0.55), inset 0 0 0 6px rgb(255 255 255 / 0.1);
+}
+.de-razor {
+  --de-shadow: 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.6);
+}
+:root .dock-stage.de-on:not(.dock-style-islands):not(.dock-style-minimal) .dock-pill:not(.is-expanded-launcher):not(.is-fused-top),
+:root .dock-stage.de-on.dock-style-minimal .dock-pill:is(:hover, .is-menu-open):not(.is-expanded-launcher):not(.is-fused-top),
+:root .dock-stage.de-on .dock-split-pill,
+:root .dock-stage.de-on.dock-style-islands.is-bar :is(.dock-icons-row, .dock-sys, .lds-island),
+.de-on .dfp-plate {
+  box-shadow: var(--de-shadow), var(--df-plate-shadow, var(--lens-shadow-dock));
+}
+/* Plate-less finishes have no rim to treat. */
+:root .dock-stage.de-on:is(.df-bare, .df-pods) :is(.dock-pill, .dock-split-pill, .dock-icons-row, .dock-sys, .lds-island),
+.de-on:is(.df-bare, .df-pods) .dfp-plate {
+  box-shadow: none;
+}
+
+/* ---------- Forced colours: the system draws the Dock ---------- */
+@media (forced-colors: active) {
+  :root .dock-stage.df-on .dock-pill,
+  :root .dock-stage.df-on .dock-split-pill,
+  :root .dock-stage.df-on .dock-item,
+  :root .dock-stage.df-on :is(.dock-tooltip, .dock-ctx-menu, .dock-hover-card, .dock-notice, .dock-find-chip, .ai-drop-menu, .vdk-flyout, .vdk-approve),
+  .df-on .dfp-plate,
+  .df-on .dfp-tile {
+    outline: none;
+    filter: none;
+    backdrop-filter: none;
+  }
+}

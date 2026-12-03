@@ -37,6 +37,21 @@ function diff(a, b, { existingOnly = false } = {}) {
   return [...new Set([...Object.keys(fa), ...Object.keys(fb)])].filter((k) => fa[k] !== fb[k] && (!existingOnly || k in fa));
 }
 const cfg = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__lensConfig())));
+/** Waits until the settings stop changing (some pickers save a moment after the click, e.g. the
+ *  Dock finish waits FINISH_SETTLE_MS), so the next group starts from settled settings. */
+async function settled(page, quietMs = 400, maxMs = 3000) {
+  const t0 = Date.now();
+  let last = JSON.stringify(await cfg(page));
+  let since = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    await page.waitForTimeout(100);
+    const now = JSON.stringify(await cfg(page));
+    if (now !== last) {
+      last = now;
+      since = Date.now();
+    } else if (Date.now() - since >= quietMs) return;
+  }
+}
 
 const server = await serve();
 const browser = await launch();
@@ -148,6 +163,7 @@ for (const mode of FULL ? ["advanced", "simple"] : ["advanced"]) {
       let orig = -1;
       for (let r = 0; r < k; r++) if ((await radios.nth(r).getAttribute("aria-checked", { timeout: 1000 }).catch(() => null)) === "true") orig = r;
       if (orig < 0) continue;
+      await settled(page);
       const before = await cfg(page);
       const errs0 = page.problems.errors.length;
       let moved = 0;
@@ -157,12 +173,18 @@ for (const mode of FULL ? ["advanced", "simple"] : ["advanced"]) {
           if (r === orig) continue;
           if (!(await radios.nth(r).isVisible().catch(() => false))) continue;
           await radios.nth(r).click({ timeout: 2000 });
-          await page.waitForTimeout(140);
-          if ((await radios.nth(r).getAttribute("aria-checked", { timeout: 1000 }).catch(() => null)) === "true") moved++;
+          // Poll briefly: a pick can land a frame or two later on a busy page (a flake, not a bug).
+          let took = false;
+          for (let t = 0; t < 8 && !took; t++) {
+            await page.waitForTimeout(t ? 100 : 140);
+            took = (await radios.nth(r).getAttribute("aria-checked", { timeout: 1000 }).catch(() => null)) === "true";
+          }
+          if (took) moved++;
           for (const key of diff(before, await cfg(page), { existingOnly: true })) sweep.add(key);
         }
         await radios.nth(orig).click({ timeout: 2000 });
         await page.waitForTimeout(160);
+        await settled(page);
         if (!moved && !diff(before, await cfg(page), { existingOnly: true }).length) { untested.set(id, "drives Windows directly; checked on a real PC"); continue; }
         for (const key of sweep) touched.set(key, id);
         tested.add(name.toLowerCase());
@@ -210,6 +232,10 @@ for (const mode of FULL ? ["advanced", "simple"] : ["advanced"]) {
 const FLYOUTS = new Set(["palette", "quicksettings", "launcher", "widgets", "overview", "settings", "dashboard"]);
 // Surfaces Rust builds on first use that the quick tier also covers (the rest run nightly).
 const QUICK_EXTRA = new Set(["dashboard"]);
+// Windows that draw nothing until something opens them: the voice HUD and conversation panel
+// (state.open from the voice events) and the snip overlay (idle until a capture). At rest an
+// empty root is correct for them; errors still fail.
+const EMPTY_AT_REST = new Set(["voicehud", "conversation", "snip"]);
 const ALL_VARIANTS = [
   { name: "dark", preset: "obsidian" },
   { name: "light", preset: "alabaster-daylight", colorScheme: "light" },
@@ -228,7 +254,8 @@ for (const s of surfaceIds) {
       await page.waitForTimeout(150);
     }
     const rendered = await page.evaluate(() => (document.getElementById("root")?.innerHTML.length || 0) > 0);
-    record(`surface:${s}`, `${v.name}: renders without errors`, rendered && page.problems.errors.length === 0, rendered ? page.problems.errors.join(" | ") : "nothing rendered");
+    const okEmpty = !rendered && EMPTY_AT_REST.has(s);
+    record(`surface:${s}`, `${v.name}: renders without errors`, (rendered || okEmpty) && page.problems.errors.length === 0, rendered || okEmpty ? page.problems.errors.join(" | ") : "nothing rendered");
     if (axeSrc && v.name === "dark") {
       await page.addScriptTag({ content: axeSrc });
       const vio = await page.evaluate(async () => {

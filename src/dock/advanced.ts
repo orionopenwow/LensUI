@@ -3,15 +3,21 @@
 // what a row shows for a given config, and the exact config change a click makes.
 import type { LensConfig } from "../types/lens";
 import {
+  DOCK_ICON_SPACINGS,
+  DOCK_INDICATORS,
   DOCK_LAUNCH_ANIMATIONS,
   DOCK_MAGNIFICATION,
   DOCK_STYLES,
   clampMagnificationRange,
   dockStyleIconSize,
   normalizeDockStyle,
+  normalizeIconSpacing,
+  normalizeIndicator,
   normalizeLaunchAnimation,
   normalizeMagnification,
   resolveDockIconSize,
+  type DockIconSpacing,
+  type DockIndicator,
   type DockLaunchAnimation,
   type DockMagnification,
   type DockStyleId,
@@ -30,6 +36,8 @@ export interface DockAdvancedView {
   launchAnimation: DockLaunchAnimation;
   minimizeFeedback: boolean;
   showLabels: boolean;
+  iconSpacing: DockIconSpacing;
+  indicator: DockIndicator;
   scrollCyclesWindows: boolean;
   fileDropOpen: boolean;
   middleClickNewInstance: boolean;
@@ -59,6 +67,8 @@ export function dockAdvancedView(config: LensConfig): DockAdvancedView {
     launchAnimation: normalizeLaunchAnimation(dock.launchAnimation),
     minimizeFeedback: dock.minimizeFeedback === true,
     showLabels: dock.showLabels === true,
+    iconSpacing: normalizeIconSpacing(dock.iconSpacing),
+    indicator: normalizeIndicator(dock.indicator),
     scrollCyclesWindows: dock.scrollCyclesWindows === true,
     fileDropOpen: dock.fileDropOpen === true,
     middleClickNewInstance: config.func.middleClickNewInstance !== false,
@@ -81,6 +91,8 @@ export const setMagnificationRange = (config: LensConfig, n: number): LensConfig
 export const setLaunchAnimation = (config: LensConfig, id: string): LensConfig => withDockPatch(config, { launchAnimation: normalizeLaunchAnimation(id) });
 export const setMinimizeFeedback = (config: LensConfig, on: boolean): LensConfig => withDockPatch(config, { minimizeFeedback: on });
 export const setShowLabels = (config: LensConfig, on: boolean): LensConfig => withDockPatch(config, { showLabels: on });
+export const setIconSpacing = (config: LensConfig, id: string): LensConfig => withDockPatch(config, { iconSpacing: normalizeIconSpacing(id) });
+export const setIndicator = (config: LensConfig, id: string): LensConfig => withDockPatch(config, { indicator: normalizeIndicator(id) });
 export const setScrollCyclesWindows = (config: LensConfig, on: boolean): LensConfig => withDockPatch(config, { scrollCyclesWindows: on });
 export const setFileDropOpen = (config: LensConfig, on: boolean): LensConfig => withDockPatch(config, { fileDropOpen: on });
 export const setMiddleClickNewInstance = (config: LensConfig, on: boolean): LensConfig => withFuncPatch(config, { middleClickNewInstance: on });
@@ -162,6 +174,8 @@ export const DOCK_ADVANCED_PATHS = [
   "dock.launchAnimation",
   "dock.minimizeFeedback",
   "dock.showLabels",
+  "dock.iconSpacing",
+  "dock.indicator",
   "dock.scrollCyclesWindows",
   "dock.fileDropOpen",
   "dock.iconSizes",
@@ -172,6 +186,8 @@ export const DOCK_ADVANCED_PATHS = [
 ] as const;
 
 export const MAGNIFICATION_CHOICES = DOCK_MAGNIFICATION.map((m) => ({ id: m.id, label: m.label }));
+export const SPACING_CHOICES = DOCK_ICON_SPACINGS.map((m) => ({ id: m.id, label: m.label }));
+export const INDICATOR_CHOICES = DOCK_INDICATORS.map((m) => ({ id: m.id, label: m.label }));
 export const LAUNCH_CHOICES = DOCK_LAUNCH_ANIMATIONS.map((a) => ({ id: a.id, label: a.label }));
 
 /** One line under the section title: what is switched on, so the collapsed section still tells you. */
@@ -180,6 +196,8 @@ export function dockAdvancedSummary(view: DockAdvancedView): string {
   if (view.magnification !== "off") on.push(`${view.magnification === "classic" ? "Classic" : "Subtle"} magnification`);
   if (view.launchAnimation !== "lift") on.push(`${LAUNCH_CHOICES.find((c) => c.id === view.launchAnimation)?.label ?? ""} launch`.trim());
   if (view.showLabels) on.push("App names");
+  if (view.iconSpacing !== "normal") on.push(view.iconSpacing === "roomy" ? "Roomy spacing" : "Compact spacing");
+  if (view.indicator !== "line") on.push(view.indicator === "dot" ? "Dot marks" : "No marks");
   if (view.scrollCyclesWindows) on.push("Scroll to switch");
   if (view.fileDropOpen) on.push("Drop files");
   if (view.customSizes.length) on.push(view.customSizes.length === 1 ? "1 style size" : `${view.customSizes.length} style sizes`);

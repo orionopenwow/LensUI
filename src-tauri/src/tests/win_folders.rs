@@ -70,3 +70,21 @@ fn strip_lens_icon_drops_sections_left_empty() {
     assert!(!out.contains("[.ShellClassInfo]"));
     assert!(out.contains("[ViewState]\r\nMode=\r\nFolderType=Pictures"));
 }
+
+#[test]
+fn folder_icons_only_go_inside_the_profile_and_never_on_sign_in_folders() {
+    let p = "C:\\Users\\campw";
+    assert_eq!(folder_theme_refusal("C:\\Users\\campw\\Documents", p), None);
+    assert_eq!(folder_theme_refusal("c:/users/CAMPW/Projects/Art/", p), None);
+    // The profile folder itself holds NTUSER.DAT: never.
+    assert!(folder_theme_refusal("C:\\Users\\campw", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campw\\", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campw\\AppData", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campw\\AppData\\Local\\Google", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campw\\Documents\\..\\AppData", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campwx\\Documents", p).is_some());
+    assert!(folder_theme_refusal("C:\\", p).is_some());
+    assert!(folder_theme_refusal("C:\\Windows", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users", p).is_some());
+    assert!(folder_theme_refusal("C:\\Users\\campw\\Documents", "").is_some());
+}

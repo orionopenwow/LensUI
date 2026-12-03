@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { BookmarkPlus, Check, Copy, CornerDownLeft, ExternalLink, FileText, Globe, Maximize2, Minimize2, NotebookPen, Pin, Replace, Search, Sparkles, X } from "lucide-react";
+import { BookmarkPlus, Check, Copy, CornerDownLeft, ExternalLink, FileText, Globe, Maximize2, Minimize2, NotebookPen, Pin, Replace, Search, X } from "lucide-react";
 import { useLensState } from "../../hooks/useLensState";
 import { aiStatus, useAiRequest } from "../../ai/client";
 import type { AiStatus } from "../../ai/contract";
@@ -25,6 +25,7 @@ import {
   type Card, type LocalItem, type ProviderPref, type Turn,
 } from "./model";
 import "./magicSearch.css";
+import { LensOrb } from "../../presence/LensOrb";
 
 const ACTION_TITLES: Record<string, string> = {
   ask: "Ask", summarize: "Summary", explain: "Explanation", define: "Definition", translate: "Translation", rewrite: "Rewrite",
@@ -96,9 +97,9 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
     clearPose(el);
     if (el && g && g.w > 0 && g.h > 0) {
       const r = el.getBoundingClientRect();
-      glide(el, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1 }, { duration: "base", ease: "out", origin: "top left" });
+      glide(el, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1 }, { duration: "open", ease: "open", origin: "top left" });
     } else if (el) {
-      glide(el, { y: o.above ? 6 : -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "base", ease: "out" });
+      glide(el, { y: o.above ? 6 : -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
     }
   }, []);
 
@@ -116,7 +117,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
 
   // Entrance for parity scenes.
   useLayoutEffect(() => {
-    if (preview && root.current) glide(root.current, { y: -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "base", ease: "out" });
+    if (preview && root.current) glide(root.current, { y: -6, opacity: 0 }, { y: 0, opacity: 1 }, { duration: "pop", ease: "open" });
   }, [preview]);
 
   // ---- results ---------------------------------------------------------------------------------
@@ -155,7 +156,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
     const done = () => void invoke("magic_search_hide").catch(() => {});
     if (el && g && g.w > 0) {
       const r = el.getBoundingClientRect();
-      const h = glide(el, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { duration: "exit", ease: "exit", origin: "top left", hold: true });
+      const h = glide(el, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: g.x, y: g.y, scaleX: g.w / Math.max(1, r.width), scaleY: g.h / Math.max(1, r.height), opacity: 0 }, { duration: "close", ease: "close", origin: "top left", hold: true });
       void h.finished.then(done, done);
     } else done();
     aiRef.current.cancel();
@@ -272,9 +273,7 @@ export function MagicSearch({ initial }: { initial?: MagicSearchInitial } = {}) 
       aria-label={title}
     >
       <header className="ms-head">
-        <span className="ms-mark" aria-hidden>
-          <Sparkles size={14} strokeWidth={2.4} />
-        </span>
+        <LensOrb size={20} className="ms-mark" />
         <span className="ms-title">{title}</span>
         <div className="ms-head-actions">
           <button type="button" className={`ms-icon${pinned ? " is-on" : ""}`} aria-label={pinned ? "Unpin" : "Pin, so it stays open"} aria-pressed={pinned} {...press("medium")} onClick={() => setPinned((p) => !p)}>

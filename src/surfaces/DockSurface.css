@@ -43,12 +43,13 @@
 
 /* Auto-hide is a visible slide (docs/DOCK_SMOOTHNESS.md › Slide): the shared ease-out moved ~70 %
  * of the way in the first quarter of the time, so hiding read as a snap. Hiding uses the on-screen
- * move curve (ease-in-out) for ~200 ms and only fades at the very end; revealing is a touch faster.
+ * move curve (ease-in-out) over --lens-dur-close and only fades at the very end; revealing rides the
+ * gentle opening spring over --lens-dur-pop (DESIGN.md §5.0), so it answers fast and lands softly.
  * A transition reverses from where it is, so an interrupted hide slides straight back. Reduced
  * motion collapses the tokens to 1 ms (instant). */
 .dock-stage {
-  --dock-hide-dur: calc(var(--lens-dur-base) * 1.15);
-  --dock-reveal-dur: calc(var(--lens-dur-fast) * 1.15);
+  --dock-hide-dur: var(--lens-dur-close);
+  --dock-reveal-dur: var(--lens-dur-pop);
 }
 .dock-stage .dock-pill.is-hidden,
 .dock-stage .dock-split-pill.is-hidden {
@@ -62,7 +63,7 @@
 .dock-stage .dock-pill:not(.is-hidden),
 .dock-stage .dock-split-pill:not(.is-hidden) {
   transition:
-    transform var(--dock-reveal-dur) var(--lens-ease-in-out),
+    transform var(--dock-reveal-dur) var(--lens-ease-open),
     opacity var(--lens-dur-instant) linear,
     background var(--lens-dur-slow) var(--lens-ease-out),
     border-color var(--lens-dur-slow) var(--lens-ease-out),
@@ -147,10 +148,6 @@
   transform: translateY(-1.5px) scale(1.06);
 }
 
-.dock-search-inline:not(.is-open) .dock-search-mag-btn:active {
-  transform: translateY(1px) scale(0.93);
-}
-
 /* Search opens inside the Dock at its existing width: the text box spreads out of the search icon,
    and every other icon slides to the right (shrinking only if the row would otherwise overflow). */
 .dock-pill.is-expanded-launcher .dock-icons-row > :not(.dock-search-slot) {
@@ -204,7 +201,7 @@
   overflow: hidden;
   max-height: 640px;
   transform-origin: bottom center;
-  animation: dock-drawer-grow var(--lens-dur-slow) var(--lens-ease-out);
+  animation: dock-drawer-grow var(--lens-dur-open) var(--lens-ease-open);
 }
 
 .dock-launcher-card {
@@ -276,7 +273,7 @@
   opacity: 0;
   transform: scaleX(0.18);
   transform-origin: left center;
-  transition: transform var(--lens-dur-base) var(--lens-ease-exit), opacity var(--lens-dur-base) var(--lens-ease-exit);
+  transition: transform var(--lens-dur-close) var(--lens-ease-close), opacity var(--lens-dur-close) var(--lens-ease-close);
 }
 
 @keyframes dock-glide-expand {
@@ -304,7 +301,7 @@
   border: 1px solid rgb(var(--lens-ink) / 0.1);
   box-shadow: inset 0 2px 5px rgb(0 0 0 / calc(0.75 * var(--lens-shade-k)));
   transform-origin: left center;
-  animation: dock-glide-expand 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dock-glide-expand var(--lens-dur-open) var(--lens-ease-open);
 }
 
 .dock-search-glide-input {
@@ -369,11 +366,6 @@
   box-shadow:
     inset 0 2px 6px rgb(0 0 0 / calc(0.85 * var(--lens-shade-k))),
     0 0 12px rgb(var(--lens-ink) / 0.08);
-}
-
-.dock-search-trigger:active {
-  background: rgb(0 0 0 / calc(0.68 * var(--lens-well-k)));
-  border-color: rgb(var(--lens-ink) / 0.28);
 }
 
 /* Subtle, weighted neighbor poise (zero aggressive jumping) */
@@ -470,14 +462,9 @@
   z-index: 10;
 }
 
-.dock-item:active {
-  transform: translateY(0.5px) scale(0.96) !important;
-  box-shadow:
-    inset 0 2px 5px rgb(0 0 0 / calc(0.72 * var(--lens-shade-k))),
-    0 2px 6px rgb(0 0 0 / calc(0.4 * var(--lens-shade-k))) !important;
-  filter: brightness(0.94);
-  transition-duration: var(--lens-dur-instant);
-}
+/* Presses: the shared weighted press (src/ui/press, DESIGN.md §5.2) draws them. Dock icons are
+   medium, on click only; it uses the separate `scale` / `translate` properties, so it composes
+   with the magnification `transform` above. No :active rules in the Dock. */
 
 @keyframes dock-launch-into-window {
   0% {
@@ -518,13 +505,14 @@
   height: 3px;
   width: 16px;
   border-radius: 999px;
-  background: rgb(var(--lens-ink) / 0.4);
+  /* Running: a hint of the accent (none on the monochrome look); focused: the accent itself. */
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-edge), rgb(var(--lens-ink) / 0.4));
   transition: transform var(--lens-dur-base) var(--lens-ease-out), background var(--lens-dur-base) var(--lens-ease-out);
 }
 
 .dock-indicator.focused {
   --dock-ind-k: 1;
-  background: var(--lens-accent, var(--lens-fg));
+  background: var(--lens-accent-ui);
 }
 
 .dock-instance-badge {
@@ -583,10 +571,6 @@
   border-color: #fb7185;
   color: #ffffff;
   transform: scale(1.12) !important;
-}
-
-.dock-close-badge:active {
-  transform: scale(0.92) !important;
 }
 
 /* Drag-to-Reorder Feedback */
@@ -699,7 +683,41 @@
   box-shadow: 0 16px 38px rgb(0 0 0 / calc(0.72 * var(--lens-shade-k)));
   pointer-events: auto;
   transform: translate(-50%, -100%);
-  animation: dock-hover-card-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: dock-hover-card-in var(--lens-dur-pop) var(--lens-ease-open);
+}
+
+/* An invisible bridge over the gap between the card and its icon (the gap placeHoverCard leaves,
+ * src/dock/placement.ts): the pointer on its way to the card is always over the icon or the card,
+ * never over nothing, so the card can't close under it. Exactly as deep as the gap, so it never
+ * covers a neighbouring icon. */
+.dock-hover-card::before {
+  content: "";
+  position: absolute;
+  pointer-events: auto;
+}
+.dock-hover-card.dock-hover-edge-bottom::before {
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 13px;
+}
+.dock-hover-card.dock-hover-edge-top::before {
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: 19px;
+}
+.dock-hover-card.dock-hover-edge-left::before {
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: 13px;
+}
+.dock-hover-card.dock-hover-edge-right::before {
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: 13px;
 }
 
 .dock-win-list {
@@ -1112,7 +1130,7 @@
 .dock-hover-card.dock-hover-edge-top,
 .dock-ctx-menu.dock-ctx-edge-top {
   transform: translate(-50%, 0);
-  animation: dock-side-pop-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: dock-side-pop-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 /* ---------- Left / right edges ---------- */
@@ -1210,13 +1228,13 @@
 .dock-hover-card.dock-hover-edge-left,
 .dock-ctx-menu.dock-ctx-edge-left {
   transform: translate(0, -50%);
-  animation: dock-side-pop-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: dock-side-pop-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 .dock-hover-card.dock-hover-edge-right,
 .dock-ctx-menu.dock-ctx-edge-right {
   transform: translate(-100%, -50%);
-  animation: dock-side-pop-in var(--lens-dur-fast) var(--lens-ease-out);
+  animation: dock-side-pop-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 @keyframes dock-side-pop-in {
@@ -1561,12 +1579,12 @@
 .dock-stage.is-bar .dock-indicator {
   bottom: -4px;
   --dock-ind-k: 0.375; /* 6px of 16px */
-  background: rgb(var(--lens-ink) / 0.5);
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-edge), rgb(var(--lens-ink) / 0.5));
 }
 
 .dock-stage.is-bar .dock-indicator.focused {
   --dock-ind-k: 1;
-  background: var(--lens-accent, var(--lens-fg));
+  background: var(--lens-accent-ui);
 }
 
 .dock-stage.is-bar .dock-launcher-btn {
@@ -1630,10 +1648,6 @@
 
 .dock-stage.dock-style-taskbar.is-bar .dock-item.is-focused:hover {
   background: rgb(var(--lens-ink) / 0.12);
-}
-
-.dock-stage.dock-style-taskbar.is-bar .dock-item:active {
-  background: rgb(var(--lens-ink) / 0.04);
 }
 
 /* Top edge bar. */
@@ -2014,38 +2028,41 @@
 }
 
 /* ---------- Attention (an app flashes its taskbar button; src/dock/attention.ts) ----------
- * Same on every style and edge: the urgent colour (Windows' orange by default; a pack can set
- * --lens-attention), one bounce when the request starts, and a steady highlight until the app is
- * activated. Transform/opacity only; reduced motion keeps the colour and drops the bounce. */
+ * Like Windows' taskbar: the button glows in the urgent colour (Windows' orange by default; a pack
+ * can set --lens-attention), pulses softly a few times when the request starts, then keeps a quiet
+ * steady glow until the app is activated. The glow is its own layer animated by opacity only (no
+ * layout, no repaint of the icon); reduced motion keeps the steady glow and drops the pulses. An
+ * auto-hidden Dock comes out for a few seconds when a request starts (src-tauri attention.rs). */
 .dock-stage {
   --dock-attention: var(--lens-attention, #f7630c);
 }
 
-@keyframes dock-attention-bounce {
+@keyframes dock-attention-pulse {
   0%,
   100% {
-    translate: 0 0;
+    opacity: 0.5;
   }
-  22% {
-    translate: calc(var(--dock-bounce-x) * 12px) calc(var(--dock-bounce-y) * 12px);
-  }
-  44% {
-    translate: 0 0;
-  }
-  64% {
-    translate: calc(var(--dock-bounce-x) * 5px) calc(var(--dock-bounce-y) * 5px);
-  }
-  82% {
-    translate: 0 0;
+  50% {
+    opacity: 1;
   }
 }
 
 .dock-item-wrap.is-attention > .dock-item {
-  animation: dock-attention-bounce 760ms cubic-bezier(0.33, 0.9, 0.4, 1) 1;
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--dock-attention) 70%, transparent),
-    0 0 14px color-mix(in srgb, var(--dock-attention) 38%, transparent);
-  background: color-mix(in srgb, var(--dock-attention) 16%, var(--lens-bg-elevated, transparent));
+  background: color-mix(in srgb, var(--dock-attention) 12%, var(--lens-bg-elevated, transparent));
+  border-color: color-mix(in srgb, var(--dock-attention) 45%, transparent);
+}
+
+.dock-item-wrap.is-attention > .dock-item::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--dock-attention) 42%, transparent), transparent 72%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--dock-attention) 30%, transparent);
+  opacity: 0.5;
+  animation: dock-attention-pulse 1100ms ease-in-out 4;
+  will-change: opacity;
 }
 
 /* Higher specificity than every style's own indicator rule (Taskbar, Islands…), so urgent looks
@@ -2071,7 +2088,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dock-item-wrap.is-attention > .dock-item {
+  .dock-item-wrap.is-attention > .dock-item::after {
     animation: none;
   }
 }
@@ -2255,7 +2272,7 @@
 
 /* Dots read lighter than a dash: a touch more ink when not focused. */
 .dock-stage.dock-stage .dock-icons-row .dock-item-wrap .dock-indicator.is-multi:not(.focused):not(.attention) {
-  background: rgb(var(--lens-ink) / 0.62);
+  background: color-mix(in srgb, var(--lens-accent-ui) var(--lens-accent-edge), rgb(var(--lens-ink) / 0.62));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2272,4 +2289,35 @@
  * keeps 3:1 on light packs too (it was a fixed green). */
 .dock-monitor-glyph {
   color: var(--lens-positive);
+}
+
+/* ======================================================================
+   Icon spacing (dock.iconSpacing) and running-app marks (dock.indicator).
+   The defaults ("normal", "line") add no class, so today's Dock is unchanged.
+   Spacing adds to (or takes from) each style's own gap with a margin, so it
+   works the same on every style and edge.
+   ====================================================================== */
+.dock-stage.space-compact:not(.dock-edge-left):not(.dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-inline: -2px;
+}
+.dock-stage.space-roomy:not(.dock-edge-left):not(.dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-inline: 3px;
+}
+.dock-stage.space-compact:is(.dock-edge-left, .dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-block: -2px;
+}
+.dock-stage.space-roomy:is(.dock-edge-left, .dock-edge-right) .dock-icons-row > .dock-item-wrap {
+  margin-block: 3px;
+}
+
+/* Dot: the same element masked to one round dot (never scaled), so every style's position rules,
+ * the focused accent and the attention colour still apply. Two or more windows keep their dots. */
+.dock-stage.dock-stage.ind-dot .dock-icons-row .dock-item-wrap .dock-indicator:not(.is-multi) {
+  --dock-ind-k: 1;
+  -webkit-mask: radial-gradient(circle at center, #000 1.6px, transparent 1.75px) center / 100% 100% no-repeat;
+  mask: radial-gradient(circle at center, #000 1.6px, transparent 1.75px) center / 100% 100% no-repeat;
+}
+/* None: no running marks; an app asking for attention still shows its mark. */
+.dock-stage.dock-stage.ind-none .dock-icons-row .dock-item-wrap .dock-indicator:not(.attention) {
+  visibility: hidden;
 }

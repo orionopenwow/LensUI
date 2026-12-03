@@ -24,6 +24,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { browserBench } from "../../tools/perf/browser-bench.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const outDir = join(root, "tests/e2e/out");
@@ -193,8 +194,12 @@ const SCENARIOS = [
       await waitStartupBuilt(s);
       const cc = await showSurface(s, "settings");
       const take = watchErrors(cc);
-      // The first-run wizard has its own scenario.
-      if (await cc.locator(".wiz").count()) await cc.locator(".wiz").press("Escape").catch(() => {});
+      // The first-run setup (its own full-screen window) has its own scenario: put it away here.
+      const setupPage = surfaces(s).setup;
+      if (setupPage && (await setupPage.locator(".wiz").count())) await setupPage.locator(".wiz").press("Escape").catch(() => {});
+      // Skipping the first setup opens Lens Apps; close it so the tabs below are in front.
+      await sleep(600);
+      await invoke(cc, "hide_surface", { label: "apps" }).catch(() => {});
       await sleep(400);
       const tabs = cc.locator(".cc-nav-btn").filter({ hasNotText: /Setup Wizard|Quit Lens/ });
       const n = await tabs.count();
@@ -594,24 +599,280 @@ const SCENARIOS = [
   },
   {
     id: "setup-wizard",
-    title: "the setup wizard can be skipped and completed",
+    title: "the setup slides can be skipped and completed",
     async run(s) {
-      const cc = await showSurface(s, "settings");
+      // Lens setup has its own full-screen window (src/setup/SetupSurface.tsx).
       const open = async () => {
-        if (!(await cc.locator(".wiz").count())) await domClick(cc.locator(".cc-nav-btn", { hasText: "Setup Wizard" }));
-        await cc.waitForSelector(".wiz[role=dialog]", { timeout: 5000 });
+        const st = await showSurface(s, "setup");
+        await st.waitForSelector(".wiz[role=dialog]", { timeout: 15000 });
+        return st;
       };
-      await open();
-      await cc.locator(".wiz").press("Escape");
-      await cc.waitForSelector(".wiz", { state: "detached", timeout: 5000 }).catch(() => { throw new Error("Escape did not close the wizard"); });
-      await open();
-      for (let i = 0; i < 8 && (await cc.locator(".wiz").count()); i++) {
-        await domClick(cc.locator("[data-wiz-next]"));
-        await sleep(500);
-        await shot(cc, `wizard-step-${i + 1}`);
+      let st = await open();
+      await st.locator(".wiz").press("Escape");
+      await sleep(800);
+      if ((await invoke(st, "get_config")).onboardingCompleted !== true) throw new Error("Esc did not skip setup");
+      st = await open();
+      let finished = false;
+      for (let i = 0; i < 20; i++) {
+        const page = await st.locator(".wiz").getAttribute("data-setup-page");
+        await shot(st, `wizard-step-${i + 1}-${page}`);
+        await domClick(st.locator("[data-wiz-next]"));
+        await sleep(600);
+        if (page === "done") {
+          finished = true;
+          break;
+        }
       }
-      if (await cc.locator(".wiz").count()) throw new Error("the wizard never finished");
-      if ((await invoke(cc, "get_config")).onboardingCompleted !== true) throw new Error("finishing the wizard did not set onboardingCompleted");
+      if (!finished) throw new Error("the setup never reached its last slide");
+      if ((await invoke(st, "get_config")).onboardingCompleted !== true) throw new Error("finishing setup did not set onboardingCompleted");
+      await invoke(st, "hide_surface", { label: "apps" }).catch(() => {});
+    },
+  },
+  {
+    id: "desktop-tab-drag",
+    title: "Desktop tab: real-mouse drags follow the cursor, snap to each side, and it opens and closes after",
+    async run(s) {
+      // Runner windows minimized to uncover the tab, put back afterwards so the foreground (and
+      // the scenarios after this one) are as they were.
+      const minimized = [];
+      try {
+      const df = await waitForSurface(s, "desktopfolder", 40000);
+      // Nothing of Lens's own in front of the desktop for this one.
+      for (const label of ["setup", "apps", "settings", "palette", "launcher"]) await invoke(df, "hide_surface", { label }).catch(() => {});
+      // Start from the default place (also proves the way back works).
+      await invoke(df, "desktop_folder_bring_back_cmd");
+      await sleep(800);
+      const ps = (c) => execFileSync("powershell", ["-NoProfile", "-STA", "-Command", c], { encoding: "utf8", timeout: 60000 });
+      // The real window rectangle (Tauri's own window calls, physical px) and the work area from Windows.
+      const area = ps(`Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; "$($a.X),$($a.Y),$($a.Width),$($a.Height)"`).trim().split(",").map(Number);
+      const rect = async () => {
+        const [pos, size] = await Promise.all([
+          invoke(df, "plugin:window|outer_position", { label: "desktopfolder" }),
+          invoke(df, "plugin:window|outer_size", { label: "desktopfolder" }),
+        ]);
+        return { x: pos.x, y: pos.y, w: size.width, h: size.height, sx: area[0], sy: area[1], sw: area[2], sh: area[3] };
+      };
+      // Settles: the window can take a moment to land after a placement.
+      const settled = async (ok, ms = 3000) => {
+        const t0 = Date.now();
+        let r = await rect();
+        while (!ok(r) && Date.now() - t0 < ms) {
+          await sleep(250);
+          r = await rect();
+        }
+        return r;
+      };
+      const U = `Add-Type -Namespace W -Name D -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,System.UIntPtr e);'; $z=[System.UIntPtr]::Zero;`;
+      // Press, travel in small steps (pausing halfway, as a hand does), release.
+      const drag = (x1, y1, x2, y2) =>
+        ps(`${U} [W.D]::SetCursorPos(${x1},${y1}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 80; for ($i=1; $i -le 30; $i++) { [W.D]::SetCursorPos([int](${x1}+(${x2}-${x1})*$i/30),[int](${y1}+(${y2}-${y1})*$i/30)) | Out-Null; Start-Sleep -Milliseconds 16; if ($i -eq 15) { Start-Sleep -Milliseconds 400 } }; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(4,0,0,0,$z)`);
+      const click = (x, y) => ps(`${U} [W.D]::SetCursorPos(${x},${y}) | Out-Null; Start-Sleep -Milliseconds 150; [W.D]::mouse_event(2,0,0,0,$z); Start-Sleep -Milliseconds 60; [W.D]::mouse_event(4,0,0,0,$z)`);
+      const centre = (r) => [Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2)];
+      // Which top-level window is at a screen point (for a clear failure if something covers the tab).
+      const under = (x, y) =>
+        ps(`Add-Type -Namespace W -Name P -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n); public struct POINT { public int X, Y; }'; $p=New-Object W.P+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.P]::GetAncestor([W.P]::WindowFromPoint($p),2); $b=New-Object System.Text.StringBuilder 256; [W.P]::GetWindowText($h,$b,256) | Out-Null; $b.ToString()`).trim();
+      const take = watchErrors(df);
+      const r0 = await settled((r) => r.w > 40 && r.w < 200 && r.x === r.sx);
+      if (r0.w > 200) throw new Error(`the tab is still drawer-sized after bring-back (${JSON.stringify(r0)})`);
+      console.log(`note  desktop-tab-drag: tab at ${JSON.stringify(r0)}`);
+      if (r0.x !== r0.sx) throw new Error(`bring-back left the tab at x=${r0.x}, not flush left (${r0.sx})`);
+
+      // 1. Into the middle: follows the cursor, lands where dropped (no side within reach).
+      let [cx, cy] = centre(r0);
+      // The runner's own console windows can sit over the left side; minimize any non-Lens
+      // window on top of the tab (it isn't ours) and look again.
+      const minimizeAt = (x, y) =>
+        ps(`Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(POINT p); [DllImport("user32.dll")] public static extern System.IntPtr GetAncestor(System.IntPtr h, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); public struct POINT { public int X, Y; }'; $p=New-Object W.M+POINT; $p.X=${x}; $p.Y=${y}; $h=[W.M]::GetAncestor([W.M]::WindowFromPoint($p),2); [W.M]::ShowWindow($h,6) | Out-Null; [Int64]$h`).trim();
+      let top = under(cx, cy);
+      for (let i = 0; i < 4 && top !== "Lens Desktop Folder" && !top.startsWith("Lens"); i++) {
+        console.log(`note  desktop-tab-drag: minimizing "${top}" over the tab`);
+        minimized.push(minimizeAt(cx, cy));
+        await sleep(600);
+        top = under(cx, cy);
+      }
+      if (top !== "Lens Desktop Folder") throw new Error(`something covers the tab at ${cx},${cy}: "${top}"`);
+      const mx = Math.round(r0.sx + r0.sw / 2);
+      const my = Math.round(r0.sy + r0.sh * 0.35);
+      drag(cx, cy, mx, my);
+      await sleep(700);
+      const r1 = await rect();
+      const [c1x, c1y] = centre(r1);
+      if (Math.abs(c1x - mx) > 12 || Math.abs(c1y - my) > 12) throw new Error(`dropped at ${mx},${my} but the tab's centre is ${c1x},${c1y}`);
+      if (r1.w > 200) throw new Error("dragging opened the drawer");
+
+      // 2. Towards the right side: snaps flush right from a distance.
+      drag(c1x, c1y, r0.sx + r0.sw - 110, c1y + 40);
+      await sleep(700);
+      const r2 = await rect();
+      if (r2.x + r2.w !== r0.sx + r0.sw) throw new Error(`not flush with the right side: ${r2.x}+${r2.w} vs ${r0.sx + r0.sw}`);
+
+      // 3. Back to the left side.
+      [cx, cy] = centre(r2);
+      drag(cx, cy, r0.sx + 120, cy - 80);
+      await sleep(700);
+      const r3 = await rect();
+      if (r3.x !== r0.sx) throw new Error(`not flush with the left side: x=${r3.x}`);
+
+      // 4. Flung past the bottom: stays on screen.
+      [cx, cy] = centre(r3);
+      drag(cx, cy, cx + 300, r0.sy + r0.sh + 200);
+      await sleep(700);
+      const r4 = await rect();
+      if (r4.y + r4.h > r0.sy + r0.sh || r4.y < r0.sy) throw new Error(`off screen after a fling: y=${r4.y} h=${r4.h}`);
+
+      // 5. A click after all that opens the drawer; Escape closes it; the tab is back and drawn.
+      // The fling ran the cursor into the bottom edge, which reveals an auto-hidden Dock over the
+      // tab: move away and let it hide, then wait for the tab to be the top window again.
+      ps(`${U} [W.D]::SetCursorPos(${Math.round(r0.sx + r0.sw / 2)},${Math.round(r0.sy + r0.sh / 3)}) | Out-Null`);
+      const r5 = await settled((r) => r.y + r.h <= r0.sy + r0.sh, 1500);
+      [cx, cy] = centre(r5);
+      let onTop = under(cx, cy);
+      for (let i = 0; i < 12 && onTop !== "Lens Desktop Folder"; i++) {
+        await sleep(500);
+        onTop = under(cx, cy);
+      }
+      if (onTop !== "Lens Desktop Folder") throw new Error(`after the fling something covers the tab at ${cx},${cy}: "${onTop}" (${JSON.stringify(r5)})`);
+      // Record what the page sees of the click, for a clear failure.
+      await df.evaluate(() => {
+        window.__dfClicks = [];
+        for (const t of ["pointerdown", "pointerup", "click", "lostpointercapture"]) {
+          window.addEventListener(t, (e) => window.__dfClicks.push(`${t}@${Math.round(e.clientX)},${Math.round(e.clientY)} ${e.target?.className || e.target?.tagName}`), true);
+        }
+      });
+      click(cx, cy);
+      await sleep(1200);
+      const open = await settled((r) => r.w >= 300);
+      if (open.w < 300) {
+        const seen = await df.evaluate(() => ({ events: window.__dfClicks, vw: innerWidth, vh: innerHeight, sx: screenX, sy: screenY })).catch((e) => String(e));
+        throw new Error(`a click after dragging did not open the drawer (${open.w} px; clicked ${cx},${cy}; tab ${JSON.stringify(r5)}; page saw ${JSON.stringify(seen)})`);
+      }
+      await df.keyboard.press("Escape");
+      await sleep(1200);
+      const closed = await settled((r) => r.w > 40 && r.w < 200);
+      if (closed.w > 200) throw new Error(`Escape left the drawer open (${closed.w} px)`);
+      const op = await df.evaluate(() => Number(getComputedStyle(document.querySelector(".df-tab-host")).opacity));
+      if (op < 0.99) throw new Error(`the tab is back but drawn at opacity ${op}`);
+
+      await invoke(df, "desktop_folder_bring_back_cmd");
+      await sleep(600);
+      const errs = take();
+      if (errs.length) throw new Error(errs.join("\n"));
+      } finally {
+        for (const h of minimized.reverse()) {
+          try {
+            execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -Namespace W -Name R -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'; $h=[System.IntPtr]${h}; [W.R]::ShowWindow($h,9) | Out-Null; [W.R]::SetForegroundWindow($h) | Out-Null`], { timeout: 30000 });
+          } catch (e) {
+            console.log(`note  desktop-tab-drag: could not restore window ${h}: ${e.message}`);
+          }
+        }
+      }
+    },
+  },
+  {
+    id: "browser-bench",
+    title: "Lens Browser benchmarks: cold open, RAM with 1 tab and 10 tabs (9 asleep), tab switch (docs/BENCHMARKS.md)",
+    async run(s) {
+      const dock = surfaces(s).dock;
+      const before = (await invoke(dock, "browser_state")).state.settings;
+      const report = await browserBench({ invoke, dock, sleep, waitForSurface: (name, ms) => waitForSurface(s, name, ms) });
+      writeFileSync(join(outDir, "browser-bench.json"), JSON.stringify(report, null, 2));
+      // One line per metric, easy to find in the CI log (docs/BENCHMARKS.md is filled from these).
+      for (const r of report.results) console.log(`BENCH|${r.id}|${r.unit}|median=${r.median}|p95=${r.p95}|n=${r.values.length}|${r.values.join(",")}`);
+      // Leave the browser as a fresh profile has it for the scenarios after this one.
+      const br = surfaces(s).browser;
+      if (br) {
+        const st = (await invoke(br, "browser_state")).state;
+        for (const t of st.tabs) await invoke(br, "browser_tab_close", { id: t.id }).catch(() => {});
+        await invoke(br, "browser_settings_set", { settings: { ...before, setupSeen: false } }).catch(() => {});
+        await br.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "browser" }).catch(() => null)).catch(() => {});
+        await sleep(800);
+      }
+      if (!report.results.some((r) => r.id === "tab-switch-ms" && r.values.length)) throw new Error(`the benchmark did not finish: ${JSON.stringify(report.results.map((r) => r.id))}`);
+    },
+  },
+  {
+    id: "browser-setup",
+    title: "Lens Browser greets a fresh profile with its setup; Skip leaves it usable; Done applies the choices",
+    async run(s) {
+      const dock = surfaces(s).dock;
+      const st0 = await invoke(dock, "browser_state");
+      if (st0.state.settings.setupSeen !== false) throw new Error(`a fresh profile should not have seen the browser setup: ${JSON.stringify(st0.state.settings).slice(0, 300)}`);
+      const before = st0.state.settings;
+      await invoke(dock, "browser_open", { url: null });
+      let br = await waitForSurface(s, "browser", 30000);
+      const take = watchErrors(br);
+      await br.waitForSelector(".lb-setup[role=dialog]", { timeout: 15000 }).catch(() => { throw new Error("the browser setup did not show on first open"); });
+      await shot(br, "browser-setup-welcome");
+      // Skip: only "seen" changes, the browser is usable.
+      await domClick(br.locator(".lb-setup-foot button", { hasText: "Skip" }));
+      await br.waitForSelector(".lb-setup", { state: "detached", timeout: 10000 }).catch(() => { throw new Error("Skip did not close the setup"); });
+      const st1 = (await invoke(dock, "browser_state")).state.settings;
+      if (!st1.setupSeen) throw new Error("Skip did not mark the setup as seen");
+      for (const k of ["blockTrackers", "searchUrl"]) if (st1[k] !== before[k]) throw new Error(`Skip changed ${k}`);
+      if ((st1.appearance?.tabsLayout ?? "vertical") !== (before.appearance?.tabsLayout ?? "vertical")) throw new Error("Skip changed the tab layout");
+      await br.waitForSelector(".lb-addr", { timeout: 5000 }).catch(() => { throw new Error("no address bar after Skip"); });
+      await shot(br, "browser-setup-skipped");
+      // Run it again and choose: horizontal compact tabs, no blocking, Startpage, AI kept.
+      await invoke(br, "browser_settings_set", { settings: { ...st1, setupSeen: false } });
+      await br.reload();
+      br = await waitForSurface(s, "browser", 20000);
+      await br.waitForSelector(".lb-setup[role=dialog]", { timeout: 15000 });
+      const next = () => domClick(br.locator(".lb-setup-foot .lb-btn-primary"));
+      await next(); // welcome → import
+      await br.waitForSelector(".lb-setup-option", { timeout: 5000 });
+      await next(); // import (start fresh) → look
+      await domClick(br.locator(".lb-setup-mode[aria-label^='Compact']"));
+      await shot(br, "browser-setup-look");
+      await next(); // look → privacy
+      await domClick(br.locator(".lb-setup-toggle[aria-label='Block ads and trackers']"));
+      await domClick(br.locator(".lb-setup-engine", { hasText: "Startpage" }).locator("input"));
+      await next(); // privacy → ai
+      await next(); // ai → done
+      await shot(br, "browser-setup-done");
+      await domClick(br.locator(".lb-setup-foot button", { hasText: "Done" }));
+      await br.waitForSelector(".lb-setup", { state: "detached", timeout: 10000 });
+      await sleep(600);
+      const st2 = (await invoke(dock, "browser_state")).state.settings;
+      const want = { setupSeen: true, blockTrackers: false, searchUrl: "https://www.startpage.com/do/search?q={q}", tabsLayout: "horizontal", tabStyle: "compact" };
+      const got = { setupSeen: st2.setupSeen, blockTrackers: st2.blockTrackers, searchUrl: st2.searchUrl, tabsLayout: st2.appearance?.tabsLayout, tabStyle: st2.appearance?.tabStyle };
+      if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`Done did not apply the choices: ${JSON.stringify(got)}`);
+      await br.waitForSelector(".lb-top-compact .lb-strip", { timeout: 5000 }).catch(() => { throw new Error("the compact tab row did not appear"); });
+      await shot(br, "browser-setup-applied");
+      // Put things back for the scenarios after this one.
+      await invoke(br, "browser_settings_set", { settings: { ...before, setupSeen: true } });
+      const errs = take().filter((e) => !/favicon|ERR_|net::/.test(e));
+      // Close the browser window so later scenarios start from the usual desktop.
+      await br.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "browser" }).catch(() => null)).catch(() => {});
+      if (errs.length) throw new Error(errs.join("\n"));
+    },
+  },
+  {
+    id: "dock-browser-pin",
+    title: "the Dock has no Lens Magic button (AI on), and its Lens Browser pin opens the browser and shows it running (DESIGN.md §3.8)",
+    async run(s) {
+      const dock = surfaces(s).dock;
+      const prev = await invoke(dock, "get_config");
+      const pinSel = '[data-dock-launch-path="lens-surface:browser"]';
+      try {
+        await updateConfig(dock, (c) => { c.ai = { ...(c.ai || {}), enabled: true }; c.dock.autoHide = "never"; });
+        await sleep(1200);
+        // Magic's doors are the Top Bar orb, its shortcut and Lens Browser: never the Dock.
+        const magic = await dock.locator(".ai-sparkle, [data-dock-ai-drop]").count();
+        if (magic) throw new Error(`the Dock shows a Lens Magic button (${magic})`);
+        // A fresh profile has Lens Browser pinned first.
+        if (!prev.dock.pinnedApps.some((p) => p.path === "lens-surface:browser")) throw new Error(`Lens Browser is not pinned by default: ${JSON.stringify(prev.dock.pinnedApps.map((p) => p.path))}`);
+        const pin = dock.locator(pinSel);
+        await pin.waitFor({ state: "attached", timeout: 5000 }).catch(() => { throw new Error("no Lens Browser pin on the Dock"); });
+        await shot(dock, "dock-browser-pin");
+        await domClick(pin.locator("button.dock-item"));
+        const br = await waitForSurface(s, "browser", 30000);
+        await pin.locator(".dock-indicator").waitFor({ state: "attached", timeout: 8000 }).catch(() => { throw new Error("the Lens Browser pin shows no running mark while the browser is open"); });
+        await shot(dock, "dock-browser-pin-running");
+        await br.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "browser" }).catch(() => null)).catch(() => {});
+        await pin.locator(".dock-indicator").waitFor({ state: "detached", timeout: 8000 }).catch(() => { throw new Error("the running mark stayed after the browser closed"); });
+      } finally {
+        await updateConfig(dock, (c) => { c.ai = prev.ai; c.dock.autoHide = prev.dock.autoHide; });
+      }
     },
   },
   {
@@ -992,7 +1253,9 @@ const SCENARIOS = [
     title: "Dock search closes on a click outside and when another app takes focus",
     async run(s) {
       const dock = surfaces(s).dock;
-      const isOpen = () => dock.locator(".dock-search-glide-input").count().then((n) => n > 0);
+      // Open means open and not already gliding shut: the field stays in the page for the close
+      // glide (B-130), and a search the watcher is closing is not one this scenario can use.
+      const isOpen = () => dock.locator(".dock-search-slot.is-open:not(.is-closing) .dock-search-glide-input").count().then((n) => n > 0);
       const openSearch = async () => {
         if (!(await isOpen())) await domClick(dock.locator(".dock-search-mag-btn").first());
         for (let i = 0; i < 20 && !(await isOpen()); i++) await sleep(100);
@@ -1015,8 +1278,11 @@ const SCENARIOS = [
       const fg = ps(`$p = Start-Process notepad -PassThru; Start-Sleep -Milliseconds 1200; (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep -Milliseconds 300; Add-Type -Namespace W -Name F -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'; $id = 0; [W.F]::GetWindowThreadProcessId([W.F]::GetForegroundWindow(), [ref]$id) | Out-Null; (Get-Process -Id $id).ProcessName`).trim();
       if (/notepad/i.test(fg)) await waitClosed("focus moved to Notepad");
       else console.log(`note  dock-search-dismiss: Windows kept "${fg}" in front (foreground lock), so focus never left the Dock; step skipped`);
-      await domClick(dock.locator(".dock-search-mag-btn").first()).catch(() => {});
-      for (let i = 0; i < 10 && (await isOpen()); i++) await sleep(100);
+      // Close it only if it is still open (the glass toggles): a click after Notepad already closed
+      // it reopened search with nobody on the Dock, and the watcher's stale-menu rule closed that
+      // one again ~1.2 s later, right as step 2 looked at it (B-130).
+      if (await isOpen()) await domClick(dock.locator(".dock-search-mag-btn").first()).catch(() => {});
+      for (let i = 0; i < 10 && (await dock.locator(".dock-search-glide-input").count()) > 0; i++) await sleep(100);
       ps("Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force");
       // 2. A real click on the desktop, far from the Dock.
       await openSearch();
@@ -1287,6 +1553,81 @@ const SCENARIOS = [
         await until("the pointer to come back", (st) => !st.pointerApplied && !st.hookLive, 20000);
         const after = arrow();
         if (after !== before) throw new Error(`Arrow pointer not restored: "${after}" (was "${before}")`);
+      }
+    },
+  },
+  {
+    id: "icon-room",
+    title: "Keep desktop icons clear: an icon put under the Dock moves clear, and goes back when it's turned off",
+    async run(s) {
+      const dock = await waitForSurface(s, "dock", 40000);
+      const ps = (c) => execFileSync("powershell", ["-NoProfile", "-Command", c], { encoding: "utf8", timeout: 60000 });
+      const file = ps("[Environment]::GetFolderPath('Desktop')").trim() + "\\lens-e2e-icon-room.txt";
+      const probe = () => invoke(dock, "icon_room_probe");
+      const find = (p) => p.icons.find(([k]) => k.toLowerCase() === file.toLowerCase());
+      const until = async (ok, ms, what) => {
+        const t0 = Date.now();
+        let p = await probe();
+        while (!ok(p) && Date.now() - t0 < ms) {
+          await sleep(500);
+          p = await probe();
+        }
+        if (!ok(p)) throw new Error(`${what} (after ${ms} ms): ${JSON.stringify({ icon: find(p), blocks: p.blocks, status: p.status })}`);
+        return p;
+      };
+      const pitch = (p) => {
+        const xs = [...new Set(p.icons.map(([, at]) => at[0]))].sort((a, b) => a - b);
+        const gaps = xs.slice(1).map((x, i) => x - xs[i]).filter((g) => g > 40 && g < 200);
+        return gaps.length ? Math.min(...gaps) : 76;
+      };
+      const covered = (at, p) => {
+        const w = pitch(p), h = Math.round(w * 1.25);
+        return p.blocks.some(([x, y, bw, bh]) => {
+          const ox = Math.min(at[0] + w, x + bw) - Math.max(at[0], x);
+          const oy = Math.min(at[1] + h, y + bh) - Math.max(at[1], y);
+          return ox > 0 && oy > 0 && ox * oy >= w * h * 0.15;
+        });
+      };
+      try {
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = true; });
+        ps(`Set-Content -LiteralPath '${file}' -Value 'Lens end-to-end test file; safe to delete.'`);
+        let p = await until((q) => !!find(q) && q.blocks.length > 0, 20000, "the test icon or the Dock never showed up");
+        if (p.autoArrange) {
+          console.log("note  icon-room: Auto arrange icons is on for this desktop; Lens leaves icons alone (skipped)");
+          return;
+        }
+        // Under the middle of the Dock pill (the widest bar that is not a Top Bar).
+        const pill = [...p.blocks].sort((a, b) => b[3] - a[3])[0];
+        const target = [Math.round(pill[0] + pill[2] / 2 - 38), pill[1] - 8];
+        await invoke(dock, "icon_room_test_move", { key: find(p)[0], x: target[0], y: target[1] });
+        // Explorer snaps a moved icon to its grid (and on screen) a moment later: wait until it
+        // holds still, then that is where the person "had" it.
+        let from = null;
+        for (let i = 0; i < 12; i++) {
+          await sleep(500);
+          p = await probe();
+          const at = find(p)[1];
+          if (from && at[0] === from[0] && at[1] === from[1]) break;
+          from = at;
+        }
+        console.log(`note  icon-room: Dock ${JSON.stringify(pill)}, icon placed at ${JSON.stringify(from)} (asked ${JSON.stringify(target)})`);
+        if (!covered(from, p)) {
+          console.log("note  icon-room: Explorer snapped the icon clear of the Dock by itself; nothing to move (skipped)");
+          return;
+        }
+        // Lens looks again within its recheck (30 s): the icon moves clear, to a free spot.
+        p = await until((q) => { const i = find(q); return i && !covered(i[1], q); }, 45000, "the icon under the Dock was not moved clear");
+        const to = find(p)[1];
+        const clash = p.icons.filter(([k, at]) => k !== find(p)[0] && Math.abs(at[0] - to[0]) < 20 && Math.abs(at[1] - to[1]) < 20);
+        if (clash.length) throw new Error(`moved onto another icon: ${JSON.stringify(clash)}`);
+        if (p.status.moved < 1) throw new Error(`status does not count the move: ${JSON.stringify(p.status)}`);
+        console.log(`note  icon-room: moved to ${JSON.stringify(to)}`);
+        // Off: it goes back exactly where it was.
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = false; });
+        await until((q) => { const i = find(q); return i && Math.abs(i[1][0] - from[0]) <= 4 && Math.abs(i[1][1] - from[1]) <= 4; }, 15000, "turning it off did not put the icon back");
+      } finally {
+        await updateConfig(dock, (c) => { c.func.keepIconsClear = false; }).catch(() => {}); // back to the default
+        try { ps(`Remove-Item -LiteralPath '${file}' -ErrorAction SilentlyContinue`); } catch {}
       }
     },
   },

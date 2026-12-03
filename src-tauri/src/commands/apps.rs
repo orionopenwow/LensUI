@@ -157,7 +157,7 @@ pub(crate) fn apps_lens_installed() -> Vec<String> {
     read_json::<LensInstalled>("installed.json").apps
 }
 
-#[tauri::command]
+#[tauri::command(async)] // runs winget / reads shortcuts: never on the main thread
 pub(crate) fn apps_audit(limit: Option<usize>) -> Vec<Value> {
     audit::read_recent(&audit_path(), limit.unwrap_or(200).min(2000))
         .into_iter()
@@ -275,8 +275,9 @@ pub(crate) struct InstalledState {
     pub available: Option<String>,
 }
 
-/// Installed versions of catalogue winget apps (one `winget list` call).
-#[tauri::command]
+/// Installed versions of catalogue winget apps (one `winget list` call). Async: `winget` takes
+/// seconds, and a sync command would hold every Lens window while it runs.
+#[tauri::command(async)]
 pub(crate) fn apps_installed() -> Result<HashMap<String, InstalledState>, String> {
     let mut out = HashMap::new();
     // Portable apps Lens keeps itself count as installed whether or not winget is available.
@@ -1047,7 +1048,7 @@ fn media_blocking(app_id: &str, url: &str) -> Result<String, String> {
 }
 
 /// The installed app's real icon (from its Start-menu shortcut target), as a PNG data URL.
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn apps_installed_icon(app_id: String) -> Option<String> {
     let app = find_app(&app_id).ok()?;
     if let Some(exe) = portable_program(&app_id) {
@@ -1075,4 +1076,22 @@ pub(crate) fn apps_reveal(app_id: String) -> Result<(), String> {
     #[cfg(not(windows))]
     let target = lnk;
     crate::win_windows::launch_path_advanced(&target, "reveal")
+}
+
+/// Whether the optional Lens Apps icon is on the desktop (crate::desktop_shortcut).
+#[tauri::command]
+pub(crate) fn apps_desktop_icon_get() -> bool {
+    crate::desktop_shortcut::is_on()
+}
+
+/// Puts the Lens Apps icon on the desktop or takes it off. `icon_png` is the Lens Apps icon the
+/// page drew (PNG, up to 256×256). Returns whether the icon is on afterwards.
+#[tauri::command]
+pub(crate) fn apps_desktop_icon_set(on: bool, icon_png: Option<Vec<u8>>) -> Result<bool, String> {
+    if on {
+        crate::desktop_shortcut::turn_on(icon_png.as_deref())?;
+    } else {
+        crate::desktop_shortcut::turn_off()?;
+    }
+    Ok(crate::desktop_shortcut::is_on())
 }

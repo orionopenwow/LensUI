@@ -22,7 +22,7 @@ desktop.
 | --- | --- |
 | `state.ts` | The single serialisable `BackdropState` (look, palette, shape, motion, grade, effects, handles, optional layer); `normaliseState` never trusts input; share codes (`LBG1.…`), `lens://studio/backdrop?s=…` links, `.lensbg` files, a CSS fallback. |
 | `color.ts` | sRGB ↔ linear ↔ OKLab ↔ OKLCH, gamut mapping, the 256-entry gradient LUT (blend space, bias, sharpness), WCAG contrast, harmonies, hex-list parsing, k-means palette extraction, layer blend reference. |
-| `modes.ts` | 29 looks, each an original GLSL `look(p, uv)` returning *(t, glow, shade)*, with its own controls and on-canvas handles. |
+| `modes.ts` | 35 looks, each an original GLSL `look(p, uv)` returning *(t, glow, shade)*, with its own controls and on-canvas handles. |
 | `glsl.ts` | Shared shader library (integer hash, quintic gradient noise with optional x-period, fbm, domain warp, cells), the look `main`, and the finishing pass. |
 | `renderer.ts` | WebGL2 pipeline: look → texture A (+ layer → B) → finish (crossfade snapshot, layer blend + mask, chromatic edge, bloom, grade, filmic tone, vignette, grain, dither) → canvas. Parallel shader compile, swap only when ready, context-loss recovery. |
 | `clock.ts` | Wall-clock scene time with capped gaps; loop phase; export frame times. |
@@ -52,12 +52,16 @@ GPU.
 
 | Family | Looks |
 | --- | --- |
-| Soft | Mesh (orbiting blobs + domain warp), Bands, Plasma, Smoke |
-| Light | Rays, Bokeh, Eclipse, Horizon glow, Prism band, Edge glow, **Light beam** (centre + direction handles, softness ring), Light tunnel |
-| Nature | Curtains (vertical luminous folds), Caustics, **Window light** (procedural frame + leaf shadows), **Sea horizon** (sun/moon + glitter path), Pixel landscape (8-bit clouds and islands), Planet arc, **Lens nebula** (signature, first-run default) |
-| Pattern | Marble, Cells, Kaleido, Halftone (dot-screen falloff), Bevelled tiles (movable spotlight) |
+| Soft | Mesh (orbiting blobs + domain warp), Bands, Plasma, Smoke, **Silk ribbon** (fine strands between two handles) |
+| Light | Rays, Bokeh, Eclipse, Horizon glow, Prism band, Edge glow, **Light beam** (centre + direction handles, softness ring), Light tunnel, **Sunset grid** (striped sun, peaks, perspective grid), **Night skyline** (lit windows, rain) |
+| Nature | Curtains (vertical luminous folds), Caustics, **Window light** (procedural frame + leaf shadows), **Sea horizon** (sun/moon + glitter path), Pixel landscape (8-bit clouds and islands), Planet arc, **Lens nebula** (signature, first-run default), **Layered hills** (sun + horizon handles), **Print wave** (woodblock swell, combed lines, foam) |
+| Pattern | Marble, Cells, Kaleido, Halftone (dot-screen falloff), Bevelled tiles (movable spotlight), **Phosphor screen** (scanlines, ghost text, roll bar) |
 | Glass | Ribbed glass, Crystal (bevelled shards lit from a handle), Motion streaks (with Chromatic edge) |
 | Photo | Glass over photo, Gradient-map photo (your picture stays on this PC) |
+
+The six newest looks map regions of the palette (hills below, sky above, the sun at the top), so their
+presets set explicit stop positions. The **Looks** preset group holds the 16 wallpapers the theme looks
+wear (docs/THEME_LOOKS.md).
 
 Every look has generic, descriptive names and its own controls (`a`–`d`), plus the shared Shape
 (scale, softness), Motion (warp, speed, loop length), Grade (brightness, contrast, saturation, exposure,
@@ -117,6 +121,10 @@ so nothing is re-encoded.
 - The Windows wallpaper is never changed. Turning the Lens wallpaper off (or quitting Lens, or “Remove all
   Lens changes”) shows the original wallpaper again.
 - Scene options are capped at 32 KB in `win_wallpaper.rs` (was 8 KB) so codes and keyframes fit.
+
+### Since 0.6: the one animated desktop
+
+Playground scenes, Theme glow and living wallpapers retired in 0.6 (docs/plans/backdrops-0.6.md). On the first start of 0.6, `src-tauri/src/backdrop_migration.rs` swaps each for the closest look (table `SCENE_MAP`), turns the cursor-reactive extras off, backs up the old settings to `%APPDATA%\LensUI\backups\pre-0.6-wallpaper.json` and leaves one notice. A living theme pack becomes the closest regular pack (`PACK_MAP`, applied by `src/studio/backdrop/migration.ts`). **Undo for now** in Settings › Appearance › Wallpaper restores the backup and keeps the retired scenes until the next update. Any later choice of a retired scene (voice, AI, an old theme file) is mapped when the settings are saved. Setup's wallpaper step offers eight Backdrop Lab looks.
 
 ## 5. Make a theme
 

@@ -1,9 +1,13 @@
+mod agent_cli;
 mod ai;
 mod config;
 mod report;
+mod size_flyout;
+mod backdrop_migration;
 mod voice;
 #[cfg(windows)]
 mod ffi;
+mod recent_rank;
 mod sys_telemetry;
 mod caption_paint;
 mod caption_rules;
@@ -53,8 +57,10 @@ mod win_desktop_input;
 mod win_keyhook;
 mod input;
 mod changes;
+mod desktop_shortcut;
 mod failsafe;
 mod win_update;
+mod source_update;
 mod tester;
 mod smooth;
 mod agentsafe;
@@ -63,6 +69,7 @@ mod syssettings;
 mod app;
 mod apps;
 mod thumbdesk;
+mod shell_icons;
 mod cleaner;
 mod bridge;
 mod browser;
@@ -74,7 +81,10 @@ mod presence;
 mod coreapps;
 mod commands;
 mod control;
+mod icon_room;
 mod media;
+mod mobile;
+mod gestures;
 mod music;
 mod shelf;
 mod guide;
@@ -161,8 +171,21 @@ pub fn run() {
     if win_mcp::is_stdio_invocation() {
         std::process::exit(win_mcp::run_stdio_bridge());
     }
+    // `lens-ui.exe --cli browse read`: the command line for agents (agent_cli.rs). Never the shell.
+    if agent_cli::is_cli_invocation() {
+        std::process::exit(agent_cli::run());
+    }
+    // The installer (`--show-taskbar`, `--remove-changes`): give Windows back, then exit.
+    if let Some(code) = win_uninstall::early_exit_code() {
+        std::process::exit(code);
+    }
     // Browser native-messaging host, lens:// links, Explorer verbs and `--ask`: forward and exit.
     if let Some(code) = bridge::early_exit_code() {
+        std::process::exit(code);
+    }
+    // The Lens Apps desktop icon (`--open-apps`): ask a running Lens to open Lens Apps and exit,
+    // or carry on starting Lens and open Lens Apps once it is up.
+    if let Some(code) = desktop_shortcut::early_exit_code() {
         std::process::exit(code);
     }
     // Lens Cleaner's one elevated helper (`--cleaner-elevated <task>`, docs/CLEANER.md): run and exit.
@@ -211,7 +234,7 @@ pub fn run() {
         win_workspaces::restore_all_windows();
         win_wallpaper::detach_wallpaper_window();
         win_focus_dim::shutdown();
-        restore_taskbar_if_hidden();
+        win_taskbar::restore_taskbar_for_exit();
         win_shell::emergency_restore_explorer("Lens crashed while it was the Windows shell.");
         default_panic(info);
         // Release builds unwind (so guards can catch), but a panic outside a guard is still the
@@ -228,11 +251,11 @@ pub fn run() {
     }
 
     let initial_config = config::load_config_for_run();
-    // Shell Mode is a Tester mode experiment. An override left behind without Tester mode (an
-    // older Lens, a copied config) is removed before it can take over the next sign-in.
-    if !running_as_shell && !initial_config.tester.enabled && win_shell::get_shell_mode_status().enabled {
+    // Shell Mode is retired (win_shell::SHELL_MODE_RETIRED). An override left behind by an older
+    // Lens is removed at every start, Tester mode or not, before it can take over the next sign-in.
+    if !running_as_shell && win_shell::get_shell_mode_status().enabled {
         match win_shell::disable_shell_mode() {
-            Ok(_) => eprintln!("[Lens] Removed a Shell Mode override (Shell Mode needs Tester mode)."),
+            Ok(_) => eprintln!("[Lens] Removed a Shell Mode override left by an older Lens."),
             Err(e) => eprintln!("[Lens] Could not remove the Shell Mode override: {e}"),
         }
     }
@@ -272,6 +295,8 @@ pub fn run() {
             bridge::autostart(commands::bridge::emitter(app.handle()));
             voice::init(app.handle());
             commands::coreapps::init_timers(app.handle());
+            // Search lists apps before files, so have the installed apps ready before the first search.
+            sys_telemetry::prewarm_installed_apps();
             let ready = crate::app::setup::run_setup(
                 app,
                 initial_config,
@@ -282,6 +307,19 @@ pub fn run() {
                 bg_topbar_visible,
                 bg_topbar_search_open,
             );
+            // Started from the Lens Apps desktop icon while Lens wasn't running: open Lens Apps
+            // once the windows are up.
+            if desktop_shortcut::take_open_apps_at_start() {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    let h = handle.clone();
+                    let _ = handle.run_on_main_thread(move || {
+                        let st = h.state::<AppState>();
+                        commands::surfaces::open_surface(h.clone(), st, "apps".into());
+                    });
+                });
+            }
             #[cfg(feature = "admin")]
             mission::setup(app.handle());
             ready
@@ -392,6 +430,19 @@ pub fn run() {
             commands::guide::guide_progress_reset,
             // Lens Browser (docs/LENS_BROWSER.md)
             commands::browser::browser_open,
+            commands::browser::browser_default_status,
+            commands::browser::browser_make_default,
+            commands::browser::browser_unregister_default,
+            commands::browser::browser_split,
+            commands::browser::browser_link_rule_add,
+            commands::browser::browser_link_rule_remove,
+            commands::browser::browser_shield,
+            commands::browser::browser_shield_allow,
+            commands::browser::browser_blocking_status,
+            commands::browser::browser_blocking_update,
+            commands::browser::browser_favicons,
+            commands::browser::browser_favicons_clear,
+            commands::browser::browser_sent,
             commands::browser::browser_state,
             commands::browser::browser_set_viewport,
             commands::browser::browser_set_overlay,
@@ -432,6 +483,7 @@ pub fn run() {
             commands::browser::browser_captions,
             commands::browser::browser_seek,
             commands::browser::browser_pip,
+            commands::browser::browser_magic_capture,
             commands::browser::browser_download_reveal,
             commands::browser::browser_import_detect,
             commands::browser::browser_import_preview,
@@ -533,6 +585,7 @@ pub fn run() {
             commands::rightclick::clipper_write,
             commands::theme::get_config,
             commands::theme::save_config_cmd,
+            commands::theme::save_config_patch_cmd,
             commands::dock::set_dock_pill_width,
             commands::dock::set_dock_pill_rect_cmd,
             commands::dock::set_topbar_hit_rects_cmd,
@@ -546,6 +599,7 @@ pub fn run() {
             commands::dock::get_running_windows,
             attention::get_dock_attention,
             commands::dock::get_icon_for_path,
+            commands::dock::get_shell_icon,
             commands::dock::focus_window_cmd,
             commands::dock::window_action_cmd,
             commands::theme::set_windows_titlebar_accent_cmd,
@@ -595,6 +649,16 @@ pub fn run() {
             commands::surfaces::set_desktop_icons_hidden_cmd,
             commands::surfaces::get_desktop_icons_hidden_cmd,
             commands::surfaces::set_desktop_folder_expanded_cmd,
+            commands::surfaces::desktop_folder_drag_cmd,
+            commands::surfaces::desktop_folder_bring_back_cmd,
+            commands::surfaces::desktop_folder_layout_cmd,
+            commands::desktop_organise::desktop_organise_apply,
+            commands::desktop_organise::desktop_organise_history,
+            commands::desktop_organise::desktop_organise_undo,
+            commands::desktop_organise::desktop_reveal_cmd,
+            icon_room::icon_room_status,
+            icon_room::icon_room_probe,
+            icon_room::icon_room_test_move,
             commands::surfaces::get_topbar_visible_cmd,
             commands::surfaces::sync_topbar_search_cmd,
             commands::surfaces::submit_topbar_search_cmd,
@@ -692,6 +756,7 @@ pub fn run() {
             commands::search::run_user_script_cmd,
             commands::search::run_shell_command_cmd,
             commands::wallpaper::get_wallpaper_state_cmd,
+            commands::wallpaper::wallpaper_screens_cmd,
             commands::wallpaper::set_wallpaper_settings_cmd,
             commands::wallpaper::list_wallpapers_cmd,
             commands::wallpaper::open_wallpapers_folder_cmd,
@@ -710,6 +775,8 @@ pub fn run() {
             commands::backup::export_backup_cmd,
             commands::backup::import_backup_cmd,
             commands::backup::remove_all_lens_changes_cmd,
+            commands::apps::apps_desktop_icon_get,
+            commands::apps::apps_desktop_icon_set,
             commands::backup::changes_manifest_cmd,
             commands::keys::input_status_cmd,
             commands::plugins::list_plugins_cmd,
@@ -744,12 +811,23 @@ pub fn run() {
             commands::ai::ai_set_config,
             commands::ai::ai_set_secret,
             commands::ai::ai_clear_secret,
+            commands::ai::claude_app_try,
             commands::ai::ai_ask,
             commands::ai::ai_cancel,
             commands::ai::ai_confirm_tool,
             commands::ai::ai_intent,
             commands::ai::ai_run_intent,
             commands::ai::ai_usage_log,
+            commands::ai::ai_cloud_presets,
+            commands::ai::magic_get,
+            commands::ai::magic_save,
+            commands::ai::magic_reset,
+            commands::ai::magic_skill_parse,
+            commands::ai::magic_skill_markdown,
+            commands::ai::magic_preview_steps,
+            commands::ai::magic_run_routine,
+            commands::voice::voice_setup_find,
+            commands::voice::voice_setup_use_found,
             commands::voice::voice_status,
             commands::voice::voice_set_config,
             commands::voice::voice_ptt,
@@ -784,6 +862,13 @@ pub fn run() {
             commands::bridge::mcp_install_claude_desktop,
             commands::bridge::mcp_uninstall_claude_desktop,
             commands::bridge::claude_code_command,
+            commands::bridge::claude_connect_status,
+            commands::size_flyout::size_flyout_last,
+            commands::size_flyout::size_flyout_hide,
+            commands::size_flyout::size_flyout_open_active,
+            commands::size_flyout::size_flyout_apply,
+            commands::bridge::claude_code_connect,
+            commands::bridge::control_grants_preset,
             commands::media::transcribe_settings_get,
             commands::media::transcribe_settings_save,
             commands::media::transcribe_setup_plan,
@@ -817,9 +902,13 @@ pub fn run() {
             commands::release::get_update_state_cmd,
             commands::release::download_update_cmd,
             commands::release::restart_to_update_cmd,
+            commands::release::restart_lens_cmd,
             commands::release::bug_report_preview,
             commands::release::bug_report_open_issue,
             commands::release::bug_report_save,
+            commands::wallpaper::backdrop_migration_notice,
+            commands::wallpaper::backdrop_migration_can_undo,
+            commands::wallpaper::backdrop_migration_undo,
             commands::playground::save_playground_state_cmd,
             commands::playground::load_playground_state_cmd,
             commands::playground::clear_playground_state_cmd,
@@ -892,6 +981,7 @@ pub fn run() {
             commands::music::music_level,
             commands::music::music_glow_level,
             commands::music::music_open_search,
+            commands::music::music_spotify_overlay_answer,
             commands::music::music_spicetify_preview,
             commands::music::music_spicetify_export,
             commands::music::music_spotify_status,
@@ -902,6 +992,8 @@ pub fn run() {
             commands::music::music_spotify_add,
             commands::music::music_spotify_playlists,
             commands::music::music_spotify_save,
+            commands::music::music_spotify_is_saved,
+            commands::music::music_spotify_current_like,
             commands::music::music_spotify_more,
             commands::music::music_lastfm_status,
             commands::music::music_lastfm_begin,
@@ -949,12 +1041,32 @@ pub fn run() {
             commands::dashboard::open_dashboard,
             commands::dashboard::toggle_dashboard,
             commands::dashboard::dashboard_hide,
+            commands::mobile::mobile_status,
+            commands::mobile::mobile_set_on,
+            commands::mobile::mobile_pair,
+            commands::mobile::mobile_cancel_pair,
+            commands::mobile::mobile_remove_device,
+            commands::mobile::mobile_set_level,
+            commands::mobile::mobile_players,
+            commands::mobile::mobile_game_push,
+            commands::mobile::open_arcade_cmd,
+            commands::mobile::arcade_close,
+            commands::mobile::gestures_should_watch,
+            commands::mobile::gestures_apply,
+            commands::mobile::gestures_practice,
+            commands::mobile::gestures_state,
+            commands::mobile::gestures_fire,
+            commands::mobile::gestures_points,
+            commands::mobile::gestures_hand,
             commands::desktop_widgets::desktop_widgets_available,
             commands::desktop_widgets::desktop_widgets_state,
             commands::desktop_widgets::desktop_widgets_save,
             commands::desktop_widgets::desktop_widgets_hits,
             commands::desktop_widgets::desktop_widgets_status,
             commands::desktop_widgets::desktop_widgets_edit,
+            commands::lens_magic::toggle_lens_magic,
+            commands::lens_magic::lens_magic_context,
+            commands::lens_magic::lens_magic_hide,
             commands::magic_start::magic_start_available,
             commands::magic_start::toggle_magic_start,
             commands::magic_start::magic_start_hide,
@@ -1060,6 +1172,8 @@ pub fn run() {
             mission::commands::mc_apply,
         ]);
         move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+            // Sync commands run inside this call, on the main thread: time them (app::mainwatch).
+            let _main = crate::app::mainwatch::command_started(invoke.message.command());
             #[cfg(feature = "admin")]
             if invoke.message.command().starts_with("mc_") {
                 return mission_handler(invoke);
@@ -1076,7 +1190,7 @@ pub fn run() {
                 crate::app::integration::shutdown(Some(_app_handle));
                 voice::shutdown();
                 win_dwm_engine::revert_dwm_theme();
-                restore_taskbar_if_hidden();
+                win_taskbar::restore_taskbar_for_exit();
             }
         });
 }

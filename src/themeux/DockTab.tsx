@@ -13,6 +13,8 @@ import {
 import { ValueSlider } from "./ThemeTab";
 import { Section } from "../settings/ui/primitives";
 import {
+  INDICATOR_CHOICES,
+  SPACING_CHOICES,
   LAUNCH_CHOICES,
   MAGNIFICATION_CHOICES,
   STYLE_ICON_MAX,
@@ -29,6 +31,8 @@ import {
   setMagnificationRange,
   setMiddleClickNewInstance,
   setMinimizeFeedback,
+  setIconSpacing,
+  setIndicator,
   setScrollCyclesWindows,
   setShowLabels,
   setStyleIconSize,
@@ -36,6 +40,10 @@ import {
   toggleSeparatorAfter,
 } from "../dock/advanced";
 import { dockStyleLabel } from "../dock/styles";
+import { DockFinishPicker } from "../dock/DockFinishPicker";
+import { DockFinishPreview } from "../dock/DockFinishPreview";
+import { dockFinishLabel, dockFinishOf } from "../dock/finishes";
+import { DOCK_PRESETS, activeDockPreset, applyDockPreset } from "../dock/presets";
 
 interface Props {
   config: LensConfig;
@@ -60,7 +68,7 @@ const Seg: React.FC<{
     </div>
     <div className="tux-seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} className={value === o.id ? "active" : ""} disabled={disabled} onClick={() => onChange(o.id)}>
+        <button data-weight="light" key={o.id} type="button" role="radio" aria-checked={value === o.id} className={value === o.id ? "active" : ""} disabled={disabled} onClick={() => onChange(o.id)}>
           {o.label}
         </button>
       ))}
@@ -74,130 +82,174 @@ const Toggle: React.FC<{ label: string; desc: string; on: boolean; onChange: (v:
       <div className="cc-label">{label}</div>
       <div className="cc-desc">{desc}</div>
     </div>
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`cc-toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} />
+    <button data-weight="light" type="button" role="switch" aria-checked={on} aria-label={label} className={`cc-toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)} />
   </div>
 );
 
-/** Dock & Top Bar tab, Dock half: style → position → size → auto-hide → system area. */
+/**
+ * Dock & Top Bar tab, Dock half. Built for someone new: one row of quick looks with live previews,
+ * then the detail in three clear groups, Look (style, finish, rim) open, Layout and Behaviour
+ * closed behind a one-line summary, and Advanced under those. Same settings as before, fewer at once.
+ */
 export const DockTab: React.FC<Props> = ({ config, accent, updateConfig, section }) => {
   const [style, pickStyle] = useStylePick(config, updateConfig);
   const alignment = dockAlignmentOf(config);
   const systemArea = dockSystemAreaOf(config);
   const dock = config.dock;
   const setDock = (patch: Partial<LensConfig["dock"]>) => updateConfig({ ...config, dock: { ...dock, ...patch } });
+  const adv = dockAdvancedView(config);
+  const preset = activeDockPreset(config);
+  const styleInfo = DOCK_STYLES.find((d) => d.id === style);
+  const label = (list: readonly { id: string; label: string }[], id: string) => list.find((o) => o.id === id)?.label ?? id;
+  const edgeLabel = label(EDGE_CHOICES, dock.position ?? "bottom");
+  const autoHideLabel = label(AUTOHIDE_CHOICES, dock.autoHide);
 
   return (
     <>
       <div>
         <div className="cc-section-title">Dock</div>
-        <div className="cc-section-sub">Pick a layout first, then fine-tune where it sits and how big it is.</div>
+        <div className="cc-section-sub">Start from a look, then change anything below.</div>
       </div>
 
-      {/* 1. Style */}
-      <div className="cc-card">
-        <div className="tux-row-text">
-          <div className="cc-label">Dock style</div>
-          <div className="cc-desc">Picking a style also sets a matching icon size. You can change it below.</div>
-        </div>
-        <div className="tux-dock-grid" role="radiogroup" aria-label="Dock style">
-          {DOCK_STYLES.map((d) => (
+      {/* Quick looks: a whole Dock in one click. */}
+      <div className="cc-card" data-dock-section="presets">
+        <div className="tux-dock-presets" role="radiogroup" aria-label="Dock quick looks">
+          {DOCK_PRESETS.map((p) => (
             <button
-              key={d.id}
+              data-weight="light"
+              key={p.id}
               type="button"
               role="radio"
-              aria-checked={style === d.id}
-              data-dock-style={d.id}
-              className={`tux-dock-card ${style === d.id ? "active" : ""}`}
-              onClick={() => pickStyle(d.id)}
+              aria-checked={preset === p.id}
+              data-dock-preset={p.id}
+              className={`tux-dock-preset ${preset === p.id ? "active" : ""}`}
+              onClick={() => updateConfig(applyDockPreset(config, p.id))}
             >
-              <DockScenePreview styleId={d.id} accent={accent} alignment={alignment} height={56} />
-              <span className="tux-pack-name">
-                <span className="tux-pack-label">{d.label}</span>
-                {style === d.id && <span className="tux-pack-dot" />}
-              </span>
-              <span className="tux-pack-desc">{d.description}</span>
+              <DockFinishPreview finish={p.finish} edge={p.edge} selected={preset === p.id} size={15} />
+              <span className="tux-dock-preset-name">{p.label}</span>
+              <span className="tux-dock-preset-line">{p.line}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* 2. Position */}
-      <div className="cc-card">
-        <Seg
-          label="Screen edge"
-          value={dock.position ?? "bottom"}
-          options={[
-            { id: "bottom", label: "Bottom" },
-            { id: "left", label: "Left" },
-            { id: "right", label: "Right" },
-            { id: "top", label: "Top" },
-          ]}
-          onChange={(id) => setDock({ position: id })}
-        />
-        <Seg
-          label="App alignment"
-          desc={style === "taskbar" ? "Left matches the classic Windows 10 taskbar." : "Where the apps sit along the edge."}
-          value={alignment}
-          options={[
-            { id: "center", label: "Centre" },
-            { id: "left", label: "Start" },
-          ]}
-          onChange={(id) => updateConfig(withDock(config, { alignment: id as DockAlignment }))}
-        />
-        <Seg
-          label="System area"
-          desc="Clock, tray and quick settings. Auto uses the Top Bar when it is on."
-          value={systemArea}
-          options={[
-            { id: "auto", label: "Auto" },
-            { id: "dock", label: "In Dock" },
-            { id: "topbar", label: "In Top Bar" },
-          ]}
-          onChange={(id) => updateConfig(withDock(config, { systemArea: id as DockSystemAreaMode }))}
-        />
-      </div>
+      <Section id="look" title="Look" summary={`${dockStyleLabel(style)} · ${dockFinishLabel(dockFinishOf(config))}`} defaultOpen forceOpen={section === "look" || section === "finish"}>
+        <div className="cc-card">
+          <div className="tux-row-text">
+            <div className="cc-label">Dock style</div>
+            <div className="cc-desc">{styleInfo ? styleInfo.description : "The Dock's layout."}</div>
+          </div>
+          <div className="tux-dock-grid tux-dock-grid-compact" role="radiogroup" aria-label="Dock style">
+            {DOCK_STYLES.map((d) => (
+              <button
+                data-weight="light"
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={style === d.id}
+                aria-label={`${d.label}. ${d.description}`}
+                data-dock-style={d.id}
+                className={`tux-dock-card ${style === d.id ? "active" : ""}`}
+                onClick={() => pickStyle(d.id)}
+              >
+                <DockScenePreview styleId={d.id} accent={accent} alignment={alignment} height={44} />
+                <span className="tux-pack-name">
+                  <span className="tux-pack-label">{d.label}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="cc-card" data-dock-section="finish">
+          <div className="tux-row-text">
+            <div className="cc-label">Finish and rim</div>
+            <div className="cc-desc">What the Dock is made of. Works with every style.</div>
+          </div>
+          <DockFinishPicker config={config} updateConfig={updateConfig} />
+        </div>
+      </Section>
 
-      {/* 3. Size */}
-      <div className="cc-card">
-        <div className="cc-label">Size</div>
-        <ValueSlider label="Icon size" value={dock.iconSize} min={32} max={54} step={2} unit="px" onChange={(v) => setDock({ iconSize: v })} />
-        <ValueSlider label="Hover zoom" value={Math.round(dock.hoverScale * 100)} min={100} max={140} step={2} unit="%" onChange={(v) => setDock({ hoverScale: v / 100 })} />
-        <ValueSlider label="Gap from edge" value={dock.groundedMarginBottom} min={0} max={14} unit="px" onChange={(v) => setDock({ groundedMarginBottom: v })} />
-      </div>
+      <Section
+        id="layout"
+        title="Layout"
+        summary={`${edgeLabel} · ${dock.iconSize} px icons · ${label(SPACING_CHOICES, adv.iconSpacing)} spacing`}
+        defaultOpen={false}
+        forceOpen={section === "layout"}
+      >
+        <div className="cc-card">
+          <Seg label="Screen edge" value={dock.position ?? "bottom"} options={EDGE_CHOICES} onChange={(id) => setDock({ position: id })} />
+          <Seg
+            label="App alignment"
+            desc={style === "taskbar" ? "Start matches the classic Windows 10 taskbar." : "Where the apps sit along the edge."}
+            value={alignment}
+            options={[
+              { id: "center", label: "Centre" },
+              { id: "left", label: "Start" },
+            ]}
+            onChange={(id) => updateConfig(withDock(config, { alignment: id as DockAlignment }))}
+          />
+          <Seg
+            label="System area"
+            desc="Clock, tray and quick settings. Auto uses the Top Bar when it is on."
+            value={systemArea}
+            options={[
+              { id: "auto", label: "Auto" },
+              { id: "dock", label: "In Dock" },
+              { id: "topbar", label: "In Top Bar" },
+            ]}
+            onChange={(id) => updateConfig(withDock(config, { systemArea: id as DockSystemAreaMode }))}
+          />
+          <ValueSlider label="Icon size" value={dock.iconSize} min={32} max={54} step={2} unit="px" onChange={(v) => setDock({ iconSize: v })} />
+          <ValueSlider label="Gap from edge" value={dock.groundedMarginBottom} min={0} max={14} unit="px" onChange={(v) => setDock({ groundedMarginBottom: v })} />
+          <Seg label="Icon spacing" value={adv.iconSpacing} options={SPACING_CHOICES} onChange={(id) => updateConfig(setIconSpacing(config, id))} />
+        </div>
+      </Section>
 
-      {/* 4. Behaviour */}
-      <div className="cc-card">
-        <Seg
-          label="Auto-hide"
-          desc="Slides away so it never covers your windows."
-          value={dock.autoHide}
-          options={[
-            { id: "never", label: "Never" },
-            { id: "overlap", label: "When covered" },
-            { id: "always", label: "Always" },
-          ]}
-          onChange={(id) => setDock({ autoHide: id })}
-        />
-        <Toggle
-          label="Hide the Windows taskbar"
-          desc="Off by default. Lens always brings the taskbar back when it closes, even after a crash."
-          on={config.func.hideNativeTaskbar}
-          onChange={(v) => updateConfig({ ...config, func: { ...config.func, hideNativeTaskbar: v } })}
-        />
-        <Toggle label="Live window previews" desc="Hovering a running app shows live pictures of its windows." on={!!dock.livePreviews} onChange={(v) => setDock({ livePreviews: v })} />
-        <Toggle label="Lock the Dock" desc="Stops apps being dragged, unpinned or removed by accident." on={!!dock.locked} onChange={(v) => setDock({ locked: v })} />
-        <Toggle
-          label="Suggest apps you usually open now"
-          desc="Learned on this PC from your Dock launches; no AI model and nothing sent anywhere. Shows while Lens AI is on."
-          on={!!dock.suggestedApps}
-          onChange={(v) => setDock({ suggestedApps: v })}
-        />
-      </div>
+      <Section
+        id="behaviour"
+        title="Behaviour"
+        summary={`Auto-hide: ${autoHideLabel.toLowerCase()} · ${Math.round(dock.hoverScale * 100)}% hover zoom`}
+        defaultOpen={false}
+        forceOpen={section === "behaviour"}
+      >
+        <div className="cc-card">
+          <Seg label="Auto-hide" desc="Slides away so it never covers your windows." value={dock.autoHide} options={AUTOHIDE_CHOICES} onChange={(id) => setDock({ autoHide: id })} />
+          <ValueSlider label="Hover zoom" value={Math.round(dock.hoverScale * 100)} min={100} max={140} step={2} unit="%" onChange={(v) => setDock({ hoverScale: v / 100 })} />
+          <Seg label="Running app marks" desc="How open apps are marked under their icons." value={adv.indicator} options={INDICATOR_CHOICES} onChange={(id) => updateConfig(setIndicator(config, id))} />
+          <Toggle label="Live window previews" desc="Hover a running app to see its windows." on={!!dock.livePreviews} onChange={(v) => setDock({ livePreviews: v })} />
+          <Toggle label="Lock the Dock" desc="Stops apps being dragged or unpinned by accident." on={!!dock.locked} onChange={(v) => setDock({ locked: v })} />
+          <Toggle
+            label="Hide the Windows taskbar"
+            desc="Lens always brings it back when it closes, even after a crash."
+            on={config.func.hideNativeTaskbar}
+            onChange={(v) => updateConfig({ ...config, func: { ...config.func, hideNativeTaskbar: v } })}
+          />
+          <Toggle
+            label="Suggest apps you usually open now"
+            desc="Learned on this PC, nothing sent anywhere. Shows while Lens AI is on."
+            on={!!dock.suggestedApps}
+            onChange={(v) => setDock({ suggestedApps: v })}
+          />
+        </div>
+      </Section>
 
       <DockAdvanced config={config} updateConfig={updateConfig} open={section === "advanced"} />
     </>
   );
 };
+
+const EDGE_CHOICES: { id: string; label: string }[] = [
+  { id: "bottom", label: "Bottom" },
+  { id: "left", label: "Left" },
+  { id: "right", label: "Right" },
+  { id: "top", label: "Top" },
+];
+
+const AUTOHIDE_CHOICES: { id: string; label: string }[] = [
+  { id: "never", label: "Never" },
+  { id: "overlap", label: "When covered" },
+  { id: "always", label: "Always" },
+];
 
 /**
  * 5. Advanced: the Dock settings that already worked but had no row (magnification, launch
@@ -297,7 +349,7 @@ const DockAdvanced: React.FC<{ config: LensConfig; updateConfig: (next: LensConf
             </div>
           </div>
           {view.styleIconSizeIsCustom && (
-            <button type="button" className="cc-btn-ghost tux-small-btn" onClick={() => updateConfig(setStyleIconSize(config, view.style, null))}>
+            <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => updateConfig(setStyleIconSize(config, view.style, null))}>
               Use the shared size
             </button>
           )}
@@ -319,7 +371,7 @@ const DockAdvanced: React.FC<{ config: LensConfig; updateConfig: (next: LensConf
             </div>
             <div className="cc-chip-grid">
               {otherSizes.map((s) => (
-                <button key={s.style} type="button" className="cc-chip" aria-label={`${s.label}: ${s.size} px. Use the shared size`} onClick={() => updateConfig(setStyleIconSize(config, s.style, null))}>
+                <button data-weight="light" key={s.style} type="button" className="cc-chip" aria-label={`${s.label}: ${s.size} px. Use the shared size`} onClick={() => updateConfig(setStyleIconSize(config, s.style, null))}>
                   {s.label} · {s.size} px
                 </button>
               ))}
@@ -339,7 +391,7 @@ const DockAdvanced: React.FC<{ config: LensConfig; updateConfig: (next: LensConf
             </div>
           </div>
           {dividers > 0 && (
-            <button type="button" className="cc-btn-ghost tux-small-btn" onClick={() => updateConfig(clearSeparators(config))}>
+            <button data-weight="medium" type="button" className="cc-btn-ghost tux-small-btn" onClick={() => updateConfig(clearSeparators(config))}>
               Remove all
             </button>
           )}
@@ -347,7 +399,7 @@ const DockAdvanced: React.FC<{ config: LensConfig; updateConfig: (next: LensConf
         {view.separators.length > 0 && (
           <div className="cc-chip-grid" role="group" aria-label="Divider after">
             {view.separators.map((s) => (
-              <button
+              <button data-weight="light"
                 key={s.id}
                 type="button"
                 role="switch"

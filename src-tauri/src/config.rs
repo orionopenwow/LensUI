@@ -45,6 +45,15 @@ pub struct ThemeConfig {
     /// Lens changes" puts Windows' accent back.
     #[serde(default)]
     pub write_windows_accent: bool,
+    /// "subtle" | "balanced" | "vivid": how much of the accent Lens's own surfaces show (switches,
+    /// running marks and focus rings; then selected items and main buttons; then tints and hover).
+    /// Colours inside Lens only; nothing in Windows changes.
+    #[serde(default = "default_accent_strength")]
+    pub accent_strength: String,
+}
+
+fn default_accent_strength() -> String {
+    "balanced".into()
 }
 
 fn default_shape_style() -> String {
@@ -103,6 +112,16 @@ pub struct DockConfig {
     /// Dock shape: "floating" | "slim" | "taskbar" | "studio" | "minimal" | "split" | "islands" | "unified".
     #[serde(default = "default_dock_style")]
     pub style: String,
+    /// Dock finish (material of the plate and icon tiles, independent of `style`): "matte" (the
+    /// default, a flat plate), "classic" (the original glossy look) or one of the ids in
+    /// src/dock/finishes.ts, e.g. "brushed", "neon", "saddle".
+    #[serde(default = "default_dock_finish")]
+    pub finish: String,
+    /// Dock edge (rim treatment over any finish): "none" | "chamfer" | "pillow" | "trench" |
+    /// "groove" | "razor". Retired ids ("stepped", "lip") and finishes are mapped on read by
+    /// src/dock/finishes.ts.
+    #[serde(default = "default_dock_edge")]
+    pub edge: String,
     /// Icon alignment for the Taskbar style: "center" | "left".
     #[serde(default = "default_dock_alignment")]
     pub alignment: String,
@@ -127,6 +146,12 @@ pub struct DockConfig {
     /// App names next to (Taskbar/Studio) or under (other styles) the app icons.
     #[serde(default)]
     pub show_labels: bool,
+    /// Space between Dock icons: "compact" | "normal" (default) | "roomy".
+    #[serde(default = "default_dock_icon_spacing")]
+    pub icon_spacing: String,
+    /// How running apps are marked under their icons: "line" (default) | "dot" | "none".
+    #[serde(default = "default_dock_indicator")]
+    pub indicator: String,
     /// Dropping files on a Dock app opens them with that app.
     #[serde(default)]
     pub file_drop_open: bool,
@@ -148,6 +173,22 @@ fn default_dock_magnification() -> String {
 
 fn default_dock_magnification_range() -> u32 {
     2
+}
+
+fn default_dock_finish() -> String {
+    "matte".into()
+}
+
+fn default_dock_edge() -> String {
+    "none".into()
+}
+
+fn default_dock_icon_spacing() -> String {
+    "normal".into()
+}
+
+fn default_dock_indicator() -> String {
+    "line".into()
 }
 
 fn default_dock_launch_animation() -> String {
@@ -206,7 +247,9 @@ pub struct FuncConfig {
     /// Clipboard history (text only, memory only). OFF by default.
     #[serde(default)]
     pub clipboard_history: bool,
-    /// Which monitor the bars live on: "primary" / "" or a monitor id like \\.\DISPLAY2.
+    /// Which monitor the bars live on: "cursor" (Every display, the default: they come to the
+    /// display the pointer is pushed into), "primary" (Main display) or a monitor id like
+    /// \\.\DISPLAY2. Empty counts as "cursor".
     #[serde(default)]
     pub target_monitor: String,
     /// Create Control Center, Palette, Widgets, Quick Settings, Launcher and Overview only when first
@@ -230,6 +273,22 @@ pub struct FuncConfig {
     /// Advanced). "normal" is the original 1.5 s / 1.8 s; see `app::watcher::popout_delays`.
     #[serde(default = "default_popout_close_delay")]
     pub popout_close_delay: String,
+    /// Icons in Lens's file lists (Desktop drawer, Organise, search, recent files): "windows"
+    /// (the real Windows icons and thumbnails, the default) or "minimal" (Lens's line icons).
+    /// Settings › Theme › Icons. Lives here, not in `icon_style`, so a theme pack never resets it.
+    #[serde(default = "default_file_icons")]
+    pub file_icons: String,
+    /// Desktop icons the Dock or a Top Bar covers move to the nearest free spot on their display,
+    /// and go back when the bar moves, this is turned off, or Lens quits (icon_room). OFF by
+    /// default: the person's own icon layout is theirs (Desktop drawer › "Keep icons clear of the
+    /// Dock"). Replaces 0.6's `iconsClearOfBars`, which was on by default and is ignored now, so
+    /// everyone starts with it off and Lens puts back what it moved.
+    #[serde(default)]
+    pub keep_icons_clear: bool,
+}
+
+fn default_file_icons() -> String {
+    "windows".into()
 }
 
 fn default_popout_close_delay() -> String {
@@ -248,6 +307,10 @@ pub struct WindowControlsConfig {
     #[serde(default = "default_frame_style")]
     pub frame_style: String, // "accent-glow" | "obsidian-hairline" | "neon" | "none"
     pub excluded_processes: Vec<String>,
+    /// Hold (or right-click) the green dot for the size flyout (0.6, off until it has passed a
+    /// real PC; docs/plans/window-size-flyout.md).
+    #[serde(default)]
+    pub hold_to_size: bool,
 }
 
 fn default_true() -> bool {
@@ -409,7 +472,7 @@ pub struct LensConfig {
     pub app_summon: crate::win_summon::AppSummonConfig,
     #[serde(default)]
     pub dnd_schedule: crate::win_notifications::DndSchedule,
-    /// Lens Intelligence (off by default). API keys are never stored here.
+    /// Lens Magic (off by default). API keys are never stored here.
     #[serde(default)]
     pub ai: crate::ai::AiConfig,
     /// Lens Command / Mini / Edge Shelf settings. The frontend owns the shape
@@ -428,6 +491,12 @@ pub struct LensConfig {
     /// where it may read is the selection policy (`clip/selection_rules.rs`, selection.json).
     #[serde(default)]
     pub selection_bar: SelectionBarConfig,
+    /// Lens Mobile: the phone companion (docs/MOBILE.md). Off by default.
+    #[serde(default)]
+    pub mobile: crate::mobile::MobileConfig,
+    /// Camera gestures, preview (docs/GESTURES.md). Off by default; local only.
+    #[serde(default)]
+    pub gestures: crate::gestures::GesturesConfig,
 }
 
 impl Default for LensConfig {
@@ -451,6 +520,7 @@ impl Default for LensConfig {
                 locale: "auto".into(),
                 shape_style: default_shape_style(),
                 write_windows_accent: false,
+                accent_strength: default_accent_strength(),
             },
             dock: DockConfig {
                 grounded_margin_bottom: 0,
@@ -459,6 +529,8 @@ impl Default for LensConfig {
                 hover_lift: 8,
                 auto_hide: "never".into(),
                 pinned_apps: vec![
+                    // Lens Browser first, so it is one click away after install (DESIGN.md §3.8).
+                    crate::config::browser_pin(),
                     PinnedApp {
                         id: "explorer".into(),
                         name: "File Explorer".into(),
@@ -499,6 +571,8 @@ impl Default for LensConfig {
                 separators_after: vec![],
                 live_previews: true,
                 style: default_dock_style(),
+                finish: default_dock_finish(),
+                edge: default_dock_edge(),
                 alignment: default_dock_alignment(),
                 system_area: default_dock_system_area(),
                 magnification: default_dock_magnification(),
@@ -507,6 +581,8 @@ impl Default for LensConfig {
                 minimize_feedback: false,
                 icon_sizes: std::collections::HashMap::new(),
                 show_labels: false,
+                icon_spacing: default_dock_icon_spacing(),
+                indicator: default_dock_indicator(),
                 file_drop_open: false,
                 scroll_cycles_windows: false,
                 suggested_apps: false,
@@ -526,13 +602,15 @@ impl Default for LensConfig {
                 dock_number_hotkeys: false,
                 tiling_hotkeys: false,
                 clipboard_history: false,
-                target_monitor: "primary".into(),
+                target_monitor: "cursor".into(),
                 lazy_windows: false,
                 win_key_launcher: false,
                 alt_tab_overview: false,
                 per_monitor_bars: false,
                 auto_close_popouts: true,
                 popout_close_delay: default_popout_close_delay(),
+                file_icons: default_file_icons(),
+                keep_icons_clear: false,
             },
             window_controls: WindowControlsConfig {
                 enabled: true,
@@ -547,6 +625,7 @@ impl Default for LensConfig {
                     "StartMenuExperienceHost.exe".into(),
                     "lens-ui.exe".into(),
                 ],
+                hold_to_size: false,
             },
             icon_style: IconStyleConfig::default(),
             folder_style: FolderStyleConfig::default(),
@@ -602,6 +681,8 @@ impl Default for LensConfig {
             tester: TesterConfig::default(),
             magic_waves: MagicWavesConfig::default(),
             selection_bar: SelectionBarConfig::default(),
+            mobile: Default::default(),
+            gestures: Default::default(),
         }
     }
 }
@@ -624,6 +705,16 @@ pub fn config_dir() -> PathBuf {
 
 pub fn config_path() -> PathBuf {
     config_dir().join("config.json")
+}
+
+/// Lens Browser's Dock pin (coreapps::BROWSER_PIN); `launch_app_cmd` opens Lens Browser for it.
+pub fn browser_pin() -> PinnedApp {
+    PinnedApp {
+        id: crate::coreapps::BROWSER_PIN_ID.into(),
+        name: crate::coreapps::BROWSER_PIN_NAME.into(),
+        path: crate::coreapps::BROWSER_PIN.into(),
+        icon_hint: None,
+    }
 }
 
 pub fn scan_windows_taskbar_pins() -> Vec<PinnedApp> {
@@ -1062,5 +1153,79 @@ impl SelectionBarConfig {
         self.per_app.retain(|k, v| !k.is_empty() && k.len() <= 120 && v.len() <= 9);
         self.providers.retain(|k, v| ok_id(k) && matches!(v.as_str(), "local" | "default" | "claude"));
         self
+    }
+}
+
+/// Lays `patch` over `doc`: objects merge key by key, anything else (values, arrays) replaces.
+fn merge_json(doc: &mut serde_json::Value, patch: &serde_json::Value) {
+    match (doc, patch) {
+        (serde_json::Value::Object(d), serde_json::Value::Object(p)) => {
+            for (k, v) in p {
+                match d.get_mut(k) {
+                    Some(slot) if slot.is_object() && v.is_object() => merge_json(slot, v),
+                    _ => {
+                        d.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (d, p) => *d = p.clone(),
+    }
+}
+
+/// The current settings with one window's changes merged in (`save_config_patch_cmd`).
+///
+/// A window sends only the fields it changed, so a window holding an older copy of the settings
+/// can no longer put back what another window just changed (it used to send its whole copy).
+/// A patch that does not fit the settings (a wrong type) is refused; the settings are unchanged.
+pub fn apply_patch(current: &LensConfig, patch: &serde_json::Value) -> Result<LensConfig, String> {
+    if !patch.is_object() {
+        return Err("A settings change must be an object.".into());
+    }
+    let mut doc = serde_json::to_value(current).map_err(|e| e.to_string())?;
+    merge_json(&mut doc, patch);
+    serde_json::from_value(doc).map_err(|e| format!("That settings change doesn't fit: {e}"))
+}
+
+#[cfg(test)]
+mod patch_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_patch_changes_only_its_own_fields() {
+        // Settings turned the Dock's auto-hide on; the Dock, holding an older copy, then saved a
+        // new icon size. Only the icon size may change: the auto-hide stays on.
+        let mut current = LensConfig::default();
+        current.dock.auto_hide = "always".into();
+        current.theme.preset = "obsidian".into();
+        let next = apply_patch(&current, &json!({ "dock": { "iconSize": 61 } })).unwrap();
+        assert_eq!(next.dock.icon_size, 61);
+        assert_eq!(next.dock.auto_hide, "always");
+        assert_eq!(next.theme.preset, "obsidian");
+    }
+
+    #[test]
+    fn arrays_are_replaced_whole() {
+        let current = LensConfig::default();
+        assert!(current.workspaces.workspaces.len() > 1);
+        let one = serde_json::to_value(&current.workspaces.workspaces[0]).unwrap();
+        let next = apply_patch(&current, &json!({ "workspaces": { "workspaces": [one] } })).unwrap();
+        assert_eq!(next.workspaces.workspaces.len(), 1);
+        assert_eq!(next.workspaces.workspaces[0], current.workspaces.workspaces[0]);
+    }
+
+    #[test]
+    fn a_patch_that_does_not_fit_is_refused() {
+        let current = LensConfig::default();
+        assert!(apply_patch(&current, &json!({ "dock": { "iconSize": "huge" } })).is_err());
+        assert!(apply_patch(&current, &json!([1, 2])).is_err());
+    }
+
+    #[test]
+    fn an_empty_patch_keeps_everything() {
+        let current = LensConfig::default();
+        let next = apply_patch(&current, &json!({})).unwrap();
+        assert_eq!(serde_json::to_value(&next).unwrap(), serde_json::to_value(&current).unwrap());
     }
 }

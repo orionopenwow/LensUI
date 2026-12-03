@@ -782,7 +782,7 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 4px;
-  animation: bd-expand 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: bd-expand var(--lens-dur-open) var(--lens-ease-open);
 }
 @keyframes bd-expand {
   from {
@@ -1073,7 +1073,7 @@ input.bd-num {
   background: var(--lens-surface-solid, #121215);
   border: 1px solid var(--lens-border);
   box-shadow: var(--lens-shadow-panel);
-  animation: bd-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: bd-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 @keyframes bd-pop {
   from {
@@ -1105,7 +1105,7 @@ input.bd-num {
   background: var(--lens-surface-solid, #121215);
   border: 1px solid var(--lens-border);
   box-shadow: var(--lens-shadow-panel);
-  animation: bd-pop 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: bd-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .bd-sheet-head {
   display: flex;
@@ -1214,7 +1214,7 @@ input.bd-num {
   background: var(--lens-fg);
   color: var(--lens-on-fg, #09090b);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
-  animation: bd-pop 200ms ease;
+  animation: bd-pop var(--lens-dur-pop) var(--lens-ease-open);
 }
 .bd-coach small {
   opacity: 0.6;

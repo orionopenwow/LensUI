@@ -1,6 +1,8 @@
 //! Lens Snip: capture, a pre-save studio, pins, local history, recording and scrolling capture.
 //!
 //! * `geom`        — region maths in physical virtual-desktop pixels (mixed-DPI safe).
+//! * `overlay`     — the selection overlay's logic: modes, toolbar, drag, lasso (pure).
+//! * `overlay_win` — the native overlay: a Win32 window per display on its own thread.
 //! * `redact`      — auto-redact suggestions from OCR words (emails, keys, cards, …).
 //! * `stitch`      — scrolling-capture stitching (sticky header/footer aware).
 //! * `template`    — file names from templates, Windows-safe, never overwriting.
@@ -25,6 +27,9 @@ pub mod geom;
 pub mod history;
 pub mod image;
 pub mod ocr;
+pub mod overlay;
+#[cfg(windows)]
+pub mod overlay_win;
 pub mod printscreen;
 pub mod recent;
 pub mod record;

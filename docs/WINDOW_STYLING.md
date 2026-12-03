@@ -234,9 +234,35 @@ Why a strip used to show (the "new window options don't blend" report):
 
 What is guaranteed now:
 
-- The colour is read **per row** from a strip just left of the overlay (one screen capture per
-  read; a row only counts where `WindowFromPoint` says the pixel belongs to that window), so
-  gradients, tab strips and a caption that ends above the overlay's bottom edge match row by row.
+- The colour is read **per row** (one screen capture per read; a row only counts where
+  `WindowFromPoint` says the pixel belongs to that window), so gradients, tab strips and a caption
+  that ends above the overlay's bottom edge match row by row.
+- **Calibrated, not guessed** (the "olive box" report: a green pill beside the buttons coloured the
+  whole overlay). While the overlay is hidden (a new window, and after every maximise, snap or
+  resize) the engine reads the area *under* it: the native buttons sit on the title bar's own
+  colour and the row median ignores their glyphs. For each row it then picks the nearest of up to
+  10 strips beside the overlay that matches (`caption_paint::calibrate`). While the overlay shows,
+  only those strips are followed (`caption_paint::follow`): when most rows change together the
+  title bar changed (activation, theme, Mica) and rows without a clean strip move by the average
+  change; when only a few rows change, app content moved into their strip (a hover, longer title
+  text) and those rows drop that strip instead of taking its colour.
+- **The read under the overlay is checked before it is painted** (the "light lines behind the
+  dots" report). It is only the title bar if the screen showed the title bar at that moment; a
+  window still animating into a maximise or snap, an app repainting or an overlay the screen had
+  not dropped yet put other pixels there, and a row no strip confirmed kept that colour for good.
+  Now a row is painted from that read only when a strip beside the overlay matched it, when no
+  strip could be read on that row (a window in front), or when it sits within 6 per channel of
+  the checked rows around it (gradients, Mica). Any other row takes the colour between its checked
+  neighbours (`caption_paint::checked_truth`).
+- **Wide native buttons** (an extra button, wider touch buttons): the probed width is covered with
+  plain title bar on the overlay's outer side (`caption_paint::render_padded`, `pad_for`); the dots
+  keep the window's scale and place, and a click on the padding counts as the nearest button.
+- **Behaviour**: events from child windows are ignored and the rest are coalesced into one posted
+  sync (a message, not a timer: WM_TIMER starves under a steady event stream, which made the
+  dots flicker) (bursts used to queue a full sync each, so the dots trailed and tore); a window that is
+  hidden, closed, minimised or cloaked (moved to another virtual desktop) hides its dots at once,
+  after checking the window really is gone (events arrive late, and some apps send them while
+  staying on screen).
 - After a new window, activation, a move or resize, the colour is re-read on every 220 ms tick for
   1.4 s; after a setting or theme change, for 2.5 s. One settled window is re-read per tick in
   turn, so a caption that changes later is caught within a few seconds.
@@ -248,6 +274,17 @@ What is guaranteed now:
   for 6 DPIs × 3 caption heights × 3 orders × hover × 3 corner radii × 7 title-bar colours; the
   feathered left edge and the rounded corner carry the same colour at partial alpha; each row of a
   gradient gets its own colour; the median ignores title text and rows of other windows.
+- `caption_paint` sampling tests: calibration skips app content beside the buttons, a read under
+  the overlay that is not the title bar (the reported light lines) is not painted, a real
+  caption change is followed on every row (including rows with no clean strip), content moving
+  into a strip is not taken for the title bar, covered rows; padding covers wide buttons without
+  moving the dots and clicks land on the right slot.
+- App scenes in `tools/parity/caption/run.mjs`: the whole read pipeline over 10 title bars with
+  app content beside the buttons (green pill, toolbar icons with a hover, search box, account
+  picture, title text, a browser's new-tab button, accent and Mica title bars) at 3 scales; the
+  window opens active with the overlay hidden and then deactivates. It fails if any pixel outside
+  the dots differs by more than 2, checks that the old single-strip read fails, and writes a
+  before/after sheet to `tools/parity/caption/out/apps.html`.
 - `tools/parity/caption/run.mjs` (robustness CI job): the real code over every theme pack's title
   bar plus Windows' dark, light, accent, Mica-dark, Mica-light and Chromium title bars × active and
   inactive × normal, maximised, maximised without DWM bounds and Chromium caption heights × all

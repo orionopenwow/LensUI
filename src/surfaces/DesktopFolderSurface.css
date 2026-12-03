@@ -110,6 +110,11 @@
   background: rgb(var(--lens-ink) / 0.06);
 }
 
+/* A real Windows icon needs no tile behind it, like File Explorer. */
+.df-tile-icon:has(> .lens-file-icon.is-shell) {
+  background: transparent;
+}
+
 .df-tile-name {
   max-width: 100%;
   font-size: 10.5px;
@@ -167,7 +172,7 @@
   box-shadow: var(--lens-shadow-panel);
   display: flex;
   flex-direction: column;
-  animation: df-menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: df-menu-in var(--lens-dur-pop) var(--lens-ease-open);
 }
 
 .df-menu-label {
@@ -219,4 +224,78 @@
 .df-tab:focus-visible {
   transform: translateX(4px);
   border-color: rgb(var(--lens-ink) / 0.28);
+}
+
+/* The tab goes wherever the person drags it. Flush to the left edge (the default) it is rounded on
+   the right only; flush right, on the left only; anywhere else, all round. */
+.df-tab {
+  border-radius: 0 var(--lens-radius, 12px) var(--lens-radius, 12px) 0;
+  touch-action: none;
+  transition:
+    transform var(--lens-dur-base) var(--lens-ease-out),
+    border-color var(--lens-dur-fast) var(--lens-ease-out),
+    opacity var(--lens-dur-fast) var(--lens-ease-out);
+}
+.df-tab-host[data-edge="right"] .df-tab {
+  margin-left: 0;
+  margin-right: -4px;
+  padding: 0 14px 0 6px;
+  border-radius: var(--lens-radius, 12px) 0 0 var(--lens-radius, 12px);
+  border-left: 1px solid var(--df-tab-border, var(--lens-border));
+  border-right: none;
+}
+.df-tab-host[data-edge="right"] .df-tab:hover,
+.df-tab-host[data-edge="right"] .df-tab:focus-visible {
+  transform: translateX(-4px);
+}
+.df-tab-host[data-edge="free"] .df-tab {
+  margin-left: 0;
+  padding: 0 6px 0 10px;
+  border-radius: var(--lens-radius, 12px);
+  border-left: 1px solid var(--df-tab-border, var(--lens-border));
+}
+.df-tab-host[data-edge="free"] .df-tab:hover,
+.df-tab-host[data-edge="free"] .df-tab:focus-visible {
+  transform: scale(1.03);
+}
+.df-tab:active {
+  cursor: grabbing;
+}
+/* Mid-drag: rounded all round, no hover nudge (the window itself is moving). */
+.df-tab-host[data-dragging="true"] .df-tab,
+.df-tab-host[data-dragging="true"] .df-tab:hover {
+  transform: none;
+  cursor: grabbing;
+}
+
+/* Peek (Alt over the tab): nearly invisible and click-through, so the desktop icon under it can be
+   clicked. It comes back as soon as the pointer leaves. */
+.df-tab-host[data-peek="true"] .df-tab {
+  opacity: 0.12;
+  transform: scale(0.94);
+}
+
+/* The open drawer grows out of the side its tab sits on. */
+.df-drawer {
+  padding: 4px 6px 4px 0;
+}
+.df-drawer[data-edge="right"] {
+  padding: 4px 0 4px 6px;
+}
+.df-drawer[data-edge="free"] {
+  padding: 4px 6px;
+}
+.df-drawer-panel {
+  border-radius: 0 var(--lens-radius, 12px) var(--lens-radius, 12px) 0;
+  border: 1px solid var(--lens-border);
+  border-left: none;
+}
+.df-drawer[data-edge="right"] .df-drawer-panel {
+  border-radius: var(--lens-radius, 12px) 0 0 var(--lens-radius, 12px);
+  border-left: 1px solid var(--lens-border);
+  border-right: none;
+}
+.df-drawer[data-edge="free"] .df-drawer-panel {
+  border-radius: var(--lens-radius, 12px);
+  border-left: 1px solid var(--lens-border);
 }

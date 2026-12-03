@@ -3,7 +3,7 @@
 <div align="center">
   <picture><source srcset="./docs/brand/lens-logo-anim.webp" media="(prefers-reduced-motion: no-preference)"><img src="./docs/brand/lens-logo.svg" alt="Lens logo: a silver lens holding a rainbow nebula" width="112" /></picture>
   <h1>Lens</h1>
-  <p><strong>The everything desktop.</strong> The open-source desktop where look, apps and AI finally work as one.</p>
+  <p><strong>The everything desktop.</strong> An open-source desktop where look, apps and AI finally work as one.</p>
   <p>
     <a href="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml"><img src="https://github.com/orionopenwow/LensUI/actions/workflows/build.yml/badge.svg" alt="build status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-09090b?style=flat-square" alt="MIT license" /></a>
@@ -13,17 +13,30 @@
 
 <p align="center"><img src="./docs/media/dock-magnify.gif" alt="The Lens dock on a dark desktop: icons grow under the pointer and an app bounces as it launches" width="720"></p>
 
-> **Status: beta, not yet tested on many real machines.** Everything compiles and runs its tests on Windows in CI, and every surface renders in automated screenshot tests, but most features have only been tried on a few PCs. The installers are not yet code-signed. New features are off by default. Keep [`Restore-Windows-Taskbar.bat`](./Restore-Windows-Taskbar.bat) handy while you try it.
+> **Status: beta, not yet tested on many real machines.** Everything compiles and runs its tests on Windows in CI, and every surface renders in automated screenshot tests, but most features have only been tried on a few PCs. The installers are not yet code-signed, so Windows may show "Windows protected your PC": choose **More info › Run anyway** (signing is planned for 0.7). New features are off by default, and apart from the update check (which you can turn off) Lens sends nothing anywhere unless you turn something on: see [PRIVACY.md](./PRIVACY.md). Keep [`Restore-Windows-Taskbar.bat`](./Restore-Windows-Taskbar.bat) handy while you try it.
 >
 > The clips in this README are rendered from the real Lens interface in a headless browser; the Windows side (other apps, the real desktop) is simulated in them. Recordings from real Windows machines will replace them.
 
 ## What Lens is
 
-Lens is the everything desktop for Windows 10 and 11: macOS's docks, Linux's theming, a launcher like Raycast and an AI co-pilot, rebuilt as one open-source app. That means a dock with real magnification, theme packs that restyle every surface (including other apps' window frames), a launcher that understands plain requests, and an AI co-pilot that runs on your PC or with Claude and asks before it acts. It sits on top of Windows Explorer instead of patching it: features stay off until you turn them on, and every change undoes.
+Lens is the everything desktop for Windows 10 and 11: macOS's docks, Linux's theming, a launcher like Raycast and an AI co-pilot, rebuilt as one open-source app. That means a dock with real magnification, theme packs that restyle every surface (including other apps' window frames), a launcher that understands plain requests, and **Lens Magic**: helpful AI woven through the whole desktop, with the model you choose (Claude, OpenAI, Gemini, a local model and more), local by default, and free of telemetry. It sits on top of Windows Explorer instead of patching it: features stay off until you turn them on, and every change undoes.
 
 Built with [Tauri 2](https://tauri.app) (Rust and Win32) and React. Try the dock and themes on the [website](https://orionopenwow.github.io/LensUI/).
 
 ## Feature tour
+
+### Lens Magic
+
+A little magic across your desktop. Any model. Your PC. No telemetry, ever.
+
+<p align="center"><img src="./docs/media/ai-dock.gif" alt="Ask from the dock: local model first, the cloud only when you allow it" width="720"></p>
+
+- Helpful everywhere: the Magic orb on the Top Bar, Lens Command, the Magic menu on right-click, Magic snip in Lens Browser and asking from the dock.
+- Any model you choose: Claude, OpenAI, Gemini, OpenRouter, Groq or Mistral with your own key, a local model through Ollama or LM Studio, or the built-in offline engine.
+- Off until you turn it on and local by default. Every cloud request shows exactly what it would send, and the usage log never stores your text.
+- Make it yours with routines (a few plain steps, one press) and skills you can share as SKILL.md files. Risky steps still wait for your OK.
+
+More: [LENS_MAGIC.md](./docs/LENS_MAGIC.md) · [AI.md](./docs/AI.md) · [MCP.md](./docs/MCP.md)
 
 ### Dock
 
@@ -33,7 +46,7 @@ Six dock styles with the same physics, and search that opens inside the dock.
 
 - Floating, Slim, Taskbar (a Windows 11-style bar), Studio, Minimal and Split, on any screen edge.
 - Optional macOS-style magnification, bounce or jelly launch animations, app labels and a minimise pulse.
-- Search spreads out of the magnifier inside the dock. The dock never gets wider and your icons stay visible.
+- Search spreads out of the magnifier inside the dock, and your icons stay visible.
 
 More: [DOCK_STYLES.md](./docs/DOCK_STYLES.md)
 
@@ -61,17 +74,15 @@ Window frames, focus dimming, hot corners and Alt+drag, all off until you turn t
 
 More: [WINDOW_STYLING.md](./docs/WINDOW_STYLING.md) · [PRODUCTIVITY.md](./docs/PRODUCTIVITY.md)
 
-### Living desktop
+### Moving desktop
 
-Playground scenes run as your wallpaper. Some are calm, some you can play with.
+Backdrop Lab looks play as your wallpaper: animated gradients, light and glass.
 
-<p align="center"><img src="./docs/media/playground-sand.gif" alt="Falling Sand: paint sand, water, fire and vines on your wallpaper" width="720"></p>
+- Lens Nebula, Lagoon, Gallery Beam, Polar Curtain, Moon Sea, Afternoon Wall, Midnight Tiles, Night Drive and more, or one in your theme's colours.
+- Make your own in Backdrop Lab: press Inspire, tweak it, then set it live or turn it into a theme.
+- Moving wallpapers pause when a window fills the screen or you're on battery, and always rest while battery saver is on.
 
-- Falling Sand, Ink, Flow Field, Constellation, Aurora, Rain on Glass, Starfield and Sky Clock, coloured by your theme.
-- Click ripples on empty desktop, an idle-mode screensaver and a different scene per workspace.
-- Scenes pause when a game or full-screen app is in front, and Calm freezes them into a still picture.
-
-More: [PLAYGROUND.md](./docs/PLAYGROUND.md)
+More: [BACKDROP_LAB.md](./docs/BACKDROP_LAB.md)
 
 ### Pointer suite
 
@@ -104,8 +115,19 @@ More: [COMMAND.md](./docs/COMMAND.md) · [SHELF.md](./docs/SHELF.md) · [BROWSER
 <p align="center"><img src="./docs/media/voice.gif" alt="Voice: &quot;Lens, minimise this&quot; with live transcript, confirm and undo" width="720"></p>
 
 - Windows, apps, workspaces, themes, volume, timers, the Shelf and questions, with confirm and undo.
-- Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. One-click setup of the speech model stays off until its download checksums are pinned.
+- Speech is recognised locally with whisper.cpp. Audio is never saved or sent anywhere. Setup can download whisper.cpp and a speech model, checked against pinned SHA-256 fingerprints.
 - "Hey Lens" is opt-in and pauses in calls, games, full-screen apps and on the lock screen.
+
+### Lens Mobile & gestures
+
+Your phone becomes a trackpad, keyboard and remote. Scan a QR code, no app to install.
+
+- Trackpad with multi-finger gestures, a keyboard that types into any app, music and slide remotes, and your apps and windows.
+- Paired once by QR code, home Wi-Fi only, and every message is encrypted with a key that never crosses the network.
+- Camera gestures (preview): wake with an open palm, then swipe or pinch. Recognised on your PC; video frames are never saved or sent anywhere.
+- Lens Arcade: three party games for phones, hands or the keyboard.
+
+More: [MOBILE.md](./docs/MOBILE.md) · [GESTURES.md](./docs/GESTURES.md)
 
 ### Lens Browser
 
@@ -115,19 +137,7 @@ A light WebView2 browser with spaces, vertical tabs and an agent that stops for 
 
 - Spaces with their own profiles, vertical tabs that sleep when idle, reader view and picture-in-picture.
 - YouTube transcripts with timestamps you can click, summarise or add to the Shelf.
-- Submit, book, send and delete always ask first. Passwords, payments and CAPTCHAs are never touched.
-
-### AI helper & approvals
-
-Off until you turn it on. Local first, Claude when you choose, and nothing happens without your OK.
-
-<p align="center"><img src="./docs/media/ai-dock.gif" alt="Ask from the dock: local model first, nothing sent without consent" width="720"></p>
-
-- An instant offline command engine (no model), your own local model through Ollama or LM Studio, or Claude with your key.
-- Every cloud request shows exactly what it would send. The usage log never stores your text.
-- Risky steps show a Needs your OK card: what it will click, the details, Deny or hold to approve.
-
-More: [AI.md](./docs/AI.md) · [AI_SURFACES.md](./docs/AI_SURFACES.md) · [MCP.md](./docs/MCP.md)
+- Submit, book, send and delete always ask first. Passwords, card numbers and CAPTCHAs are never touched, and paying is blocked unless you allow it for one task.
 
 ### Lens Snip
 
@@ -177,7 +187,7 @@ Restore scripts work even when Lens isn't running: [`Restore-Windows-Taskbar.bat
 
 | Feature | Windows 10 | Windows 11 |
 | :--- | :--- | :--- |
-| Dock, Top Bar, themes, Playground, Command, Shelf | Windows 10 (1809+) and 11 | Windows 10 (1809+) and 11 |
+| Dock, Top Bar, themes, Backdrop Lab, Command, Shelf | Windows 10 (1809+) and 11 | Windows 10 (1809+) and 11 |
 | Dark title bars on other apps | Yes (1809+) | Yes |
 | Window frame colours and rounded corners | No | Yes |
 | Glass backdrops (Mica / acrylic) | No | 22H2 and later |
@@ -187,20 +197,35 @@ Expected support, based on the Windows features each part uses; real-machine tes
 
 ## Install
 
-Starting with 0.3.0, the installers (`.exe` and `.msi`) are on [GitHub Releases](https://github.com/orionopenwow/LensUI/releases). They are not yet code-signed, so Windows SmartScreen warns the first time you run one; choose **More info › Run anyway**. Lens updates itself from there, and every update is signed. winget and a portable `.zip` come later.
+1. Download **`Lens UI_<version>_x64-setup.exe`** from the latest [GitHub Release](https://github.com/orionopenwow/LensUI/releases/latest).
+2. Run it. The installers are not code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info › Run anyway**.
+3. It installs for your account only (no administrator prompt) and adds Lens to the Start menu. If the Microsoft Edge WebView2 Runtime is missing (rare on Windows 10, built into Windows 11), the installer fetches it.
+4. Lens opens a short setup on first launch. Nothing changes until you press **Finish**.
+
+To remove Lens, uninstall it from **Settings › Apps** like any app. The uninstaller first puts back everything Lens changed in Windows (taskbar, desktop icons, start-with-Windows, shell mode, folder icons and the rest of the list in Settings › Remove all Lens changes) and writes what it did to `%TEMP%\LensUI-uninstall.log`. Tick **Delete the application data** to also remove your Lens settings.
+
+The `.msi` on the same page is for IT deployment (per-machine, needs admin). It doesn't run the clean-up step, so use **Remove all Lens changes** in Settings before uninstalling it. winget and a portable `.zip` come later.
 
 ### Build from source
 
-Requirements: Windows 10 (1809 or newer) or Windows 11, the [Rust toolchain](https://www.rust-lang.org/tools/install) (stable, MSVC) and [Bun](https://bun.sh).
+You only need this to change Lens. Requirements:
+
+- Windows 10 (1809 or newer) or Windows 11, 16 GB of RAM recommended (8 GB works with `-LowMemory`), about 10 GB free disk space
+- [Rust](https://rustup.rs) (stable, MSVC toolchain, 1.80 or newer) and [Bun](https://bun.sh)
+- Visual Studio C++ Build Tools with the Windows SDK:
+  `winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`
 
 ```bat
 git clone https://github.com/orionopenwow/LensUI
-cd lensui
-bun install
-bun run tauri dev
+cd LensUI
+Build-Lens-UI.bat
 ```
 
-Or double-click `Launch-Lens-UI.bat` for development mode and `Build-Lens-UI.bat` for a standalone build (written to `src-tauri\target\release\bundle`).
+`Build-Lens-UI.bat` checks every requirement first and says what to install, builds the installer into `src-tauri\target\release\bundle\nsis`, and keeps the full log in `build-logs\`. If the build fails it names the problem and the fix (missing linker or SDK, out of memory, a running Lens locking the exe, disk space, network). Options: `-CheckOnly` (just the check), `-LowMemory`, `-Msi` (also the .msi), `-Full` (exactly the shipping profile; slowest).
+
+The first build compiles about 530 packages and takes 10 to 30 minutes. The last one, `lens-ui` itself (`530/532`), is one large compile that can be silent for several minutes. That is normal; the build script prints a line every minute while it works.
+
+For development, `bun install` then `bun run tauri dev`, or double-click `Launch-Lens-UI.bat`.
 
 After the first launch, open Settings and press **Run self-test**. If anything looks wrong, attach the report to an [issue](https://github.com/orionopenwow/LensUI/issues). Testers: Settings › About & Testing has today's checklist and a one-click report.
 
@@ -208,7 +233,7 @@ After the first launch, open Settings and press **Run self-test**. If anything l
 
 - [User guide](./docs/guide-for-users/README.md): short how-tos for every area, generated from Lens's own settings.
 - [Website](https://orionopenwow.github.io/LensUI/): the real dock with super search, a guided tour, live themes, Ask Lens and the open-source apps.
-- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Playground](./docs/PLAYGROUND.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md) · [Shell mode](./docs/SHELL_MODE.md)
+- Reference: [Dock styles](./docs/DOCK_STYLES.md) · [Window styling](./docs/WINDOW_STYLING.md) · [Productivity](./docs/PRODUCTIVITY.md) · [Backdrop Lab](./docs/BACKDROP_LAB.md) · [Pointers](./docs/CURSORS.md) · [AI](./docs/AI.md) · [Command](./docs/COMMAND.md) · [Shelf](./docs/SHELF.md) · [Browser bridge](./docs/BROWSER_BRIDGE.md) · [Transcription](./docs/TRANSCRIPTION.md) · [MCP](./docs/MCP.md) · [Plugins](./docs/PLUGINS.md)
 - Project: [Master plan](./docs/MASTERPLAN.md) · [Roadmap](./docs/ROADMAP.md) · [Design system](./DESIGN.md) · [Releasing](./docs/RELEASING.md) · [Tester Hub](./docs/TESTER_HUB.md) · [Media](./docs/media/README.md)
 
 ## Contributing

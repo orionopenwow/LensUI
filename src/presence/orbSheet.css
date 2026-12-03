@@ -1,0 +1,8 @@
+/* Test-only orb sheet (OrbSheetSurface): the Lens orb at every size Lens uses, on the theme's base colour. */
+.lens-orbsheet { min-height: 100vh; padding: 12px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; background: var(--lens-bg-base); }
+.lens-orbsheet-orb { position: relative; display: block; flex: none; border-radius: 50%; }
+.lens-orbsheet-orb.is-16 { width: 16px; height: 16px; --lc-bezel: 1px; }
+.lens-orbsheet-orb.is-20 { width: 20px; height: 20px; --lc-bezel: 1px; }
+.lens-orbsheet-orb.is-28 { width: 28px; height: 28px; }
+.lens-orbsheet-orb.is-44 { width: 44px; height: 44px; }
+.lens-orbsheet-orb.is-72 { width: 72px; height: 72px; }

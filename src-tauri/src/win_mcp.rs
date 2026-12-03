@@ -120,7 +120,7 @@ pub trait McpHost: Send + Sync {
     fn available(&self) -> bool {
         true
     }
-    /// Runs a Lens Intelligence registry tool (`crate::ai::tools`), already validated.
+    /// Runs a Lens Magic registry tool (`crate::ai::tools`), already validated.
     fn run_ai_tool(&self, _tool: &str, _args: &Value) -> Result<String, String> {
         Err(OFFLINE.into())
     }
@@ -176,7 +176,7 @@ pub const TILE_LAYOUTS: [&str; 5] = ["focus-stack", "split", "thirds", "grid", "
 
 /// Built-in theme packs (src/themes/packs.ts). Custom packs ("custom-…") are also accepted; the
 /// frontend rejects ids it does not know.
-pub const BUILTIN_PACKS: [&str; 18] = [
+pub const BUILTIN_PACKS: [&str; 19] = [
     "obsidian",
     "windows-mesh",
     "graphite",
@@ -195,6 +195,7 @@ pub const BUILTIN_PACKS: [&str; 18] = [
     "solarized-matte",
     "alabaster-daylight",
     "paper-minimal",
+    "lilac-dawn",
 ];
 
 fn is_read_only(tool: &str) -> bool {
@@ -346,7 +347,7 @@ pub fn tool_defs() -> Vec<Value> {
             "annotations": ann("Check a request", true, true)
         }),
     ];
-    // Lens Intelligence tools (launch/close apps, colour mode, DND, notes...) with the same
+    // Lens Magic tools (launch/close apps, colour mode, DND, notes...) with the same
     // risk levels the in-app assistant uses.
     defs.extend(crate::ai::tools::mcp_tool_defs());
     // Lens Control: every setting and desktop detail, gated by the client's grants.
@@ -393,7 +394,7 @@ pub enum ToolCall {
     Search { query: String, kind: String, limit: usize },
     RunAction(String),
     ActionStatus(String),
-    /// A Lens Intelligence registry tool (validated arguments).
+    /// A Lens Magic registry tool (validated arguments).
     Ai { tool: String, args: Value },
     /// A Lens Control tool (`lens_*`); `client` is filled in by the session or the queue.
     Control { tool: String, args: Value, client: String },
@@ -975,6 +976,7 @@ pub fn handle_message(msg: &Value, sess: &mut Session, host: &dyn McpHost) -> Op
             .and_then(Value::as_str)
         {
             sess.client = clean_text(name, 60);
+            note_client(&sess.client);
         }
     }
 
@@ -989,6 +991,7 @@ pub fn handle_message(msg: &Value, sess: &mut Session, host: &dyn McpHost) -> Op
             sess.legacy_version = Some(chosen.to_string());
             if let Some(name) = params.get("clientInfo").and_then(|c| c.get("name")).and_then(Value::as_str) {
                 sess.client = clean_text(name, 60);
+                note_client(&sess.client);
             }
             Some(rpc_result(
                 id,
@@ -1202,6 +1205,23 @@ pub struct McpStatus {
     /// Ready-to-paste claude_desktop_config.json fragment.
     pub claude_desktop_snippet: String,
     pub endpoint_file: String,
+}
+
+/// When each kind of AI app last said hello ("claude-desktop" → ms). Memory only; the Connect
+/// Claude card shows "connected · last used 2 min ago" from it.
+fn seen() -> &'static Mutex<std::collections::BTreeMap<String, u64>> {
+    static S: std::sync::OnceLock<Mutex<std::collections::BTreeMap<String, u64>>> = std::sync::OnceLock::new();
+    S.get_or_init(|| Mutex::new(std::collections::BTreeMap::new()))
+}
+
+pub fn note_client(name: &str) {
+    let kind = crate::control::grants::client_kind(name).to_string();
+    seen().lock().unwrap_or_else(|e| e.into_inner()).insert(kind, now_ms());
+}
+
+/// (client kind, last hello in ms) for every AI app seen since Lens started.
+pub fn clients_seen() -> Vec<(String, u64)> {
+    seen().lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(k, v)| (k.clone(), *v)).collect()
 }
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -1423,6 +1443,20 @@ fn forward(link: &mut Link, line: &str) -> Option<String> {
     link.writer.write_all(line.as_bytes()).ok()?;
     link.writer.write_all(b"\n").ok()?;
     read_capped_line(&mut link.reader).ok()?
+}
+
+/// A connection for `lens-ui.exe --cli` (agent_cli.rs): same endpoint, token and rules as the
+/// stdio bridge.
+pub struct CliLink(Link);
+
+impl CliLink {
+    pub fn call(&mut self, line: &str) -> Option<String> {
+        forward(&mut self.0, line)
+    }
+}
+
+pub fn cli_link() -> Option<CliLink> {
+    connect_to_lens().map(CliLink)
 }
 
 /// Runs until stdin closes. stdout carries only JSON-RPC; diagnostics go to stderr.

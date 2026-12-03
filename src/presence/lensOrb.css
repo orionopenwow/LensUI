@@ -1,0 +1,19 @@
+/* The Lens orb as an inline mark (LensOrb.tsx). The orb itself is lens-cloud.css; this only gives it
+   a round box that sits in a line of text or a flex row without stretching or shrinking. */
+.lens-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--lens-orb-size, 16px);
+  height: var(--lens-orb-size, 16px);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+/* Big marks (empty states) get the setup orb's thicker bezel and a soft lift. */
+.lens-orb.is-hero {
+  --lc-bezel: 2px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.32);
+}
+:root[data-scheme="light"] .lens-orb.is-hero {
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+}

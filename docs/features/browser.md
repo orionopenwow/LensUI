@@ -1,6 +1,9 @@
 # Lens Browser — feature dossier
 
+> **Accent tokens pass (`feat/accent-tokens-apps`, 2026-11-27):** Lens Browser reads the accent tokens (DESIGN §4.1) instead of the raw `--lens-accent`; "Make it yours" (its own accent and scheme) computes scoped tokens on the browser's own surfaces (`src/browser/accentLook.ts`). The window runs the shared press now (no "own" press mode, no `:active` rules; every control declares a weight). B-141, B-143. Not yet seen on a real PC.
+
 Status date: 2026-11-26 (main at `6e7abb0`; Fable pass in PR #114: step-bound approvals, local reader view, failure toasts, permission timeout).
+**Ardia lessons pass** (branch `feature/browser-ardia-lessons`): real content blocking from filter lists, a fuller Arc/Zen import, split view and real favicons; marked **[ardia]**. Learned from Ardia (ardia.dev, GPL-3.0): ideas only, no code or assets (credit in `docs/THIRD_PARTY_NOTICES.md`). Verified by unit tests, parity scenes and CI's Windows build, not yet by hand on a real PC.
 Fable pass status lines are marked **[#114]**; they describe the PR branch and are verified by unit tests, the headless parity harness and CI, not yet by hand on a real PC. Sources: `docs/BROWSER_AAA.md`, `docs/LENS_BROWSER.md`,
 `docs/BROWSER_RESEARCH.md`, `docs/IN_PAGE_LENS.md`, `docs/brain/BUGS.md`, the code paths below.
 
@@ -47,8 +50,28 @@ the headless parity harness or CI's Windows runner, not yet by hand on a real PC
   stay visible.
 - Sleeping tabs, tidy, archive — works (`model.rs`).
 - Spaces (separate profiles), locked spaces — works; spaces strip shows only with >1 space.
+- Split view — works (unit, harness) **[ardia]**: two tabs of one space side by side
+  (`model.rs Split`, `host.rs placements`); drag a tab from the sidebar onto the page (the page
+  hides and shows two drop halves), Ctrl+Shift+S splits with the most recent tab or closes the
+  split, Ctrl+Shift+X swaps; toolbar pill (switch side, swap, close); the divider in the 6 px gap
+  drags or takes arrows/Home/End/5; a press inside either page makes it the active tab (page
+  agent `focus` event). Closing one side leaves the other; the side beside the active tab never
+  sleeps. Not run on a real PC.
 - Glance (peek a link) — works, Alt+click (`host.rs`).
 - Horizontal tab strip (Make it yours) — works: close button, arrows, loading mark.
+- Tab position + five horizontal styles — works (unit, harness, visual rig) **[tab modes]**:
+  Make it yours › Tab position (Vertical | Horizontal) and a thumbnail picker drawn by Lens
+  (`CustomisePanel.tsx TabModePicker`, `tabModes.ts`, `TabStrip.tsx`): **Curved** (strip on top,
+  open tab flows into the toolbar with curved feet), **Joined** (one shape with the toolbar, flat,
+  no seam), **Compact** (one row: address, icon tabs, the open tab titled, +), **Dynamic** (toolbar,
+  then tabs: the old horizontal look and the default style), **Merged** (the open tab is the
+  address box). Every style: spaces chip, pinned tabs as icons, folders as a dropdown chip, split
+  marks, drag a tab to split, AI panel, Left/Right/Home/End/Enter/Delete, tablist/tab roles.
+  The chrome heights come from `tabModes.geometry` (CSS variables), so the page rectangle that
+  `host.rs` gets is exact per mode and snapped to device pixels (tested at 1–3× scale); mode
+  changes apply in one step, no width/height animation. Saved in `appearance.tabStyle` per
+  profile. The frame keeps Windows' own caption (Lens's caption rules paint its buttons); strips
+  are drag regions. Not run on a real PC.
 
 ### 2.2 Sidebar customisation
 - Full / Icons (« toggles) — works (harness). In icons mode the Lens menu floats beside the rail
@@ -76,8 +99,21 @@ the headless parity harness or CI's Windows runner, not yet by hand on a real PC
 - Error pages (offline, DNS, refused, timeout, certificate, blocked) — **partly**: detected from
   inside Chromium's error page (`nav.ts`, `Pages.tsx ErrorPage`); the correct core signal
   (`NavigationCompleted.WebErrorStatus`) is not wired (AAA §2.3).
-- Real favicons — **partly**: letter avatars only by design (`Sidebar.tsx:59 Avatar`); core
-  fetch + cache + data-URL not built (AAA §2.4).
+- Real favicons — works (unit, harness) **[ardia]**: after a page loads the core fetches its icon once
+  (`browser/icons.rs`: the page's declared icon if same-site https, else `/favicon.ico`; ≤ 64 KB,
+  6 s, sniffed as PNG/ICO/GIF/JPEG/WebP/SVG, through `browser/net.rs`), caches it by host in
+  `favicons.json` (400 hosts, 30-day refresh, failures retried after a day) and sends the frame a
+  data URL (`icons.ts`: only `data:image/…` accepted). Letter avatar when there is none. Setting:
+  Site icons (on). Not run on a real PC.
+- Ads and trackers — works (unit, CI build) **[ardia]**: `browser/blocklist/` filters every request
+  a page makes through WebView2 `WebResourceRequested` (frames and workers too on runtimes with
+  `ICoreWebView2_22`), using EasyList + EasyPrivacy downloaded weekly from easylist.to and Lens's
+  built-in host list (always on, works offline). Matcher is Lens's own (`rules.rs`: `||`, `|`,
+  `*`, `^`, `@@`, third-party, types, `domain=`, `important`; cosmetic/regex/redirect rules
+  skipped). Address-bar shield with the page's blocked count; click allows ads on that site
+  (registrable domain) and reloads. **On by default** (IDENTITY "off by default" covers features
+  that change Windows or listen; this only changes what Lens Browser's own tabs load). Not run on a
+  real PC; cost per request on the UI thread to be measured (BENCHMARKS).
 
 ### 2.5 New tab page
 - Search box + "Ask instead" (Ctrl+J), most visited, bookmarks, recently closed with Reopen last
@@ -128,8 +164,49 @@ the headless parity harness or CI's Windows runner, not yet by hand on a real PC
 - Site button beside the star lists the current site's answers with Forget; Settings › AI &
   Command › Lens Browser lists every site.
 
+### 2.8a Link rules, agent command line, benchmarks, privacy **[ardia, PR B]**
+- Link rules — works (unit): Settings › Lens Browser › Link rules ("Links to a site / from an app /
+  containing" → a space; first match wins; `model.rs route_link`, `linkRules.ts`). Applied when a
+  link reaches `browser_open` from outside (the caller names the app, or the window in front when
+  it isn't Lens). Arc's Air Traffic Control rules become link rules on import and go with undo.
+- Agent command line — works (unit, CI build) **not run on a real PC**: `lens-ui.exe --cli browse
+  …|computer …` (`agent_cli.rs`), a client of Lens's MCP endpoint named per terminal ("cli: Claude
+  Code · <terminal>"), using Lens Control tools; Lens Control's `lens_browser_*` tools are now wired
+  to the real browser (`browser/agent_control.rs`; before this they answered "isn't running").
+  Compact page outline (`page_agent.js compact`): about 7,000 tokens for 8 fixture pages vs 33,000
+  for the JSON snapshot (docs/AGENT_CLI.md, method and caveats). Screenshot to
+  `%APPDATA%\LensUI\cli\shots`. Selection and Magic actions from the CLI: **not built** (needs a
+  target-window design).
+- Benchmarks — works (CI): `tools/perf/browser-bench.mjs` in the Windows E2E job (cold open, RAM
+  with 1 tab and 10 tabs/9 asleep, tab switch); method, runner and numbers in docs/BENCHMARKS.md
+  (first run: cold open 1.7 s frame / 2.3 s first page, 275 MB with 1 tab, 324 MB with 10 tabs/9
+  asleep, tab switch 53 ms median: memory is above the LENS_BROWSER.md targets on the GPU-less
+  runner; to be checked on a real PC).
+  Lens-only numbers; no competitor comparison (not measurable the same way on CI).
+- Privacy — works: docs/LENS_BROWSER.md › Privacy and Settings › Lens Browser › Privacy list
+  exactly what Lens Browser sends (filter lists, site icons, update check) and show this
+  session's requests (`browser/net.rs` ledger).
+
+### 2.8b First-open setup **[setup]**
+- Lens Browser setup — works (unit, harness, E2E `browser-setup`): Welcome → Bring your stuff
+  (pick a browser, see counts, imported on Done with the usual receipt) → Look (tab position and
+  style with thumbnails) → Privacy (ad and tracker blocking, search engine from an alphabetical
+  list with no recommendation, what Lens Browser sends) → AI (panel on/off, provider, approvals in
+  one sentence, MCP for your own Claude Code/Codex) → Done (summary). Nothing changes until Done;
+  Skip (any step, Esc) writes only `setupSeen`. Shows on a fresh install only (`repair` marks it
+  seen when tabs exist); re-run from Settings › Lens Browser › Run setup again. Keyboard-complete
+  (Enter, Alt+←/→, Esc), focus moves to each step's heading, 6 px directional crossfade.
+
 ### 2.9 Import (and undo)
-- Detect Chrome, Edge, Brave, Vivaldi, Opera, Firefox, Arc — works (`import/mod.rs`).
+- Detect Chrome, Edge, Brave, Vivaldi, Opera, Firefox, Arc — works (`import/mod.rs`); **[ardia]**
+  also Zen (`%APPDATA%\zen\Profiles`) and Dia (Chromium folder, path unconfirmed on Windows).
+- Arc: spaces with colour and emoji, pinned/unpinned tabs, nested folders ("A / B"), split views,
+  the favourites row, and Air Traffic Control rules where the file carries them — works (unit, with
+  hand-written fixtures `import/fixtures/arc_sidebar_full.json`) **[ardia]**. The rules are counted
+  in the preview; applying them as Lens link rules comes with link routing (PR B). Arc's file shape
+  is taken from public exporters, not from Arc documentation.
+- Zen: workspaces → spaces (with icon), essentials → pinned, tab groups → folders, split pairs —
+  works (unit, `fixtures/zen_session.json`) **[ardia]**; plain Firefox tab groups become folders too.
 - Preview with counts; choose item by item (bookmarks, open tabs; history all-or-nothing) — works.
 - Never passwords or cookies (`ALLOWED` / `NEVER` lists, tested) — works.
 - Defaults carried: search engine (on request, undone with import), home page shown — works.
@@ -144,7 +221,7 @@ the headless parity harness or CI's Windows runner, not yet by hand on a real PC
 - Picture in picture — partly: disabled when the page has no video; pages may refuse.
 
 ### 2.11 Not built (by decision or pending)
-- Split view (AAA §2.5) — proposed, changes the owner's chosen layout.
+- Split view (AAA §2.5) — **built [ardia]** (see 2.1). Default layout unchanged: a split exists only when you make one.
 - Extensions beyond content scripts (AAA §2.6) — awaiting decision.
 - Reader view without AI (AAA §2.7) — **built in #114** (see 2.7).
 - Passwords/passkeys — not handled by design (Windows Hello handles passkeys).
@@ -185,6 +262,7 @@ the headless parity harness or CI's Windows runner, not yet by hand on a real PC
 | Id | Severity | Where | Issue |
 |---|---|---|---|
 | B-18 (browser share) | — | `src/browser/*` | **fixed in #114**: failures on user actions show in the browser toast (`oops.ts`) |
+| Risk (ardia) | — | `blocklist/mod.rs win` | the request handler runs on the UI thread for every request; measure page-load cost on a real PC before calling it done |
 | B-07 | Medium | `media/setup.rs` | Whisper/ffmpeg/yt-dlp unpinned → transcription setup refuses |
 | S1 → B-50 | — | `commands/browser.rs` | **fixed in #114**: step-bound one-time approval tokens |
 | Suspected S2 | Low | `host.rs` icons-mode | page webview hidden while the floating Lens menu is open; if the menu loses focus without a close event the page could stay hidden — verify the restore path on blur |

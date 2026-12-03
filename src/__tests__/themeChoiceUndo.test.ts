@@ -179,7 +179,7 @@ describe("theme choices: going back restores exactly (B-39)", () => {
     const src = (path: string) => readFileSync(join(import.meta.dir, "..", path), "utf8");
     for (const [file, count] of [
       ["themeux/ThemeTab.tsx", 2],
-      ["settings/simple/SimpleView.tsx", 2],
+      ["settings/simple/SimpleView.tsx", 1],
       ["settings/pages/QuickPage.tsx", 2],
       ["surfaces/QuickSettingsSurface.tsx", 1],
       ["surfaces/ControlCenterSurface.tsx", 1],

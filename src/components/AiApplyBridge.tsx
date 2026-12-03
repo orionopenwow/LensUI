@@ -7,6 +7,12 @@ import { resolveTarget } from "../settings/registry";
 import type { LensConfig } from "../types/lens";
 import { applyThemePack, packById } from "../themes/packs";
 import { onAiApply } from "../ai/client";
+import { configForStyle } from "../dock/useStylePick";
+import { DOCK_STYLES } from "../dock/styles";
+import { presetById } from "../studio/backdrop/engine/presets";
+import { presetIdFor } from "../studio/backdrop/migration";
+import { setLiveWallpaper } from "../studio/backdrop/apply";
+import { wallpapersApi } from "../wallpapers/api";
 
 interface Props {
   config: LensConfig | null;
@@ -46,7 +52,7 @@ function openCleanerFor(target: string): boolean {
 
 /**
  * Invisible helper mounted once (in the Dock, which is always running), next to McpBridge.
- * Lens Intelligence's UI-layer actions arrive as `lens://ai/apply` (docs/AI.md "Apply bridge"):
+ * Lens Magic's UI-layer actions arrive as `lens://ai/apply` (docs/AI.md "Apply bridge"):
  * colour mode, accent, focus mode, settings pages, timers, show desktop and "note saved".
  * Each one only reached this point after the user approved it where approval is required.
  */
@@ -63,6 +69,11 @@ export function AiApplyBridge({ config, updateConfig }: Props) {
       const target = String(e.payload.selection ?? "");
       // lens://settings/cleaner (Explorer's "Free up space with Lens") opens Lens Cleaner.
       if (openCleanerFor(target)) return;
+      // lens://apps and the Lens Apps desktop icon open Lens Apps in its own window.
+      if (target === "lens-apps") {
+        invoke("open_surface", { label: "apps" }).catch(() => {});
+        return;
+      }
       if (!resolveTarget(target)) return;
       invoke("open_surface", { label: "settings" })
         .then(() => emit("lens://settings-tab", target))
@@ -106,13 +117,8 @@ export function AiApplyBridge({ config, updateConfig }: Props) {
           const asked = String(args.page ?? "home");
           if (openCleanerFor(asked)) return;
           if (asked === "setup") {
-            // Lens setup opens over Control Center (docs/SETUP.md); sent again once the window has built.
-            invoke("open_surface", { label: "settings" })
-              .then(() => {
-                emit("lens://setup-open", true).catch(() => {});
-                window.setTimeout(() => emit("lens://setup-open", true).catch(() => {}), 1500);
-              })
-              .catch(() => {});
+            // Lens setup has its own full-screen window (docs/SETUP.md).
+            invoke("open_surface", { label: "setup" }).catch(() => {});
             return;
           }
           // Any Settings hub page id or alias works; older names map through SETTINGS_TABS.
@@ -140,6 +146,42 @@ export function AiApplyBridge({ config, updateConfig }: Props) {
           // "Lens, make me a calm blue aurora backdrop": Backdrop Lab opens on that look; nothing
           // is applied until the person picks Set as wallpaper (docs/BACKDROP_LAB.md).
           runBackdropSlash(typeof args.prompt === "string" ? args.prompt : "");
+          return;
+        }
+        case "set_dock_style": {
+          // "make the dock slim": the same change as picking the card in Settings › Dock & Bar.
+          const style = String(args.style ?? "");
+          if (!cfg || !DOCK_STYLES.some((d) => d.id === style)) return;
+          updRef.current(configForStyle(cfg, style));
+          return;
+        }
+        case "open_overview":
+          // "show all windows": Lens Overview, the same as the Top Bar button.
+          invoke("open_surface", { label: "overview" }).catch(() => notify("Overview", "Overview could not open."));
+          return;
+        case "set_wallpaper_scene": {
+          // "play the lagoon backdrop": a Backdrop Lab look as the live wallpaper. Old scene ids
+          // (from before 0.6) play the look that replaced them.
+          const id = presetIdFor(String(args.scene ?? ""));
+          const preset = id ? presetById(id) : undefined;
+          if (!preset) {
+            notify("Wallpaper", "Lens doesn't have a backdrop by that name. Open Backdrop Lab to see them all.");
+            return;
+          }
+          setLiveWallpaper(preset.state, { preset: preset.id, followTheme: false })
+            .then(() => notify("Wallpaper", `${preset.name} is on your desktop.`))
+            .catch(() => notify("Wallpaper", "That backdrop could not be shown."));
+          return;
+        }
+        case "set_calm_mode": {
+          // Calm: the live wallpaper rests as a still picture (the wallpaper host's calm setting).
+          wallpapersApi
+            .host()
+            .then((prev) => {
+              const calm = typeof args.enabled === "boolean" ? args.enabled : !prev.calm;
+              return wallpapersApi.setHost({ ...prev, calm }).then(() => notify("Wallpaper", calm ? "Calm: your wallpaper is resting." : "Your wallpaper is moving again."));
+            })
+            .catch(() => notify("Wallpaper", "Calm mode could not change."));
           return;
         }
         case "next_wallpaper":

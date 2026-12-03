@@ -40,8 +40,10 @@ export function answerGate(status: AiStatus | null, pref: ProviderPref, consente
   const line =
     gate === "no-provider"
       ? "No AI is set up, so there's no quick answer. Results below are still here."
+      : gate === "handoff"
+        ? "Your Lens Magic answers in the Claude app, so there's no quick answer here. Results below are still here."
       : gate === "needs-key"
-        ? `${provider?.label ?? "The AI"} needs a key in Settings › AI before it can answer.`
+        ? `${provider?.label ?? "The AI"} needs a key in Settings › Lens Magic before it can answer.`
         : gate === "blocked"
           ? "Your AI privacy setting keeps everything on this PC, and no local model is running."
           : cloud
@@ -83,15 +85,17 @@ export function buildRequest(opts: {
   } else {
     parts.push(
       "Give a quick, accurate answer about the selected text in 2–5 short sentences. " +
-        (results.length ? "Use the numbered sources when they help and cite them like [1]. Never cite a source that isn't listed. " : "") +
+        (results.length ? "Use the numbered sources in the page text when they help and cite them like [1]. Never cite a source that isn't listed. " : "") +
         "If you're not sure, say so. No preamble.",
     );
-    if (results.length) parts.push(`Sources:\n${sourcesBlock(results)}`);
   }
   if (thread.length) parts.push(`Earlier in this search:\n${thread.map((t) => `Q: ${t.q}\nA: ${t.a.slice(0, 800)}`).join("\n\n")}`);
   if (followUp?.trim()) parts.push(`Follow-up question: ${followUp.trim()}`);
   const provider = opts.provider && (opts.provider.id === "local" || opts.provider.id === "claude") ? opts.provider.id : undefined;
-  return { prompt: parts.join("\n\n"), context: { selection: query }, ...(provider ? { provider } : {}), allow_tools: false };
+  // Web snippets are someone else's words: they travel as page text, so the shared safety check
+  // scans them (and sets aside instructions aimed at the AI) before any model sees them.
+  const sources = !action && results.length ? { page_text: `Sources:\n${sourcesBlock(results)}` } : {};
+  return { prompt: parts.join("\n\n"), context: { selection: query, ...sources }, ...(provider ? { provider } : {}), allow_tools: false };
 }
 
 // ---- citations and copying -----------------------------------------------------------------------

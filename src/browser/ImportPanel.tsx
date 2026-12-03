@@ -18,8 +18,14 @@ const STEPS: { id: Step; title: string; icon: React.ReactNode; sub: (c: ImportCo
   { id: "bookmarks", title: "Bookmarks", icon: <Bookmark size={15} />, sub: (c) => `${c.bookmarks.toLocaleString()} bookmarks, folders kept` },
   { id: "history", title: "History", icon: <History size={15} />, sub: (c) => `${c.history.toLocaleString()} pages` },
   { id: "tabs", title: "Open and pinned tabs", icon: <PanelsTopLeft size={15} />, sub: (c) => `${c.openTabs} open · ${c.pinnedTabs} pinned · they arrive asleep` },
-  { id: "spaces", title: "Spaces & pinned tabs", icon: <LayoutGrid size={15} />, sub: (c) => `${c.spaces} spaces with their folders` },
+  { id: "spaces", title: "Spaces & pinned tabs", icon: <LayoutGrid size={15} />, sub: spacesLine },
 ];
+
+/** "3 spaces · 12 folders · 2 split views · colours kept" — only the parts the import has. */
+export function spacesLine(c: ImportCounts): string {
+  const n = (k: number | undefined, one: string, many: string) => (k ? `${k.toLocaleString()} ${k === 1 ? one : many}` : "");
+  return [n(c.spaces, "space", "spaces") || "0 spaces", n(c.folders, "folder", "folders"), n(c.splits, "split view", "split views"), n(c.rules, "link rule", "link rules"), c.spaces ? "colours and icons kept" : ""].filter(Boolean).join(" · ");
+}
 
 export interface ImportSeed {
   sources: ImportSource[];
@@ -57,8 +63,8 @@ function ItemPicker({ label, items, skip, onSkip }: { label: string; items: Impo
           <Search size={13} className="lb-dim" />
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={`Filter ${label}`} aria-label={`Filter ${label}`} />
         </label>
-        <button className="lb-chip" onClick={() => setAll(true)}>All</button>
-        <button className="lb-chip" onClick={() => setAll(false)}>None</button>
+        <button data-weight="light" className="lb-chip" onClick={() => setAll(true)}>All</button>
+        <button data-weight="light" className="lb-chip" onClick={() => setAll(false)}>None</button>
       </div>
       <p className="lb-mono lb-dim" aria-live="polite">{kept.toLocaleString()} of {items.length.toLocaleString()} will come across</p>
       <ul className="lb-pick-items">
@@ -116,7 +122,9 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
 
   const src = sources?.find((s) => s.browser === pick?.browser);
   const isArc = src?.engine === "arc";
-  const steps = STEPS.filter((s) => (s.id === "spaces" ? isArc : s.id === "tabs" ? !isArc : true));
+  // Arc: spaces instead of open tabs. Zen: both (its workspaces become spaces).
+  const isZen = src?.browser === "zen";
+  const steps = STEPS.filter((s) => (s.id === "spaces" ? isArc || isZen : s.id === "tabs" ? !isArc : true));
 
   const look = async (browser: string, profile: string) => {
     setPick({ browser, profile });
@@ -192,7 +200,7 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
             ) : (
               <span className="lb-mono lb-dim">{s.profiles[0]?.label}</span>
             )}
-            <button
+            <button data-weight="medium"
               className="lb-btn lb-btn-sm lb-push"
               onClick={() => {
                 const sel = document.getElementById(`lb-prof-${s.browser}`) as HTMLSelectElement | null;
@@ -214,8 +222,8 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
           </p>
           <div className="lb-ok-actions">
             <span className="lb-push" />
-            <button className="lb-btn lb-btn-sm" onClick={() => setConsent(null)}>Not now <Key k="Esc" /></button>
-            <button className="lb-btn lb-btn-sm lb-btn-primary" disabled={busy} onClick={() => void look(pick.browser, pick.profile)}>
+            <button data-weight="medium" className="lb-btn lb-btn-sm" onClick={() => setConsent(null)}>Not now <Key k="Esc" /></button>
+            <button data-weight="heavy" className="lb-btn lb-btn-sm lb-btn-primary" disabled={busy} onClick={() => void look(pick.browser, pick.profile)}>
               {busy ? <Loader2 size={13} className="lb-spin" /> : null} Allow and count <Key k="⏎" />
             </button>
           </div>
@@ -243,7 +251,7 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
                     </span>
                   </label>
                   {canPick ? (
-                    <button className="lb-chip" aria-expanded={open === listKey} onClick={() => setOpen(open === listKey ? null : listKey)}>
+                    <button data-weight="light" className="lb-chip" aria-expanded={open === listKey} onClick={() => setOpen(open === listKey ? null : listKey)}>
                       {open === listKey ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Choose
                     </button>
                   ) : null}
@@ -259,7 +267,7 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
           <div className="lb-ok-actions">
             <span className="lb-mono lb-dim">History may miss the last few minutes if {src?.label} is open.</span>
             <span className="lb-push" />
-            <button className="lb-btn lb-btn-sm lb-btn-primary" disabled={busy || !Object.values(kinds).some(Boolean)} onClick={() => void run()}>
+            <button data-weight="heavy" className="lb-btn lb-btn-sm lb-btn-primary" disabled={busy || !Object.values(kinds).some(Boolean)} onClick={() => void run()}>
               {busy ? <Loader2 size={13} className="lb-spin" /> : null} Import <Key k="⏎" />
             </button>
           </div>
@@ -314,7 +322,7 @@ export function ImportPanel({ seed, searchUrl, onChanged }: { seed?: ImportSeed;
                   {[r.bookmarks && `${r.bookmarks.toLocaleString()} bookmarks`, r.tabs && `${r.tabs} tabs`, r.history && `${r.history.toLocaleString()} history pages`, r.searchChanged && "search engine"].filter(Boolean).join(" · ") || "Nothing left"}
                 </span>
               </span>
-              <button className={`lb-chip${removing === r.id ? " is-warn" : ""}`} onClick={() => void remove(r.id)} onBlur={() => setRemoving(null)}>
+              <button data-weight="light" className={`lb-chip${removing === r.id ? " is-warn" : ""}`} onClick={() => void remove(r.id)} onBlur={() => setRemoving(null)}>
                 <Undo2 size={12} /> {removing === r.id ? "Really remove all of it?" : "Remove"}
               </button>
             </div>

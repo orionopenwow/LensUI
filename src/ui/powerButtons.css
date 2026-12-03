@@ -1,0 +1,61 @@
+/* Sleep / Restart / Shut down (PowerButtons.tsx). Low-key on purpose: secondary ink (muted fails contrast at 11px), no fill until
+ * hover, and the only colour is the red of an armed Restart or Shut down. */
+.lens-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.lens-power-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--lens-fg-secondary);
+  cursor: pointer;
+  transition:
+    background var(--lens-dur-fast) var(--lens-ease-out),
+    color var(--lens-dur-fast) var(--lens-ease-out),
+    border-color var(--lens-dur-fast) var(--lens-ease-out);
+}
+
+.lens-power.is-compact .lens-power-btn {
+  padding: 0 6px;
+}
+
+.lens-power-btn svg {
+  flex-shrink: 0;
+}
+
+.lens-power-btn:hover,
+.lens-power-btn:focus-visible {
+  background: rgb(var(--lens-ink) / 0.08);
+  color: var(--lens-fg);
+}
+
+.lens-power-btn.is-armed {
+  background: rgb(255 95 87 / 0.18);
+  border-color: rgb(255 95 87 / 0.45);
+  color: var(--lens-fg);
+}
+
+.lens-power-error {
+  font-size: 10.5px;
+  color: var(--lens-fg-muted);
+  margin-right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

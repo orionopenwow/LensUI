@@ -228,6 +228,11 @@ pub struct DockZones {
     pub reveal: IRect,
     /// Windows overlapping this = hide the Dock in smart/overlap mode.
     pub overlap: IRect,
+    /// Once revealed, an auto-hiding Dock stays while the pointer is anywhere in this band: the
+    /// whole width of the monitor's edge up to just past the pill. Revealing it at the edge away
+    /// from the pill and heading over to it used to leave the pill's narrow `over` zone empty for
+    /// longer than the hide delay, so the Dock slid away as you reached for it.
+    pub keep: IRect,
 }
 
 /// `win_pos` = Dock window outer position (physical), `pill` = pill rect in CSS px relative to the
@@ -255,6 +260,7 @@ pub fn dock_zones(
     };
     match normalize_edge(edge) {
         "top" => DockZones {
+            keep: IRect { left: ml, top: mt - 2, right: mr, bottom: pb + slack },
             over: IRect {
                 left: pl - slack,
                 top: mt - 2,
@@ -270,6 +276,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         "left" => DockZones {
+            keep: IRect { left: ml - 2, top: mt, right: pr + slack, bottom: mb },
             over: IRect {
                 left: ml - 2,
                 top: pt - slack,
@@ -285,6 +292,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         "right" => DockZones {
+            keep: IRect { left: pl - slack, top: mt, right: mr + 2, bottom: mb },
             over: IRect {
                 left: pl - slack,
                 top: pt - slack,
@@ -300,6 +308,7 @@ pub fn dock_zones(
             overlap: pill_rect,
         },
         _ => DockZones {
+            keep: IRect { left: ml, top: pt - slack, right: mr, bottom: mb + 2 },
             over: IRect {
                 left: pl - slack,
                 top: pt - slack,
@@ -358,6 +367,39 @@ pub struct PreviewTile {
     pub y: i32,
     pub w: i32,
     pub h: i32,
+    /// Only this part of the tile is on screen (left, top, right, bottom), e.g. a carousel
+    /// neighbour half tucked under the current window. The picture keeps the size and place it
+    /// would have in the whole tile; the native window covers just the visible part.
+    #[serde(default)]
+    pub clip: Option<(i32, i32, i32, i32)>,
+    /// Opacity, 0–255 (a dimmed neighbour). 255 when not given.
+    #[serde(default = "opaque")]
+    pub alpha: u8,
+}
+
+fn opaque() -> u8 {
+    255
+}
+
+#[cfg(test)]
+impl PreviewTile {
+    pub fn new(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> Self {
+        PreviewTile { hwnd, x, y, w, h, clip: None, alpha: 255 }
+    }
+}
+
+/// Pure: where a tile's native window goes and where the picture sits inside it.
+/// Returns (x, y, w, h) of the window on screen and the (dx, dy) to add to a rect laid out for the
+/// whole tile, or None when nothing of the tile is visible.
+pub fn tile_window_rect(t: &PreviewTile) -> Option<((i32, i32, i32, i32), (i32, i32))> {
+    let (mut l, mut tp, mut r, mut b) = (t.x, t.y, t.x + t.w, t.y + t.h);
+    if let Some((cl, ct, cr, cb)) = t.clip {
+        l = l.max(cl);
+        tp = tp.max(ct);
+        r = r.min(cr);
+        b = b.min(cb);
+    }
+    (r > l && b > tp).then_some(((l, tp, r - l, b - tp), (t.x - l, t.y - tp)))
 }
 
 /// The window that asked for previews, so they can never outlive it or drift away from it.
@@ -379,6 +421,16 @@ pub struct PreviewOwner {
 pub const PREVIEW_LEAVE_GRACE_MS: u64 = 260;
 /// How often the preview thread checks the owner and the pointer while tiles are shown, in ms.
 pub const PREVIEW_WATCH_MS: u32 = 60;
+
+/// Extended styles of a preview tile: topmost, no taskbar button, never activated, and invisible
+/// to the mouse. Click-through needs WS_EX_LAYERED *and* WS_EX_TRANSPARENT: with TRANSPARENT alone
+/// Windows still hit-tests the tile, so the pointer "left" the Dock the moment it reached the live
+/// picture, the hover card closed under it and a click on the picture did nothing.
+pub const PREVIEW_TILE_EX_STYLE: u32 = 0x0000_0008 /* TOPMOST */
+    | 0x0000_0080 /* TOOLWINDOW */
+    | 0x0800_0000 /* NOACTIVATE */
+    | 0x0000_0020 /* TRANSPARENT */
+    | 0x0008_0000 /* LAYERED */;
 
 /// Pure: keeps only the tiles that lie inside the owner window (with a small margin). A tile
 /// outside it was measured against a stale origin (the window was still sliding, resizing or
@@ -472,7 +524,7 @@ pub fn preview_tick(
 
 #[cfg(windows)]
 mod sys {
-    use super::{fit_thumbnail, preview_tick, PreviewOwner, PreviewTick, PreviewTile, PREVIEW_WATCH_MS};
+    use super::{fit_thumbnail, preview_tick, tile_window_rect, PreviewOwner, PreviewTick, PreviewTile, PREVIEW_TILE_EX_STYLE, PREVIEW_WATCH_MS};
     use std::ffi::c_void;
     use std::sync::atomic::{AtomicIsize, Ordering};
     use std::sync::mpsc;
@@ -522,10 +574,7 @@ mod sys {
     const DWMWCP_ROUNDSMALL: u32 = 3;
 
     const WS_POPUP: u32 = 0x8000_0000;
-    const WS_EX_TOPMOST: u32 = 0x0000_0008;
-    const WS_EX_TRANSPARENT: u32 = 0x0000_0020;
-    const WS_EX_TOOLWINDOW: u32 = 0x0000_0080;
-    const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
+    const LWA_ALPHA: u32 = 0x2;
     const SW_SHOWNOACTIVATE: i32 = 4;
     const HWND_TOPMOST: Hwnd = -1;
     const HWND_MESSAGE: Hwnd = -3;
@@ -553,6 +602,7 @@ mod sys {
         fn GetCursorPos(point: *mut Point) -> i32;
         fn SetTimer(hwnd: isize, id: usize, elapse_ms: u32, timer_proc: isize) -> usize;
         fn KillTimer(hwnd: Hwnd, id: usize) -> i32;
+        fn SetLayeredWindowAttributes(hwnd: Hwnd, key: u32, alpha: u8, flags: u32) -> i32;
     }
 
     #[repr(C)]
@@ -667,6 +717,14 @@ mod sys {
                 0
             }
             WM_APP_HIDE => {
+                // `wparam` names the window asking (0: anyone). With a Dock on every display, one
+                // Dock closing its card must not take away the previews another Dock just showed.
+                if wparam != 0 {
+                    let owner = WATCH.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|w| w.owner.hwnd);
+                    if owner.is_some_and(|o| o as usize != wparam) {
+                        return 0;
+                    }
+                }
                 clear_tiles();
                 *WATCH.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 KillTimer(hwnd, WATCH_TIMER);
@@ -763,19 +821,23 @@ mod sys {
         let mut failed = Vec::new();
         let mut live = Vec::new();
         for t in tiles.iter().take(8) {
-            if t.w < 8 || t.h < 8 || IsWindow(t.hwnd) == 0 || IsIconic(t.hwnd) != 0 {
+            let Some(((wx, wy, ww, wh), (ox, oy))) = tile_window_rect(t) else {
+                failed.push(t.hwnd);
+                continue;
+            };
+            if t.w < 8 || t.h < 8 || ww < 4 || wh < 4 || IsWindow(t.hwnd) == 0 || IsIconic(t.hwnd) != 0 {
                 failed.push(t.hwnd);
                 continue;
             }
             let tile = CreateWindowExW(
-                WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+                PREVIEW_TILE_EX_STYLE,
                 class_name.as_ptr(),
                 title.as_ptr(),
                 WS_POPUP,
-                t.x,
-                t.y,
-                t.w,
-                t.h,
+                wx,
+                wy,
+                ww,
+                wh,
                 0,
                 0,
                 hinst,
@@ -785,6 +847,9 @@ mod sys {
                 failed.push(t.hwnd);
                 continue;
             }
+            // A layered window draws nothing until it has an alpha; fully opaque, and the DWM
+            // thumbnail still renders into it (checked on Windows 11).
+            SetLayeredWindowAttributes(tile, 0, t.alpha.max(1), LWA_ALPHA);
             let corner = DWMWCP_ROUNDSMALL;
             DwmSetWindowAttribute(
                 tile,
@@ -801,6 +866,8 @@ mod sys {
             let mut src = Size::default();
             DwmQueryThumbnailSourceSize(thumb, &mut src);
             let (dx, dy, dw, dh) = fit_thumbnail((src.cx, src.cy), (t.w, t.h), 4);
+            // Laid out for the whole tile, shifted into the visible part's window (DWM clips it).
+            let (dx, dy) = (dx + ox, dy + oy);
             let props = ThumbProps {
                 dw_flags: DWM_TNP_RECTDESTINATION
                     | DWM_TNP_VISIBLE
@@ -826,10 +893,10 @@ mod sys {
             SetWindowPos(
                 tile,
                 HWND_TOPMOST,
-                t.x,
-                t.y,
-                t.w,
-                t.h,
+                wx,
+                wy,
+                ww,
+                wh,
                 SWP_NOACTIVATE | SWP_SHOWWINDOW,
             );
             ShowWindow(tile, SW_SHOWNOACTIVATE);
@@ -914,15 +981,15 @@ mod sys {
         rx.recv_timeout(Duration::from_millis(600)).unwrap_or(all)
     }
 
-    pub fn hide() {
+    pub fn hide(owner: isize) {
         let ctl = CONTROL.load(Ordering::SeqCst);
         if ctl != 0 {
             unsafe {
                 // A full message queue refuses the post; the tiles would then stay until the
                 // watchdog noticed. Try once more, then say so (B-18).
-                if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                     std::thread::sleep(Duration::from_millis(15));
-                    if PostMessageW(ctl, WM_APP_HIDE, 0, 0) == 0 {
+                    if PostMessageW(ctl, WM_APP_HIDE, owner as usize, 0) == 0 {
                         eprintln!("[Lens UI] previews: the hide request was refused twice; the preview watchdog removes them");
                     }
                 }
@@ -962,18 +1029,52 @@ pub fn show_previews(tiles: Vec<PreviewTile>, _background_hex: &str, _owner: Opt
 /// Removes every preview tile. Safe to call at any time, including when nothing is shown.
 #[cfg(windows)]
 pub fn hide_previews() {
-    sys::hide();
+    sys::hide(0);
+}
+
+/// Hides the previews only if the window `owner` (a native handle) showed them.
+#[cfg(windows)]
+pub fn hide_previews_of(owner: isize) {
+    sys::hide(owner);
 }
 
 #[cfg(not(windows))]
 pub fn hide_previews() {}
+
+#[cfg(not(windows))]
+pub fn hide_previews_of(_owner: isize) {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn tile(hwnd: isize, x: i32, y: i32, w: i32, h: i32) -> PreviewTile {
-        PreviewTile { hwnd, x, y, w, h }
+        PreviewTile::new(hwnd, x, y, w, h)
+    }
+
+    #[test]
+    fn a_clipped_tile_shows_only_its_visible_part_at_full_size() {
+        let whole = tile(1, 100, 50, 200, 120);
+        assert_eq!(tile_window_rect(&whole), Some(((100, 50, 200, 120), (0, 0))));
+        // A neighbour whose left 150 px are under the current window: the window covers the
+        // visible 50 px and the picture is shifted left so the same slice shows.
+        let side = PreviewTile { clip: Some((250, 0, 2000, 2000)), ..whole };
+        assert_eq!(tile_window_rect(&side), Some(((250, 50, 50, 120), (-150, 0))));
+        // Fully hidden: no window at all.
+        let gone = PreviewTile { clip: Some((400, 0, 500, 100)), ..whole };
+        assert_eq!(tile_window_rect(&gone), None);
+    }
+
+    #[test]
+    fn preview_tiles_are_invisible_to_the_mouse() {
+        // Both bits, or the tile takes the pointer away from the hover card (it closed the moment
+        // the pointer reached the live picture) and swallows the click meant for the card.
+        const WS_EX_TRANSPARENT: u32 = 0x20;
+        const WS_EX_LAYERED: u32 = 0x8_0000;
+        const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
+        assert_eq!(PREVIEW_TILE_EX_STYLE & WS_EX_TRANSPARENT, WS_EX_TRANSPARENT);
+        assert_eq!(PREVIEW_TILE_EX_STYLE & WS_EX_LAYERED, WS_EX_LAYERED);
+        assert_eq!(PREVIEW_TILE_EX_STYLE & WS_EX_NOACTIVATE, WS_EX_NOACTIVATE, "a tile must never take focus");
     }
 
     #[test]
@@ -1177,6 +1278,24 @@ mod tests {
             dock_window_rect("LEFT", (100, 50, 1920, 1080), 1130, 0, 6, 2.0),
             (106, 50, 1520, 1080)
         );
+    }
+
+    #[test]
+    fn a_revealed_dock_stays_while_the_pointer_heads_along_its_edge() {
+        // Bottom Dock, pill 600..1300 wide, 1000..1064 tall, on a 1920x1080 monitor.
+        let z = dock_zones("bottom", (0, 320), (600, 680, 700, 64), 1.0, (0, 0, 1920, 1080));
+        // Revealed at the far left of the edge, the pointer heads over to the pill: it is in the
+        // keep band the whole way (it was outside `over` until it reached the pill).
+        for x in [5, 300, 580, 900] {
+            assert!(z.keep.contains(x, 1075), "x={x} at the edge keeps the Dock");
+            assert!(z.keep.contains(x, 1000 - 10), "x={x} just above the pill's top keeps it");
+        }
+        assert!(!z.over.contains(300, 1075), "the old zone missed the walk over");
+        // Up in the screen, it may hide.
+        assert!(!z.keep.contains(900, 900));
+        // Other edges: the band runs along their own edge.
+        let l = dock_zones("left", (0, 34), (8, 300, 60, 400), 1.0, (0, 0, 1920, 1080));
+        assert!(l.keep.contains(2, 50) && l.keep.contains(70, 1000) && !l.keep.contains(400, 500));
     }
 
     #[test]

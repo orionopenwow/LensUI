@@ -6,13 +6,13 @@ How Lens asks before acting, in the browser and on the desktop. About 3 minutes.
 
 ## 1. Approval cards
 
-**Where:** Settings › AI & Command › Lens Command
+**Where:** Settings › Lens Magic › Lens Command
 
 When an AI proposes an action, Lens shows a card with what it will do, its risk, and Approve or Deny. Low-risk actions run straight away; anything that closes apps or changes settings asks first. Deleting, sending messages, spending money and credentials are always refused.
 
 ## 2. Claude and other AI apps
 
-**Where:** Settings › AI & Command
+**Where:** Settings › Lens Magic
 
 Claude Desktop and Claude Code can drive Lens through its MCP connection. They get the same approval cards. Turn the connection off any time in AI & Command.
 

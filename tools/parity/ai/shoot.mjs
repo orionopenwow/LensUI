@@ -35,9 +35,14 @@ const SCENES = [
     await p.click(".ai-prov-test >> nth=1"); await p.waitForTimeout(200);
     await p.click("text=What can AI see?"); await p.waitForTimeout(100);
   }],
+  ["connect-ai", "claude=ready", [640, 760], 700],
+  ["connect-ai-missing", "claude=missing", [640, 760], 700],
+  ["connect-ai-key", "claude=ready&key=none", [640, 760], 700, async (p) => { await p.click('[role="radio"] >> text=Inside Lens'); await p.waitForTimeout(400); }],
+  ["connect-ai-other", "claude=ready", [640, 760], 700, async (p) => { await p.click('text=Other AI apps'); await p.waitForTimeout(400); }],
+  ["connect-ai-done", "claude=ready", [640, 760], 700, async (p) => { await p.click('.cai-foot .cc-btn-primary'); await p.waitForTimeout(600); }],
   ["aicard-intro", "ai=off", [688, 840], 500, async (p) => {
     await p.evaluate(() => localStorage.removeItem("lens.ai.introSeen"));
-    await p.click('[aria-label="Use AI in Lens"]'); await p.waitForTimeout(400);
+    await p.click('[aria-label="Use Lens Magic"]'); await p.waitForTimeout(400);
   }],
 ];
 const PRESETS = (process.env.PARITY_PRESETS || "obsidian,alabaster-daylight").split(",");

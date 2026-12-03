@@ -57,6 +57,7 @@ pub const NOT_CHANGES: &[(&str, &str)] = &[
     ("win_tiler.rs", "SetWinEventHook, out of context: read-only listener that ends with the process"),
     ("win_caption_engine.rs", "SetWinEventHook, out of context: read-only listener that ends with the process"),
     ("snip/win.rs", "HKCU DWORD helpers; their callers are registered (print-screen, windows-accent)"),
+    ("snip/overlay_win.rs", "RegisterHotKey Esc only while the snip overlay is up; unregistered when it closes, and Windows drops it with the window and thread"),
     ("bridge/reg.rs", "HKCU key helpers; their callers are registered (browser-bridge, url-scheme, explorer-verbs, cleaner-verb)"),
 ];
 
@@ -155,6 +156,14 @@ pub const CHANGES: &[Change] = &[
         undo: undo_taskbar,
     },
     Change {
+        id: "desktop-icon-room",
+        label: "Desktop icons moved clear of the Dock and Top Bar",
+        scope: Scope::Session,
+        writes: &[],
+        sources: &["icon_room/win.rs"],
+        undo: undo_icon_room,
+    },
+    Change {
         id: "window-styling",
         label: "Window styling",
         scope: Scope::Session,
@@ -239,6 +248,18 @@ pub const CHANGES: &[Change] = &[
         undo: undo_url_scheme,
     },
     Change {
+        id: "default-browser",
+        label: "Lens Browser offered as a Windows browser",
+        scope: Scope::Persistent,
+        writes: &[
+            "HKCU\\Software\\Classes\\LensBrowserHTML",
+            "HKCU\\Software\\Clients\\StartMenuInternet\\LensBrowser",
+            "HKCU\\Software\\RegisteredApplications::Lens Browser",
+        ],
+        sources: &["browser/default_browser.rs"],
+        undo: undo_default_browser,
+    },
+    Change {
         id: "explorer-verbs",
         label: "File Explorer right-click",
         scope: Scope::Persistent,
@@ -320,6 +341,15 @@ pub const CHANGES: &[Change] = &[
         sources: &["commands/apps.rs", "apps/recipe.rs"],
         undo: undo_app_recipes,
     },
+    Change {
+        id: "lens-apps-shortcut",
+        label: "Lens Apps desktop icon",
+        scope: Scope::Persistent,
+        // The desktop can be moved (OneDrive); the shortcut goes wherever Windows keeps it.
+        writes: &["%USERPROFILE%\\Desktop\\Lens Apps.lnk"],
+        sources: &["desktop_shortcut.rs"],
+        undo: undo_lens_apps_shortcut,
+    },
 ];
 
 /// What Remove all deliberately leaves alone, said in the report so nobody has to wonder.
@@ -378,6 +408,13 @@ pub fn remove_all(config: &mut LensConfig) -> Vec<UninstallStep> {
 // ---------------------------------------------------------------------------------------------
 // Undo functions, one per row
 // ---------------------------------------------------------------------------------------------
+
+fn undo_lens_apps_shortcut(_: &mut LensConfig) -> Result<String, String> {
+    match crate::desktop_shortcut::turn_off()? {
+        true => Ok("The Lens Apps icon is off your desktop.".to_string()),
+        false => Ok("No Lens Apps icon on your desktop.".to_string()),
+    }
+}
 
 fn undo_workspaces(_: &mut LensConfig) -> Result<String, String> {
     crate::win_workspaces::restore_all_windows();
@@ -454,6 +491,12 @@ fn undo_taskbar(config: &mut LensConfig) -> Result<String, String> {
     Ok("Windows taskbar and desktop icons shown.".to_string())
 }
 
+fn undo_icon_room(config: &mut LensConfig) -> Result<String, String> {
+    // Off first, so the owner thread puts every icon back on its next look.
+    config.func.keep_icons_clear = false;
+    Ok("Desktop icons go back where you had them.".to_string())
+}
+
 fn undo_window_styling(config: &mut LensConfig) -> Result<String, String> {
     // Also removes the experimental in-app hook and ends its thread (stop_dwm_hook_engine).
     crate::win_dwm_engine::revert_dwm_theme();
@@ -523,6 +566,10 @@ fn undo_input_hooks(config: &mut LensConfig) -> Result<String, String> {
 // The next four remove only keys Lens marked as its own (docs/BROWSER_BRIDGE.md, docs/SNIP.md).
 fn undo_browser_bridge(_: &mut LensConfig) -> Result<String, String> {
     crate::commands::bridge::bridge_uninstall().map(|x| x.message)
+}
+
+fn undo_default_browser(_: &mut LensConfig) -> Result<String, String> {
+    crate::browser::default_browser::unregister()
 }
 
 fn undo_url_scheme(_: &mut LensConfig) -> Result<String, String> {

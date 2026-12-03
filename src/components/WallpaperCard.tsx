@@ -5,7 +5,11 @@ import { Image as ImageIcon, Film, Code2, FolderOpen, Droplets, Sun, Contrast, P
 import type { LensConfig } from "../types/lens";
 import { PillFillBar } from "./PillFillBar";
 import { accentFromUrl } from "../themes/accentFromImage";
-import type { WallpaperFile, WallpaperSettings, WallpaperState } from "../surfaces/wallpaperTypes";
+import type { WallpaperFile, WallpaperScreen, WallpaperSettings, WallpaperState } from "../surfaces/wallpaperTypes";
+import { ScreensPicker } from "../wallpapers/ScreensPicker";
+import { oops } from "../ui/oops";
+import { packById, applyThemePack } from "../themes/packs";
+import { setPendingStudioView } from "../wallpapers/open";
 
 interface Props {
   config: LensConfig;
@@ -29,12 +33,36 @@ function KindIcon({ kind }: { kind: WallpaperFile["kind"] }) {
 export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
   const [state, setState] = useState<WallpaperState | null>(null);
   const [files, setFiles] = useState<WallpaperFile[]>([]);
+  // Several screens: which screen the pictures below are for ("Different on each").
+  const [screens, setScreens] = useState<WallpaperScreen[]>([]);
+  const [target, setTarget] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 0.6: Undo for now after live wallpapers moved to Backdrop Lab (docs/plans/backdrops-0.6.md).
+  const [canUndo, setCanUndo] = useState(false);
+  useEffect(() => {
+    invoke<boolean>("backdrop_migration_can_undo").then(setCanUndo).catch(() => setCanUndo(false));
+  }, []);
+  const undoBackdrops = async () => {
+    try {
+      const pack = await invoke<string>("backdrop_migration_undo");
+      if (pack && packById(pack)) await onUpdateConfig(applyThemePack(config, pack));
+      setCanUndo(false);
+      setStatus("Your previous live wallpaper is back until the next update.");
+      refresh();
+    } catch (e) {
+      oops("undo the wallpaper change")(e);
+    }
+  };
+  const pickBackdrop = () => {
+    setPendingStudioView("backdrop");
+    invoke("open_surface", { label: "studio" }).catch(oops("open Backdrop Lab"));
+  };
 
   const refresh = useCallback(() => {
     invoke<WallpaperState>("get_wallpaper_state_cmd").then(setState).catch(() => {});
     invoke<WallpaperFile[]>("list_wallpapers_cmd").then(setFiles).catch(() => setFiles([]));
+    invoke<WallpaperScreen[]>("wallpaper_screens_cmd").then(setScreens).catch(() => setScreens([]));
   }, []);
 
   useEffect(() => {
@@ -85,6 +113,21 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
   if (!state) return null;
   const s = state.settings;
   const measured = s.accentHex;
+  // "Different on each" with another screen picked: the pictures and Fit below are for that screen.
+  const other =
+    screens.length > 1 && s.screens === "each" ? screens.find((x) => x.key === target && !x.main) : undefined;
+  const otherChoice = other ? s.perScreen?.[other.key] : undefined;
+  const shownFile = other ? (otherChoice?.show === "file" ? otherChoice.file : "") : s.file;
+  const shownFit = other ? (otherChoice?.show === "file" ? otherChoice.fit : s.fit) : s.fit;
+  const pickFile = (name: string) => {
+    if (!other) return void save({ file: name });
+    const prev = otherChoice ?? { show: "main", file: "", fit: "cover" };
+    void save({ perScreen: { ...(s.perScreen ?? {}), [other.key]: { ...prev, show: "file", file: name } } });
+  };
+  const pickFit = (fit: string) => {
+    if (!other || otherChoice?.show !== "file") return void save({ fit });
+    void save({ perScreen: { ...(s.perScreen ?? {}), [other.key]: { ...otherChoice, fit } } });
+  };
 
   return (
     <div className="cc-card">
@@ -96,7 +139,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
             is never changed and comes back as soon as this is off.
           </div>
         </div>
-        <button
+        <button data-weight="light"
           type="button"
           className={`cc-toggle ${s.enabled ? "on" : ""}`}
           aria-label="Lens wallpaper"
@@ -104,9 +147,12 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
         />
       </div>
 
+      <ScreensPicker state={state} screens={screens} files={files} target={target} onTarget={setTarget} save={(p) => void save(p)} />
+
       <div className="cc-label" style={{ marginTop: 2 }}>
         Wallpapers
       </div>
+      {other && <div className="cc-desc wps-for">Picking one here sets screen {other.number} only.</div>}
       {files.length === 0 ? (
         <div className="cc-desc">
           Drop .jpg, .png, .webp, .mp4, .webm or .html files into the wallpapers folder, then press Refresh.
@@ -114,12 +160,12 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))", gap: 8 }}>
           {files.map((f) => {
-            const active = f.name === s.file;
+            const active = f.name === shownFile;
             return (
-              <button
+              <button data-weight="medium"
                 key={f.path}
                 type="button"
-                onClick={() => save({ file: f.name })}
+                onClick={() => pickFile(f.name)}
                 aria-pressed={active}
                 style={{
                   position: "relative",
@@ -173,13 +219,13 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       )}
 
       <div style={{ display: "flex", gap: 8 }}>
-        <button type="button" className="cc-btn-ghost" onClick={refresh}>
+        <button data-weight="medium" type="button" className="cc-btn-ghost" onClick={refresh}>
           Refresh
         </button>
-        <button
+        <button data-weight="medium"
           type="button"
           className="cc-btn-ghost"
-          onClick={() => invoke("open_wallpapers_folder_cmd").catch(() => {})}
+          onClick={() => invoke("open_wallpapers_folder_cmd").catch(oops("open the wallpapers folder"))}
         >
           <FolderOpen size={12} style={{ marginRight: 5, verticalAlign: -1 }} />
           Open Folder
@@ -190,11 +236,11 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
         <div className="cc-label">Fit</div>
         <div className="cc-chip-grid">
           {FITS.map((f) => (
-            <button
+            <button data-weight="light"
               key={f.id}
               type="button"
-              className={`cc-chip ${s.fit === f.id ? "active" : ""}`}
-              onClick={() => save({ fit: f.id })}
+              className={`cc-chip ${shownFit === f.id ? "active" : ""}`}
+              onClick={() => pickFit(f.id)}
             >
               {f.label}
             </button>
@@ -237,9 +283,9 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       <div className="cc-row">
         <div>
           <div className="cc-label">Pause when a window fills the screen</div>
-          <div className="cc-desc">Stops video and HTML wallpapers while you can't see them.</div>
+          <div className="cc-desc">Stops moving wallpapers while you can&apos;t see them.</div>
         </div>
-        <button
+        <button data-weight="light"
           type="button"
           className={`cc-toggle ${s.pauseWhenCovered ? "on" : ""}`}
           aria-label="Pause when covered"
@@ -251,7 +297,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
           <div className="cc-label">Pause on battery</div>
           <div className="cc-desc">Saves power when unplugged.</div>
         </div>
-        <button
+        <button data-weight="light"
           type="button"
           className={`cc-toggle ${s.pauseOnBattery ? "on" : ""}`}
           aria-label="Pause on battery"
@@ -282,7 +328,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-          <button
+          <button data-weight="medium"
             type="button"
             className="cc-btn"
             disabled={!measured}
@@ -298,7 +344,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
           <div className="cc-label">Follow wallpaper accent</div>
           <div className="cc-desc">Re-colour Lens automatically whenever the Lens wallpaper changes.</div>
         </div>
-        <button
+        <button data-weight="light"
           type="button"
           className={`cc-toggle ${s.followAccent ? "on" : ""}`}
           aria-label="Follow wallpaper accent"
@@ -310,7 +356,7 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
           <div className="cc-label">Accent from my Windows wallpaper</div>
           <div className="cc-desc">Works without the Lens wallpaper: samples the picture Windows is showing.</div>
         </div>
-        <button
+        <button data-weight="medium"
           type="button"
           className="cc-btn-ghost"
           disabled={busy}
@@ -323,6 +369,22 @@ export const WallpaperCard: React.FC<Props> = ({ config, onUpdateConfig }) => {
       </div>
 
       {status && <div className="cc-desc">{status}</div>}
+      {canUndo && (
+        <div className="cc-row" role="status">
+          <div>
+            <div className="cc-label">Your live desktop moved to Backdrop Lab</div>
+            <div className="cc-desc">Lens 0.6 swapped your old scene for the closest Backdrop Lab look.</div>
+          </div>
+          <div className="cc-chip-grid">
+            <button type="button" className="cc-btn" data-weight="medium" onClick={pickBackdrop}>
+              Pick another
+            </button>
+            <button type="button" className="cc-btn-ghost" data-weight="light" onClick={() => void undoBackdrops()}>
+              Undo for now
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

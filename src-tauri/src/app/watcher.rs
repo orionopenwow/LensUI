@@ -3,15 +3,14 @@
 use crate::*;
 use std::sync::atomic::AtomicBool;
 
-/// The monitor Lens's bars and flyouts live on.
-/// With the default preference ("primary") this is exactly `app.primary_monitor()`.
+/// The monitor Lens's main bars and flyouts live on: the main display, or a display the person
+/// picked. "Every display" (`cursor`, the default, or empty) keeps them on the main display and
+/// gives every other display a Dock of its own (app/extra_docks.rs); nothing travels between
+/// screens.
 pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<Option<tauri::window::Monitor>> {
     let pref = preference.trim();
-    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") {
+    if pref.is_empty() || pref.eq_ignore_ascii_case("primary") || pref.eq_ignore_ascii_case("cursor") {
         return app.primary_monitor();
-    }
-    if pref.eq_ignore_ascii_case("cursor") {
-        return follow_pointer_monitor(app);
     }
     if let Some(target) = win_monitors::target_monitor(pref) {
         if let Ok(all) = app.available_monitors() {
@@ -26,61 +25,6 @@ pub(crate) fn lens_monitor(app: &AppHandle, preference: &str) -> tauri::Result<O
     app.primary_monitor()
 }
 
-/// "Follow the pointer": the bars stay on the monitor they are on until the pointer is pushed
-/// into the top or bottom edge of another monitor (where the Top Bar or Dock would be revealed).
-/// Following every crossing made the Dock jump away while Settings was open on it.
-fn follow_pointer_monitor(app: &AppHandle) -> tauri::Result<Option<tauri::window::Monitor>> {
-    static STICKY: Mutex<Option<(i32, i32)>> = Mutex::new(None);
-    let all = app.available_monitors()?;
-    let cursor = win_monitors::cursor_pos();
-    let rect = |m: &tauri::window::Monitor| {
-        let (p, s) = (m.position(), m.size());
-        (p.x, p.y, p.x + s.width as i32, p.y + s.height as i32)
-    };
-    let under = cursor.and_then(|(cx, cy)| {
-        all.iter().find(|m| {
-            let (l, t, r, b) = rect(m);
-            cx >= l && cx < r && cy >= t && cy < b
-        })
-    });
-    let mut sticky = STICKY.lock().unwrap_or_else(|e| e.into_inner());
-    let current = sticky.and_then(|(x, y)| all.iter().find(|m| m.position().x == x && m.position().y == y));
-    let chosen = match (current, under, cursor) {
-        (Some(cur), Some(cand), Some((_, cy))) if cand.position() != cur.position() => {
-            let (_, t, _, b) = rect(cand);
-            if follow_switches(cy, t, b) { Some(cand) } else { Some(cur) }
-        }
-        (Some(cur), _, _) => Some(cur),
-        (None, Some(cand), _) => Some(cand),
-        (None, None, _) => None,
-    };
-    match chosen {
-        Some(m) => {
-            *sticky = Some((m.position().x, m.position().y));
-            Ok(Some(m.clone()))
-        }
-        None => app.primary_monitor(),
-    }
-}
-
-/// Pure: does a pointer at height `cy` on another monitor (top `top`, bottom `bottom`) ask for
-/// the bars there? Only at that monitor's very top or bottom edge.
-pub(crate) fn follow_switches(cy: i32, top: i32, bottom: i32) -> bool {
-    cy <= top + 3 || cy >= bottom - 4
-}
-
-#[cfg(test)]
-mod follow_tests {
-    use super::follow_switches;
-
-    #[test]
-    fn only_the_edges_of_another_monitor_move_the_bars() {
-        assert!(follow_switches(0, 0, 1080));
-        assert!(follow_switches(1079, 0, 1080));
-        assert!(!follow_switches(540, 0, 1080));
-        assert!(!follow_switches(1060, 0, 1080));
-    }
-}
 
 /// Current `func.targetMonitor`, for call sites that have no config in hand.
 /// Never call while holding the config lock.
@@ -92,7 +36,7 @@ pub(crate) fn lens_monitor_pref(app: &AppHandle) -> String {
 
 /// Where the Dock window belongs, in physical px `(x, y, w, h)`: a see-through strip along the
 /// Dock's edge, `win_previews::dock_depth_css()` deep (the measured pill plus flyout room).
-fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
+pub(crate) fn dock_window_target(cfg: &LensConfig, pos: (i32, i32), size: (u32, u32), bottom_edge: i32, scale: f64) -> (i32, i32, u32, u32) {
     let depth_css = win_previews::dock_depth_css();
     let margin_bottom = (cfg.dock.grounded_margin_bottom as f64 * scale) as i32;
     // Bottom (default) keeps the original rectangle; other edges get a side/top strip.
@@ -196,7 +140,7 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
                 crate::app::place::set_click_through(&topbar, !shown);
                 let _ = topbar.unminimize();
                 crate::app::place::show_window(&topbar);
-                let _ = app.emit("lens://topbar-visible", shown);
+                let _ = app.emit_to("topbar", "lens://topbar-visible", shown);
             } else {
                 crate::app::place::hide_window(&topbar);
             }
@@ -256,12 +200,16 @@ pub(crate) fn position_dock_and_bars(app: &AppHandle, cfg: &LensConfig) {
         }
 
         // Left-Side Middle Desktop Condenser Folder (snapped 0px flush to the left screen edge, pinned to desktop wallpaper layer!)
-        if let Some(df) = app.get_webview_window("desktopfolder") {
-            let w = (84.0 * scale) as u32;
-            let h = (68.0 * scale) as u32;
-            let x = pos.x;
-            let y = pos.y + ((size.height as i32 - h as i32) / 2);
-            crate::app::place::place_window(&df, x, y, w, h);
+        // Wherever the person dragged it (app/desktop_folder.rs); flush left-middle by default.
+        if let Some(df) = app
+            .get_webview_window("desktopfolder")
+            .filter(|_| !crate::app::desktop_folder::dragging())
+        {
+            let open = df
+                .outer_size()
+                .map(|s| s.width as f64 > (crate::app::desktop_folder::TAB_W + 40.0) * scale)
+                .unwrap_or(false);
+            let _ = crate::app::desktop_folder::place(app, &df, open, crate::app::desktop_folder::is_wide());
             if crate::app::loadguard::may_show("desktopfolder") {
                 let _ = df.show();
             }
@@ -296,7 +244,14 @@ pub(crate) fn position_settings_docked_with_height(
     let Some(win) = app.get_webview_window("settings") else {
         return;
     };
-    if let Ok(Some(mon)) = lens_monitor(app, &cfg.func.target_monitor) {
+    // The display Settings was opened on (the one it was invoked from, app/invoker.rs), and the
+    // Dock on that display: Settings joins that Dock's pill, not the main Dock's.
+    if let Some(mon) = crate::app::invoker::surface_monitor(app, "settings", &cfg.func.target_monitor) {
+        let host = crate::app::invoker::dock_on(app, &mon);
+        let dock_pill_w = match &host {
+            Some(d) if d.label != "dock" && d.pill_css.2 > 0 => d.pill_css.2 as f64,
+            _ => dock_pill_w,
+        };
         let pos = mon.position();
         let size = mon.size();
         let work = mon.work_area();
@@ -343,20 +298,19 @@ pub(crate) fn position_settings_docked_with_height(
         // (With magnification the report includes the icons' grow headroom above the pill.)
         let joined = cfg.dock.style != "taskbar";
         let measured_top = (joined && (cfg.dock.magnification == "off" || cfg.dock.magnification.is_empty()))
-            .then(|| app.get_webview_window("dock"))
+            .then_some(host.as_ref())
             .flatten()
-            .and_then(|dock| {
-                let origin = dock.inner_position().ok()?;
-                let inner = dock.inner_size().ok()?;
-                let (_, py, _, ph) = win_previews::pill_rect_css();
-                settings_join_top(origin.y, inner.height, scale, py, ph)
+            .and_then(|d| {
+                let (_, py, _, ph) = d.pill_css;
+                settings_join_top(d.origin.1, d.inner_h, scale, py, ph)
             });
+        let pill = host.as_ref().map(|d| d.pill_css).unwrap_or_else(win_previews::pill_rect_css);
         let y = match measured_top {
             Some(pill_top) => (pill_top - target_h as i32 + 1).max(geom_mon.top),
             None => y,
         };
         let (x, y) = crate::app::integration::side_dock_flyout(
-            cfg, &mon, bar_h, bottom_edge, target_w, target_h,
+            cfg, &mon, pill, bar_h, bottom_edge, target_w, target_h,
             win_monitors::FlyoutAlign::Center,
         )
         .unwrap_or((x, y));
@@ -521,7 +475,6 @@ pub(crate) fn spawn_watcher(
         let mut dock_visible = true;
         let mut dock_edge_since: Option<Instant> = None;
         let mut dock_leave_since: Option<Instant> = None;
-        let mut dock_ignoring_cursor = false;
         // Dock window depth follows the measured pill; resized only when the Dock is idle (B-15).
         let watcher_started = Instant::now();
         let mut dock_sizer = win_previews::DockSizer::default();
@@ -533,10 +486,21 @@ pub(crate) fn spawn_watcher(
         // "closed" (the pointer left through click-through glass, an app launch took focus, the
         // webview reloaded). Each blocker only counts while it is plausibly in use.
         let mut menu_idle_since: Option<Instant> = None;
+        // The window in front when the Dock's menu flag turned on: another app *taking* the front
+        // closes Dock menus, an app that was already in front (always the case for hover cards,
+        // which never take focus) does not.
+        let mut menu_foreground: Option<isize> = None;
+        // "Every display": the other displays' Docks (app/extra_docks.rs) and the displays they
+        // were built for (re-synced when one is plugged in, removed, resized or rescaled).
+        let mut extra_dock_states: std::collections::BTreeMap<String, crate::app::extra_docks::DockState> = std::collections::BTreeMap::new();
+        let mut displays_key = String::new();
+        let mut displays_checked_at: Option<Instant> = None;
+        // "Top Bar on every monitor": each extra bar hides and reveals on its own monitor.
+        let mut extra_bars: std::collections::HashMap<String, ExtraBarState> = std::collections::HashMap::new();
+        let mut extra_bars_restated_at = Instant::now();
         let mut settings_unfocused_since: Option<Instant> = None;
         let mut search_idle_since: Option<Instant> = None;
         // Whether the Top Bar currently lets clicks through (None until first decided).
-        let mut topbar_through: Option<bool> = None;
         let mut topbar_halo_sent: Option<(i32, i32, bool)> = None;
         // Re-apply the Top Bar's state on the next pass even if it did not change (after a stall).
         let mut topbar_force_apply = false;
@@ -548,12 +512,18 @@ pub(crate) fn spawn_watcher(
         let mut topbar_reason_logged: &'static str = "";
         // When the Launcher was last seen appear (for closing an unfocused one on a click outside).
         let mut launcher_shown_since: Option<Instant> = None;
+        // The foreground window when the Launcher appeared (then the Launcher once it has it):
+        // the foreground moving anywhere else is the Launcher losing the focus (B-131).
+        let mut launcher_fg_baseline: Option<isize> = None;
         let mut qs_idle_since: Option<Instant> = None;
         let mut palette_idle_since: Option<Instant> = None;
         let mut dock_pointer_seen: Option<Instant> = None;
         let mut last_settings_docked = false;
+        let mut last_settings_host = String::new();
         let mut settings_away_since: Option<Instant> = None;
         let mut last_place_key: Option<(i32, i32, u32, u32, i32, i32, u32, u32, i32)> = None;
+        // The press count this watcher last read (app/outside_click.rs).
+        let mut presses_seen: u64 = 0;
 
         spawn_stall_supervisor(watcher_handle.clone());
         loop {
@@ -562,8 +532,7 @@ pub(crate) fn spawn_watcher(
             watcher_beat();
             if STALL_OPENED.swap(false, std::sync::atomic::Ordering::SeqCst) {
                 // The supervisor made the Dock and Top Bar click-through while this thread was
-                // stuck: start from that state so the next pass re-applies the real one.
-                dock_ignoring_cursor = true;
+                // stuck; the next pass re-applies the real one (click-through is applied every pass).
                 // The bar's shown state lives in the shared flag (read each pass). It used to be
                 // flipped here "so the next pass sees a change", but the next pass reads the
                 // flipped value as its starting point: a shown bar became "hidden" to the watcher
@@ -571,11 +540,14 @@ pub(crate) fn spawn_watcher(
                 // restatement (a start-up stall left the bar up in CI, topbar-hides-idle). Keep
                 // the flag true to the page and re-apply it on the next pass instead.
                 topbar_force_apply = true;
-                topbar_through = None;
                 topbar_halo_sent = None;
             }
             // Sampled once per pass: the "pressed since last check" bit is consumed by the read.
             let clicked = mouse_button_down();
+            // Presses the mouse hook counted while a flyout is open: a quick click between two
+            // passes, which the sampled bit above can miss, still closes the flyout.
+            let presses = crate::app::outside_click::since(&mut presses_seen);
+            let clicked = clicked || presses.any;
 
             // One bad pass (a panic anywhere below) is caught and recorded, and the next pass runs:
             // a panic here used to end the whole process, taking the Dock, the Top Bar and their
@@ -597,8 +569,11 @@ pub(crate) fn spawn_watcher(
                 // so opening Control Center or focusing apps never lets Windows sneak the taskbar back
                 // Only re-hide when Windows actually brought its taskbar back: re-asserting an
                 // already-hidden taskbar ~2x/s made Explorer relayout the desktop (flicker).
+                // Only while the Dock is up: before Lens takes over the desktop at start-up, and
+                // after the load guard gave the taskbar back, the taskbar stays.
                 if cfg.func.hide_native_taskbar
                     && tick % 8 == 0
+                    && crate::app::loadguard::may_show("dock")
                     && win_taskbar::native_taskbar_visible()
                 {
                     set_native_taskbar_hidden(true);
@@ -672,36 +647,89 @@ pub(crate) fn spawn_watcher(
                         })
                         .unwrap_or(false);
 
-                    // Launcher: it closes itself on blur, but a Launcher that never got the focus
-                    // (Windows refused to bring it forward) gets no blur, and a click outside it
-                    // left it open behind everything (B-128, seen in topbar-quicksettings-dismiss).
-                    // A click outside an unfocused Launcher closes it, as for Search.
-                    // Only once it has been up for a moment, so the click that opened it can't close it.
+                    {
+                        let phases = crate::app::surface_state::snapshot();
+                        let up = |l: &str| phases.iter().any(|(k, v)| k == l && (v == "shown" || v == "showing"));
+                        // Only the small flyouts: Settings is often open as a window for a long time
+                        // (first-run setup runs in it), and docked Settings has its own rule below.
+                        crate::app::outside_click::want(palette_vis_now || up("launcher") || up("quicksettings"));
+                    }
+
+                    // Launcher: it closes itself on blur, but it only gets a blur if its page had
+                    // the focus. A Launcher Windows refused to bring forward (B-128), or one whose
+                    // window is in front while its page never got the focus (a WebView2 quirk:
+                    // no page focus, so no blur when the window loses it; B-131, seen once the E2E
+                    // clicked truly outside it), stayed open after a click outside. A click
+                    // outside the Launcher closes it, focused or not, as for Search. Only once it
+                    // has been up for a moment, so the click that opened it can't close it.
                     let launcher_up = watcher_handle
                         .get_webview_window("launcher")
                         .map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
                         .unwrap_or(false);
                     if !launcher_up {
                         launcher_shown_since = None;
+                        launcher_fg_baseline = None;
                     } else if launcher_shown_since.is_none() {
                         launcher_shown_since = Some(Instant::now());
+                        launcher_fg_baseline = foreground_hwnd();
                     }
-                    let launcher_settled = launcher_shown_since.map(|t| t.elapsed() >= Duration::from_millis(400)).unwrap_or(false);
-                    if clicked && launcher_settled {
+                    // Timed from the real show (B-131), not from the pass that first noticed it.
+                    let launcher_settled = launcher_up
+                        && launcher_click_may_close(
+                            crate::commands::surfaces::shown_for_ms("launcher"),
+                            launcher_shown_since.map(|t| t.elapsed().as_millis()),
+                        );
+                    // The foreground moving away from the Launcher is its blur, seen from Windows:
+                    // the page's own blur never comes when the page never had the focus, and a
+                    // click is only seen through GetAsyncKeyState's "pressed since the last
+                    // check" bit, which another process may read first (Windows documents this).
+                    #[cfg(windows)]
+                    let launcher_hwnd = if launcher_up {
+                        watcher_handle.get_webview_window("launcher").and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize)
+                    } else {
+                        None
+                    };
+                    #[cfg(not(windows))]
+                    let launcher_hwnd: Option<isize> = None;
+                    let fg_now = if launcher_up { foreground_hwnd() } else { None };
+                    if let (Some(lh), Some(fg)) = (launcher_hwnd, fg_now) {
+                        if fg == lh {
+                            launcher_fg_baseline = Some(lh);
+                        }
+                    }
+                    let lost_focus = launcher_settled && launcher_lost_foreground(fg_now, launcher_hwnd, launcher_fg_baseline);
+                    if (clicked || lost_focus) && launcher_settled {
                         if let Some(lau) = watcher_handle.get_webview_window("launcher") {
-                            if !is_foreground(&lau) {
-                                let inside = match (lau.outer_position(), lau.outer_size(), cursor) {
-                                    (Ok(p), Ok(sz), Some((cx, cy))) => {
-                                        cx >= p.x && cx < p.x + sz.width as i32 && cy >= p.y && cy < p.y + sz.height as i32
-                                    }
-                                    _ => true,
-                                };
-                                if !inside {
-                                    crate::tester::log("info", "surface", "Launcher closed: a click outside it while it did not have the focus");
-                                    crate::commands::surfaces::glide_hide_surface(&watcher_handle, "launcher");
+                            let inside = match (lau.outer_position(), lau.outer_size(), cursor) {
+                                (Ok(p), Ok(sz), Some((cx, cy))) => {
+                                    cx >= p.x && cx < p.x + sz.width as i32 && cy >= p.y && cy < p.y + sz.height as i32
                                 }
+                                _ => true,
+                            };
+                            if lost_focus || !inside {
+                                crate::tester::log(
+                                    "info",
+                                    "surface",
+                                    &format!(
+                                        "Launcher closed: {} (its window in front: {})",
+                                        if lost_focus { "the foreground moved to another window" } else { "a click outside it" },
+                                        is_foreground(&lau)
+                                    ),
+                                );
+                                launcher_fg_baseline = None;
+                                crate::commands::surfaces::glide_hide_surface(&watcher_handle, "launcher");
                             }
                         }
+                    } else if clicked && launcher_up {
+                        crate::tester::log(
+                            "info",
+                            "surface",
+                            &format!(
+                                "Launcher kept: a click {} ms after it was shown (settles at {} ms)",
+                                crate::commands::surfaces::shown_for_ms("launcher").map(|m| m.to_string()).unwrap_or_else(|| "?".into()),
+                                LAUNCHER_SETTLE_MS
+                            ),
+                        );
                     }
 
                     // --- TOP BAR AUTO-HIDE ON OVERLAP ---
@@ -758,12 +786,19 @@ pub(crate) fn spawn_watcher(
                             let pal_focused = pal.as_ref().map(is_foreground).unwrap_or(false);
                             let bar_focused = is_foreground(&topbar_win);
                                 let pointer_in = pal.as_ref().map(in_rect).unwrap_or(false) || in_rect(&topbar_win);
+                                let click_outside = clicked && search_click_outside(
+                                    presses.at.or(cursor),
+                                    pal.as_ref().and_then(crate::app::outside_click::rect_of),
+                                    crate::app::outside_click::rect_of(&topbar_win),
+                                    scale,
+                                    &crate::app::topbar_hit::rects(),
+                                );
                                 let close = search_should_close(
                                     SearchGuardInput {
                                         palette_focused: pal_focused,
                                         bar_focused,
                                         pointer_inside: pointer_in,
-                                    click_outside: !pointer_in && clicked,
+                                        click_outside,
                                     },
                                     &mut search_idle_since,
                                     Instant::now(),
@@ -799,7 +834,20 @@ pub(crate) fn spawn_watcher(
                                 let pointer_on = qs.as_ref().map(over).unwrap_or(false) || cursor_inside_bar;
                                 active_within(focused || pointer_on, &mut qs_idle_since, Instant::now(), popout_delays(&cfg.func.popout_close_delay).0)
                             };
-                            if !qs_vis {
+                            let qs_click_out = qs_vis
+                                && search_click_outside(
+                                    if clicked { presses.at.or(cursor) } else { None },
+                                    watcher_handle.get_webview_window("quicksettings").as_ref().and_then(crate::app::outside_click::rect_of),
+                                    crate::app::outside_click::rect_of(&topbar_win),
+                                    scale,
+                                    &crate::app::topbar_hit::rects(),
+                                )
+                                && crate::app::outside_click::settled(crate::commands::surfaces::shown_for_ms("quicksettings"));
+                            if qs_click_out {
+                                crate::tester::log("info", "surface", "Quick Settings closed: a click outside it");
+                                qs_idle_since = None;
+                                crate::commands::surfaces::glide_hide_surface(&watcher_handle, "quicksettings");
+                            } else if !qs_vis {
                                 qs_idle_since = None;
                             } else if !qs_in_use && popout_may_auto_close(&watcher_handle, "quicksettings") {
                                 // Pointer away (and no keyboard focus) for the pop-out delay: a
@@ -896,33 +944,32 @@ pub(crate) fn spawn_watcher(
                                     std::sync::atomic::Ordering::Relaxed,
                                 );
                                 if topbar_visible {
-                                    let _ = topbar_win.set_ignore_cursor_events(false);
+                                    crate::app::place::set_click_through(&topbar_win, false);
                                     let _ = topbar_win.unminimize();
                                     let _ = topbar_win.show();
-                                    let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                                 } else {
                                     // A hidden bar must never take clicks: retried once, and the
                                     // ~2 s restatement below applies it again if Windows refused.
                                     crate::app::place::set_click_through(&topbar_win, true);
-                                    let _ = watcher_handle.emit("lens://topbar-visible", false);
+                                    let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", false);
                                 }
                             } else if topbar_visible
                                 && (!topbar_win.is_visible().unwrap_or(true)
                                     || topbar_win.is_minimized().unwrap_or(false))
                             {
-                                let _ = topbar_win.set_ignore_cursor_events(false);
+                                crate::app::place::set_click_through(&topbar_win, false);
                                 let _ = topbar_win.unminimize();
                                 let _ = topbar_win.show();
-                                let _ = watcher_handle.emit("lens://topbar-visible", true);
+                                let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", true);
                         } else if topbar_restated_at.elapsed() >= Duration::from_millis(2000) {
                             // Every 2 s, restate the current state to the bar only, so a page
                             // that missed an event (it reloaded, an emit was dropped) cannot stay
                             // drawn while Lens has it hidden, or the reverse.
                             topbar_restated_at = Instant::now();
                             if !topbar_visible {
-                                let _ = topbar_win.set_ignore_cursor_events(true);
+                                crate::app::place::set_click_through(&topbar_win, true);
                             }
-                            topbar_through = None; // re-applied just below
                             let _ = watcher_handle.emit_to("topbar", "lens://topbar-visible", topbar_visible);
                         }
 
@@ -946,13 +993,10 @@ pub(crate) fn spawn_watcher(
                                 // moment the pointer arrives still reaches the app behind.
                                 _ => !crate::app::topbar_hit::rects().is_empty(),
                             };
-                            if topbar_through != Some(through) {
-                                // Remembered only once applied, so a refused change is tried again
-                                // on the next pass instead of being taken as done (B-18).
-                                if crate::app::place::set_click_through(&topbar_win, through) {
-                                    topbar_through = Some(through);
-                                }
-                            }
+                            // Applied every pass (it reads the real style and writes only on a
+                            // change), so a refused change or a style rewritten behind the
+                            // watcher's back is put right at once (B-18, B-146).
+                            crate::app::place::set_click_through(&topbar_win, through);
                             // No halo when it is switched off or Windows' transparency effects
                             // are off (`last_theme` is re-read every ~2 s above).
                             let halo = crate::app::topbar_hit::halo_for(
@@ -971,11 +1015,67 @@ pub(crate) fn spawn_watcher(
                                 );
                             }
                         } else {
-                            topbar_through = None;
                             topbar_halo_sent = None;
                             }
                         }
                     }
+
+                    // --- EXTRA TOP BARS ("Top Bar on every monitor") ---
+                    // Each follows the Top Bar's auto-hide on its own monitor: revealed by the
+                    // pointer at that monitor's top edge, hidden again when it leaves, held back
+                    // only by windows on that monitor. They used to take the main bar's state, so
+                    // touching the top of one screen brought the bars out on every screen, and a
+                    // hidden one still took clicks.
+                    if cfg.func.per_monitor_bars {
+                        let restate = extra_bars_restated_at.elapsed() >= Duration::from_millis(2000);
+                        if restate {
+                            extra_bars_restated_at = Instant::now();
+                        }
+                        let bar_h = ((cfg.top_bar.height as f64) * scale) as i32
+                            + if cfg.top_bar.floating { (10.0 * scale) as i32 } else { 0 };
+                        for (label, win) in watcher_handle.webview_windows() {
+                            if !label.starts_with("topbar-") {
+                                continue;
+                            }
+                            let (Ok(p), Ok(sz)) = (win.outer_position(), win.outer_size()) else { continue };
+                            let (l, t, r) = (p.x, p.y, p.x + sz.width as i32);
+                            let in_x = cursor.map(|(cx, _)| cx >= l && cx < r).unwrap_or(false);
+                            let at_edge = in_x && cursor.map(|(_, cy)| cy <= t + 4 && cy >= t - 4).unwrap_or(false);
+                            let inside = in_x && cursor.map(|(_, cy)| cy >= t && cy <= t + bar_h + 10).unwrap_or(false);
+                            let covered = cfg.top_bar.auto_hide != "never"
+                                && cfg.top_bar.auto_hide != "always"
+                                && pass_overlaps(&mut pass_rects, (l, t, r, t + bar_h));
+                            let st = extra_bars
+                                .entry(label.clone())
+                                .or_insert(ExtraBarState { visible: true, edge_since: None, leave_since: None });
+                            let was = st.visible;
+                            let vis = cfg.top_bar.enabled
+                                && extra_bar_step(st, &cfg.top_bar.auto_hide, covered, inside, at_edge, cfg.top_bar.reveal_delay_ms, cfg.top_bar.hide_delay_ms, Instant::now());
+                            st.visible = vis;
+                            if vis != was || restate {
+                                // Hidden bars never take clicks.
+                                crate::app::place::set_click_through(&win, !vis);
+                                let _ = watcher_handle.emit_to(label.as_str(), "lens://topbar-visible", vis);
+                            }
+                        }
+                    }
+
+                    // --- A DOCK ON EVERY DISPLAY ("Every display") ---
+                    if displays_checked_at.map(|t| t.elapsed() >= Duration::from_millis(2000)).unwrap_or(true) {
+                        displays_checked_at = Some(Instant::now());
+                        let key = format!("{}|{}", crate::app::extra_docks::displays_key(&watcher_handle), cfg.func.target_monitor.trim());
+                        if key != displays_key {
+                            if !displays_key.is_empty() {
+                                crate::app::extra_docks::sync(&watcher_handle, &cfg);
+                                // Every screen's wallpaper follows the screens too (one window each).
+                                // Off this loop: finding the desktop layer can wait on Explorer.
+                                let h = watcher_handle.clone();
+                                std::thread::spawn(move || crate::commands::wallpaper::sync_wallpaper(&h));
+                            }
+                            displays_key = key;
+                        }
+                    }
+                    crate::app::extra_docks::tick(&watcher_handle, &cfg, cursor, clicked, &mut pass_rects, &mut extra_dock_states);
 
                     // --- GROUNDED BOTTOM DOCK AUTO-HIDE & DYNAMIC CLICK-THROUGH ---
                     if let Some(dock_win) = watcher_handle
@@ -1023,6 +1123,12 @@ pub(crate) fn spawn_watcher(
                                 })
                                 .unwrap_or(false)
                         };
+                        // A revealed Dock stays while the pointer is anywhere along its edge, not
+                        // only over the pill (DockZones::keep).
+                        let cursor_in_keep = match edge_zones {
+                            Some(z) => cursor.map(|(cx, cy)| z.keep.contains(cx, cy)).unwrap_or(false),
+                            None => cursor_in_mon_x && cursor.map(|(_, cy)| cy >= pill_top - (18.0 * scale) as i32 && cy <= mon_bottom + 2).unwrap_or(false),
+                        };
                         let cursor_at_bottom_edge = if let Some(z) = edge_zones {
                             cursor.map(|(cx, cy)| z.reveal.contains(cx, cy)).unwrap_or(false)
                         } else {
@@ -1050,29 +1156,33 @@ pub(crate) fn spawn_watcher(
                         // Settings can be dragged off the Dock. The Dock's fused top edge follows where
                         // Settings actually is, not just whether it is open (it showed as a bright bar
                         // on the Dock while Settings was dragged around).
+                        // Settings belongs to the Dock on the display it was opened on (app/invoker.rs):
+                        // that Dock is the one it joins, and the one it keeps from hiding.
+                        let settings_host = if settings_now_vis {
+                            crate::app::invoker::settings_host_for(&watcher_handle, &cfg.func.target_monitor)
+                        } else {
+                            "dock".to_string()
+                        };
+                        if settings_now_vis && settings_host != last_settings_host {
+                            last_settings_host = settings_host.clone();
+                            let _ = watcher_handle.emit("lens://settings-host", &settings_host);
+                        }
+                        let settings_on_main_dock = settings_host == "dock";
                         let settings_docked = settings_now_vis
-                            && match (
-                                watcher_handle.get_webview_window("settings").and_then(|w| {
-                                    let p = w.outer_position().ok()?;
-                                    let sz = w.outer_size().ok()?;
-                                    Some((p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32))
-                                }),
-                                dock_win.outer_position().ok(),
-                            ) {
-                                (Some(srect), Some(dp)) => {
-                                    let (px, py, pw, ph) = win_previews::pill_rect_css();
-                                    if pw > 0 && ph > 0 {
-                                        let l = dp.x + (px as f64 * scale) as i32;
-                                        let t = dp.y + (py as f64 * scale) as i32;
-                                        let pill = (l, t, l + (pw as f64 * scale) as i32, t + (ph as f64 * scale) as i32);
-                                        // The Taskbar style opens Settings like the Start menu, never fused.
+                            && match watcher_handle.get_webview_window("settings").and_then(|w| {
+                                let p = w.outer_position().ok()?;
+                                let sz = w.outer_size().ok()?;
+                                Some((p.x, p.y, p.x + sz.width as i32, p.y + sz.height as i32))
+                            }) {
+                                Some(srect) => match crate::app::invoker::pill_on_screen(&watcher_handle, &settings_host) {
+                                    // The Taskbar style opens Settings like the Start menu, never fused.
+                                    Some(pill) => {
                                         !crate::app::flyout_geom::opens_like_windows(&cfg.dock.style)
                                             && settings_is_docked(&cfg.dock.position, srect, pill, (12.0 * scale) as i32)
-                                    } else {
-                                        true
                                     }
-                                }
-                                _ => true,
+                                    None => true,
+                                },
+                                None => true,
                             };
                         if settings_docked != last_settings_docked || (settings_now_vis && tick % 15 == 0) {
                             last_settings_docked = settings_docked;
@@ -1082,6 +1192,8 @@ pub(crate) fn spawn_watcher(
                         // Never hide the dock while Search, Context Menu, Hover Card, Settings, or Palette is
                         // in use. "In use" is checked here rather than trusted: see DockGuard below.
                         let mut menu_open = *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner());
+                        let fg_now = foreground_hwnd().unwrap_or(0);
+                        let foreground_changed = foreground_changed_since_open(menu_open, &mut menu_foreground, fg_now);
                     let dock_focused = is_foreground(&dock_win);
                         // The Dock window is a tall see-through strip, so "over the Dock" means over the
                         // pill or over the open flyout (both reported by the Dock in CSS px).
@@ -1141,19 +1253,28 @@ pub(crate) fn spawn_watcher(
                             }
                         }
                     }
+                        let settings_hovered = settings_now_vis
+                            && match (watcher_handle.get_webview_window("settings").as_ref().and_then(crate::app::outside_click::rect_of), cursor) {
+                                (Some(r), Some(c)) => pointer_in_rect(r, c),
+                                _ => false,
+                            };
                         let guard = dock_guard(DockGuardInput {
                             menu_open,
                             dock_focused,
                             cursor_over_pill,
                             cursor_over_dock_window,
-                            settings_visible: settings_now_vis,
+                            // Settings on another display's Dock doesn't keep this one out.
+                            settings_visible: settings_now_vis && settings_on_main_dock,
                             settings_focused: watcher_handle
                                 .get_webview_window("settings")
                             .map(|w| is_foreground(&w))
                                 .unwrap_or(false),
+                            settings_hovered: settings_hovered && settings_on_main_dock,
+                            settings_docked: settings_docked && settings_on_main_dock,
                             palette_visible: palette_in_use,
                         click_outside: !cursor_over_dock_window && !cursor_over_pill && clicked,
                         foreground_other_app: foreground_is_other_app(),
+                        foreground_changed,
                         }, &mut menu_idle_since, &mut settings_unfocused_since);
                     if menu_open && (tick % 8 == 0 || guard.clear_stale_menu) {
                         eprintln!(
@@ -1164,7 +1285,7 @@ pub(crate) fn spawn_watcher(
                         if guard.clear_stale_menu {
                             *bg_dock_menu_open.lock().unwrap_or_else(|e| e.into_inner()) = false;
                             menu_open = false;
-                            let _ = watcher_handle.emit("lens://dock-dismiss-menus", ());
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-dismiss-menus", ());
                         }
                         let dock_flyout_open = guard.blocks_hide;
 
@@ -1181,8 +1302,38 @@ pub(crate) fn spawn_watcher(
                                 },
                                 _ => false,
                             };
+                            // Settings opened from another display's Dock: that Dock's pill counts as
+                            // "on the Dock" too (app/invoker.rs).
+                            let host_win = (!settings_on_main_dock).then(|| watcher_handle.get_webview_window(&settings_host)).flatten();
+                            let over_host_pill = !settings_on_main_dock
+                                && match (crate::app::invoker::pill_on_screen(&watcher_handle, &settings_host), cursor) {
+                                    (Some((l, t, r, b)), Some((cx, cy))) => cx >= l && cx < r && cy >= t && cy < b,
+                                    _ => false,
+                                };
+                            let cursor_over_pill = cursor_over_pill || over_host_pill;
                             let in_use = settings_focused || pointer_on_settings || cursor_over_pill || cursor_over_dock_window;
-                            if !active_within(in_use, &mut settings_away_since, Instant::now(), popout_delays(&cfg.func.popout_close_delay).1)
+                            let at = presses.at.or(cursor);
+                            let click_out = clicked
+                                && !cursor_over_pill
+                                && !cursor_over_dock_window
+                                && crate::app::outside_click::closes(
+                                    true,
+                                    at,
+                                    &[
+                                        settings_win.as_ref().and_then(crate::app::outside_click::rect_of),
+                                        crate::app::outside_click::rect_of(&dock_win),
+                                        host_win.as_ref().and_then(crate::app::outside_click::rect_of),
+                                    ]
+                                        .into_iter()
+                                        .flatten()
+                                        .collect::<Vec<_>>(),
+                                    crate::app::outside_click::settled(crate::commands::surfaces::shown_for_ms("settings")),
+                                );
+                            if click_out {
+                                crate::tester::log("info", "surface", "Settings closed: a click outside it and the Dock");
+                                settings_away_since = None;
+                                crate::commands::surfaces::glide_hide_surface(&watcher_handle, "settings");
+                            } else if !active_within(in_use, &mut settings_away_since, Instant::now(), popout_delays(&cfg.func.popout_close_delay).1)
                                 && popout_may_auto_close(&watcher_handle, "settings")
                             {
                                 settings_away_since = None;
@@ -1192,7 +1343,9 @@ pub(crate) fn spawn_watcher(
                             settings_away_since = None;
                         }
 
-                        let should_hide_dock = if dock_flyout_open {
+                        // An app that starts asking for attention brings an auto-hidden Dock out for
+                        // a few seconds so its glow is seen, like Windows' auto-hidden taskbar.
+                        let should_hide_dock = if dock_flyout_open || crate::attention::wants_dock_revealed() {
                             false
                         } else {
                             match cfg.dock.auto_hide.as_str() {
@@ -1222,11 +1375,14 @@ pub(crate) fn spawn_watcher(
                             dock_edge_since = None;
                             dock_leave_since = None;
                         } else if dock_visible {
-                            if cursor_over_pill {
+                            if cursor_over_pill || cursor_in_keep {
                                 dock_leave_since = None;
                             } else {
                                 let since = *dock_leave_since.get_or_insert_with(Instant::now);
-                                if since.elapsed().as_millis() as u64 >= 420 {
+                                // On another display (a Dock on every display), it closes by
+                                // itself a little later instead of the moment you get there.
+                                let here = cursor.map(|(cx, cy)| cx >= mon_left && cx < mon_right && cy >= mon_top && cy < mon_bottom).unwrap_or(true);
+                                if since.elapsed().as_millis() >= crate::app::extra_docks::leave_ms(here) {
                                     next_dock_vis = false;
                                     dock_leave_since = None;
                                 }
@@ -1246,13 +1402,16 @@ pub(crate) fn spawn_watcher(
                             dock_visible = next_dock_vis;
                             if !dock_visible {
                                 // A hidden Dock has no hover card: its live previews go with it.
-                                win_previews::hide_previews();
+                                #[cfg(windows)]
+                                if let Ok(h) = dock_win.hwnd() {
+                                    win_previews::hide_previews_of(h.0 as isize);
+                                }
                             }
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         } else if tick % 30 == 0 && cfg.dock.auto_hide != "never" {
                             // Re-send the state every ~2 s so a Dock page that missed an event (reload,
                             // load-guard retry, sleep/resume) can't stay out of sync with the watcher.
-                            let _ = watcher_handle.emit("lens://dock-visible", dock_visible);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", dock_visible);
                         }
                         if dock_visible
                             && (!dock_win.is_visible().unwrap_or(true)
@@ -1260,7 +1419,7 @@ pub(crate) fn spawn_watcher(
                         {
                             let _ = dock_win.unminimize();
                             crate::app::place::show_window(&dock_win);
-                            let _ = watcher_handle.emit("lens://dock-visible", true);
+                            let _ = watcher_handle.emit_to("dock", "lens://dock-visible", true);
                         }
 
                         // Window depth = measured pill + flyout room, so a tall pill keeps its flyout room
@@ -1307,14 +1466,11 @@ pub(crate) fn spawn_watcher(
 
                         // Click-through everywhere except over the visible dock pill (or when context menu/search/hover card is open)
                         let want_ignore = !menu_open && (!dock_visible || !cursor_over_pill);
-                        if want_ignore != dock_ignoring_cursor {
-                            // Remembered only once applied: a refused change (the window was busy
-                            // being rebuilt or moved) used to be taken as done, leaving a hidden
-                            // Dock that took clicks or a shown one that let them through (B-18).
-                            if crate::app::place::set_click_through(&dock_win, want_ignore) {
-                                dock_ignoring_cursor = want_ignore;
-                            }
-                        }
+                        // Applied every pass: `set_click_through` reads the window's real style
+                        // and only writes when it differs, so a style something else rewrote (a
+                        // show after a hide) is put right on the next pass instead of being
+                        // trusted from memory (B-18, B-146).
+                        crate::app::place::set_click_through(&dock_win, want_ignore);
                     }
 
                     // --- LEFT-EDGE DESKTOP CONDENSER TAB: ONLY VISIBLE WHEN DESKTOP WALLPAPER IS EXPOSED AT THAT AREA ---
@@ -1322,17 +1478,31 @@ pub(crate) fn spawn_watcher(
                         .get_webview_window("desktopfolder")
                         .filter(|_| crate::app::loadguard::may_show("desktopfolder"))
                     {
-                        let tab_w = (88.0 * scale) as i32;
-                        let tab_h = (72.0 * scale) as i32;
-                        let tab_top = mon_top + ((msize.height as i32 - tab_h) / 2);
+                        crate::app::desktop_folder::drag_watchdog(&watcher_handle);
+                        // The tab's real rectangle: it can be anywhere the person dragged it.
+                        let (tab_x, tab_top) = df_win.outer_position().map(|p| (p.x, p.y)).unwrap_or((mon_left, mon_top));
+                        let (tab_w, tab_h) = df_win
+                            .outer_size()
+                            .map(|s| (s.width as i32, s.height as i32))
+                            .unwrap_or(((88.0 * scale) as i32, (72.0 * scale) as i32));
                         let tab_bottom = tab_top + tab_h;
                         // If expanded (356px drawer), keep visible until user closes it; when collapsed, hide whenever any app window overlaps this desktop area!
-                        let cur_w = df_win.outer_size().map(|s| s.width as i32).unwrap_or(tab_w);
-                        let is_drawer_open = cur_w > (140.0 * scale) as i32;
+                        let is_drawer_open = tab_w > (140.0 * scale) as i32;
+                        // Never hidden or restacked mid-drag (it would jump or vanish under the pointer).
+                        let dragging = crate::app::desktop_folder::dragging();
                         let overlapped_by_app = !is_drawer_open
-                            && pass_overlaps(&mut pass_rects, (mon_left, tab_top, mon_left + tab_w, tab_bottom));
+                            && !dragging
+                            && pass_overlaps(&mut pass_rects, (tab_x, tab_top, tab_x + tab_w, tab_bottom));
                         let want_df_vis = !overlapped_by_app;
                         let is_df_vis = df_win.is_visible().unwrap_or(false);
+                        // Alt over the tab lets clicks through to a desktop icon underneath it.
+                        crate::app::desktop_folder::peek_tick(&watcher_handle, &df_win, cursor, is_df_vis && want_df_vis);
+                        // New desktops made from Lens start plain (no icons) until asked.
+                        if tick % 8 == 0 {
+                            if let Some(hidden) = crate::app::desktop_folder::plain_tick() {
+                                let _ = watcher_handle.emit("lens://desktop-icons-hidden", hidden);
+                            }
+                        }
                         if want_df_vis != is_df_vis {
                             if want_df_vis {
                                 #[cfg(windows)]
@@ -1413,7 +1583,7 @@ fn spawn_stall_supervisor(app: AppHandle) {
                 opened_for = beat;
                 for label in ["dock", "topbar"] {
                     if let Some(w) = app.get_webview_window(label) {
-                        let _ = w.set_ignore_cursor_events(true);
+                        crate::app::place::set_click_through(&w, true);
                     }
                 }
                 STALL_OPENED.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1451,7 +1621,58 @@ fn popout_may_auto_close(app: &AppHandle, _label: &str) -> bool {
         .try_state::<AppState>()
         .map(|s| s.config.lock().unwrap_or_else(|e| e.into_inner()).func.auto_close_popouts)
         .unwrap_or(true);
-    on && !mouse_button_down()
+    // The button state this watcher pass sampled. Calling GetAsyncKeyState again here cleared
+    // every button's "pressed since the last check" bit in the middle of a pass, so a click that
+    // landed between the pass's own sample and this call was lost to the next pass's
+    // click-outside rules (Search, Launcher) (B-131).
+    on && !mouse_button_held_this_pass()
+}
+
+/// How long after it is shown the Launcher must have been up before a click outside it closes it,
+/// so the click that opened it can't close it again.
+pub(crate) const LAUNCHER_SETTLE_MS: u128 = 400;
+
+/// Whether a click outside an unfocused Launcher may close it. `shown_ms`: time since Lens showed
+/// it (`glide_show_surface`); `seen_ms`: time since the watcher first saw it up (the fallback for
+/// a Launcher shown some other way). The show time wins: a slow watcher pass noticed the window
+/// late and ignored a real click outside it (B-131).
+pub(crate) fn launcher_click_may_close(shown_ms: Option<u128>, seen_ms: Option<u128>) -> bool {
+    match (shown_ms, seen_ms) {
+        (Some(shown), _) => shown >= LAUNCHER_SETTLE_MS,
+        (None, Some(seen)) => seen >= LAUNCHER_SETTLE_MS,
+        (None, None) => false,
+    }
+}
+
+/// True when the foreground window is neither the Launcher nor the window that was in front when
+/// it appeared (`baseline`; the Launcher itself once it got the focus): the Launcher lost the
+/// focus, or someone clicked elsewhere while it never had it. Unknown windows never close it.
+pub(crate) fn launcher_lost_foreground(fg: Option<isize>, launcher: Option<isize>, baseline: Option<isize>) -> bool {
+    match (fg, launcher, baseline) {
+        (Some(fg), Some(l), Some(b)) => fg != 0 && fg != l && fg != b,
+        _ => false,
+    }
+}
+
+/// Windows' foreground window, as a raw handle (None when there is none).
+#[cfg(windows)]
+pub(crate) fn foreground_hwnd() -> Option<isize> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let h = unsafe { GetForegroundWindow() }.0 as isize;
+    (h != 0).then_some(h)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn foreground_hwnd() -> Option<isize> {
+    None
+}
+
+static BUTTON_HELD_THIS_PASS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether a mouse button was held at this watcher pass's sample (`mouse_button_down`). Never
+/// reads the hardware again, so it can't consume a click before the next pass sees it.
+pub(crate) fn mouse_button_held_this_pass() -> bool {
+    BUTTON_HELD_THIS_PASS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// How long a Dock "menu open" report may stand with the pointer away and the Dock unfocused.
@@ -1506,6 +1727,12 @@ pub(crate) fn settings_is_docked(edge: &str, settings: (i32, i32, i32, i32), pil
     }
 }
 
+/// Is the point inside a (left, top, width, height) rect? Half-open, like Windows' RECT.
+pub(crate) fn pointer_in_rect(r: (i32, i32, i32, i32), (x, y): (i32, i32)) -> bool {
+    let (l, t, w, h) = r;
+    w > 0 && h > 0 && x >= l && x < l + w && y >= t && y < t + h
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct DockGuardInput {
     pub menu_open: bool,
@@ -1514,6 +1741,13 @@ pub(crate) struct DockGuardInput {
     pub cursor_over_dock_window: bool,
     pub settings_visible: bool,
     pub settings_focused: bool,
+    /// The pointer is over the Settings window. Settings opened from the Dock often never takes
+    /// the foreground (the app you were in keeps it), so focus alone let the Dock hide under a
+    /// Settings window you were reading or hovering, and the Dock took Settings with it.
+    pub settings_hovered: bool,
+    /// Settings sits on this Dock as a pop-out. Its own away timer (popout_close_delay) decides
+    /// when it closes; the Dock must not hide first and take it along on a shorter timer.
+    pub settings_docked: bool,
     pub palette_visible: bool,
     /// A mouse button is down somewhere outside the Dock window (a click elsewhere).
     pub click_outside: bool,
@@ -1521,6 +1755,8 @@ pub(crate) struct DockGuardInput {
     /// taskbar took focus). WebView2 doesn't always tell the page (no blur, `hasFocus()` stays
     /// true), so this is the reliable signal that the person moved on.
     pub foreground_other_app: bool,
+    /// The foreground window is not the one that was in front when the menu flag turned on.
+    pub foreground_changed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1555,6 +1791,64 @@ pub(crate) fn foreground_is_other_app() -> bool {
     }
 }
 
+/// Auto-hide state of one extra Top Bar ("Top Bar on every monitor").
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ExtraBarState {
+    pub visible: bool,
+    pub edge_since: Option<std::time::Instant>,
+    pub leave_since: Option<std::time::Instant>,
+}
+
+/// Pure: one auto-hide step for an extra Top Bar, the same rules as the main bar on its own
+/// monitor. `covered`: a window overlaps the bar ("overlap"/Smart Dodge); `inside`: the pointer is
+/// on the bar; `at_edge`: the pointer is at that monitor's top edge. Returns whether it shows.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn extra_bar_step(st: &mut ExtraBarState, auto_hide: &str, covered: bool, inside: bool, at_edge: bool, reveal_ms: u64, hide_ms: u64, now: std::time::Instant) -> bool {
+    let hide_when_idle = match auto_hide {
+        "never" => false,
+        "always" => true,
+        _ => covered,
+    };
+    if !hide_when_idle {
+        st.edge_since = None;
+        st.leave_since = None;
+        return true;
+    }
+    if st.visible {
+        if inside {
+            st.leave_since = None;
+            return true;
+        }
+        let since = *st.leave_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= hide_ms {
+            st.leave_since = None;
+            return false;
+        }
+        return true;
+    }
+    if at_edge {
+        let since = *st.edge_since.get_or_insert(now);
+        if now.duration_since(since).as_millis() as u64 >= reveal_ms {
+            st.edge_since = None;
+            return true;
+        }
+        return false;
+    }
+    st.edge_since = None;
+    false
+}
+
+/// Pure: remembers the window in front when the menu flag turns on and says whether a different
+/// one is in front now. Forgets it when the menu closes.
+pub(crate) fn foreground_changed_since_open(menu_open: bool, at_open: &mut Option<isize>, fg_now: isize) -> bool {
+    if !menu_open {
+        *at_open = None;
+        return false;
+    }
+    let first = *at_open.get_or_insert(fg_now);
+    fg_now != first
+}
+
 pub(crate) fn dock_guard(
     i: DockGuardInput,
     menu_idle_since: &mut Option<std::time::Instant>,
@@ -1572,11 +1866,14 @@ pub(crate) fn dock_guard_at(
     let menu_in_use = i.dock_focused || i.cursor_over_pill || i.cursor_over_dock_window;
     let mut clear_stale_menu = false;
     let menu_blocks = if i.menu_open
-        && (i.click_outside || (i.foreground_other_app && !i.cursor_over_pill))
+        && (i.click_outside || (i.foreground_other_app && i.foreground_changed && !i.cursor_over_pill))
     {
-        // Clicking anywhere outside the Dock, or another app taking the foreground (like the
-        // Start menu, wherever the pointer is; only a press on the pill itself, which is how
-        // menus open, is spared), closes its menus at once.
+        // Clicking anywhere outside the Dock, or another app taking the foreground after the menu
+        // opened (like the Start menu, wherever the pointer is; only a press on the pill itself,
+        // which is how menus open, is spared), closes its menus at once. An app that was already
+        // in front doesn't: a hover card never takes focus, so the app you were using is always
+        // in front while you use it, and this rule closed every hover card the moment the pointer
+        // left the icon for it.
         *menu_idle_since = None;
         clear_stale_menu = true;
         false
@@ -1599,7 +1896,7 @@ pub(crate) fn dock_guard_at(
         false
     };
     let settings_blocks = if i.settings_visible {
-        if i.settings_focused || menu_in_use {
+        if i.settings_focused || i.settings_hovered || i.settings_docked || menu_in_use {
             *settings_unfocused_since = None;
             true
         } else {
@@ -1622,17 +1919,69 @@ mod hide_robustness_tests {
     fn another_app_taking_focus_closes_dock_menus() {
         let mut since = None;
         let mut s_since = None;
-        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, ..Default::default() };
+        let away = DockGuardInput { menu_open: true, dock_focused: true, foreground_other_app: true, foreground_changed: true, ..Default::default() };
         let g = dock_guard_at(away, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu && !g.blocks_hide);
-        // Another app in front while the pointer rests over the open panel: still closes.
-        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_dock_window: true, ..Default::default() };
+        // Another app took the front while the pointer rests over the open panel: still closes.
+        let over_panel = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_dock_window: true, ..Default::default() };
         let g = dock_guard_at(over_panel, &mut since, &mut s_since, Instant::now());
         assert!(g.clear_stale_menu);
         // Pointer on the pill (the click that opens a menu, before it takes focus): keep it open.
-        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, cursor_over_pill: true, ..Default::default() };
+        let on_dock = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: true, cursor_over_pill: true, ..Default::default() };
         let g = dock_guard_at(on_dock, &mut since, &mut s_since, Instant::now());
         assert!(!g.clear_stale_menu && g.blocks_hide);
+    }
+
+    #[test]
+    fn extra_top_bars_hide_and_reveal_on_their_own_monitor() {
+        let t0 = Instant::now();
+        let ms = |n: u64| t0 + Duration::from_millis(n);
+        let mut st = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        // "always": the pointer elsewhere hides it after the hide delay, not before.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(0));
+        assert!(st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(400));
+        assert!(!st.visible, "hidden once the pointer has been away for the hide delay");
+        // The pointer at another monitor's top edge (not this bar's): stays hidden.
+        st.visible = extra_bar_step(&mut st, "always", false, false, false, 100, 350, ms(900));
+        assert!(!st.visible);
+        // At this monitor's top edge for the reveal delay: shows.
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1000));
+        assert!(!st.visible);
+        st.visible = extra_bar_step(&mut st, "always", false, false, true, 100, 350, ms(1110));
+        assert!(st.visible);
+        // "overlap": nothing covering it, it stays; covered, it hides like "always".
+        let mut o = ExtraBarState { visible: true, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut o, "overlap", false, false, false, 100, 350, ms(0)));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(10));
+        o.visible = extra_bar_step(&mut o, "overlap", true, false, false, 100, 350, ms(400));
+        assert!(!o.visible);
+        // "never": always shown.
+        let mut n = ExtraBarState { visible: false, edge_since: None, leave_since: None };
+        assert!(extra_bar_step(&mut n, "never", true, false, false, 100, 350, ms(0)));
+    }
+
+    #[test]
+    fn a_hover_card_survives_the_pointer_moving_onto_it() {
+        // Seen in Lens's log on Campton's PC: "fg other app=true over pill=false over panel=true
+        // clear=true". Chrome was in front before the card opened and stays in front (hover cards
+        // never take focus); the pointer leaving the icon for the card must not close it.
+        let mut since = None;
+        let mut s_since = None;
+        let mut at_open = None;
+        let chrome = 0x1234;
+        let changed = foreground_changed_since_open(true, &mut at_open, chrome);
+        let on_card = DockGuardInput { menu_open: true, foreground_other_app: true, foreground_changed: changed, cursor_over_dock_window: true, ..Default::default() };
+        let g = dock_guard_at(on_card, &mut since, &mut s_since, Instant::now());
+        assert!(!g.clear_stale_menu && g.blocks_hide);
+        // The Start menu takes the front while the card is open: now it closes.
+        let changed = foreground_changed_since_open(true, &mut at_open, 0x9999);
+        assert!(changed);
+        let g = dock_guard_at(DockGuardInput { foreground_changed: changed, ..on_card }, &mut since, &mut s_since, Instant::now());
+        assert!(g.clear_stale_menu);
+        // Menu closed: forgotten, so the next one starts fresh.
+        assert!(!foreground_changed_since_open(false, &mut at_open, 0x9999));
+        assert!(!foreground_changed_since_open(true, &mut at_open, 0x9999));
     }
 
     #[test]
@@ -1718,6 +2067,20 @@ mod dock_guard_tests {
     }
 
     #[test]
+    fn hovered_settings_keeps_the_dock() {
+        // Settings opened from the Dock without taking the foreground, pointer over it: the Dock
+        // must stay (it hid after 1.5 s and closed Settings with it).
+        let i = DockGuardInput { settings_visible: true, settings_hovered: true, ..Default::default() };
+        assert!(run(i, &[0, 1600, 9000]).iter().all(|g| g.blocks_hide));
+        assert!(pointer_in_rect((100, 50, 300, 400), (150, 60)));
+        assert!(!pointer_in_rect((100, 50, 300, 400), (400, 60)));
+        assert!(!pointer_in_rect((0, 0, 0, 0), (0, 0)));
+        // Docked Settings: its own away timer closes it, so the Dock waits for it.
+        let d = DockGuardInput { settings_visible: true, settings_docked: true, ..Default::default() };
+        assert!(run(d, &[0, 1600, 9000]).iter().all(|g| g.blocks_hide));
+    }
+
+    #[test]
     fn focused_settings_and_palette_block() {
         let s = DockGuardInput { settings_visible: true, settings_focused: true, ..Default::default() };
         assert!(run(s, &[0, 9000]).iter().all(|g| g.blocks_hide));
@@ -1762,12 +2125,17 @@ pub(crate) fn mouse_button_down() -> bool {
     // 65 ms, and a quick click can go down and up between two looks: reading only the "held" bit
     // missed it, so a click outside Search never closed it (B-42). Read every button each time so
     // each one's "since last check" bit is consumed.
+    // Only the watcher's once-per-pass sample may call this: every call clears the "since last
+    // check" bits. Others read `mouse_button_held_this_pass` (B-131).
     unsafe {
         let mut any = false;
+        let mut held = false;
         for vk in [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON] {
             let state = GetAsyncKeyState(vk.0 as i32) as u16;
             any |= state & 0x8001 != 0;
+            held |= state & 0x8000 != 0;
         }
+        BUTTON_HELD_THIS_PASS.store(held, std::sync::atomic::Ordering::Relaxed);
         any
     }
 }
@@ -1786,6 +2154,32 @@ pub(crate) struct SearchGuardInput {
     pub bar_focused: bool,
     pub pointer_inside: bool,
     pub click_outside: bool,
+}
+
+/// Whether a click at `at` (physical px) is outside a Top Bar flyout: not on the flyout's window
+/// and not on one of the bar's controls (`rects`, CSS px in the bar's window; the empty parts of
+/// the bar pass clicks through to the app behind, so a click there is outside). Pure.
+pub(crate) fn search_click_outside(
+    at: Option<(i32, i32)>,
+    flyout: Option<(i32, i32, i32, i32)>,
+    bar: Option<(i32, i32, i32, i32)>,
+    scale: f64,
+    rects: &[crate::app::topbar_hit::Rect],
+) -> bool {
+    let Some((x, y)) = at else { return false };
+    if let Some((l, t, w, h)) = flyout {
+        if x >= l && x < l + w && y >= t && y < t + h {
+            return false;
+        }
+    }
+    if let Some((l, t, w, h)) = bar {
+        let on_bar = x >= l && x < l + w && y >= t && y < t + h;
+        let scale = if scale > 0.0 { scale } else { 1.0 };
+        if on_bar && !crate::app::topbar_hit::is_through(rects, (x - l) as f64 / scale, (y - t) as f64 / scale) {
+            return false;
+        }
+    }
+    true
 }
 
 /// True when the open Top Bar search should close: a click outside the bar and palette, or
@@ -1818,6 +2212,22 @@ mod search_guard_tests {
     use std::time::{Duration, Instant};
 
     #[test]
+    fn empty_bar_is_outside_but_its_controls_and_the_flyout_are_inside() {
+        let bar = Some((0, 0, 3840, 64)); // 2x scale: 1920 x 32 CSS px
+        let rects = vec![(1700.0, 4.0, 24.0, 24.0)]; // a Quick Settings button, CSS px
+        let flyout = Some((3000, 64, 800, 900));
+        assert!(search_click_outside(Some((800, 20)), flyout, bar, 2.0, &rects), "empty part of the bar");
+        assert!(!search_click_outside(Some((3420, 30)), flyout, bar, 2.0, &rects), "the button that toggles it");
+        assert!(!search_click_outside(Some((3200, 500)), flyout, bar, 2.0, &rects), "inside the flyout");
+        assert!(search_click_outside(Some((1000, 1000)), flyout, bar, 2.0, &rects), "on an app below");
+        // Another monitor, left of the primary one.
+        assert!(search_click_outside(Some((-900, 400)), flyout, bar, 2.0, &rects));
+        assert!(!search_click_outside(None, flyout, bar, 2.0, &rects), "no click position");
+        // Before the bar has reported its controls nothing on it passes through, so nothing on it is outside.
+        assert!(!search_click_outside(Some((800, 20)), flyout, bar, 2.0, &[]));
+    }
+
+    #[test]
     fn focused_or_hovered_search_stays_open() {
         let t0 = Instant::now();
         let mut s = None;
@@ -1836,6 +2246,50 @@ mod search_guard_tests {
         assert!(search_should_close(idle, &mut s, t0 + Duration::from_millis(1300)));
         let mut s2 = None;
         assert!(search_should_close(SearchGuardInput { bar_focused: true, click_outside: true, ..Default::default() }, &mut s2, t0));
+    }
+}
+
+#[cfg(test)]
+mod launcher_click_tests {
+    use super::*;
+
+    #[test]
+    fn the_show_time_decides_not_the_pass_that_noticed_it() {
+        // Shown 450 ms ago, but a slow pass only noticed it 120 ms ago: a click outside closes it.
+        assert!(launcher_click_may_close(Some(450), Some(120)));
+        // The click that opened it (just shown) never closes it, however the watcher timed it.
+        assert!(!launcher_click_may_close(Some(50), Some(900)));
+        // Shown some other way: the watcher's own sighting is the fallback.
+        assert!(launcher_click_may_close(None, Some(LAUNCHER_SETTLE_MS)));
+        assert!(!launcher_click_may_close(None, Some(LAUNCHER_SETTLE_MS - 1)));
+        assert!(!launcher_click_may_close(None, None));
+    }
+
+    #[test]
+    fn the_foreground_moving_away_is_the_launchers_blur() {
+        let (l, before, other) = (Some(10), Some(20), Some(30));
+        // Still on the window that was in front when it opened (focus refused): stays.
+        assert!(!launcher_lost_foreground(before, l, before));
+        // The Launcher has the focus: stays.
+        assert!(!launcher_lost_foreground(l, l, l));
+        // Something else came forward (a click on the desktop, another app): closes.
+        assert!(launcher_lost_foreground(other, l, before));
+        assert!(launcher_lost_foreground(before, l, l));
+        // Nothing known: never closes on a guess.
+        assert!(!launcher_lost_foreground(None, l, before));
+        assert!(!launcher_lost_foreground(other, None, before));
+        assert!(!launcher_lost_foreground(other, l, None));
+    }
+
+    #[test]
+    fn popout_auto_close_does_not_read_the_buttons_again() {
+        // Every GetAsyncKeyState call clears "pressed since the last check": only the pass's own
+        // sample may make it, or a click is lost to the next pass's click-outside rules.
+        let src = include_str!("watcher.rs");
+        let f = &src[src.find("fn popout_may_auto_close").unwrap()..];
+        let f = &f[..f.find("\n}").unwrap()];
+        assert!(!f.contains("mouse_button_down()"), "popout_may_auto_close must not sample the buttons");
+        assert_eq!(src.matches(&["let clicked = mouse_button_down", "();"].concat()).count(), 1);
     }
 }
 

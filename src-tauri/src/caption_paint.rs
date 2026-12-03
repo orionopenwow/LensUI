@@ -263,46 +263,220 @@ fn luma(c: u32) -> u32 {
 /// (a window stacked in front must never decide the colour). Each owned row takes the median of
 /// its pixels (title text and antialiasing are outliers); rows that are not owned copy the nearest
 /// owned row; with no owned row at all every row gets `fallback`.
+#[allow(dead_code)] // the parity tool's single-strip read (tools/parity/caption/cli.rs)
 pub fn row_backgrounds(block: &[u32], cols: usize, rows: usize, owned: &[bool], fallback: u32) -> Vec<u32> {
-    let mut out: Vec<Option<u32>> = vec![None; rows];
-    if cols > 0 && block.len() >= cols * rows {
-        for y in 0..rows {
-            if !owned.get(y).copied().unwrap_or(false) {
-                continue;
+    let medians: Vec<Option<u32>> = (0..rows)
+        .map(|y| if owned.get(y).copied().unwrap_or(false) { row_median(block, cols, y, 0, cols) } else { None })
+        .collect();
+    fill_rows(&medians, fallback)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Calibrated colour sampling.
+//
+// The overlay hides what is under it, so its colour has to be read somewhere else: a strip of the
+// title bar beside it. That strip is not always plain title bar. Apps put buttons, search boxes,
+// account pictures, tabs and title text right next to the caption buttons, and a strip that
+// lands on one paints the whole overlay in that element's colour (a green "update" pill turned
+// the dots' box olive on a dark title bar). So the engine now:
+//
+// 1. reads the area under the overlay itself whenever the overlay is hidden (a new window, and
+//    after every maximise, snap or resize): the native buttons sit on the title bar's own colour,
+//    and the row median ignores their thin glyphs. That is the truth for every row;
+// 2. calibrates: for each row it picks the nearest of several candidate strips beside the overlay
+//    whose colour matches that truth (`calibrate`);
+// 3. while the overlay shows, follows the title bar through those strips only (`follow`). A real
+//    caption change (activation fade, theme switch, Mica moving with the wallpaper) moves most
+//    rows together; a change on a minority of rows is app content moving into a strip (a hover,
+//    longer title text), so those rows drop their strip instead of taking its colour. Rows with
+//    no clean strip move by the average change of the rows that have one.
+// ---------------------------------------------------------------------------------------------
+
+/// Largest per-channel difference at which two title-bar colours count as the same.
+pub const MATCH_TOL: u32 = 3;
+/// How many candidate strips beside the overlay are tried, nearest first.
+pub const MAX_CANDIDATES: i32 = 10;
+
+/// Whether two 0x00RRGGBB colours are the same within `tol` per channel.
+pub fn close_rgb(a: u32, b: u32, tol: u32) -> bool {
+    (0..3).all(|k| {
+        let sh = k * 8;
+        (((a >> sh) & 0xFF) as i32 - ((b >> sh) & 0xFF) as i32).unsigned_abs() <= tol
+    })
+}
+
+/// Median colour (by luma) of row `y` of a block `block_w` wide over columns `[x0, x0 + cols)`.
+pub fn row_median(block: &[u32], block_w: usize, y: usize, x0: usize, cols: usize) -> Option<u32> {
+    if cols == 0 || x0 + cols > block_w || block.len() < (y + 1) * block_w {
+        return None;
+    }
+    let mut row: Vec<u32> = block[y * block_w + x0..y * block_w + x0 + cols].iter().map(|c| c & 0x00FF_FFFF).collect();
+    row.sort_by_key(|c| luma(*c));
+    Some(row[row.len() / 2])
+}
+
+/// Where the candidate strips sit: for an overlay `w` wide with `room` px of the window's title bar
+/// beside it (on its outer side), the number of strips and each strip's distance from the overlay
+/// (the strip covers `[d, d + cols)` px out from the overlay's outer edge). Strips leave a few px at
+/// the window's far edge alone (its resize border and rounded corner).
+pub fn candidate_strips(w: i32, room: i32) -> Vec<i32> {
+    let (gap, cols) = sample_strip(w);
+    let usable = room - gap - (8.0 * scale_for(w)).round() as i32;
+    let n = (usable / cols).clamp(0, MAX_CANDIDATES);
+    (0..n).map(|i| gap + i * cols).collect()
+}
+
+/// For each overlay row, the nearest candidate strip whose colour is the truth on that row.
+/// `truth[y]` is the colour read under the overlay (`None` where another window covers it);
+/// `strip(y, i)` is candidate `i`'s colour on row `y` (`None` where the pixel is not the target's).
+/// Candidates are tried nearest first and `strip` is only asked until one matches, so a clean
+/// title bar costs one read per row.
+pub fn calibrate(truth: &[Option<u32>], n_cands: usize, mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<Option<u8>> {
+    truth
+        .iter()
+        .enumerate()
+        .map(|(y, t)| {
+            let t = (*t)?;
+            (0..n_cands).find(|&i| strip(y, i).is_some_and(|c| close_rgb(c, t, MATCH_TOL))).map(|i| i as u8)
+        })
+        .collect()
+}
+
+/// How far (per channel) a row read under the overlay may sit from its checked neighbours and still
+/// be believed when no strip beside the overlay confirms it. Gradients and Mica move a row or two
+/// at most; a frame caught mid-animation, the app's own content or a stale overlay is far off.
+pub const TRUTH_TOL: u32 = 6;
+
+/// Checks the read under the overlay before it is painted (the "light lines behind the dots"
+/// report). That read is only the title bar if the screen showed the title bar at that moment;
+/// a window still animating into a maximise or snap, an app repainting, or an overlay the screen
+/// had not dropped yet put other pixels there, and a row whose strip never matched kept that
+/// colour for good (`follow` has nothing to correct it with). So a row is believed when a strip
+/// beside the overlay matched it (`map[y]`), when no strip could be read on that row at all
+/// (`readable(y)` false: a window in front), or when it lies within [`TRUTH_TOL`] of the checked
+/// rows around it. Any other row takes the colour between its checked neighbours. With no row
+/// checked there is nothing to compare against, and the read is kept as it is.
+pub fn checked_truth(truth: &[Option<u32>], map: &[Option<u8>], mut readable: impl FnMut(usize) -> bool) -> Vec<Option<u32>> {
+    let ok: Vec<Option<u32>> = (0..truth.len()).map(|y| if map.get(y).copied().flatten().is_some() { truth[y] } else { None }).collect();
+    if ok.iter().all(Option::is_none) {
+        return truth.to_vec();
+    }
+    (0..truth.len())
+        .map(|y| {
+            let t = truth[y]?;
+            if ok[y].is_some() || !readable(y) {
+                return Some(t);
             }
-            let mut row: Vec<u32> = block[y * cols..(y + 1) * cols].iter().map(|c| c & 0x00FF_FFFF).collect();
-            row.sort_by_key(|c| luma(*c));
-            out[y] = Some(row[row.len() / 2]);
-        }
+            let above = (0..y).rev().find_map(|i| ok[i].map(|c| (i, c)));
+            let below = (y + 1..truth.len()).find_map(|i| ok[i].map(|c| (i, c)));
+            let expect = match (above, below) {
+                (Some((ya, ca)), Some((yb, cb))) => {
+                    let f = (y - ya) as f32 / (yb - ya) as f32;
+                    let mix = |sh: u32| {
+                        let (a, b) = (((ca >> sh) & 0xFF) as f32, ((cb >> sh) & 0xFF) as f32);
+                        ((a + (b - a) * f).round() as u32) << sh
+                    };
+                    mix(16) | mix(8) | mix(0)
+                }
+                (Some((_, c)), None) | (None, Some((_, c))) => c,
+                (None, None) => return Some(t),
+            };
+            Some(if close_rgb(t, expect, TRUTH_TOL) { t } else { expect })
+        })
+        .collect()
+}
+
+/// Fills rows without a colour from the nearest row that has one (`fallback` when none has).
+pub fn fill_rows(rows: &[Option<u32>], fallback: u32) -> Vec<u32> {
+    if rows.iter().all(Option::is_none) {
+        return vec![fallback & 0x00FF_FFFF; rows.len()];
     }
-    if out.iter().all(Option::is_none) {
-        return vec![fallback & 0x00FF_FFFF; rows];
-    }
-    let mut filled = vec![0u32; rows];
-    for y in 0..rows {
-        filled[y] = match out[y] {
-            Some(c) => c,
-            None => {
-                let mut best = None;
-                for d in 1..rows {
-                    if y >= d {
-                        if let Some(c) = out[y - d] {
-                            best = Some(c);
-                            break;
-                        }
-                    }
-                    if y + d < rows {
-                        if let Some(c) = out[y + d] {
-                            best = Some(c);
-                            break;
-                        }
+    (0..rows.len())
+        .map(|y| {
+            if let Some(c) = rows[y] {
+                return c;
+            }
+            for d in 1..rows.len() {
+                if y >= d {
+                    if let Some(c) = rows[y - d] {
+                        return c;
                     }
                 }
-                best.unwrap_or(fallback & 0x00FF_FFFF)
+                if let Some(Some(c)) = rows.get(y + d) {
+                    return *c;
+                }
             }
-        };
+            fallback & 0x00FF_FFFF
+        })
+        .collect()
+}
+
+fn shift_rgb(c: u32, d: [i32; 3]) -> u32 {
+    let ch = |sh: u32, dv: i32| ((((c >> sh) & 0xFF) as i32 + dv).clamp(0, 255) as u32) << sh;
+    ch(16, d[0]) | ch(8, d[1]) | ch(0, d[2])
+}
+
+/// One live read while the overlay shows. `prev` is what the overlay paints now (one colour per
+/// row), `map` the calibration from [`calibrate`] (updated: rows whose strip turned out to be app
+/// content lose it), `strip(y, i)` as in `calibrate`. Returns the new colour per row.
+pub fn follow(prev: &[u32], map: &mut [Option<u8>], mut strip: impl FnMut(usize, usize) -> Option<u32>) -> Vec<u32> {
+    let n = prev.len().min(map.len());
+    // (row, colour now) for every calibrated row whose strip is readable now.
+    let mut read: Vec<(usize, u32)> = Vec::new();
+    for y in 0..n {
+        if let Some(i) = map[y] {
+            if let Some(c) = strip(y, i as usize) {
+                read.push((y, c & 0x00FF_FFFF));
+            }
+        }
     }
-    filled
+    let mut out = prev.to_vec();
+    if read.is_empty() {
+        return out;
+    }
+    let changed: Vec<&(usize, u32)> = read.iter().filter(|(y, c)| !close_rgb(*c, prev[*y], MATCH_TOL)).collect();
+    if changed.is_empty() {
+        // Small drifts inside the tolerance are still taken, so gradients stay exact.
+        for &(y, c) in &read {
+            out[y] = c;
+        }
+        return out;
+    }
+    if changed.len() * 2 >= read.len() {
+        // Most rows moved together: the title bar itself changed. Rows without a clean strip
+        // follow by the average change of the rows that have one.
+        let mut sum = [0i64; 3];
+        for &(y, c) in &read {
+            let p = prev[y];
+            for (k, sh) in [16u32, 8, 0].iter().enumerate() {
+                sum[k] += ((c >> sh) & 0xFF) as i64 - ((p >> sh) & 0xFF) as i64;
+            }
+        }
+        let cnt = read.len() as i64;
+        let avg = [(sum[0] / cnt) as i32, (sum[1] / cnt) as i32, (sum[2] / cnt) as i32];
+        let mut has = vec![false; n];
+        for &(y, c) in &read {
+            out[y] = c;
+            has[y] = true;
+        }
+        for y in 0..n {
+            if !has[y] {
+                out[y] = shift_rgb(prev[y], avg);
+            }
+        }
+    } else {
+        // A few rows changed on their own: app content moved into their strip. Keep their colour
+        // and stop reading that strip for them.
+        for &&(y, _) in &changed {
+            map[y] = None;
+        }
+        for &(y, c) in &read {
+            if map[y].is_some() {
+                out[y] = c;
+            }
+        }
+    }
+    out
 }
 
 /// The overlay's premultiplied BGRA pixels (top-down), `w` × `h`. `row_rgb` has one colour per row
@@ -318,20 +492,37 @@ pub fn render(w: i32, h: i32, row_rgb: &[u32], hovered: bool, order: u8, corner_
 /// edge faces right. The order always reads left to right as configured.
 #[allow(clippy::too_many_arguments)]
 pub fn render_with(w: i32, h: i32, row_rgb: &[u32], hovered: bool, order: u8, corner_r: f32, style: u8, side: u8) -> Vec<u8> {
+    render_padded(w, 0, h, row_rgb, hovered, order, corner_r, style, side)
+}
+
+/// [`render_with`] for an overlay widened by `pad` px of plain title bar on its outer side (left
+/// of the buttons on the right, right of them on the left). Some apps' native buttons are wider
+/// than Windows' standard three 46 px buttons (an extra help or pin button, wider touch buttons);
+/// the overlay then covers them all, while the dots keep their size and place: everything is
+/// laid out from `w` (the standard width at the window's scale), never from the padded width.
+#[allow(clippy::too_many_arguments)]
+pub fn render_padded(w: i32, pad: i32, h: i32, row_rgb: &[u32], hovered: bool, order: u8, corner_r: f32, style: u8, side: u8) -> Vec<u8> {
     let ids = slot_buttons(order);
+    let pad = pad.max(0);
     if side == SIDE_LEFT {
-        let mut px = paint(w, h, row_rgb, hovered, Some([ids[2], ids[1], ids[0]]), corner_r, style);
-        mirror_rows(&mut px, w.max(1), h.max(1));
+        let mut px = paint(w, pad, h, row_rgb, hovered, Some([ids[2], ids[1], ids[0]]), corner_r, style);
+        mirror_rows(&mut px, w.max(1) + pad, h.max(1));
         px
     } else {
-        paint(w, h, row_rgb, hovered, Some(ids), corner_r, style)
+        paint(w, pad, h, row_rgb, hovered, Some(ids), corner_r, style)
     }
 }
 
 /// The patch that hides the native buttons while Lens's own sit on the left: the title bar's
 /// colour on every row and nothing else, with the same corner and soft edge as the overlay.
+#[allow(dead_code)]
 pub fn render_cover(w: i32, h: i32, row_rgb: &[u32], corner_r: f32) -> Vec<u8> {
-    paint(w, h, row_rgb, false, None, corner_r, STYLE_CLASSIC)
+    render_cover_padded(w, 0, h, row_rgb, corner_r)
+}
+
+/// [`render_cover`] widened like [`render_padded`].
+pub fn render_cover_padded(w: i32, pad: i32, h: i32, row_rgb: &[u32], corner_r: f32) -> Vec<u8> {
+    paint(w, pad.max(0), h, row_rgb, false, None, corner_r, STYLE_CLASSIC)
 }
 
 fn mirror_rows(px: &mut [u8], w: i32, h: i32) {
@@ -347,18 +538,24 @@ fn mirror_rows(px: &mut [u8], w: i32, h: i32) {
     }
 }
 
-fn paint(w: i32, h: i32, row_rgb: &[u32], hovered: bool, ids: Option<[u8; 3]>, corner_r: f32, style: u8) -> Vec<u8> {
-    let w = w.max(1);
+/// Paints the right-side picture: `base` px of standard layout, preceded by `pad` px of plain
+/// title bar (the padded width is `base + pad`; every size comes from `base`).
+#[allow(clippy::too_many_arguments)]
+fn paint(base: i32, pad: i32, h: i32, row_rgb: &[u32], hovered: bool, ids: Option<[u8; 3]>, corner_r: f32, style: u8) -> Vec<u8> {
+    let base = base.max(1);
+    let w = base + pad.max(0);
     let h = h.max(1);
     let mut px = vec![0u8; (w * h * 4) as usize];
-    let s = scale_for(w);
+    let s = scale_for(base);
     let cy = (h as f32) * 0.5;
-    let (half_w, half_h) = button_half_extent(w, style);
+    let (half_w, half_h) = button_half_extent(base, style);
     // Hover glyphs keep their size relative to the button's smaller side.
-    let glyph_k = half_w.min(half_h) / button_radius(w).max(0.01);
+    let glyph_k = half_w.min(half_h) / button_radius(base).max(0.01);
     let opacity = style_opacity(style);
-    let centres = button_centres(w);
-    let feather = feather_px(w);
+    let off = (w - base) as f32;
+    let c0 = button_centres(base);
+    let centres = [c0[0] + off, c0[1] + off, c0[2] + off];
+    let feather = feather_px(base);
     let last = row_rgb.last().copied().unwrap_or(0x0018_181B);
 
     for y in 0..h {
@@ -456,6 +653,30 @@ pub fn slot_at_side(w: i32, x: i32, side: u8) -> usize {
         2 - slot_at(w, w - 1 - x)
     } else {
         slot_at(w, x)
+    }
+}
+
+/// [`slot_at_side`] for an overlay `total` px wide of which `pad` px is plain title bar on the
+/// outer side ([`render_padded`]). A click on the padding counts as the nearest button, as it did
+/// on the native button that sat there.
+pub fn slot_at_padded(total: i32, pad: i32, x: i32, side: u8) -> usize {
+    let pad = pad.clamp(0, total.max(1) - 1);
+    let base = total - pad;
+    if side == SIDE_LEFT {
+        slot_at_side(base, x.min(base - 1), side)
+    } else {
+        slot_at_side(base, (x - pad).max(0), side)
+    }
+}
+
+/// Splits the probed width of a window's native caption buttons into the overlay's standard
+/// width (`base_w`, from the window's scale) and the plain padding needed to cover the rest.
+/// A probe narrower than the standard width (or none) needs no padding; padding is capped so a
+/// misread can never stretch the overlay across a title bar.
+pub fn pad_for(base_w: i32, probed_w: Option<i32>) -> i32 {
+    match probed_w {
+        Some(pw) if pw > base_w => (pw - base_w).min(base_w),
+        _ => 0,
     }
 }
 
@@ -862,5 +1083,201 @@ mod tests {
         // A hung window (no answer) or a degenerate size.
         assert!(!left_side_is_free(|_, _| 0, 100, 100, 138, 31));
         assert!(!left_side_is_free(|_, _| HT_CAPTION, 100, 100, 4, 31));
+    }
+
+    // ---- Calibrated sampling (the "olive box on a dark title bar" report) ----
+
+    /// A simulated screen row band: the title bar is `bar` everywhere except an app element
+    /// (`elem`, e.g. a green pill) covering candidate strips `elem_cands` on rows `elem_rows`.
+    fn scene(bar: u32, elem: u32, elem_rows: std::ops::Range<usize>, elem_cands: std::ops::Range<usize>) -> impl Fn(usize, usize) -> Option<u32> {
+        move |y, i| Some(if elem_rows.contains(&y) && elem_cands.contains(&i) { elem } else { bar })
+    }
+
+    #[test]
+    fn calibration_skips_app_content_beside_the_buttons() {
+        let h = 31;
+        let bar = 0x181D25;
+        let truth = vec![Some(bar); h];
+        // A green pill right next to the buttons on rows 7..30, two strips wide.
+        let strip = scene(bar, 0x3A4E1A, 7..30, 0..2);
+        let map = calibrate(&truth, 6, &strip);
+        for y in 0..h {
+            let want = if (7..30).contains(&y) { 2 } else { 0 };
+            assert_eq!(map[y], Some(want), "row {y}");
+        }
+        // The old single-strip read paints those rows green; the calibrated read never does.
+        let rows = follow(&vec![bar; h], &mut map.clone(), &strip);
+        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+    }
+
+    #[test]
+    fn a_real_caption_change_is_followed_on_every_row() {
+        let h = 31;
+        let (active, inactive) = (0x202020, 0x2B2B2B);
+        let truth = vec![Some(active); h];
+        // Rows 7..30 have no clean strip at all (the element spans every candidate).
+        let mut map = calibrate(&truth, 4, scene(active, 0x3A4E1A, 7..30, 0..4));
+        assert!(map[7..30].iter().all(Option::is_none) && map[..7].iter().all(Option::is_some));
+        // Deactivation: the title bar fades to the inactive colour, the element stays.
+        let rows = follow(&vec![active; h], &mut map, scene(inactive, 0x3A4E1A, 7..30, 0..4));
+        assert!(rows.iter().all(|&c| c == inactive), "rows without a clean strip move with the rest: {rows:06X?}");
+    }
+
+    #[test]
+    fn content_moving_into_a_strip_is_not_taken_for_the_title_bar() {
+        let h = 31;
+        let bar = 0xF3F3F3;
+        let mut map = calibrate(&vec![Some(bar); h], 3, scene(bar, 0, 0..0, 0..0));
+        assert!(map.iter().all(|m| *m == Some(0)));
+        // A hover highlight appears in the nearest strip on rows 8..20 (a minority of rows).
+        let rows = follow(&vec![bar; h], &mut map, scene(bar, 0xDADADA, 8..20, 0..1));
+        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        assert!(map[8..20].iter().all(Option::is_none), "those rows stop reading that strip");
+        assert!(map[..8].iter().all(|m| *m == Some(0)));
+        // Later the window deactivates: every row still follows.
+        let rows = follow(&vec![bar; h], &mut map, scene(0xFAFAFA, 0xDADADA, 8..20, 0..1));
+        assert!(rows.iter().all(|&c| c == 0xFAFAFA), "{rows:06X?}");
+    }
+
+    #[test]
+    fn covered_rows_and_gradients() {
+        // A window in front covers the strip on one row: it moves with the rows that can be read.
+        let rows = follow(&[0x101010, 0x111111, 0x121212], &mut [Some(0), Some(0), Some(0)], |y, _| if y == 1 { None } else { Some(0x202020) });
+        assert_eq!(rows, vec![0x202020, 0x202020, 0x202020], "+15, the average change");
+        // While only a minority of rows can be read and none changed, the rest keep their colour.
+        let rows = follow(&[0x101010, 0x111111, 0x121212], &mut [Some(0), Some(0), Some(0)], |y, _| if y == 0 { Some(0x101010) } else { None });
+        assert_eq!(rows, vec![0x101010, 0x111111, 0x121212]);
+        // Drifts within the tolerance (a gradient settling) are taken exactly.
+        let rows = follow(&[0x101010, 0x111111], &mut [Some(0), Some(0)], |y, _| Some(if y == 0 { 0x111111 } else { 0x121212 }));
+        assert_eq!(rows, vec![0x111111, 0x121212]);
+        // Nothing calibrated: nothing to follow, the colours stay.
+        assert_eq!(follow(&[0xABCDEF], &mut [None], |_, _| Some(0)), vec![0xABCDEF]);
+    }
+
+    #[test]
+    fn a_read_under_the_overlay_that_is_not_the_title_bar_is_not_painted() {
+        // The reported screenshot: a plain dark-green title bar, but the read under the overlay
+        // caught other pixels (light lines on rows 3..15, the app's green content on rows 20..34).
+        let h = 34;
+        let bar = 0x162312;
+        let truth: Vec<Option<u32>> = (0..h)
+            .map(|y| {
+                Some(match y {
+                    4 | 8 | 9 => 0xD8E6D2,
+                    3 | 5..=7 | 10 | 13 | 14 => 0x7F8D79,
+                    20..=22 => 0x1C3611,
+                    23..=33 => 0x314827,
+                    _ => bar,
+                })
+            })
+            .collect();
+        let strip = scene(bar, 0, 0..0, 0..0);
+        let map = calibrate(&truth, 4, &strip);
+        let rows = fill_rows(&checked_truth(&truth, &map, |_| true), 0);
+        assert!(rows.iter().all(|&c| c == bar), "{rows:06X?}");
+        // And nothing is left for `follow` to never correct: later reads keep it plain.
+        let mut map = calibrate(&rows.iter().map(|&c| Some(c)).collect::<Vec<_>>(), 4, &strip);
+        assert!(map.iter().all(Option::is_some));
+        assert!(follow(&rows, &mut map, &strip).iter().all(|&c| c == bar));
+    }
+
+    #[test]
+    fn checked_truth_keeps_real_title_bars() {
+        let h = 31;
+        // App content beside the buttons on every candidate: the plain read under the buttons stays.
+        let bar = 0x202020;
+        let truth = vec![Some(bar); h];
+        let map = calibrate(&truth, 4, scene(bar, 0x3A4E1A, 7..30, 0..4));
+        assert_eq!(checked_truth(&truth, &map, |_| true), truth);
+        // A gradient whose middle rows have no clean strip: those rows keep their own colour.
+        let grad: Vec<Option<u32>> = (0..h as u32).map(|y| Some(0x10_10_10 + y * 0x01_01_01)).collect();
+        let map: Vec<Option<u8>> = (0..h).map(|y| if (8..24).contains(&y) { None } else { Some(0) }).collect();
+        assert_eq!(checked_truth(&grad, &map, |_| true), grad);
+        // A row no strip could be read on (a window in front beside the overlay) is believed.
+        let odd = {
+            let mut t = vec![Some(bar); 3];
+            t[1] = Some(0xFFFFFF);
+            t
+        };
+        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |y| y != 1), odd);
+        assert_eq!(checked_truth(&odd, &[Some(0), None, Some(0)], |_| true), vec![Some(bar); 3]);
+        // Rows another window covers under the overlay stay unknown; nothing checked keeps the read.
+        assert_eq!(checked_truth(&[Some(bar), None], &[Some(0), None], |_| true), vec![Some(bar), None]);
+        assert_eq!(checked_truth(&odd, &[None, None, None], |_| true), odd);
+    }
+
+    #[test]
+    fn rows_covered_under_the_overlay_take_the_nearest_truth() {
+        assert_eq!(fill_rows(&[None, Some(1), None, None, Some(4)], 9), vec![1, 1, 1, 4, 4]);
+        assert_eq!(fill_rows(&[None, None], 0xFF123456), vec![0x123456, 0x123456]);
+        assert!(close_rgb(0x101010, 0x131313, MATCH_TOL) && !close_rgb(0x101010, 0x141010, MATCH_TOL));
+    }
+
+    #[test]
+    fn candidate_strips_stay_inside_the_title_bar() {
+        for dpi in DPIS {
+            let (w, _) = overlay_size(dpi, BASE_H);
+            let (gap, cols) = sample_strip(w);
+            assert!(candidate_strips(w, 0).is_empty());
+            assert!(candidate_strips(w, gap + cols / 2).is_empty(), "no room, no strip");
+            let c = candidate_strips(w, 2000);
+            assert_eq!(c.len() as i32, MAX_CANDIDATES);
+            assert_eq!(c[0], gap);
+            for room in [40, 90, 300] {
+                for d in candidate_strips(w, room) {
+                    assert!(d >= gap && d + cols <= room, "dpi {dpi} room {room} strip at {d}");
+                }
+            }
+        }
+    }
+
+    // ---- Wide native buttons (a sliver of a native button showed beside the dots) ----
+
+    #[test]
+    fn padding_covers_wide_native_buttons_without_moving_the_dots() {
+        for dpi in [96u32, 144, 192] {
+            let (w, h) = overlay_size(dpi, BASE_H);
+            let pad = pad_for(w, Some(w + 46 * dpi as i32 / 96));
+            assert!(pad > 0);
+            let bg = 0x202020;
+            for side in SIDES {
+                let plain = render_with(w, h, &[bg], false, ORDER_YGR, 0.0, STYLE_CLASSIC, side);
+                let wide = render_padded(w, pad, h, &[bg], false, ORDER_YGR, 0.0, STYLE_CLASSIC, side);
+                let total = w + pad;
+                assert_eq!(wide.len(), (total * h * 4) as usize);
+                // The standard part is pixel-identical, except the soft edge, which moves out.
+                let feather = feather_px(w);
+                let off = if side == SIDE_LEFT { 0 } else { pad };
+                for y in 0..h {
+                    for x in 0..w {
+                        let as_right = if side == SIDE_LEFT { w - 1 - x } else { x };
+                        if as_right < feather {
+                            continue;
+                        }
+                        assert_eq!(at(&plain, w, x, y), at(&wide, total, x + off, y), "dpi {dpi} side {side} at {x},{y}");
+                    }
+                }
+                // The padding is plain title bar (soft edge at its outer end) and catches clicks.
+                for y in 0..h {
+                    for i in feather..pad {
+                        let x = if side == SIDE_LEFT { total - 1 - i } else { i };
+                        assert_eq!(at(&wide, total, x, y), (0x20, 0x20, 0x20, 255));
+                    }
+                }
+                assert!(wide.chunks(4).all(|p| p[3] >= MIN_HIT_ALPHA));
+                // Clicks: every button's centre lands on its slot; the padding on the nearest one.
+                for slot in 0..3 {
+                    let cx = centre_of_slot(w, slot, side) as i32 + off;
+                    assert_eq!(slot_at_padded(total, pad, cx, side), slot);
+                }
+                let (outer, outer_slot) = if side == SIDE_LEFT { (total - 1, 2) } else { (0, 0) };
+                assert_eq!(slot_at_padded(total, pad, outer, side), outer_slot);
+            }
+        }
+        assert_eq!(pad_for(138, None), 0);
+        assert_eq!(pad_for(138, Some(120)), 0);
+        assert_eq!(pad_for(138, Some(184)), 46);
+        assert_eq!(pad_for(138, Some(1000)), 138, "capped");
+        assert_eq!(render_padded(138, 0, 31, &[0x202020], true, ORDER_RYG, 8.0, STYLE_PILLS, SIDE_LEFT), render_with(138, 31, &[0x202020], true, ORDER_RYG, 8.0, STYLE_PILLS, SIDE_LEFT));
     }
 }

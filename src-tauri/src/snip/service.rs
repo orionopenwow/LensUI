@@ -81,6 +81,8 @@ pub struct Session {
     pub frame: Img,
     /// Top-left of the virtual desktop (physical px).
     pub origin: (i32, i32),
+    /// The display the overlay covers (physical px); the page only gets this part of `frame`.
+    pub view: Rect,
     pub monitors: Vec<Monitor>,
     pub windows: Vec<WindowInfo>,
     /// The app that was in front before the overlay opened.

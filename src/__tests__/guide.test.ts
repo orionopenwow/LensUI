@@ -70,11 +70,11 @@ describe("index", () => {
     expect(missing).toEqual([]);
   });
 
-  test("covers every theme pack, dock style, Playground scene and lesson", () => {
+  test("covers every theme pack, dock style and lesson (Playground scenes retired in 0.6)", () => {
     const kinds = (k: string) => fresh.entries.filter((e) => e.kind === k).length;
     expect(kinds("pack")).toBeGreaterThanOrEqual(18);
     expect(kinds("dock-style")).toBe(8);
-    expect(kinds("scene")).toBeGreaterThanOrEqual(8);
+    expect(kinds("scene")).toBe(0);
     expect(kinds("command")).toBeGreaterThanOrEqual(20);
     expect(kinds("lesson")).toBe(fresh.lessons.length);
   });
@@ -118,11 +118,11 @@ describe("search", () => {
 });
 
 describe("lessons", () => {
-  test("ships the 12 lessons, each parseable, unique and with real steps", () => {
-    expect(fresh.lessons.length).toBe(12);
+  test("ships the 13 lessons, each parseable, unique and with real steps", () => {
+    expect(fresh.lessons.length).toBe(13);
     const ids = new Set(fresh.lessons.map((l) => l.id));
-    expect(ids.size).toBe(12);
-    for (const id of ["first-five-minutes", "make-it-yours", "windows-like-a-pro", "living-desktop", "command-and-shelf", "right-click-everything", "voice-control", "browser-and-approvals", "ai-privacy", "undo-anything", "keyboard-map", "free-up-space"]) expect(ids.has(id)).toBe(true);
+    expect(ids.size).toBe(13);
+    for (const id of ["first-five-minutes", "make-it-yours", "windows-like-a-pro", "living-desktop", "command-and-shelf", "right-click-everything", "voice-control", "browser-and-approvals", "ai-privacy", "undo-anything", "keyboard-map", "free-up-space", "phone-and-gestures"]) expect(ids.has(id)).toBe(true);
     for (const l of fresh.lessons) {
       expect(l.steps.length).toBeGreaterThanOrEqual(3);
       for (const st of l.steps) expect(st.text.length).toBeGreaterThan(20);

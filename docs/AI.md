@@ -1,11 +1,12 @@
-# Lens Intelligence (AI core)
+# Lens Magic (AI core)
 
-Lens Intelligence is the AI layer behind the command palette, the dock assistant, "send to AI" actions from the desktop and browser, and the MCP server. It is **off by default**. Until the user turns it on, nothing touches the network.
+Lens Magic (docs/LENS_MAGIC.md) is the AI layer behind the command palette, the dock assistant, "send to AI" actions from the desktop and browser, and the MCP server. It is **off by default**. Until the user turns it on, nothing touches the network.
 
 - **Providers**
   - **Built-in offline assistant (`script`)**: a deterministic intent engine with no model and no network. It is also the mock provider for tests and CI.
   - **Local model (`local`)**: any OpenAI-compatible server on this PC (Ollama, LM Studio, llama.cpp).
   - **Claude (`claude`)**: the Anthropic Messages API, using the user's own key.
+  - **Other cloud AI (`cloud`)**: OpenAI, Google Gemini, OpenRouter, Groq or Mistral through their OpenAI-compatible APIs, using the user's own key for that service (`providers/cloud.rs`).
 - **Privacy**: `local_only` (the default), `ask_each_time` or `allow_cloud`.
 - **Tools**: an allowlist of Lens's own actions, each with a risk level (`low`, `confirm` or `blocked`). The in-app assistant and the MCP server share the same registry.
 
@@ -31,6 +32,13 @@ Payload fields are snake_case, exactly as written here. Command **arguments** fo
 | `ai_intent` | `{ text }` | `Intent \| null`. Instant and offline (script engine only) |
 | `ai_run_intent` | `{ intent: Intent }` | request id. Runs a parsed intent through the **same tool registry and risk gating**, with no model and no network: `low` tools run at once, `confirm` tools emit `tool-proposal` and wait for `ai_confirm_tool`, and results arrive as `tool-result`. The tool's message is then sent as a `delta`, followed by `done` (provider `"script"`). The intent is re-validated in the backend: `_tool` must name a registry tool, unknown arguments are dropped and arguments are schema-checked. Maths and conversions just echo their summary. It works while AI is off (like `ai_intent`), but not when `allow_tools` is false. Added for the surfaces package (PR #12) |
 | `ai_usage_log` *(extra)* | `{ limit?: number }` | the most recent usage-log lines (metadata only) |
+| `ai_cloud_presets` *(extra)* | – | `CloudPreset[] { id, label, default_model, key_url, has_key }`: the other cloud AIs and which keys are saved |
+| `claude_app_try` *(extra)* | `{ via: "app" \| "code" }` | `void`. Opens Claude for Windows (`claude://claude.ai/new?q=…`) or Claude Code (`claude-cli://open?q=…`) with a first question typed, to try the connection. Nothing is sent until the person presses Enter there |
+| `magic_get` / `magic_save` *(extra)* | – / `{ store }` | `MagicStore { version, routines, skills }` (sanitised; saving emits `lens://magic-updated`) |
+| `magic_reset` *(extra)* | – | `void`: deletes `%APPDATA%\LensUI\magic.json` |
+| `magic_skill_parse` / `magic_skill_markdown` *(extra)* | `{ text }` / `{ skill }` | a `Skill` read from SKILL.md-style Markdown (not saved) / the Markdown for one |
+| `magic_preview_steps` *(extra)* | `{ steps }` | `StepPreview[] { text, summary, tool, ok }`: what each routine step would do (runs nothing) |
+| `magic_run_routine` *(extra)* | `{ id }` | request id. Runs each step through the intent engine and the **same tool registry and risk gating** as `ai_run_intent`; one `done` at the end. Needs `allow_tools`, not AI on |
 
 ```ts
 ProviderInfo { id, kind: "off"|"script"|"local"|"claude", label, available, model, is_local, needs_key, has_key }
@@ -39,7 +47,7 @@ AiContext   { selection?, clipboard?, window_title?, app_name?, files?: string[]
 Intent      { action, args: { …flat; `_tool` = registry tool that would run it }, confidence, summary }
 ```
 
-`ai_status` always lists the providers in the order `off`, `script`, `local`, `claude`. `active` is `"off"` while AI is disabled. While enabled, `ai_status` probes the loopback ports to fill in the `local` row (about 0.5 s at most).
+`ai_status` always lists the providers in the order `off`, `script`, `local`, `claude`, `cloud`. The `cloud` row is the preset in `cloud_preset`; it is available when that preset's key is saved. `active` is `"off"` while AI is disabled. While enabled, `ai_status` probes the loopback ports to fill in the `local` row (about 0.5 s at most).
 
 `ai_ask` fails immediately (no request id) when:
 - AI is off;
@@ -79,7 +87,9 @@ AiConfig {
   local_model: "",             // "" = first chat model listed (embedding models skipped)
   local_allowed_hosts: [],     // non-loopback hosts the user trusts (count as cloud for privacy)
   system_prompt: "",           // the user's own extra instructions (≤ 2000 chars)
-  usage_log: true
+  usage_log: true,
+  cloud_preset: "openai",      // openai | gemini | openrouter | groq | mistral
+  cloud_model: ""              // "" = the preset's default model
 }
 ```
 
@@ -91,6 +101,7 @@ AiConfig {
 |---|---|---|
 | `script` | Intent engine plus calculator and unit converter. Commands become tool calls and maths is answered directly. Anything else gets a short "here's what I can do" reply that points to the local and Claude options. It streams in chunks like a real model, so the UI path is the same | On this PC |
 | `local` | OpenAI-compatible `POST {endpoint}/chat/completions` with SSE streaming and tool calls. Auto-detection probes `127.0.0.1:11434/api/tags` (Ollama), `:1234/v1/models` (LM Studio) and `:8080/v1/models` (llama.cpp) in parallel with a 450 ms timeout. If the model rejects `tools`, Lens retries once as plain chat | Loopback only, unless the host is listed in `local_allowed_hosts` (then it counts as cloud) |
+| `cloud` | OpenAI-compatible `POST {base}/chat/completions` with the preset's fixed HTTPS base URL (api.openai.com, generativelanguage.googleapis.com, openrouter.ai, api.groq.com, api.mistral.ai), the preset's own key as a bearer token, SSE streaming and tool calls (shares the `local` provider's code). Always counts as cloud | Cloud |
 | `claude` | Anthropic Messages API, `stream: true`, native tool use, `anthropic-version: 2023-06-01`. The key travels only in the `x-api-key` header, over HTTPS only. Redirects are never followed | Cloud |
 
 HTTP uses `reqwest` (blocking, rustls with ring), always on a plain OS thread and never on the async runtime. Tests swap in a `MockTransport`.

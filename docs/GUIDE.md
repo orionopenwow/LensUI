@@ -135,9 +135,8 @@ root:
 |---|---|
 | `dock` | `DockSurface.tsx` root |
 | `dock.search` | Dock search / Ask field |
-| `dock.sparkle` | Dock AI sparkle button |
 | `topbar` | `TopBarSurface.tsx` root |
-| `topbar.help` | New "?" button in the top bar: `onClick={() => void openGuide()}` |
+| `topbar.magic` | The Lens Magic orb on the top bar (replaced the "?" in 0.6); its flyout links to the Guide (docs/LENS_MAGIC.md) |
 | `palette` | `CommandPaletteSurface.tsx` input |
 | `command` | `src/command/CommandSurface.tsx` input |
 | `mini` | Mini root in `CommandSurface` when `layout === "mini"` |

@@ -64,3 +64,31 @@ both removed by Equalizer › Off and Remove all Lens changes. Credit only (COMB
 Its structure follows the widely described algorithm of Project Nayuki's QR Code generator (MIT
 License, Copyright (c) Project Nayuki). No file of that project is included. "QR Code" is a
 registered trademark of DENSO WAVE INCORPORATED.
+## MediaPipe Tasks Vision — bundled (camera gestures)
+
+- Source: <https://github.com/google-ai-edge/mediapipe> (`@mediapipe/tasks-vision` 1.2.3 and the
+  Hand Landmarker model `hand_landmarker.task`). Copyright Google LLC.
+- Licence: Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
+- Use: the JavaScript and WebAssembly runtime and the model are copied into the app at build time by
+  `tools/gestures/fetch-model.mjs` (model pinned by SHA-256) and run only on your PC, only while
+  camera gestures are on. Unmodified.
+
+## EasyList and EasyPrivacy — filter lists, downloaded at runtime
+
+- Source: <https://easylist.to/> (EasyList, EasyPrivacy). Authors: The EasyList authors.
+- Licence: dual-licensed, GNU GPL v3 or Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0).
+- Used for: "Lens blocks ads and trackers" in Lens Browser. Lens downloads the two lists at runtime
+  from easylist.to (weekly, through `src-tauri/src/browser/net.rs`), keeps them in
+  `%APPDATA%\LensUI\browser\filters\`, and reads them as data. **Lens does not ship, bundle or
+  modify the lists**; they stay the EasyList authors' work under their licence.
+- The matcher that reads them (`src-tauri/src/browser/blocklist/rules.rs`) is Lens's own MIT code,
+  written from the public filter syntax documentation. No code from uBlock Origin, Adblock Plus,
+  Brave's `adblock` crate or any other blocker was used.
+
+## Ardia — ideas only (learned from, nothing used)
+
+- Project: Ardia (ardia.dev), a Chromium browser for macOS. Licence: GPL-3.0.
+- Lens Browser's split view, Arc/Zen import of colours and splits, link rules, the agent command
+  line for the person's own Claude Code / Codex, published benchmarks with their method, and a
+  plain list of what the browser sends were **learned from Ardia's public description**. No code,
+  assets, text or designs were copied; Lens's versions are its own and MIT-licensed.

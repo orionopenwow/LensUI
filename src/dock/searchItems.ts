@@ -4,6 +4,7 @@
 // `focus` are the Dock's own actions.
 import type { InstalledApp, RunningWindow } from "../types/lens";
 import type { DockFilterTab, LauncherHomeData } from "./model";
+import { cleanWindowTitle, shortenFileName } from "./titles";
 
 /** A row on the home grid's "Recent files and windows" card. */
 export interface DockHomeRow {
@@ -13,6 +14,8 @@ export interface DockHomeRow {
   badge: string;
   iconUrl: string | null | undefined;
   isDir: boolean;
+  /** File or folder path, for its real Windows icon (src/icons/fileIcons.tsx). */
+  path?: string;
   run: () => void;
 }
 
@@ -24,6 +27,8 @@ export interface DockResultRow {
   badge: string;
   kind: "apps" | "files" | "folders" | "recent" | "action";
   iconUrl: string | null | undefined;
+  /** File, folder or app path, for its real Windows icon. */
+  path?: string;
   run: () => void;
 }
 
@@ -44,7 +49,7 @@ export function homeRows(s: DockSearchSources): DockHomeRow[] {
   return [
     ...s.windows.slice(0, 3).map((w) => ({
       id: `rr-w-${w.hwnd}`,
-      title: w.title || appName(w),
+      title: cleanWindowTitle(w.title, appName(w)) || appName(w),
       sub: `${appName(w)} · Window`,
       badge: w.isFocused ? "Active" : "Open",
       iconUrl: w.iconDataUrl as string | null | undefined,
@@ -53,11 +58,12 @@ export function homeRows(s: DockSearchSources): DockHomeRow[] {
     })),
     ...s.home.recentFiles.slice(0, 12).map((rf) => ({
       id: `rr-f-${rf.path}`,
-      title: rf.name,
+      title: rf.isDir ? rf.name : shortenFileName(rf.name),
       sub: `${rf.folderName || "Recent"} · ${rf.sizeLabel || (rf.ext ? rf.ext.toUpperCase() : "File")}`,
       badge: rf.ageLabel,
       iconUrl: null as string | null | undefined,
       isDir: Boolean(rf.isDir),
+      path: rf.path,
       run: () => s.open(rf.path),
     })),
   ].slice(0, 12);
@@ -68,7 +74,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
   return [
     ...s.windows.map((w) => ({
       id: `sw-${w.hwnd}`,
-      title: w.title,
+      title: cleanWindowTitle(w.title, appName(w), 96) || appName(w),
       subtitle: `${appName(w)} · Window`,
       badge: w.isFocused ? "Active" : "Open",
       kind: "recent" as const,
@@ -82,6 +88,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: "Folder",
       kind: "folders" as const,
       iconUrl: null as string | null | undefined,
+      path: f.path,
       run: () => s.open(f.path),
     })),
     ...s.home.recentFiles.map((rf) => ({
@@ -91,6 +98,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: rf.ageLabel,
       kind: rf.isDir ? ("folders" as const) : ("files" as const),
       iconUrl: null as string | null | undefined,
+      path: rf.path,
       run: () => s.open(rf.path),
     })),
     ...s.installedApps.map((a) => ({
@@ -100,6 +108,7 @@ export function browseRows(s: DockSearchSources): DockResultRow[] {
       badge: "App",
       kind: "apps" as const,
       iconUrl: null as string | null | undefined,
+      path: a.path,
       run: () => s.open(a.path),
     })),
   ];

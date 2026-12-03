@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronDown, ChevronsLeft, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, Pin, PinOff,
+  ChevronDown, ChevronsLeft, Columns2, ChevronsRight, ChevronRight, Copy, Folder as FolderIcon, FolderPlus, Loader2, Lock, LockOpen, MoonStar, PanelLeft, Pause, Pin, PinOff,
   Plus, Search, Settings, Volume2, VolumeX, X,
 } from "lucide-react";
 import { LensCloud } from "../presence/LensCloud";
@@ -9,6 +9,7 @@ import { DEFAULT_SIDEBAR, media as mediaCmd, SLEEP_SAVING_MB, type BrowserView, 
 import { avatar, hostOf, relTime, sidebarModel, tabLabel } from "./model";
 import { duplicateTabs, tabSections, type TabActionKind, type TabProposal } from "./tabAi";
 import { oops } from "./oops";
+import { useIcon } from "./icons";
 
 export interface ChatRef {
   id: string;
@@ -55,16 +56,26 @@ interface Props {
   findSignal?: number;
   /** Icon stack: the Lens menu is open over the page. */
   onPopover?(open: boolean): void;
+  /** A tab started (id) or stopped (null) being dragged: the page shows split drop zones. */
+  onDragTab?(id: string | null): void;
+  /** Lens home (prefs.home): Lens chat, shown in the sidebar under the app tiles. */
+  chat?: React.ReactNode;
 }
 
 export function Avatar({ url, title, size = 16 }: { url: string; title?: string; size?: number }) {
   const a = avatar(url, title);
+  // The real icon when the core has fetched one; the letter avatar otherwise.
+  const icon = useIcon(url);
+  if (icon) return <img className="lb-av is-icon" src={icon} width={size} height={size} alt="" aria-hidden draggable={false} />;
   return (
     <span className="lb-av" style={{ width: size, height: size, fontSize: Math.round(size * 0.62), background: `hsl(${a.hue} 46% 42%)` }} aria-hidden>
       {a.letter}
     </span>
   );
 }
+
+/** A tile's short name: "Lens Music" reads as "Music" under its icon. */
+const tileLabel = (t: string) => t.replace(/^Lens\s+/, "").replace(/\s*[·|–—-]\s.*$/, "");
 
 /** The small Lens cloud, still until its row is hovered. */
 function LensMark() {
@@ -88,6 +99,7 @@ function TabRow({ t, active, p, nested }: { t: Tab; active: boolean; p: RowProps
      
       tabIndex={0}
       draggable
+      style={{ "--lb-tab-hue": avatar(t.url, t.title).hue } as React.CSSProperties}
       className={`lb-tab${active ? " is-active" : ""}${sleeping ? " is-sleeping" : ""}${nested ? " is-nested" : ""}${t.audible && !t.muted ? " is-audible" : ""}`}
       onClick={() => p.onActivate(t.id)}
       onKeyDown={(e) => {
@@ -102,7 +114,9 @@ function TabRow({ t, active, p, nested }: { t: Tab; active: boolean; p: RowProps
         }
       }}
       onAuxClick={(e) => e.button === 1 && p.onClose(t.id)}
-      onDragStart={(e) => e.dataTransfer.setData("text/lens-tab", t.id)}
+      data-weight="light"
+      onDragStart={(e) => { e.dataTransfer.setData("text/lens-tab", t.id); p.onDragTab?.(t.id); }}
+      onDragEnd={() => p.onDragTab?.(null)}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         const id = e.dataTransfer.getData("text/lens-tab");
@@ -114,23 +128,24 @@ function TabRow({ t, active, p, nested }: { t: Tab; active: boolean; p: RowProps
         <>
           <span className="lb-tab-title">{label}</span>
           {t.badge === "approve" ? <span className="lb-pill">approve</span> : null}
+          {(p.view.state.splits ?? []).some((x) => x.left === t.id || x.right === t.id) ? <Columns2 size={12} className="lb-dim" aria-label="In split view" /> : null}
           {t.busy ? <span className="lb-dot is-amber" aria-label="Unsaved changes" /> : null}
           {/* Quiet details: only while the row is hovered or focused. */}
           {sleeping ? <MoonStar size={12} className="lb-dim lb-tab-quiet" aria-label="Sleeping" /> : null}
           {t.audible || t.muted ? (
-            <button className="lb-icon-btn sm lb-tab-quiet" aria-label={t.muted ? "Unmute tab" : "Mute tab"} onClick={(e) => { e.stopPropagation(); p.onMute(t.id, !t.muted); }}>
+            <button data-weight="medium" className="lb-icon-btn sm lb-tab-quiet" aria-label={t.muted ? "Unmute tab" : "Mute tab"} onClick={(e) => { e.stopPropagation(); p.onMute(t.id, !t.muted); }}>
               {t.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
             </button>
           ) : null}
-          <button className="lb-icon-btn sm lb-tab-act" aria-label={t.pinned ? "Unpin tab" : "Pin tab"} onClick={(e) => { e.stopPropagation(); p.arm(); p.onPin(t.id, !t.pinned); }}>
+          <button data-weight="medium" className="lb-icon-btn sm lb-tab-act" aria-label={t.pinned ? "Unpin tab" : "Pin tab"} onClick={(e) => { e.stopPropagation(); p.arm(); p.onPin(t.id, !t.pinned); }}>
             {t.pinned ? <PinOff size={12} /> : <Pin size={12} />}
           </button>
           {p.onDuplicate ? (
-            <button className="lb-icon-btn sm lb-tab-act" aria-label="Duplicate tab" onClick={(e) => { e.stopPropagation(); p.arm(); p.onDuplicate!(t.id); }}>
+            <button data-weight="medium" className="lb-icon-btn sm lb-tab-act" aria-label="Duplicate tab" onClick={(e) => { e.stopPropagation(); p.arm(); p.onDuplicate!(t.id); }}>
               <Copy size={12} />
             </button>
           ) : null}
-          <button className="lb-icon-btn sm lb-tab-x" aria-label="Close tab" onClick={(e) => { e.stopPropagation(); p.arm(); p.onClose(t.id); }}>
+          <button data-weight="medium" className="lb-icon-btn sm lb-tab-x" aria-label="Close tab" onClick={(e) => { e.stopPropagation(); p.arm(); p.onClose(t.id); }}>
             <X size={12} />
           </button>
         </>
@@ -158,12 +173,12 @@ function LensRow({ p, duplicates }: { p: RowProps; duplicates: number }) {
   return (
     <div className={`lb-lens${open || proposal ? " is-open" : ""}`}>
       {p.stack ? (
-        <button className="lb-stile lb-lens-tile" aria-label="Lens: tidy, group or summarise tabs" aria-expanded={open} aria-controls="lb-lens-actions" onClick={() => setOpen((o) => !o)}>
+        <button data-weight="medium" className="lb-stile lb-lens-tile" aria-label="Lens: tidy, group or summarise tabs" aria-expanded={open} aria-controls="lb-lens-actions" onClick={() => setOpen((o) => !o)}>
           <LensMark />
           {duplicates ? <span className="lb-stile-badge" aria-hidden>{duplicates}</span> : null}
         </button>
       ) : (
-        <button className="lb-lens-row" aria-expanded={open} aria-controls="lb-lens-actions" onClick={() => setOpen((o) => !o)}>
+        <button data-weight="light" className="lb-lens-row" aria-expanded={open} aria-controls="lb-lens-actions" onClick={() => setOpen((o) => !o)}>
           <LensMark />
           <span className="lb-lens-text">Lens</span>
           <span className="lb-lens-hint">{duplicates ? `${duplicates} duplicate${duplicates === 1 ? "" : "s"}` : "Tidy · group · ask"}</span>
@@ -171,10 +186,10 @@ function LensRow({ p, duplicates }: { p: RowProps; duplicates: number }) {
       )}
       {open && !proposal ? (
         <div className="lb-lens-actions" id="lb-lens-actions" role="menu" aria-label="Lens tab actions">
-          <button role="menuitem" onClick={() => pick("tidy")}>Tidy tabs <kbd className="lb-kbd">Ctrl Shift K</kbd></button>
-          <button role="menuitem" onClick={() => pick("duplicates")} disabled={!duplicates}>Close duplicates{duplicates ? ` (${duplicates})` : ""}</button>
-          <button role="menuitem" onClick={() => pick("group-site")}>Group by site</button>
-          {p.ai ? <button role="menuitem" onClick={() => pick("summarise")}>Summarise open tabs</button> : null}
+          <button data-weight="light" role="menuitem" onClick={() => pick("tidy")}>Tidy tabs <kbd className="lb-kbd">Ctrl Shift K</kbd></button>
+          <button data-weight="light" role="menuitem" onClick={() => pick("duplicates")} disabled={!duplicates}>Close duplicates{duplicates ? ` (${duplicates})` : ""}</button>
+          <button data-weight="light" role="menuitem" onClick={() => pick("group-site")}>Group by site</button>
+          {p.ai ? <button data-weight="light" role="menuitem" onClick={() => pick("summarise")}>Summarise open tabs</button> : null}
         </div>
       ) : null}
       {proposal ? (
@@ -192,8 +207,8 @@ function LensRow({ p, duplicates }: { p: RowProps; duplicates: number }) {
           </ul>
           <p className="lb-plan-note">Nothing changes until you apply. Closed tabs can be reopened with Ctrl Shift T.</p>
           <div className="lb-plan-actions">
-            <button className="lb-btn lb-btn-sm lb-btn-ghost" onClick={p.onCancelProposal}>Cancel</button>
-            <button ref={applyRef} className="lb-btn lb-btn-sm lb-btn-primary" onClick={p.onApplyProposal}>Apply</button>
+            <button data-weight="medium" className="lb-btn lb-btn-sm lb-btn-ghost" onClick={p.onCancelProposal}>Cancel</button>
+            <button data-weight="heavy" ref={applyRef} className="lb-btn lb-btn-sm lb-btn-primary" onClick={p.onApplyProposal}>Apply</button>
           </div>
         </div>
       ) : null}
@@ -205,6 +220,8 @@ export function Sidebar(props: Props) {
   const s = props.view.state;
   const prefs = props.prefs ?? DEFAULT_SIDEBAR;
   const stack = prefs.mode === "stack";
+  // Lens home: big app tiles at the top and Lens chat in the sidebar (Customise › Sidebar).
+  const home = !!prefs.home && !stack;
   const m = sidebarModel(s);
   const now = props.now ?? Date.now();
   // Reorders glide (FLIP): remember where every row is just before a change, then move each one
@@ -247,7 +264,7 @@ export function Sidebar(props: Props) {
     <nav className={`lb-side${stack ? " is-stack" : ""}`} aria-label="Tabs and spaces">
       <div className="lb-side-top">
         {stack ? null : (
-          <button className="lb-space-btn" aria-label={`Space: ${space?.name ?? "Space"}. Switch space`} onClick={() => {
+          <button data-weight="medium" className="lb-space-btn" aria-label={`Space: ${space?.name ?? "Space"}. Switch space`} onClick={() => {
             const i = s.spaces.findIndex((x) => x.id === s.activeSpace);
             p.onSpace(s.spaces[(i + 1) % s.spaces.length].id);
           }}>
@@ -257,20 +274,37 @@ export function Sidebar(props: Props) {
           </button>
         )}
         {stack ? null : (
-          <button className="lb-icon-btn lb-side-quiet" aria-label={space?.locked ? "Unlock space settings" : "Lock this space"} onClick={p.onLock}>
+          <button data-weight="medium" className="lb-icon-btn lb-side-quiet" aria-label={space?.locked ? "Unlock space settings" : "Lock this space"} onClick={p.onLock}>
             {space?.locked ? <Lock size={14} /> : <LockOpen size={14} />}
           </button>
         )}
         {props.onPrefs ? (
-          <button className="lb-icon-btn" aria-label={stack ? "Show tab titles" : "Show icons only"} aria-pressed={stack} onClick={() => props.onPrefs!({ mode: stack ? "full" : "stack" })}>
+          <button data-weight="medium" className="lb-icon-btn" aria-label={stack ? "Show tab titles" : "Show icons only"} aria-pressed={stack} onClick={() => props.onPrefs!({ mode: stack ? "full" : "stack" })}>
             {stack ? <ChevronsRight size={14} /> : <ChevronsLeft size={14} />}
           </button>
         ) : null}
-        {stack ? null : <button className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
+        {stack ? null : home ? (
+          <button data-weight="medium" className="lb-icon-btn lb-orb-btn" aria-label="Hide Lens sidebar" onClick={p.onCollapse}><span className="lb-orb"><LensCloud /></span></button>
+        ) : <button data-weight="medium" className="lb-icon-btn" aria-label="Hide sidebar" onClick={p.onCollapse}><PanelLeft size={16} /></button>}
       </div>
 
-      {stack ? (
-        <button className="lb-stile" aria-label="Find a tab (Ctrl Shift A)" onClick={() => props.onPrefs?.({ mode: "full" })}>
+      {home ? (
+        <div className="lb-htiles" aria-label="Apps and pinned">
+          {m.pinned.map((t) => (
+            <button data-weight="medium" key={t.id} className={`lb-htile${t.id === s.activeTab ? " is-active" : ""}`} aria-current={t.id === s.activeTab ? "page" : undefined} data-tile={t.url} onClick={() => p.onActivate(t.id)} onAuxClick={(e) => e.button === 1 && p.onPin(t.id, false)}>
+              <span className="lb-htile-ic"><Avatar url={t.url} title={t.title} size={26} /></span>
+              <span className="lb-htile-l">{tileLabel(tabLabel(t))}</span>
+            </button>
+          ))}
+          {pins.map((b) => (
+            <button data-weight="medium" key={b.id} className="lb-htile" data-tile={b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
+              <span className="lb-htile-ic"><Avatar url={b.url} title={b.title} size={26} /></span>
+              <span className="lb-htile-l">{tileLabel(b.title || hostOf(b.url))}</span>
+            </button>
+          ))}
+        </div>
+      ) : stack ? (
+        <button data-weight="medium" className="lb-stile" aria-label="Find a tab (Ctrl Shift A)" onClick={() => props.onPrefs?.({ mode: "full" })}>
           <Search size={15} />
         </button>
       ) : (
@@ -291,14 +325,14 @@ export function Sidebar(props: Props) {
               if (e.key === "ArrowDown") { e.preventDefault(); listRef.current?.querySelector<HTMLElement>(".lb-tab")?.focus(); }
             }}
           />
-          {find ? <button className="lb-icon-btn sm" aria-label="Clear" onClick={() => setFind("")}><X size={12} /></button> : <kbd className="lb-kbd">Ctrl Shift A</kbd>}
+          {find ? <button data-weight="medium" className="lb-icon-btn sm" aria-label="Clear" onClick={() => setFind("")}><X size={12} /></button> : <kbd className="lb-kbd">Ctrl Shift A</kbd>}
         </label>
       )}
 
-      {m.pinned.length || pins.length ? (
+      {!home && (m.pinned.length || pins.length) ? (
         <div className="lb-stiles" aria-label="Pinned">
           {m.pinned.filter(match).map((t) => (
-            <button
+            <button data-weight="medium"
               key={t.id}
               className={`lb-stile${t.id === s.activeTab ? " is-active" : ""}`}
               aria-label={`Pinned: ${tabLabel(t)}`}
@@ -311,14 +345,14 @@ export function Sidebar(props: Props) {
             </button>
           ))}
           {pins.map((b) => (
-            <button key={b.id} className="lb-stile is-bookmark" aria-label={b.title || b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
+            <button data-weight="medium" key={b.id} className="lb-stile is-bookmark" aria-label={b.title || b.url} onClick={(e) => p.onOpenUrl(b.url, e.ctrlKey || e.metaKey)} onAuxClick={(e) => e.button === 1 && p.onOpenUrl(b.url, true)}>
               <Avatar url={b.url} title={b.title} size={18} />
             </button>
           ))}
         </div>
       ) : null}
 
-      <LensRow p={p} duplicates={duplicates} />
+      {home ? null : <LensRow p={p} duplicates={duplicates} />}
 
       <div className="lb-scroll" ref={listRef} role="tablist" aria-orientation="vertical" aria-label="Open tabs">
         <div className="lb-tabs-zone" onDragOver={(e) => e.preventDefault()} onDrop={dropLoose}>
@@ -330,7 +364,7 @@ export function Sidebar(props: Props) {
             </div>
           ))}
           {q && !sections.some((x) => x.tabs.length) && !foldersShown.length ? <p className="lb-find-none">No tab matches “{find}”.</p> : null}
-          <button className={stack ? "lb-stile lb-new-tab" : "lb-new-tab"} aria-label="New tab" onClick={p.onNewTab}>
+          <button data-weight="medium" className={stack ? "lb-stile lb-new-tab" : "lb-new-tab"} aria-label="New tab" onClick={p.onNewTab}>
             <Plus size={14} />
             {stack ? null : <span>New tab</span>}
           </button>
@@ -353,7 +387,7 @@ export function Sidebar(props: Props) {
                   if (id) { e.stopPropagation(); arm(); props.onDrop(id, null, folder.id); }
                 }}
               >
-                <button
+                <button data-weight="light"
                   className={stack ? "lb-stile lb-folder-head" : "lb-folder-head"}
                   aria-expanded={open}
                   aria-label={stack ? `Folder ${folder.name}, ${tabs.length} tabs` : undefined}
@@ -374,23 +408,23 @@ export function Sidebar(props: Props) {
             );
           })}
           {stack ? null : (
-            <button className="lb-folder-add" onClick={props.onNewFolder}>
+            <button data-weight="medium" className="lb-folder-add" onClick={props.onNewFolder}>
               <FolderPlus size={13} />
               <span>New folder</span>
             </button>
           )}
         </div>
 
-        {prefs.showChats && props.chats.length && !stack ? (
+        {prefs.showChats && props.chats.length && !stack && !home ? (
           <div className="lb-chats">
-            <button className="lb-folder-head lb-chats-head" aria-expanded={chatsOpen} onClick={() => setChatsOpen((o) => !o)}>
+            <button data-weight="light" className="lb-folder-head lb-chats-head" aria-expanded={chatsOpen} onClick={() => setChatsOpen((o) => !o)}>
               {chatsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
               <span className="lb-folder-name">Chats</span>
               <span className="lb-mono lb-dim lb-push">{props.chats.length}</span>
             </button>
             {chatsOpen
               ? props.chats.map((c) => (
-                  <button key={c.id} className={`lb-chat${c.id === props.activeChat ? " is-active" : ""}`} onClick={() => props.onChat(c.id)}>
+                  <button data-weight="light" key={c.id} className={`lb-chat${c.id === props.activeChat ? " is-active" : ""}`} onClick={() => props.onChat(c.id)}>
                     <span className="lb-tab-title">{c.title}</span>
                     <span className="lb-mono lb-dim">{relTime(c.at, props.now)}</span>
                   </button>
@@ -400,30 +434,32 @@ export function Sidebar(props: Props) {
         ) : null}
       </div>
 
+      {home && props.chat ? <div className="lb-side-chat" aria-label="Lens chat">{props.chat}</div> : null}
+
       {prefs.showMedia && props.media && !stack ? (
         <div className="lb-mini-player" aria-label="Playing">
           <Avatar url={props.media.url} title={props.media.title} size={16} />
           <span className="lb-tab-title">{props.media.title}</span>
-          <button className="lb-icon-btn sm" aria-label="Play or pause" onClick={() => void mediaCmd(props.media!.id, "toggle").catch(oops("play or pause"))}><Pause size={12} /></button>
-          <button className="lb-icon-btn sm" aria-label={props.media.muted ? "Unmute" : "Mute"} onClick={() => props.onMute(props.media!.id, !props.media!.muted)}>{props.media.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}</button>
+          <button data-weight="medium" className="lb-icon-btn sm" aria-label="Play or pause" onClick={() => void mediaCmd(props.media!.id, "toggle").catch(oops("play or pause"))}><Pause size={12} /></button>
+          <button data-weight="medium" className="lb-icon-btn sm" aria-label={props.media.muted ? "Unmute" : "Mute"} onClick={() => props.onMute(props.media!.id, !props.media!.muted)}>{props.media.muted ? <VolumeX size={12} /> : <Volume2 size={12} />}</button>
         </div>
       ) : null}
 
       <div className="lb-side-foot">
         {prefs.showSpaces && !stack && s.spaces.length > 1
           ? s.spaces.map((sp) => (
-              <button key={sp.id} className={`lb-space-pick${sp.id === s.activeSpace ? " is-active" : ""}`} aria-label={`Space: ${sp.name}`} aria-pressed={sp.id === s.activeSpace} onClick={() => p.onSpace(sp.id)}>
+              <button data-weight="light" key={sp.id} className={`lb-space-pick${sp.id === s.activeSpace ? " is-active" : ""}`} aria-label={`Space: ${sp.name}`} aria-pressed={sp.id === s.activeSpace} onClick={() => p.onSpace(sp.id)}>
                 {sp.name.slice(0, 1).toUpperCase()}
               </button>
             ))
           : null}
-        {prefs.showSpaces && !stack ? <button className="lb-icon-btn sm" aria-label="New space" onClick={p.onNewSpace}><Plus size={13} /></button> : null}
+        {prefs.showSpaces && !stack ? <button data-weight="medium" className="lb-icon-btn sm" aria-label="New space" onClick={p.onNewSpace}><Plus size={13} /></button> : null}
         {stack ? null : (
           <span className="lb-mono lb-dim lb-sleep-stat">
             {props.view.live.length} awake{props.sleeping ? ` · ${props.sleeping} asleep · ~${(props.sleeping * SLEEP_SAVING_MB / 1000).toFixed(1)} GB saved` : ""}
           </span>
         )}
-        {p.onSettings ? <button className="lb-icon-btn sm lb-push" aria-label="Browser settings" onClick={p.onSettings}><Settings size={14} /></button> : null}
+        {p.onSettings ? <button data-weight="medium" className="lb-icon-btn sm lb-push" aria-label="Browser settings" onClick={p.onSettings}><Settings size={14} /></button> : null}
       </div>
     </nav>
   );

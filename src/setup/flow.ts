@@ -7,10 +7,13 @@
 //     the choices you made, through the one settings writer.
 //   * Skip (any page, any time) writes only the "seen" markers, so it doesn't come back for this
 //     version. Defaults stay: the floating Dock and the default theme.
-import type { LensConfig } from "../types/lens";
+import type { LensConfig, PinnedApp } from "../types/lens";
 import { applyFeaturedLook, FEATURED_LOOKS } from "../themes/featured";
 import { packById } from "../themes/packs";
 import { DOCK_STYLES, withDock } from "../dock/styles";
+import { DOCK_EDGES, withDockEdge, withDockFinish, dockFinishLabel } from "../dock/finishes";
+
+const dockEdgeLabelOf = (id: string) => DOCK_EDGES.find((e) => e.id === id)?.label ?? id;
 import { WHATS_NEW, type WhatsNewRelease } from "./whatsNew";
 
 export type SetupReason = "first" | "update" | "forced";
@@ -56,7 +59,7 @@ export function whatsNewSince(seen: string, current: string, releases: WhatsNewR
 
 // --- Optional extras ------------------------------------------------------------------------
 
-export type ExtraId = "runOnStartup" | "hideNativeTaskbar" | "ambientBackdrop" | "livePreviews" | "tester";
+export type ExtraId = "runOnStartup" | "hideNativeTaskbar" | "livePreviews" | "tester";
 
 export interface Extra {
   id: ExtraId;
@@ -89,14 +92,6 @@ export const EXTRAS: Extra[] = [
     where: "Settings › Dock & Bar",
   },
   {
-    id: "ambientBackdrop",
-    label: "Animated backdrop",
-    desc: "A very slow, faint motion behind your desktop icons in your theme's colours.",
-    windows: "Your Windows wallpaper is never changed.",
-    since: "0.3.0",
-    where: "Settings › Appearance › Wallpaper",
-  },
-  {
     id: "tester",
     label: "Tester mode",
     desc: "Shows the build badge and a hotkey to mark a moment for a bug report.",
@@ -115,8 +110,8 @@ export const FIND_LATER: { label: string; desc: string; where: string }[] = [
   },
   {
     label: "Voice transcription",
-    desc: "Off until its downloads are pinned to checked versions.",
-    where: "Settings › AI & Command",
+    desc: "One click downloads checked versions of whisper.cpp and a model (about 150 MB), then works offline.",
+    where: "Settings › Lens Magic",
   },
 ];
 
@@ -131,8 +126,6 @@ export function extraIsOn(config: LensConfig, id: ExtraId): boolean {
       return !!config.dock.livePreviews;
     case "tester":
       return !!config.tester?.enabled;
-    case "ambientBackdrop":
-      return false;
   }
 }
 
@@ -152,6 +145,15 @@ export interface SetupChoices {
   dockStyle?: string;
   /** Screen edge; undefined = keep. */
   dockEdge?: "bottom" | "top" | "left" | "right";
+  /** Dock finish (what it's made of, src/dock/finishes.ts); undefined = keep. */
+  dockFinish?: string;
+  /** Dock rim (dock.edge: chamfer, pillow …; "none"); undefined = keep. Not the screen edge. */
+  dockRim?: string;
+  /** Which displays the Dock and Top Bar use (func.targetMonitor): "cursor" = every display,
+   *  "primary" = the main one; undefined = keep. */
+  monitor?: "cursor" | "primary";
+  /** Top Bar choices; each undefined part is kept. */
+  topBar?: Partial<Pick<LensConfig["topBar"], "enabled" | "floating" | "autoHide" | "showMediaControls">>;
   /** Featured look id; undefined = keep. */
   look?: string;
   /** "auto" switches between a light and a dark look by time of day. */
@@ -159,7 +161,22 @@ export interface SetupChoices {
   /** Custom accent "#rrggbb", or "windows" to follow Windows; undefined = keep. */
   accent?: string;
   extras: Partial<Record<ExtraId, boolean>>;
+  /** Lens's own apps to pin to the Dock (src/coreapps/registry.ts pinEntry); ones already pinned are skipped. */
+  pins?: PinnedApp[];
+  /** Put a Lens Apps button on the Dock (STORE_PIN). */
+  pinStore?: boolean;
+  /** Turn on desktop widgets (magicWaves.desktopWidgets); undefined = keep. */
+  widgets?: boolean;
+  /** Live wallpaper scene id (WALLPAPER_CHOICES); undefined = keep. Written to the wallpaper
+   *  settings by the setup window at Finish, not to the config (see withWallpaperScene). */
+  wallpaper?: string;
 }
+
+/** Every Magic flag off: the base when a config has no magicWaves yet (mirrors MAGIC_DEFAULTS). */
+const MAGIC_OFF = { dashboard: false, widgets: false, mouse: false, mouseHoldMs: 400, startButton: false, shelfNotes: false, studioV2: false, learn: false, desktopWidgets: false };
+
+/** The Dock pin that opens Lens Apps (launch_app_cmd knows "lens-surface:apps"). */
+export const STORE_PIN: PinnedApp = { id: "lens-apps", name: "Lens Apps", path: "lens-surface:apps", iconHint: null };
 
 export const NO_CHOICES: SetupChoices = { extras: {} };
 
@@ -218,11 +235,24 @@ export function applyChoices(base: LensConfig, choices: SetupChoices, version: s
     next = withDock({ ...next, dock: { ...next.dock, iconSize: info?.recommendedIconSize ?? next.dock.iconSize } }, { style: choices.dockStyle });
   }
   if (choices.dockEdge) next = { ...next, dock: { ...next.dock, position: choices.dockEdge } };
+  if (choices.dockFinish) next = withDockFinish(next, choices.dockFinish);
+  if (choices.dockRim) next = withDockEdge(next, choices.dockRim);
+  if (choices.monitor) next = { ...next, func: { ...next.func, targetMonitor: choices.monitor } };
+  if (choices.topBar) {
+    const tb = Object.fromEntries(Object.entries(choices.topBar).filter(([, v]) => v !== undefined));
+    if (Object.keys(tb).length) next = { ...next, topBar: { ...next.topBar, ...tb } };
+  }
   const x = choices.extras;
   if (x.runOnStartup !== undefined) next = { ...next, func: { ...next.func, runOnStartup: x.runOnStartup } };
   if (x.hideNativeTaskbar !== undefined) next = { ...next, func: { ...next.func, hideNativeTaskbar: x.hideNativeTaskbar } };
   if (x.livePreviews !== undefined) next = { ...next, dock: { ...next.dock, livePreviews: x.livePreviews } };
   if (x.tester !== undefined) next = { ...next, tester: { ...next.tester, enabled: x.tester } };
+  const have = new Set((next.dock.pinnedApps ?? []).map((p) => p.path));
+  const wanted = [...(choices.pinStore ? [STORE_PIN] : []), ...(choices.pins ?? [])];
+  const add = wanted.filter((p) => !have.has(p.path) && (have.add(p.path), true));
+  if (add.length) next = { ...next, dock: { ...next.dock, pinnedApps: [...(next.dock.pinnedApps ?? []), ...add] } };
+  // Desktop widgets' switch (magicWaves.desktopWidgets); the other Magic flags stay as they are.
+  if (choices.widgets !== undefined) next = { ...next, magicWaves: { ...MAGIC_OFF, ...next.magicWaves, desktopWidgets: choices.widgets } };
   return markSeen(next, version);
 }
 
@@ -232,11 +262,22 @@ export function describeChoices(choices: SetupChoices, lookLabel: (id: string) =
   if (choices.look) out.push(`Theme: ${lookLabel(choices.look)}${choices.scheme === "auto" ? " (light by day, dark at night)" : ""}`);
   if (choices.accent) out.push(`Accent: ${choices.accent === "windows" ? "follows Windows" : choices.accent}`);
   if (choices.dockStyle) out.push(`Dock: ${dockLabel(choices.dockStyle)}`);
-  if (choices.dockEdge) out.push(`Dock edge: ${choices.dockEdge}`);
+  if (choices.dockEdge) out.push(`Dock position: ${choices.dockEdge}`);
+  if (choices.dockFinish) out.push(`Dock finish: ${dockFinishLabel(choices.dockFinish)}`);
+  if (choices.dockRim) out.push(`Dock edge: ${dockEdgeLabelOf(choices.dockRim)}`);
+  if (choices.monitor) out.push(`Dock and Top Bar: ${choices.monitor === "cursor" ? "every display" : "main display only"}`);
+  if (choices.topBar?.enabled !== undefined) out.push(`Top Bar: ${choices.topBar.enabled ? "on" : "off"}`);
+  if (choices.topBar?.floating !== undefined) out.push(`Top Bar style: ${choices.topBar.floating ? "floating" : "full width"}`);
+  if (choices.topBar?.autoHide !== undefined) out.push(`Top Bar: ${choices.topBar.autoHide === "never" ? "always shown" : choices.topBar.autoHide === "always" ? "hides until you reach the top" : "hides when a window covers it"}`);
+  if (choices.topBar?.showMediaControls !== undefined) out.push(`Music controls on the Top Bar: ${choices.topBar.showMediaControls ? "on" : "off"}`);
   for (const e of EXTRAS) {
     const v = choices.extras[e.id];
     if (v !== undefined) out.push(`${e.label}: ${v ? "on" : "off"}`);
   }
+  if (choices.wallpaper) out.push(`Live wallpaper: ${WALLPAPER_CHOICES.find((w) => w.id === choices.wallpaper)?.label ?? choices.wallpaper}`);
+  if (choices.pinStore) out.push("Lens Apps on the Dock: on");
+  if (choices.widgets !== undefined) out.push(`Desktop widgets: ${choices.widgets ? "on" : "off"}`);
+  if (choices.pins?.length) out.push(`Pin to the Dock: ${choices.pins.map((p) => p.name).join(", ")}`);
   return out;
 }
 
@@ -316,4 +357,187 @@ export function suggestFromDesktop(d: DesktopColours, looks: { id: string; accen
   // Only take a coloured look when it is really close; otherwise the scheme's neutral default
   // with the desktop's accent on it is the better match.
   return { scheme, look: bestD <= 40 ? best : fallback, accent };
+}
+
+// ── Pages ─────────────────────────────────────────────────────────────────────────────────────
+// First launch is one sweep: set up (colours, then "Make your desktop": Dock, finish, position,
+// wallpaper, Top Bar and widgets on one live preview) and a hands-on tour of everything
+// else, where every page is something to try rather than read. "Quick setup" on Welcome keeps only
+// the pages that make choices. After an update: What's new, new extras, Done.
+
+export type SetupPage =
+  | "welcome"
+  | "whatsnew"
+  | "colour"
+  | "desktop"
+  | "topbar"
+  | "store"
+  | "browser"
+  | "magic"
+  | "music"
+  | "apps"
+  | "ai"
+  | "extras"
+  | "done";
+
+/** Pages that only show and let you try (they change nothing); Quick setup leaves them out. */
+export const TOUR_PAGES: readonly SetupPage[] = ["topbar", "browser", "magic", "music", "ai"];
+
+export const FULL_FIRST_RUN: readonly SetupPage[] = [
+  "welcome",
+  "colour",
+  "desktop",
+  "topbar",
+  "store",
+  "browser",
+  "magic",
+  "music",
+  "apps",
+  "ai",
+  "extras",
+  "done",
+];
+
+/** The pages to show, in order. */
+export function pagesFor(reason: SetupReason, opts: { tour: boolean; notes: number; extras: number }): SetupPage[] {
+  if (reason === "first") return FULL_FIRST_RUN.filter((p) => opts.tour || !TOUR_PAGES.includes(p));
+  const p: SetupPage[] = [];
+  if (opts.notes) p.push("whatsnew");
+  if (opts.extras) p.push("extras");
+  p.push("done");
+  return p;
+}
+
+// ── Live wallpaper ────────────────────────────────────────────────────────────────────────────
+// The wallpaper page shows Backdrop Lab looks running for real (docs/BACKDROP_LAB.md; in 0.6
+// Backdrop Lab is the one animated desktop, docs/plans/backdrops-0.6.md). They draw behind the
+// desktop icons in Lens's own wallpaper window; the Windows wallpaper itself is never changed, and
+// turning the wallpaper off in Settings brings it back.
+
+export interface WallpaperChoice {
+  /** Backdrop Lab preset id. */
+  id: string;
+  label: string;
+  blurb: string;
+}
+
+/** The scene every choice plays in (Backdrop Lab as the live wallpaper). */
+export const BACKDROP_SCENE = "backdrop";
+
+/** Backdrop Lab looks offered here, calm and colourful first. All of them are in Backdrop Lab. */
+export const WALLPAPER_CHOICES: readonly WallpaperChoice[] = [
+  { id: "lens-nebula", label: "Lens Nebula", blurb: "A slow violet nebula, Lens's own." },
+  { id: "nature-polar-curtain", label: "Polar Curtain", blurb: "Green curtains of light on a dark sky." },
+  { id: "nature-moon-sea", label: "Moon Sea", blurb: "A moonlit sea that barely moves." },
+  { id: "soft-lagoon", label: "Lagoon", blurb: "Soft teal currents." },
+  { id: "nature-afternoon-wall", label: "Afternoon Wall", blurb: "Warm sun on a wall, late in the day." },
+  { id: "light-gallery-beam", label: "Gallery Beam", blurb: "A beam of light in a dark room." },
+  { id: "pattern-midnight-tiles", label: "Midnight Tiles", blurb: "Deep blue tiles catching the light." },
+  { id: "glass-night-drive", label: "Night Drive", blurb: "City light streaking past glass." },
+];
+
+/** Minimal shape of the wallpaper settings this needs (src/surfaces/wallpaperTypes.ts). */
+export interface SceneSettingsLike {
+  enabled: boolean;
+  scene: string;
+  interactive: boolean;
+  sceneOptions?: unknown;
+}
+
+/** The wallpaper settings showing Backdrop Lab with `preset` (pure; the rest stay as they are). */
+export function withWallpaperScene<T extends SceneSettingsLike>(s: T, preset: string): T {
+  const all = (s.sceneOptions && typeof s.sceneOptions === "object" ? s.sceneOptions : {}) as Record<string, Record<string, unknown>>;
+  const backdrop = { ...(all[BACKDROP_SCENE] ?? {}), preset, followTheme: false };
+  return { ...s, enabled: true, scene: BACKDROP_SCENE, interactive: false, sceneOptions: { ...all, [BACKDROP_SCENE]: backdrop } };
+}
+
+// ── What's new highlights ─────────────────────────────────────────────────────────────────────
+// The update page leads with big cards for what was added, each with a picture word, and keeps
+// the rest (changed, fixed, security) one click away, so new things are what people notice.
+
+export type HighlightKind = "dock" | "music" | "browser" | "apps" | "theme" | "setup" | "widgets" | "search" | "power" | "magic" | "ai" | "desktop" | "update" | "spark";
+
+const KIND_WORDS: [HighlightKind, RegExp][] = [
+  ["music", /\b(music|spotify|song|lyrics|playing)\b/i],
+  ["browser", /\bbrowser\b/i],
+  ["apps", /\blens apps\b|\bapps?\b.*\b(store|get)\b/i],
+  ["setup", /\bsetup|onboarding|welcome\b/i],
+  ["theme", /\b(theme|look|colou?r|accent|wallpaper)s?\b/i],
+  ["widgets", /\bwidgets?\b/i],
+  ["update", /\bupdates?\b/i],
+  ["power", /\b(sleep|restart|shut ?down|power)\b/i],
+  ["search", /\bsearch\b/i],
+  ["magic", /\bmagic\b/i],
+  ["ai", /\b(ai|claude|agent|command)\b/i],
+  ["desktop", /\bdesktop\b/i],
+  ["dock", /\b(dock|taskbar|window)s?\b/i],
+];
+
+export function highlightKind(text: string): HighlightKind {
+  for (const [k, re] of KIND_WORDS) if (re.test(text)) return k;
+  return "spark";
+}
+
+export interface WhatsNewView {
+  /** Up to six added items, shown as cards. */
+  highlights: { text: string; detail: string; kind: HighlightKind; version: string }[];
+  /** Everything else, by section, newest release first. */
+  rest: { title: string; items: string[] }[];
+  /** How many items the releases hold in all. */
+  total: number;
+}
+
+/** Splits release notes into highlight cards (Added) and the rest. */
+export function whatsNewView(releases: WhatsNewRelease[], maxHighlights = 6): WhatsNewView {
+  const highlights: WhatsNewView["highlights"] = [];
+  const rest = new Map<string, string[]>();
+  let total = 0;
+  for (const r of releases) {
+    for (const s of r.sections) {
+      total += s.items.length;
+      const added = /^(added|new)$/i.test(s.title.trim());
+      s.items.forEach((it, i) => {
+        if (added && highlights.length < maxHighlights) highlights.push({ text: it, detail: s.details?.[i] ?? "", kind: highlightKind(it), version: r.version });
+        else rest.set(s.title, [...(rest.get(s.title) ?? []), it]);
+      });
+    }
+  }
+  return { highlights, rest: [...rest].map(([title, items]) => ({ title, items })), total };
+}
+
+// ── Search demo ───────────────────────────────────────────────────────────────────────────────
+
+/** A tiny sum for the search demo ("12*3" → 36): numbers, + - * / and brackets, no eval. */
+export function quickSum(q: string): string | null {
+  if (!/^[\d\s+\-*/().]+$/.test(q) || !/\d\s*[+\-*/]\s*[\d(]/.test(q)) return null;
+  const toks = q.match(/\d+(?:\.\d+)?|[+\-*/()]/g) ?? [];
+  let i = 0;
+  const atom = (): number => {
+    const t = toks[i++];
+    if (t === "(") {
+      const v = expr();
+      if (toks[i++] !== ")") throw new Error("bracket");
+      return v;
+    }
+    if (t === "-") return -atom();
+    const n = Number(t);
+    if (!Number.isFinite(n)) throw new Error("number");
+    return n;
+  };
+  const term = (): number => {
+    let v = atom();
+    while (toks[i] === "*" || toks[i] === "/") v = toks[i++] === "*" ? v * atom() : v / atom();
+    return v;
+  };
+  const expr = (): number => {
+    let v = term();
+    while (toks[i] === "+" || toks[i] === "-") v = toks[i++] === "+" ? v + term() : v - term();
+    return v;
+  };
+  try {
+    const v = expr();
+    return i === toks.length && Number.isFinite(v) ? String(Math.round(v * 1e6) / 1e6) : null;
+  } catch {
+    return null;
+  }
 }

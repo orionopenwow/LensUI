@@ -1,4 +1,6 @@
-// The Lens Snip window: selection → studio, plus scrolling capture and recording hand-offs.
+// The Lens Snip window. Since B-151 the selection is a native overlay (src-tauri/src/snip/
+// overlay_win.rs) and this window is only the editor that opens after a snip, sized to the snip by
+// Lens; the WebView selection below stays for the parity screenshots and older hand-offs.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Analysis, SessionInfo, SnipInfo, SnipSettings } from "./api";
 import {
@@ -7,7 +9,7 @@ import {
 } from "./api";
 import { Select, type SelectMode, type Selection } from "./Select";
 import { Studio } from "./Studio";
-import { physicalToCss, type Rect } from "./geom";
+import type { Rect } from "./geom";
 import { aiStatus } from "../ai/client";
 import type { AiStatus } from "../ai/contract";
 import { failLine, logFail, quiet, retryOnce } from "../failsafe/calls";
@@ -25,6 +27,8 @@ export const Overlay: React.FC = () => {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [ai, setAi] = useState<AiStatus | null>(null);
   const lastSession = useRef<SessionInfo | null>(null);
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
 
   const close = useCallback(() => {
     setPhase({ kind: "idle" });
@@ -33,25 +37,19 @@ export const Overlay: React.FC = () => {
     void retryOnce(() => snipClose(), "Snip", "close the snip window");
   }, []);
 
-  const studioArea = useCallback((screen: Rect | null, session: SessionInfo | null): Rect => {
-    // Centre the studio on the monitor that holds most of the snip.
-    const dpr = window.devicePixelRatio || 1;
-    const origin = session ? { x: session.origin.x, y: session.origin.y } : { x: 0, y: 0 };
-    const mons = session?.monitors ?? [];
-    const mon = screen ? mons.find((m) => screen.x + screen.w / 2 >= m.rect.x && screen.x + screen.w / 2 < m.rect.x + m.rect.w && screen.y + screen.h / 2 >= m.rect.y && screen.y + screen.h / 2 < m.rect.y + m.rect.h) : mons.find((m) => m.primary);
-    if (!mon) return { x: 24, y: 24, w: window.innerWidth - 48, h: window.innerHeight - 48 };
-    const c = physicalToCss(mon.rect, origin, dpr);
-    return { x: c.x + 32, y: c.y + 32, w: c.w - 64, h: c.h - 64 };
+  // The editor is the whole window (Lens sizes the window to the snip).
+  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const openStudio = useCallback(
-    (info: SnipInfo, session: SessionInfo | null, mask: { x: number; y: number }[] | null = null) => {
-      setAnalysis(null);
-      setPhase({ kind: "studio", info, area: studioArea(info.screenRect, session), mask });
-      snipAnalyze(info.id).then(setAnalysis).catch((e) => setAnalysis({ ocr: null, suggestions: [], error: String(e) }));
-    },
-    [studioArea]
-  );
+  const openStudio = useCallback((info: SnipInfo, _session: SessionInfo | null, mask: { x: number; y: number }[] | null = null) => {
+    setAnalysis(null);
+    setPhase({ kind: "studio", info, area: { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }, mask });
+    snipAnalyze(info.id).then(setAnalysis).catch((e) => setAnalysis({ ocr: null, suggestions: [], error: String(e) }));
+  }, []);
 
   const begin = useCallback(async () => {
     const [s, st] = await Promise.all([snipSession(), snipStatus().catch(() => null)]); // settings fall back to the last ones
@@ -60,19 +58,33 @@ export const Overlay: React.FC = () => {
     if (s) {
       lastSession.current = s;
       setPhase({ kind: "select", session: s });
+      return true;
     }
+    return false;
   }, []);
 
   useEffect(() => {
     // The page may load after the backend emitted; ask for anything we missed.
+    // A page with nothing to show must never stay up: the window is on top of everything and
+    // takes every click, which looks like a frozen PC. The page only loads once the window is
+    // shown, so no session here means the snip already ended.
+    const startOrClose = () =>
+      begin()
+        .then((ok) => {
+          if (!ok && phaseRef.current.kind === "idle") close();
+        })
+        .catch((e) => {
+          logFail("Snip", "start the snip")(e);
+          close();
+        });
     snipTakePending()
       .then((p) => {
         if (p) openStudio(p, null);
-        else void begin().catch(logFail("Snip", "start the snip"));
+        else startOrClose();
       })
-      .catch(() => void begin().catch(logFail("Snip", "start the snip")));
+      .catch(startOrClose);
     const uns = [
-      on(EVT.begin, () => void begin().catch(logFail("Snip", "start the snip"))),
+      on(EVT.begin, startOrClose),
       on<SnipInfo>(EVT.studio, (info) => {
         void snipTakePending().catch(quiet); // only clears the backend's "pending" slot
         snipStatus().then((s) => setSettings(s.settings)).catch(quiet); // keeps the last settings
@@ -109,6 +121,20 @@ export const Overlay: React.FC = () => {
       setPhase({ kind: "error", message: String(e) });
     }
   };
+
+  // Esc always gets out, also while the overlay is still empty or busy (Select and Studio
+  // handle their own keys).
+  useEffect(() => {
+    if (phase.kind === "select" || phase.kind === "studio") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase.kind, close]);
 
   useEffect(() => {
     if (phase.kind === "error") {
@@ -150,7 +176,8 @@ export const Overlay: React.FC = () => {
           info={phase.info}
           settings={settings}
           ai={ai}
-          area={phase.area}
+          area={{ x: 0, y: 0, w: size.w, h: size.h }}
+          fill
           analysis={analysis}
           mask={phase.mask}
           onClose={close}
