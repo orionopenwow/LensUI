@@ -109,4 +109,14 @@ Every day also gets a quick pass over HN front page, GitHub Trending and the X s
 
 | Source | Last useful | Hits (30 days) | Reachable? | Note |
 |---|---|---|---|---|
-| (filled in by runs) | | | | |
+| GitHub search API (`search/repositories`, topic and `repo:` queries) | 2026-12-03 | 1 run · ~14 queries, ~30 projects verified | Yes | Combinator scan. Scheduled runs can't call `repos/<o>/<r>/…` (LICENSE, releases, advisories) or `/advisories` for repos outside LensUI; licences come from GitHub's detection in search results |
+| GitHub per-repo REST (`repos/<o>/<r>`, `/releases`, `/security-advisories`) | — | 0 | No (scheduled run scoped to LensUI) | Needs the repos added to the task, or read releases from the web instead |
+| newreleases.io and linuxcompatible.org (release mirrors) | 2026-12-03 | 4 (Zen 1.24b–1.25b) | Yes | Good stand-in for GitHub releases; secondary source, check against the project's own notes when possible |
+| linuxsecurity.com (distro advisories) | 2026-12-03 | 1 (OBS/FFmpeg rebuild) | Yes | Shows upstream CVEs in bundled libraries |
+| obsproject.com blog | 2026-12-03 | 1 | Yes | Primary release notes |
+| github.com releases pages via web fetch | 2026-12-03 | 1 (Playnite 10.63) | Yes | Page omits the year on recent tags |
+| piunikaweb.com | 2026-12-03 | 1 (Arc shutdown, alternatives) | Yes | News, secondary |
+| readless.app (vendor blog) | 2026-12-03 | 1 (Windows RSS readers) | Yes | Vendor-written; weak signal |
+| WebSearch `site:x.com` | 2026-12-03 | 0 | Partly (returns no x.com posts) | Results drift to aggregators; X demand unverified this run |
+| WebSearch `site:reddit.com` | 2026-12-03 | 0 direct threads | Partly | Returned articles about Reddit threads, not threads; demand inferred from news |
+| WebSearch `site:news.ycombinator.com` | 2026-12-03 | 0 | Partly | Returned index pages only |
