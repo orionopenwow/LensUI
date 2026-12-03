@@ -69,6 +69,7 @@ Use web search with `site:reddit.com/r/<sub>` plus recent terms. If fetching is 
 | GitHub Trending | `https://github.com/trending?since=daily` and by language (Rust, TypeScript, C#, C++) | Fast-rising repos (combinator leads) |
 | GitHub search API | `search/repositories?q=topic:windows-customization+pushed:>DATE&sort=stars` (also `topic:dock`, `topic:tiling-window-manager`, `topic:mcp-server`, `topic:local-llm`, `topic:screenshot`, `topic:launcher`) | Rising projects by topic |
 | GitHub issue search for competitors | `gh api -X GET search/issues -f q='repo:ShareX/ShareX is:issue created:>DATE' ` (also greenshot/greenshot, flameshot-org/flameshot, microsoft/PowerToys) | Fresh, countable demand and regression signals when Reddit and X return nothing (added 2026-11-27: it carried the whole Snip-day social section) |
+| Release mirrors (Releasebot, newreleases.io) | web search `<app> release notes` | Dated release notes for apps whose own pages block fetches (added 2026-12-03: Zen 1.25b came only from these); newreleases.io dates are relative, so confirm against the GitHub tag date |
 | Mastodon (fosstodon.org) | `https://fosstodon.org/tags/opensource`, `/tags/rust` | Open-source maintainers' announcements |
 | Bluesky | web search `site:bsky.app <terms>` | Design and dev community chatter |
 | YouTube | search "windows 11 customization 2026", "best windows apps"; channels that review Windows tools | What reaches non-developers; which features demo well |
@@ -85,6 +86,8 @@ Use web search with `site:reddit.com/r/<sub>` plus recent terms. If fetching is 
 | Security | GitHub advisories for Tauri, WebView2, reqwest and every crate in `src-tauri/Cargo.toml`; RustSec |
 
 ## 6. News (background and confirmation, not primary evidence)
+
+- Windows IT Pro blog monthly "Windows news you can use" (techcommunity.microsoft.com): Microsoft's own roundup of what reached the release channel each month (added 2026-12-03).
 
 Windows Central, Neowin, XDA Developers, The Verge (Windows and AI), gHacks, BetaNews, WindowsForum, Ars Technica, 9to5Mac (for Mac ideas that Windows lacks), Tom's Hardware (performance).
 
@@ -110,20 +113,26 @@ Every day also gets a quick pass over HN front page, GitHub Trending and the X s
 
 | Source | Last useful | Hits (30 days) | Reachable? | Note |
 |---|---|---|---|---|
-| GitHub issue search (competitor repos) | 2026-11-27 | 1 | Yes (public search API) | ShareX 22 regression wave, Greenshot #1792, Flameshot #5064 |
+| GitHub issue search (competitor repos) | 2026-12-03 | 2 | Yes (public search API) | 3 Dec: PowerToys #52429, Nilesoft #858/#859, Seelen #2046/#2048, windhawk-mods, Zen 1.25b issues. Carried the social section again |
 | ShareX releases (GitHub) | 2026-11-27 | 1 | Partly: the releases endpoint was refused for this session; news sites (tutkit, AlternativeTo) covered it | 22.4 HDR tone mapping |
-| ElevenForum | 2026-11-27 | 1 | Partly (some thread fetches fail) | ShareX user feedback, PowerToys 0.102 notes |
+| ElevenForum | 2026-11-27 | 1 | Partly (some thread fetches fail) | ShareX user feedback, PowerToys 0.102 notes; 3 Dec PowerToys 0.103.3151 post was undated |
 | CleanShot X changelog | 2026-11-27 | 1 | Yes | 5.0.3/5.0.4 |
-| RustSec advisories index | 2026-11-27 | 3 | Yes | url RUSTSEC-2026-0592; chrono; rustls |
+| RustSec advisories index | 2026-12-03 | 4 | Yes | 46 advisories 20 Nov–2 Dec; none in Lens's lock |
 | Microsoft support KB pages | 2026-11-27 | 2 | Yes | KB5132265, KB5127936 |
-| Windows Insider blog | 2026-11-26 | 2 | Yes | No post found 13–27 Nov |
-| Raycast for Windows changelog | 2026-11-26 | 1 | Yes | 2.12–2.14 |
-| Dia changelog | 2026-11-26 | 1 | Partly (page cut off) | Windows 1.5–1.7.4 |
-| releasebot.io (Ollama) | 2026-11-27 | 1 | Yes | 0.40.17/0.40.18 |
+| Windows Insider blog | 2026-11-26 | 2 | Yes | Builds paused Thanksgiving week; last flights 20 Nov (via WindowsForum) |
+| Windows IT Pro blog ("Windows news you can use") | 2026-12-03 | 1 | Yes | Monthly roundup; confirmed the context-menu rollout with the Nov security update |
+| WinCentral / Pureinfotech | 2026-12-03 | 1 | Yes | KB5132061 classic-menu tweak breakage |
+| Raycast for Windows changelog | 2026-11-26 | 1 | No on 3 Dec (fetch permission not granted) | 2.12–2.14 |
+| Dia changelog | 2026-12-03 | 2 | Yes (full text on 3 Dec) | Windows 1.7.0–1.8.0 |
+| Releasebot (Zen, Ollama) | 2026-12-03 | 2 | Yes | Zen 1.25b notes; Ollama 0.40.17/0.40.18 on 27 Nov |
+| newreleases.io (GitHub release mirror) | 2026-12-03 | 1 | Yes, but dates are relative ("2 months ago") | Zen 1.25b, Tauri 2.12, PowerToys 0.103 |
+| PiunikaWeb | 2026-12-03 | 1 | Yes | Browser release write-ups (Dia Peek delay) |
+| Topedia blog | 2026-12-03 | 1 | Yes | Copilot app browsing and Edge sync; single secondary source |
 | MCP blog | 2026-11-27 | 1 | Yes | Six-month spec cycle |
 | Chrome Releases blog | 2026-11-27 | 1 | Yes | 158 critical fix |
-| Reddit via `site:reddit.com` search | — | 0 | Search returns SEO roundups, not threads | Try direct `/top/?t=week` fetches next run |
-| X via `site:x.com` search | — | 0 | No posts returned | Unread; look for quotes on HN/news instead |
-| GitHub Trending | — | 0 | Fetch timed out 2026-11-27 | Retry next run |
-| Hacker News front page | — | 0 | Fetch returned an undated page 8 | Fetch `news.ycombinator.com/front` with a date |
+| Reddit via `site:reddit.com` search | — | 0 | Search returns SEO roundups, not threads (again 3 Dec) | Direct `/top/?t=week` fetches still untried |
+| X via `site:x.com` search | — | 0 | No posts returned (again 3 Dec) | Unread; look for quotes on HN/news instead |
+| GitHub Trending | — | 0 | No: timed out 27 Nov; permission not granted 3 Dec | Use the GitHub search API by topic instead |
+| Hacker News front page | — | 0 | No: undated page 27 Nov; permission not granted 3 Dec | Try `site:news.ycombinator.com` search |
+| Lobsters | — | 0 | No (permission not granted 3 Dec) | |
 | Product Hunt | 2026-11-27 | 1 | Yes | Only months-old screenshot launches |
