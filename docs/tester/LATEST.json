@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "build_ref": "main@5cd2656",
   "changes": [
     {
@@ -183,9 +183,17 @@
       "steps": "Open the Desktop drawer; try Show icons / Tuck away, the View menu and the Keep icons clear switch.",
       "expected": "Switch is off by default; when on, a status line reports what it did.",
       "risk": "low"
+    },
+    {
+      "id": "t13",
+      "area": "Snip",
+      "steps": "Note your snip shortcut (default Ctrl+Alt+X). Put the PC to sleep and wake it, then press the shortcut. Then restart Windows Explorer (Task Manager › Windows Explorer › Restart) and press it again.",
+      "expected": "Both times the snip overlay opens (or, over a full-screen game, a picture of the screen lands on the clipboard). If it does nothing, note how long the PC was asleep and report it.",
+      "risk": "low"
     }
   ],
   "known_issues": [
+    "No changes reached main between 3 Dec and 4 Dec 12:15 UTC: this build is the same as yesterday's, so yesterday's test steps still apply (plus one new snip-shortcut check, t13).",
     "Lens may have moved to CamptonsWorld/LensUI (PR #47 closed 2 Dec). These notes cover orionopenwow/LensUI main only; builds from the new repository may differ.",
     "Wallpaper on several screens has not been tried on a real multi-screen PC yet (#263).",
     "Organise, the Desktop drawer and the Lens Magic orb were checked in the cloud only, not on a real PC (#256, #261, #262).",
