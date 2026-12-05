@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-05",
+  "build_ref": "main@5cd2656",
+  "changes": [
+    {
+      "area": "Dock",
+      "title": "No Lens Magic button on the Dock",
+      "detail": "Lens Magic opens from the Top Bar orb, its shortcut, or inside Lens Browser. Ask in the Dock search (Tab) and the Magic row on an app's right-click menu stay.",
+      "pr": 264
+    },
+    {
+      "area": "Dock",
+      "title": "Lens Browser pin first",
+      "detail": "New installs get a Lens Browser pin first on the Dock; existing Docks get it once, and removing it sticks.",
+      "pr": 264
+    },
+    {
+      "area": "Dock",
+      "title": "Pop-outs wear the Dock's finish",
+      "detail": "Quick Settings, Launcher, search, drawers, notifications, Magic and the selection bar match the Dock's finish and rim. Classic and Bare change nothing.",
+      "pr": 255
+    },
+    {
+      "area": "Themes",
+      "title": "Gallery looks are real themes",
+      "detail": "About 15 looks (Neon Tiles, Frost Glass, Bevel 95, Vapor Sunset, Pixel Quest and more). Looks filter in Browse all; undoable buttons for the look's wallpaper, Dock style and finish.",
+      "pr": 250
+    },
+    {
+      "area": "Themes",
+      "title": "Six new Backdrop Lab wallpapers",
+      "detail": "One animated wallpaper per look, in a new Looks preset group.",
+      "pr": 250
+    },
+    {
+      "area": "Desktop",
+      "title": "Wallpaper on every screen",
+      "detail": "Settings › Appearance › Wallpaper › Your screens: Same on all, One across all, or Different on each. Live wallpapers now cover every screen.",
+      "pr": 263
+    },
+    {
+      "area": "Desktop",
+      "title": "Organise: Simple and Advanced",
+      "detail": "Simple tidies loose files into one folder per type with a Now → After count; Advanced keeps every option in numbered steps. Nothing moves before you press, and it all undoes.",
+      "pr": 256
+    },
+    {
+      "area": "Desktop",
+      "title": "Keep icons clear of the Dock is opt-in",
+      "detail": "Off by default; the switch moved to the Desktop drawer.",
+      "pr": 256
+    },
+    {
+      "area": "Desktop",
+      "title": "Calmer Desktop drawer",
+      "detail": "One Show icons / Tuck away button, one View menu, plain sections, names without .exe/.lnk.",
+      "pr": 261
+    },
+    {
+      "area": "AI and Command",
+      "title": "Search finds apps first",
+      "detail": "Store apps like Claude, WhatsApp and Calculator are found; apps, windows and settings rank above files.",
+      "pr": 260
+    },
+    {
+      "area": "AI and Command",
+      "title": "Connect Claude from one pop-out",
+      "detail": "Claude app, Claude Code, or inside Lens with an API key. One press adds Lens to Claude's settings, then Try it in Claude.",
+      "pr": 265
+    },
+    {
+      "area": "AI and Command",
+      "title": "Lens Magic wears the Lens orb",
+      "detail": "The generic sparkle bubble is gone from Organise, Magic Search, Ask and the Lens Magic card.",
+      "pr": 262
+    },
+    {
+      "area": "Browser",
+      "title": "Lens home sidebar (off by default)",
+      "detail": "Customise › Sidebar › Lens home: orb toggles the sidebar, app and site tiles, Lens chat in the sidebar.",
+      "pr": 269
+    },
+    {
+      "area": "Browser",
+      "title": "Start menu shortcut and default-browser fix",
+      "detail": "Installer adds a Lens Browser Start menu shortcut (desktop shortcut on fresh installs). Links handed to a running Lens Browser are no longer refused.",
+      "pr": 264
+    },
+    {
+      "area": "Snip",
+      "title": "Full-screen games left alone",
+      "detail": "With a full-screen app in front, Snip copies the whole screen without an overlay and the game keeps focus. The editor takes the keyboard at once, so Esc closes it promptly.",
+      "pr": 257
+    },
+    {
+      "area": "Under the hood",
+      "title": "Website and screenshot checks",
+      "detail": "Site Dock widget is a step flow; browser section is hands-on; new finish and multi-screen screenshot checks.",
+      "pr": 268
+    }
+  ],
+  "test_steps": [
+    {
+      "id": "t1",
+      "area": "Desktop",
+      "steps": "With 2+ screens (ideally mixed scaling), Settings › Appearance › Wallpaper › Your screens: try Same on all, One across all, Different on each. Then quit Lens.",
+      "expected": "Every screen shows a wallpaper behind the icons; One across all lines up across screen edges; icons stay clickable; quitting restores the Windows wallpaper on all screens.",
+      "risk": "high"
+    },
+    {
+      "id": "t2",
+      "area": "Snip",
+      "steps": "Run a game or app full screen (also try borderless windowed) and press the snip shortcut, then paste into Paint.",
+      "expected": "No overlay, the game keeps focus and doesn't go black, and a whole-screen picture is on the clipboard.",
+      "risk": "high"
+    },
+    {
+      "id": "t3",
+      "area": "Desktop",
+      "steps": "Desktop drawer › Organise desktop › Simple: check Now → After, tap a tile to leave it out, Tidy, then Undo.",
+      "expected": "Loose files go into one folder per type; shortcuts, folders and the skipped tile stay; Undo puts every file back.",
+      "risk": "high"
+    },
+    {
+      "id": "t4",
+      "area": "AI and Command",
+      "steps": "Open search and type 'cla', 'claude', then 'calc'.",
+      "expected": "Claude (if installed) and Calculator appear above same-named files; the list doesn't jump when files arrive; Store apps open.",
+      "risk": "med"
+    },
+    {
+      "id": "t5",
+      "area": "Browser",
+      "steps": "Make Lens Browser the default browser, keep it running, and click a link in another app.",
+      "expected": "The link opens in Lens Browser instead of being refused.",
+      "risk": "med"
+    },
+    {
+      "id": "t6",
+      "area": "Browser",
+      "steps": "Install or update, then check the Start menu, desktop and Dock. Remove the Lens Browser pin and restart Lens.",
+      "expected": "Start menu has Lens Browser; desktop shortcut only on fresh installs; Dock pin first; a removed pin stays removed.",
+      "risk": "med"
+    },
+    {
+      "id": "t7",
+      "area": "Dock",
+      "steps": "Turn AI on and look at the Dock; try the Top Bar orb, the Magic shortcut, Tab in the Dock search, and an app's right-click Magic row.",
+      "expected": "No sparkle button on the Dock; all four other ways into Magic still work.",
+      "risk": "med"
+    },
+    {
+      "id": "t8",
+      "area": "Dock",
+      "steps": "Pick a Dock finish in Settings › Dock & Bar, then open Quick Settings, Launcher, search, notifications, desktop drawer and Magic in a dark and a light theme.",
+      "expected": "Each pop-out matches the Dock's finish and rim with readable text; Classic and Bare leave them unchanged; switching finish lands in one go.",
+      "risk": "med"
+    },
+    {
+      "id": "t9",
+      "area": "AI and Command",
+      "steps": "Lens Magic › pick Claude › Connect AI to Lens Magic › Claude app route, then Try it in Claude.",
+      "expected": "Lens previews and backs up the Claude settings change; Claude opens with a question typed; no sign-in to Claude inside Lens.",
+      "risk": "med"
+    },
+    {
+      "id": "t10",
+      "area": "Themes",
+      "steps": "Settings › Themes › Browse all › Looks: apply two or three looks, use the wallpaper / Dock style / Dock finish buttons, then undo.",
+      "expected": "Looks restyle bars and panels; the Dock changes only when its button is pressed; undo restores it.",
+      "risk": "low"
+    },
+    {
+      "id": "t11",
+      "area": "Browser",
+      "steps": "Lens Browser › Customise › Sidebar › Lens home on; use the orb, tiles and Ask.",
+      "expected": "Orb toggles the sidebar; pinned apps and sites show as tiles; Ask opens in the sidebar.",
+      "risk": "low"
+    },
+    {
+      "id": "t12",
+      "area": "Desktop",
+      "steps": "Open the Desktop drawer; try Show icons / Tuck away, the View menu and the Keep icons clear switch.",
+      "expected": "Switch is off by default; when on, a status line reports what it did.",
+      "risk": "low"
+    },
+    {
+      "id": "t13",
+      "area": "Snip",
+      "steps": "Note your snip shortcut (default Ctrl+Alt+X). Put the PC to sleep and wake it, then press the shortcut. Then restart Windows Explorer (Task Manager › Windows Explorer › Restart) and press it again.",
+      "expected": "Both times the snip overlay opens (or, over a full-screen game, a picture of the screen lands on the clipboard). If it does nothing, note how long the PC was asleep and report it.",
+      "risk": "low"
+    },
+    {
+      "id": "t14",
+      "area": "Settings",
+      "steps": "With an external monitor, open Quick Settings and move its brightness slider; another time leave Quick Settings open for a minute. Skip if another app's brightness control has ever blue-screened this PC, and report that.",
+      "expected": "Brightness follows the slider; a monitor with DDC/CI off says so instead of a dead slider; nothing freezes.",
+      "risk": "low"
+    },
+    {
+      "id": "t15",
+      "area": "Dock",
+      "steps": "Open Windows Settings and the new Notepad, maximise each, then click the Dock and the Top Bar.",
+      "expected": "Dock and Top Bar stay visible above both apps and respond (unless set to auto-hide).",
+      "risk": "low"
+    }
+  ],
+  "known_issues": [
+    "No changes reached main between 3 Dec and 4 Dec 12:15 UTC: this build is the same as yesterday's, so yesterday's test steps still apply (plus one new snip-shortcut check, t13).",
+    "Lens may have moved to CamptonsWorld/LensUI (PR #47 closed 2 Dec). These notes cover orionopenwow/LensUI main only; builds from the new repository may differ.",
+    "Wallpaper on several screens has not been tried on a real multi-screen PC yet (#263).",
+    "Organise, the Desktop drawer and the Lens Magic orb were checked in the cloud only, not on a real PC (#256, #261, #262).",
+    "Classic and Bare Dock finishes deliberately leave pop-outs unchanged; Settings, setup, apps and Lens Browser never take the finish.",
+    "Not reproduced: clicking a Dock icon while another app is 'Not responding' could briefly hang Lens. Please report if the Dock freezes.",
+    "On Windows 11 .9974 builds the classic right-click registry trick no longer works; Lens's Explorer entries are under Show more options or Shift+right-click.",
+    "Closed without merging on 2 Dec and not in this build: #270 window buttons, #272 browser mini player, #273 Settings finish, #271 Lens home layout, #259 Settings clicks and Sleep/Restart/Shut down, #247 Dock settings on every display, #224 Guardian, #218, #220, #209, #217, #248, #254, #258.",
+    "Search and the Dock don't show windows on another virtual desktop; switch to that desktop to find them (by design today)."
+  ]
+}
