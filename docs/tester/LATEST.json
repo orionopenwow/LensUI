@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "build_ref": "main@5cd2656",
   "changes": [
     {
@@ -190,6 +190,20 @@
       "steps": "Note your snip shortcut (default Ctrl+Alt+X). Put the PC to sleep and wake it, then press the shortcut. Then restart Windows Explorer (Task Manager › Windows Explorer › Restart) and press it again.",
       "expected": "Both times the snip overlay opens (or, over a full-screen game, a picture of the screen lands on the clipboard). If it does nothing, note how long the PC was asleep and report it.",
       "risk": "low"
+    },
+    {
+      "id": "t14",
+      "area": "Settings",
+      "steps": "With an external monitor, open Quick Settings and move its brightness slider; another time leave Quick Settings open for a minute. Skip if another app's brightness control has ever blue-screened this PC, and report that.",
+      "expected": "Brightness follows the slider; a monitor with DDC/CI off says so instead of a dead slider; nothing freezes.",
+      "risk": "low"
+    },
+    {
+      "id": "t15",
+      "area": "Dock",
+      "steps": "Open Windows Settings and the new Notepad, maximise each, then click the Dock and the Top Bar.",
+      "expected": "Dock and Top Bar stay visible above both apps and respond (unless set to auto-hide).",
+      "risk": "low"
     }
   ],
   "known_issues": [
@@ -200,6 +214,7 @@
     "Classic and Bare Dock finishes deliberately leave pop-outs unchanged; Settings, setup, apps and Lens Browser never take the finish.",
     "Not reproduced: clicking a Dock icon while another app is 'Not responding' could briefly hang Lens. Please report if the Dock freezes.",
     "On Windows 11 .9974 builds the classic right-click registry trick no longer works; Lens's Explorer entries are under Show more options or Shift+right-click.",
-    "Closed without merging on 2 Dec and not in this build: #270 window buttons, #272 browser mini player, #273 Settings finish, #271 Lens home layout, #259 Settings clicks and Sleep/Restart/Shut down, #247 Dock settings on every display, #224 Guardian, #218, #220, #209, #217, #248, #254, #258."
+    "Closed without merging on 2 Dec and not in this build: #270 window buttons, #272 browser mini player, #273 Settings finish, #271 Lens home layout, #259 Settings clicks and Sleep/Restart/Shut down, #247 Dock settings on every display, #224 Guardian, #218, #220, #209, #217, #248, #254, #258.",
+    "Search and the Dock don't show windows on another virtual desktop; switch to that desktop to find them (by design today)."
   ]
 }
