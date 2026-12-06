@@ -85,7 +85,7 @@ Use web search with `site:reddit.com/r/<sub>` plus recent terms. If fetching is 
 | Browsers | Arc, Dia, Zen, Comet, Opera Neon, Edge and Chrome AI release notes; Ardia (Learn only, GPL); WebView2 release notes; Tauri releases and blog |
 | AI and agents | Anthropic news and API changelog; the MCP spec repository; Ollama, LM Studio, llama.cpp, whisper.cpp releases; Raycast changelog |
 | Capture and media | ShareX, Flameshot, Greenshot releases; Cider (Learn only); Spicetify; LRCLIB |
-| Security | GitHub advisories for Tauri, WebView2, reqwest and every crate in `src-tauri/Cargo.toml`; RustSec |
+| Security | GitHub advisories for Tauri, WebView2, reqwest and every crate in `src-tauri/Cargo.toml`; RustSec; OpenCVE's Tauri vendor page (one list of every Tauri and plugin CVE, added 2026-12-06) |
 
 ## 6. News (background and confirmation, not primary evidence)
 
@@ -115,13 +115,13 @@ Every day also gets a quick pass over HN front page, GitHub Trending and the X s
 
 | Source | Last useful | Hits (30 days) | Reachable? | Note |
 |---|---|---|---|---|
-| GitHub issue search (competitor repos) | 2026-12-05 | 4 | Yes (public search API) | 5 Dec: Seelen #2052/#2046, komorebi #1778, PowerToys #52455/#52557, windhawk-mods #8357. Carried the social section a fourth time. Issue bodies, repo pages and releases of other repos are refused (session scope), so judge from titles and get release facts from news |
+| GitHub issue search (competitor repos) | 2026-12-06 | 5 | Yes (public search API) | 6 Dec: windhawk-mods "Mac Island" count (124 since 15 Nov), Seelen #2080, PowerToys #52576, WebView2Feedback #5835/#5838. 5 Dec: Seelen #2052/#2046, komorebi #1778, PowerToys #52455/#52557, windhawk-mods #8357. Carried the social section a fourth time. Issue bodies, repo pages and releases of other repos are refused (session scope), so judge from titles and get release facts from news |
 | ShareX releases (GitHub) | 2026-12-04 | 2 | Partly: releases endpoint refused; TutKit, Deskmodder and The Outpost covered it | 22.4 HDR tone mapping; 22.5 PaddleOCR (26 Nov) |
 | ElevenForum | 2026-11-27 | 1 | Partly (some thread fetches fail) | ShareX user feedback, PowerToys 0.102 notes; 3 Dec PowerToys 0.103.3151 post was undated |
 | CleanShot X changelog | 2026-11-27 | 1 | Yes | 5.0.3/5.0.4 |
-| RustSec advisories index | 2026-12-05 | 6 | Yes | About 45 advisories 29 Nov–5 Dec (mostly wasmtime); none in Lens's crates |
+| RustSec advisories index | 2026-12-06 | 7 | Yes | 3–6 Dec: calamine and 20 wasmtime advisories; none in Lens's crates |
 | Microsoft support KB pages | 2026-11-27 | 2 | Yes | KB5132265, KB5127936 |
-| Windows Insider blog (RSS feed and posts) | 2026-12-05 | 4 | Yes (`/windows-insider/feed/` reads cleanly) | 4 Dec: five builds, improved autohide taskbar back in 26340.10147 |
+| Windows Insider blog (RSS feed and posts) | 2026-12-06 | 5 | Yes (`/windows-insider/feed/` reads cleanly) | 4 Dec: five builds, improved autohide taskbar back in 26340.10147 |
 | Windows IT Pro blog ("Windows news you can use") | 2026-12-03 | 1 | Yes | Monthly roundup; confirmed the context-menu rollout with the Nov security update |
 | WinCentral / Pureinfotech | 2026-12-03 | 1 | Yes | KB5132061 classic-menu tweak breakage |
 | Raycast for Windows changelog (`/changelog/windows`) | 2026-12-05 | 2 | Yes on 5 Dec (`/changelog` alone is the macOS log) | 2.13 Raycast MCP, 2.14 AI browser use, 2.15 (3 Dec) |
@@ -132,19 +132,23 @@ Every day also gets a quick pass over HN front page, GitHub Trending and the X s
 | Topedia blog | 2026-12-03 | 1 | Yes | Copilot app browsing and Edge sync; single secondary source |
 | MCP blog | 2026-11-27 | 1 | Yes | Six-month spec cycle |
 | Chrome Releases blog | 2026-11-27 | 1 | Yes | 158 critical fix |
-| Reddit via `site:reddit.com` search | — | 0 | Search returns SEO roundups, not threads (again 5 Dec) | Direct `/top/?t=week` fetches tried 5 Dec: refused by the fetch permission check |
-| X via `site:x.com` search | — | 0 | No posts returned (again 5 Dec) | Unread; look for quotes on HN/news instead |
-| GitHub Trending (via search API: `created:>DATE stars:>200`, `topic:screenshot`, `windows (taskbar OR dock OR alt-tab)`) | 2026-12-05 | 2 | Trending page untried; search API Yes | 5 Dec: Wireless-Device-Battery-Monitor (6.3k stars), WinRust, tuios |
+| Reddit via `site:reddit.com` search | — | 0 | Search returns SEO roundups or Tech Community threads, not Reddit (again 6 Dec) | Direct `/top/?t=week` fetches tried 5 Dec: refused by the fetch permission check |
+| X via `site:x.com` search | — | 0 | No posts returned (again 6 Dec) | Unread; look for quotes on HN/news instead |
+| GitHub Trending (via search API: `created:>DATE stars:>200`, `topic:screenshot`, `windows (taskbar OR dock OR alt-tab)`, `topic:windows-customization pushed:>DATE`) | 2026-12-06 | 3 | Trending page untried; search API Yes; repo pages of other owners refused | 6 Dec: clipy, WSM, Nectar, Flylet. 5 Dec: Wireless-Device-Battery-Monitor (6.3k stars), WinRust, tuios |
 | Hacker News (Show page; hn.nuxt.dev mirror) | 2026-12-04 | 1 | Show page yes; `/front` refused 5 Dec (fetch permission). Times are relative | Screenpipe Launch HN via mirror (absolute date unverified) |
 | Lobsters | — | 0 | No (permission not granted 3 Dec) | |
 | Product Hunt | 2026-11-27 | 1 | Yes | Only months-old screenshot launches (again 4 Dec, undated) |
 | AlternativeTo news | 2026-12-04 | 1 | Yes | Shottr 1.10 (12 Nov) |
 | TechSmith support (Snagit version history) | 2026-12-04 | 1 | Yes | Snagit 2026.4 (6 Oct) is latest; nothing new |
 | WebView2 runtime release notes (`/release-notes/runtime/`) | 2026-12-04 | 1 | Yes (titles and dates only) | 158 stable and 159 preview, 21 Nov |
-| GitLab advisory DB / lilting.ch (crate CVEs) | 2026-12-04 | 1 | Yes | zip CVE-2026-115908/115905 fixed versions |
+| GitLab advisory DB / lilting.ch (crate CVEs) | 2026-12-06 | 2 | Yes | 6 Dec: Tauri CVE-2026-42184 range; 4 Dec: zip CVE fixed versions |
 | Seelen UI release pages (seelen.io) | 2026-12-05 | 1 | Yes (dated by asset list) | 2.8.12: Dock per workspace, Bluetooth battery, WinUI 3 topmost fix |
 | PR Newswire via Morningstar (Stardock press releases) | 2026-12-05 | 1 | Yes | Start11 v3 preview (4 Nov) |
 | Stardock product and news pages | 2026-12-05 | 1 | Yes | AltTabby features and beta date |
 | NT Compatible | 2026-12-05 | 1 | Yes (secondary) | Insider build roundup with items not in Microsoft's notes; mark them unverified |
 | Microsoft Tech Community discussions | 2026-12-05 | 1 | Yes | Old, low-engagement posts; weak evidence only |
 | newreleases.io (GlazeWM, komorebi) | — | 0 | Yes, relative dates | Nothing new for either on 5 Dec |
+| OpenCVE vendor page (`app.opencve.io/cve/?vendor=tauri`) + SentinelOne CVE pages | 2026-12-06 | 1 | Yes | One page lists every Tauri CVE with severity; SentinelOne gives affected ranges and opt-in mitigations (updater `requireSignedVersion`) |
+| WindowsForum news | 2026-12-06 | 1 | Yes (Neowin refused the same day) | Copilot Code preview details with Microsoft citations |
+| Microsoft release health (26H1 status page) | 2026-12-06 | 1 | Yes | No taskbar/Explorer/WebView2 known issues open (updated 25 Nov) |
+| MakeUseOf | 2026-12-06 | 1 | Yes (secondary) | KB5132057 Show Desktop and pointer bugs from Reddit reports |

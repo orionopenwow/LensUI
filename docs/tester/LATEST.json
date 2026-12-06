@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "build_ref": "main@5cd2656",
   "changes": [
     {
@@ -164,6 +164,13 @@
       "risk": "med"
     },
     {
+      "id": "t16",
+      "area": "Under the hood",
+      "steps": "With Lens running, open Task Manager › Details and end every msedgewebview2.exe process (what a WebView2 update or crash looks like to Lens). Wait 30 seconds. Skip if you have unsaved work in Lens Browser, Snip Studio or a Lens app.",
+      "expected": "The Dock, Top Bar and open Lens windows recover or Lens restarts cleanly; the Windows taskbar is never left hidden. If Lens stays blank, note how long you waited, quit it from the tray or Task Manager, and check the taskbar comes back.",
+      "risk": "med"
+    },
+    {
       "id": "t10",
       "area": "Themes",
       "steps": "Settings › Themes › Browse all › Looks: apply two or three looks, use the wallpaper / Dock style / Dock finish buttons, then undo.",
@@ -204,10 +211,18 @@
       "steps": "Open Windows Settings and the new Notepad, maximise each, then click the Dock and the Top Bar.",
       "expected": "Dock and Top Bar stay visible above both apps and respond (unless set to auto-hide).",
       "risk": "low"
+    },
+    {
+      "id": "t17",
+      "area": "Windows",
+      "steps": "Only if KB5132057 is installed: click the far right edge of the taskbar, and if you have a USB-to-HDMI adapter screen, move the pointer there with Lens's cursor settings on and off.",
+      "expected": "A dead Show Desktop corner or an invisible pointer on the adapter screen with Lens closed too is a Windows bug. Report it only if the pointer problem happens with Lens running and not without.",
+      "risk": "low"
     }
   ],
   "known_issues": [
-    "No changes reached main between 3 Dec and 4 Dec 12:15 UTC: this build is the same as yesterday's, so yesterday's test steps still apply (plus one new snip-shortcut check, t13).",
+    "No changes reached main between 3 Dec and 6 Dec 12:15 UTC: this build is the same as the last four days, so earlier test steps still apply (plus two new checks, t16 and t17).",
+    "Lens may not recover if WebView2's main process ends (a runtime update or crash): it reloads pages whose renderer stops, but not when the whole browser process is gone. Step t16 checks this.",
     "Lens may have moved to CamptonsWorld/LensUI (PR #47 closed 2 Dec). These notes cover orionopenwow/LensUI main only; builds from the new repository may differ.",
     "Wallpaper on several screens has not been tried on a real multi-screen PC yet (#263).",
     "Organise, the Desktop drawer and the Lens Magic orb were checked in the cloud only, not on a real PC (#256, #261, #262).",
