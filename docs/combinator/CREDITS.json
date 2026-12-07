@@ -21,6 +21,13 @@
     "maintainer": "ggml-org"
   },
   {
+    "name": "FluentFlyout",
+    "repo": "https://github.com/unchihugo/FluentFlyout",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "unchihugo"
+  },
+  {
     "name": "Readability.js",
     "repo": "https://github.com/mozilla/readability",
     "license": "Apache-2.0",
@@ -28,11 +35,25 @@
     "maintainer": "mozilla"
   },
   {
+    "name": "LibreOffice",
+    "repo": "https://git.libreoffice.org/core",
+    "license": "MPL-2.0",
+    "mode": "Link",
+    "maintainer": "The Document Foundation"
+  },
+  {
     "name": "Ferdium (recipes)",
     "repo": "https://github.com/ferdium/ferdium-app",
     "license": "Apache-2.0",
     "mode": "Learn",
     "maintainer": "ferdium"
+  },
+  {
+    "name": "Mica For Everyone",
+    "repo": "https://github.com/MicaForEveryone/MicaForEveryone",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "MicaForEveryone"
   },
   {
     "name": "VLC",
@@ -70,11 +91,53 @@
     "maintainer": "Flow Launcher"
   },
   {
+    "name": "Seelen UI",
+    "repo": "https://github.com/eythaann/Seelen-UI",
+    "license": "AGPL-3.0",
+    "mode": "Learn",
+    "maintainer": "eythaann"
+  },
+  {
+    "name": "AltSnap",
+    "repo": "https://github.com/RamonUnch/AltSnap",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "RamonUnch"
+  },
+  {
+    "name": "AFFiNE",
+    "repo": "https://github.com/toeverything/AFFiNE",
+    "license": "MIT (Community Edition)",
+    "mode": "Link",
+    "maintainer": "toeverything"
+  },
+  {
+    "name": "Nilesoft Shell",
+    "repo": "https://github.com/moudey/Shell",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "moudey"
+  },
+  {
+    "name": "AppFlowy",
+    "repo": "https://github.com/AppFlowy-IO/AppFlowy",
+    "license": "AGPL-3.0",
+    "mode": "Link",
+    "maintainer": "AppFlowy-IO"
+  },
+  {
     "name": "Equalizer APO",
     "repo": "https://sourceforge.net/projects/equalizerapo/",
     "license": "GPL-2.0",
     "mode": "Bridge",
     "maintainer": "Jonas Thedering"
+  },
+  {
+    "name": "ONLYOFFICE Desktop Editors",
+    "repo": "https://github.com/ONLYOFFICE/DesktopEditors",
+    "license": "AGPL-3.0",
+    "mode": "Link",
+    "maintainer": "Ascensio System SIA"
   },
   {
     "name": "Vimium",
@@ -89,6 +152,34 @@
     "license": "MIT",
     "mode": "Link",
     "maintainer": "orionopenwow"
+  },
+  {
+    "name": "YASB Reborn",
+    "repo": "https://github.com/amnweb/yasb",
+    "license": "MIT (per SignPath; GitHub NOASSERTION)",
+    "mode": "Learn",
+    "maintainer": "amnweb"
+  },
+  {
+    "name": "Windhawk",
+    "repo": "https://github.com/ramensoftware/windhawk",
+    "license": "GPL-3.0",
+    "mode": "Bridge",
+    "maintainer": "ramensoftware"
+  },
+  {
+    "name": "clawdcursor",
+    "repo": "https://github.com/AmrDab/clawdcursor",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "AmrDab"
+  },
+  {
+    "name": "Concat",
+    "repo": "https://github.com/jub0t/Concat",
+    "license": "AGPL-3.0-or-later",
+    "mode": "Link",
+    "maintainer": "jub0t"
   },
   {
     "name": "Folo",
@@ -112,6 +203,20 @@
     "maintainer": "yang991178"
   },
   {
+    "name": "Penpot",
+    "repo": "https://github.com/penpot/penpot",
+    "license": "MPL-2.0",
+    "mode": "Link",
+    "maintainer": "Kaleidos"
+  },
+  {
+    "name": "GlazeWM",
+    "repo": "https://github.com/glzr-io/glazewm",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "glzr-io"
+  },
+  {
     "name": "FeedFlow",
     "repo": "https://github.com/prof18/feed-flow",
     "license": "Apache-2.0",
@@ -126,11 +231,88 @@
     "maintainer": "glanceapp"
   },
   {
+    "name": "ArtCraft",
+    "repo": "https://github.com/storytold/artcraft",
+    "license": "MIT OR Apache-2.0",
+    "mode": "Link",
+    "maintainer": "storytold"
+  },
+  {
+    "name": "waku",
+    "repo": "https://github.com/JanDeDobbeleer/waku",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "JanDeDobbeleer"
+  },
+  {
+    "name": "Cairo Desktop",
+    "repo": "https://github.com/cairoshell/cairoshell",
+    "license": "Apache-2.0",
+    "mode": "Learn",
+    "maintainer": "cairoshell"
+  },
+  {
+    "name": "breeze-shell",
+    "repo": "https://github.com/std-microblock/breeze-shell",
+    "license": "AGPL-3.0",
+    "mode": "Learn",
+    "maintainer": "std-microblock"
+  },
+  {
+    "name": "HandheldCompanion",
+    "repo": "https://github.com/Valkirie/HandheldCompanion",
+    "license": "Unverified",
+    "mode": "Learn",
+    "maintainer": "Valkirie"
+  },
+  {
     "name": "NetNewsWire",
     "repo": "https://github.com/Ranchero-Software/NetNewsWire",
     "license": "MIT",
     "mode": "Learn",
     "maintainer": "Ranchero-Software"
+  },
+  {
+    "name": "opentaskbar",
+    "repo": "https://github.com/alztrk/opentaskbar",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "alztrk"
+  },
+  {
+    "name": "komorebi",
+    "repo": "https://github.com/LGUG2Z/komorebi",
+    "license": "Komorebi License 2.0 (source available, not OSI)",
+    "mode": "Learn",
+    "maintainer": "LGUG2Z"
+  },
+  {
+    "name": "TranslucentTB",
+    "repo": "https://github.com/TranslucentTB/TranslucentTB",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "TranslucentTB"
+  },
+  {
+    "name": "OpenStock",
+    "repo": "https://github.com/Open-Dev-Society/OpenStock",
+    "license": "AGPL-3.0",
+    "mode": "Link",
+    "maintainer": "Open Dev Society"
+  },
+  {
+    "name": "Zebar",
+    "repo": "https://github.com/glzr-io/zebar",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "glzr-io"
+  },
+  {
+    "name": "Heronite",
+    "repo": "https://github.com/RafaelGoulartB/Heronite",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "RafaelGoulartB"
   },
   {
     "name": "Helium",
@@ -147,11 +329,32 @@
     "maintainer": "dumbie"
   },
   {
-    "name": "ArtCraft",
-    "repo": "https://github.com/storytold/artcraft",
-    "license": "MIT OR Apache-2.0",
+    "name": "OpenCharts",
+    "repo": "https://github.com/dylanpersonguy/OpenCharts",
+    "license": "MIT",
     "mode": "Link",
-    "maintainer": "storytold"
+    "maintainer": "dylanpersonguy"
+  },
+  {
+    "name": "ExplorerPatcher",
+    "repo": "https://github.com/valinet/ExplorerPatcher",
+    "license": "GPL-2.0",
+    "mode": "Learn",
+    "maintainer": "valinet"
+  },
+  {
+    "name": "degenview",
+    "repo": "https://github.com/degenview/degenview",
+    "license": "GPL-3.0-only",
+    "mode": "Link",
+    "maintainer": "degenview"
+  },
+  {
+    "name": "Cedro Modern Dock",
+    "repo": "https://github.com/Cedro-Software/cedro-modern-dock",
+    "license": "GPL-3.0 (detected; blog says MIT)",
+    "mode": "Learn",
+    "maintainer": "Cedro-Software"
   },
   {
     "name": "Craft Launcher",
@@ -243,69 +446,6 @@
     "license": "Permissive (see repo)",
     "mode": "Link",
     "maintainer": "ArtCraft (storytold)"
-  },
-  {
-    "name": "Concat",
-    "repo": "https://github.com/jub0t/Concat",
-    "license": "AGPL-3.0-or-later",
-    "mode": "Link",
-    "maintainer": "jub0t"
-  },
-  {
-    "name": "degenview",
-    "repo": "https://github.com/degenview/degenview",
-    "license": "GPL-3.0-only",
-    "mode": "Link",
-    "maintainer": "degenview"
-  },
-  {
-    "name": "OpenCharts",
-    "repo": "https://github.com/dylanpersonguy/OpenCharts",
-    "license": "MIT",
-    "mode": "Link",
-    "maintainer": "dylanpersonguy"
-  },
-  {
-    "name": "OpenStock",
-    "repo": "https://github.com/Open-Dev-Society/OpenStock",
-    "license": "AGPL-3.0",
-    "mode": "Link",
-    "maintainer": "Open Dev Society"
-  },
-  {
-    "name": "AFFiNE",
-    "repo": "https://github.com/toeverything/AFFiNE",
-    "license": "MIT (Community Edition)",
-    "mode": "Link",
-    "maintainer": "toeverything"
-  },
-  {
-    "name": "AppFlowy",
-    "repo": "https://github.com/AppFlowy-IO/AppFlowy",
-    "license": "AGPL-3.0",
-    "mode": "Link",
-    "maintainer": "AppFlowy-IO"
-  },
-  {
-    "name": "ONLYOFFICE Desktop Editors",
-    "repo": "https://github.com/ONLYOFFICE/DesktopEditors",
-    "license": "AGPL-3.0",
-    "mode": "Link",
-    "maintainer": "Ascensio System SIA"
-  },
-  {
-    "name": "LibreOffice",
-    "repo": "https://git.libreoffice.org/core",
-    "license": "MPL-2.0",
-    "mode": "Link",
-    "maintainer": "The Document Foundation"
-  },
-  {
-    "name": "Penpot",
-    "repo": "https://github.com/penpot/penpot",
-    "license": "MPL-2.0",
-    "mode": "Link",
-    "maintainer": "Kaleidos"
   },
   {
     "name": "Krita",
