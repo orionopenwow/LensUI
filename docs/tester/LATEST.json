@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-08",
  "build_ref": "main@5cd2656",
  "changes": [
   {
@@ -185,6 +185,20 @@
    "risk": "med"
   },
   {
+   "id": "t22",
+   "area": "Themes",
+   "steps": "Settings › Themes › Browse all › Looks: apply Neon Tiles, then Ember Terminal, then Neon Tiles again. Watch the theme cards and the Settings page while it switches.",
+   "expected": "Nothing on the page jumps or changes size; only colours, fonts and finishes change. If a card grows or moves, note which two looks you switched between (our nightly test sees a 30 px jump for Neon Tiles → Ember Terminal).",
+   "risk": "med"
+  },
+  {
+   "id": "t23",
+   "area": "Under the hood",
+   "steps": "After today's Windows update (Patch Tuesday, 8 Dec) installs and the PC restarts, start Lens and run steps t18, t19 and t21 again.",
+   "expected": "Same results as before the update: the taskbar stays hidden while Lens runs and comes back when you quit.",
+   "risk": "med"
+  },
+  {
    "id": "t10",
    "area": "Themes",
    "steps": "Settings › Themes › Browse all › Looks: apply two or three looks, use the wallpaper / Dock style / Dock finish buttons, then undo.",
@@ -246,10 +260,19 @@
    "steps": "Only if your taskbar is at the top, left or right (StartAllBack, ExplorerPatcher, Start11 or Insider): turn the Top Bar on and move the pointer to that edge.",
    "expected": "The hidden taskbar doesn't pop out over the Top Bar or Dock. If it does, report which edge and which tool moved the taskbar.",
    "risk": "low"
+  },
+  {
+   "id": "t24",
+   "area": "Dock",
+   "steps": "Play music in Spotify (or another player) with the Top Bar or Dock showing now playing. Skip to the next song three times, a few seconds apart.",
+   "expected": "Title, artist and cover art change to the new song within about 2 seconds each time, never stuck on the previous song.",
+   "risk": "low"
   }
  ],
  "known_issues": [
-  "No changes reached main between 3 Dec and 7 Dec 12:15 UTC: this build is the same as the last five days.",
+  "No changes reached main between 3 Dec and 8 Dec 12:15 UTC: this build is the same as the last six days.",
+  "Switching from the Neon Tiles look to Ember Terminal can make a card jump by about 30 px; the nightly test has flagged it since 3 Dec (step t22).",
+  "Under the hood: this build uses serde_json 1.0.154, which has two security advisories from 6 Dec (fix: 1.0.157). Only open .lenstheme files from people you trust until a build with the fix is out.",
   "Maximised windows go under the Dock and Top Bar when Dock auto-hide is off: Lens doesn't reserve screen space like the Windows taskbar yet.",
   "Lens may not recover if WebView2's main process ends (a runtime update or crash): it reloads pages whose renderer stops, but not when the whole browser process is gone. Step t16 checks this.",
   "Lens may have moved to CamptonsWorld/LensUI (PR #47 closed 2 Dec). These notes cover orionopenwow/LensUI main only; builds from the new repository may differ.",
