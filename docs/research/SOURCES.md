@@ -109,20 +109,25 @@ Every day also gets a quick pass over HN front page, GitHub Trending and the X s
 
 | Source | Last useful | Hits (30 days) | Reachable? | Note |
 |---|---|---|---|---|
-| GitHub search API (`search/repositories`, topic and `repo:` queries) | 2026-12-07 | 2 runs · ~32 queries, ~120 projects checked | Yes | Combinator scan. Scheduled runs can't call `repos/<o>/<r>/…` (LICENSE, releases, advisories) or `/advisories` for repos outside LensUI; licences come from GitHub's detection in search results |
-| GitHub per-repo REST (`repos/<o>/<r>`, `/releases`, `/security-advisories`) | — | 0 | No (refused again 2026-12-07; scheduled run scoped to LensUI) | Needs the repos added to the task, or read releases from the web instead |
-| newreleases.io and linuxcompatible.org (release mirrors) | 2026-12-03 | 4 (Zen 1.24b–1.25b) | Yes | Good stand-in for GitHub releases; secondary source, check against the project's own notes when possible |
+| GitHub search API (`search/repositories`, topic and `repo:` queries) | 2026-12-10 | 3 runs · ~59 queries, ~250 projects checked | Yes | Combinator scan. Scheduled runs can't call `repos/<o>/<r>/…` (LICENSE, releases, advisories) or `/advisories` for repos outside LensUI; licences come from GitHub's detection in search results |
+| GitHub per-repo REST (`repos/<o>/<r>`, `/releases`, `/security-advisories`) | — | 0 | No (refused again 2026-12-10; scheduled run scoped to LensUI) | Needs the repos added to the task, or read releases from the web instead |
+| newreleases.io and linuxcompatible.org (release mirrors) | 2026-12-10 | 6 (Zen 1.24b–1.25b; Windhawk 2.0 alpha.5; rustyfiles 1.0.6) | Yes | Good stand-in for GitHub releases; secondary source, check against the project's own notes when possible |
 | linuxsecurity.com (distro advisories) | 2026-12-03 | 1 (OBS/FFmpeg rebuild) | Yes | Shows upstream CVEs in bundled libraries |
 | obsproject.com blog | 2026-12-03 | 1 | Yes | Primary release notes |
 | github.com releases pages via web fetch | 2026-12-07 | 2 (Playnite 10.63; Windhawk 2.0 alphas) | Yes, but stale | Fetcher may serve a stored copy (Sep 2026 for Windhawk and Zen); page omits the year on recent tags |
 | piunikaweb.com | 2026-12-03 | 1 (Arc shutdown, alternatives) | Yes | News, secondary |
 | readless.app (vendor blog) | 2026-12-03 | 1 (Windows RSS readers) | Yes | Vendor-written; weak signal |
-| WebSearch `site:x.com` | — | 0 | Partly (2026-12-07: again no x.com posts) | Results drift to aggregators; X demand unverified this run |
-| WebSearch `site:reddit.com` | 2026-12-07 | 0 direct threads (redlib mirrors only) | Partly | Returned articles about Reddit threads, not threads; demand inferred from news |
-| WebSearch `site:news.ycombinator.com` / "Show HN" | — | 0 | Partly | Returned index pages and unrelated mirrors (2026-12-07) |
+| WebSearch `site:x.com` | — | 0 | Partly (2026-12-10: again no x.com posts, only aggregators) | Results drift to aggregators; X demand unverified this run |
+| WebSearch `site:reddit.com` | 2026-12-10 | 0 direct threads (news and forum articles only) | Partly | Returned articles about Reddit threads, not threads; demand inferred from news |
+| WebSearch `site:news.ycombinator.com` / "Show HN" | — | 0 | Partly | Returned index pages and Telegram mirrors (2026-12-10) |
 | Project sites' release pages (seelen.io, rocksdanister.com/lively/changelog) | 2026-12-07 | 2 (Seelen 2.7.0, Lively 2.2.1.0) | Yes | Primary, but pages may omit dates |
 | komorebi.lgug2z.com licensing + raw.githubusercontent.com LICENSE | 2026-12-07 | 1 (licence is source-available) | Yes | raw.githubusercontent.com is a way to read LICENSE files when the REST API is refused (when the URL is known) |
 | signpath.org project pages | 2026-12-07 | 1 (YASB licence: MIT) | Yes | Confirms licence and code signing for signed OSS projects |
 | trendshift.io | 2026-12-07 | 1 (opentaskbar) | Yes | Good for star velocity of rising repos |
 | windowscentral.com reviews | 2026-12-07 | 1 (GroDock) | Yes | News, secondary |
 | techpowerup.com | — | 0 | No (robots.txt refuses the fetcher) | Use another outlet for the same story |
+| devblogs.microsoft.com/commandline (PowerToys release posts) | 2026-12-10 | 3 (PowerToys 0.99, 0.101; 0.102 in the archive list) | Yes | Primary; resolves the TechPowerUp headline that couldn't be read. Watch it for Command Palette dock, top bar and shelf |
+| alternativeto.net news | 2026-12-10 | 1 (Files 4.2) | Yes | Dated release summaries; secondary |
+| pureinfotech.com reviews | 2026-12-10 | 1 (Arke: AGPL, unsigned binaries) | Yes | Fetcher served a stored copy without a date |
+| borncity.com | 2026-12-10 | 1 (Super Productivity 18.16) | Yes | German; says it is AI-assisted with editorial review; secondary |
+| windowsforum.com / windowsnews.ai comparisons | 2026-12-10 | 1 (Peek vs QuickLook demand) | Search result only | Demand signal; not fetched |

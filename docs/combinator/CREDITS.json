@@ -28,6 +28,13 @@
     "maintainer": "unchihugo"
   },
   {
+    "name": "QuickLook",
+    "repo": "https://github.com/QL-Win/QuickLook",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "QL-Win"
+  },
+  {
     "name": "Readability.js",
     "repo": "https://github.com/mozilla/readability",
     "license": "Apache-2.0",
@@ -56,11 +63,32 @@
     "maintainer": "MicaForEveryone"
   },
   {
+    "name": "EcoPaste",
+    "repo": "https://github.com/ayangweb/EcoPaste",
+    "license": "Apache-2.0",
+    "mode": "Learn",
+    "maintainer": "ayangweb"
+  },
+  {
     "name": "VLC",
     "repo": "https://code.videolan.org/videolan/vlc",
     "license": "GPL-2.0",
     "mode": "Link",
     "maintainer": "VideoLAN"
+  },
+  {
+    "name": "Daozai",
+    "repo": "https://github.com/Renly1994/xiaotang-daozai",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "Renly1994"
+  },
+  {
+    "name": "WinShun",
+    "repo": "https://github.com/LingCore/WinShun",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "LingCore"
   },
   {
     "name": "OBS Studio",
@@ -105,6 +133,13 @@
     "maintainer": "RamonUnch"
   },
   {
+    "name": "clipy",
+    "repo": "https://github.com/clipy-recorder/clipy",
+    "license": "Apache-2.0",
+    "mode": "Learn",
+    "maintainer": "clipy-recorder"
+  },
+  {
     "name": "AFFiNE",
     "repo": "https://github.com/toeverything/AFFiNE",
     "license": "MIT (Community Edition)",
@@ -119,11 +154,25 @@
     "maintainer": "moudey"
   },
   {
+    "name": "HandBrake",
+    "repo": "https://github.com/HandBrake/HandBrake",
+    "license": "GPL-2.0",
+    "mode": "Link",
+    "maintainer": "HandBrake Team"
+  },
+  {
     "name": "AppFlowy",
     "repo": "https://github.com/AppFlowy-IO/AppFlowy",
     "license": "AGPL-3.0",
     "mode": "Link",
     "maintainer": "AppFlowy-IO"
+  },
+  {
+    "name": "Audacity",
+    "repo": "https://github.com/audacity/audacity",
+    "license": "GPL-3.0",
+    "mode": "Link",
+    "maintainer": "Audacity"
   },
   {
     "name": "Equalizer APO",
@@ -140,11 +189,39 @@
     "maintainer": "Ascensio System SIA"
   },
   {
+    "name": "Blender",
+    "repo": "https://projects.blender.org/blender/blender",
+    "license": "GPL",
+    "mode": "Link",
+    "maintainer": "Blender Foundation"
+  },
+  {
+    "name": "RID-Uninstaller",
+    "repo": "https://github.com/Buggo404/RID-Uninstaller",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "Buggo404"
+  },
+  {
     "name": "Vimium",
     "repo": "https://github.com/philc/vimium",
     "license": "MIT",
     "mode": "Learn",
     "maintainer": "philc"
+  },
+  {
+    "name": "Craft Launcher",
+    "repo": "https://github.com/storytold/craft-launcher",
+    "license": "Apache-2.0",
+    "mode": "Link",
+    "maintainer": "ArtCraft (storytold)"
+  },
+  {
+    "name": "Krita",
+    "repo": "https://invent.kde.org/graphics/krita",
+    "license": "GPL-3.0",
+    "mode": "Link",
+    "maintainer": "KDE"
   },
   {
     "name": "ThumbDesk",
@@ -161,6 +238,13 @@
     "maintainer": "amnweb"
   },
   {
+    "name": "Kdenlive",
+    "repo": "https://invent.kde.org/multimedia/kdenlive",
+    "license": "GPL",
+    "mode": "Link",
+    "maintainer": "KDE e.V."
+  },
+  {
     "name": "Windhawk",
     "repo": "https://github.com/ramensoftware/windhawk",
     "license": "GPL-3.0",
@@ -175,6 +259,13 @@
     "maintainer": "AmrDab"
   },
   {
+    "name": "Inkscape",
+    "repo": "https://gitlab.com/inkscape/inkscape",
+    "license": "GPL-2.0-or-later",
+    "mode": "Link",
+    "maintainer": "Inkscape"
+  },
+  {
     "name": "Concat",
     "repo": "https://github.com/jub0t/Concat",
     "license": "AGPL-3.0-or-later",
@@ -182,11 +273,25 @@
     "maintainer": "jub0t"
   },
   {
+    "name": "Shotcut",
+    "repo": "https://github.com/mltframework/shotcut",
+    "license": "GPL-3.0",
+    "mode": "Link",
+    "maintainer": "Meltytech"
+  },
+  {
     "name": "Folo",
     "repo": "https://github.com/RSSNext/Folo",
     "license": "AGPL-3.0",
     "mode": "Learn",
     "maintainer": "RSSNext"
+  },
+  {
+    "name": "Typst",
+    "repo": "https://github.com/typst/typst",
+    "license": "Apache-2.0",
+    "mode": "Link",
+    "maintainer": "Typst GmbH"
   },
   {
     "name": "VSCodium",
@@ -215,6 +320,20 @@
     "license": "GPL-3.0",
     "mode": "Learn",
     "maintainer": "glzr-io"
+  },
+  {
+    "name": "CopyQ",
+    "repo": "https://github.com/hluk/CopyQ",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "hluk"
+  },
+  {
+    "name": "wisp",
+    "repo": "https://github.com/SumirSeth/wisp",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "SumirSeth"
   },
   {
     "name": "FeedFlow",
@@ -252,6 +371,20 @@
     "maintainer": "cairoshell"
   },
   {
+    "name": "PearUI",
+    "repo": "https://github.com/guruswarupa/PearUI",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "guruswarupa"
+  },
+  {
+    "name": "darktable",
+    "repo": "https://github.com/darktable-org/darktable",
+    "license": "GPL-3.0",
+    "mode": "Link",
+    "maintainer": "darktable"
+  },
+  {
     "name": "breeze-shell",
     "repo": "https://github.com/std-microblock/breeze-shell",
     "license": "AGPL-3.0",
@@ -264,6 +397,13 @@
     "license": "Unverified",
     "mode": "Learn",
     "maintainer": "Valkirie"
+  },
+  {
+    "name": "padmate",
+    "repo": "https://github.com/wdcyxxycdw/padmate",
+    "license": "MIT",
+    "mode": "Learn",
+    "maintainer": "wdcyxxycdw"
   },
   {
     "name": "NetNewsWire",
@@ -280,6 +420,13 @@
     "maintainer": "alztrk"
   },
   {
+    "name": "BoilR",
+    "repo": "https://github.com/PhilipK/BoilR",
+    "license": "Apache-2.0",
+    "mode": "Learn",
+    "maintainer": "PhilipK"
+  },
+  {
     "name": "komorebi",
     "repo": "https://github.com/LGUG2Z/komorebi",
     "license": "Komorebi License 2.0 (source available, not OSI)",
@@ -292,6 +439,13 @@
     "license": "GPL-3.0",
     "mode": "Learn",
     "maintainer": "TranslucentTB"
+  },
+  {
+    "name": "Octans",
+    "repo": "https://github.com/s0ng1v/Octans",
+    "license": "GPL-3.0",
+    "mode": "Learn",
+    "maintainer": "s0ng1v"
   },
   {
     "name": "OpenStock",
@@ -355,13 +509,6 @@
     "license": "GPL-3.0 (detected; blog says MIT)",
     "mode": "Learn",
     "maintainer": "Cedro-Software"
-  },
-  {
-    "name": "Craft Launcher",
-    "repo": "https://github.com/storytold/craft-launcher",
-    "license": "Permissive (per app; see each repo)",
-    "mode": "Link",
-    "maintainer": "ArtCraft (storytold)"
   },
   {
     "name": "PhotoCraft",
@@ -448,62 +595,6 @@
     "maintainer": "ArtCraft (storytold)"
   },
   {
-    "name": "Krita",
-    "repo": "https://invent.kde.org/graphics/krita",
-    "license": "GPL-3.0",
-    "mode": "Link",
-    "maintainer": "KDE"
-  },
-  {
-    "name": "Inkscape",
-    "repo": "https://gitlab.com/inkscape/inkscape",
-    "license": "GPL-2.0-or-later",
-    "mode": "Link",
-    "maintainer": "Inkscape"
-  },
-  {
-    "name": "Blender",
-    "repo": "https://projects.blender.org/blender/blender",
-    "license": "GPL",
-    "mode": "Link",
-    "maintainer": "Blender Foundation"
-  },
-  {
-    "name": "Kdenlive",
-    "repo": "https://invent.kde.org/multimedia/kdenlive",
-    "license": "GPL",
-    "mode": "Link",
-    "maintainer": "KDE e.V."
-  },
-  {
-    "name": "Shotcut",
-    "repo": "https://github.com/mltframework/shotcut",
-    "license": "GPL-3.0",
-    "mode": "Link",
-    "maintainer": "Meltytech"
-  },
-  {
-    "name": "Audacity",
-    "repo": "https://github.com/audacity/audacity",
-    "license": "GPL-3.0",
-    "mode": "Link",
-    "maintainer": "Audacity"
-  },
-  {
-    "name": "darktable",
-    "repo": "https://github.com/darktable-org/darktable",
-    "license": "GPL-3.0",
-    "mode": "Link",
-    "maintainer": "darktable"
-  },
-  {
-    "name": "Typst",
-    "repo": "https://github.com/typst/typst",
-    "license": "Apache-2.0",
-    "mode": "Link",
-    "maintainer": "Typst GmbH"
-  },
-  {
     "name": "Slidev",
     "repo": "https://github.com/slidevjs/slidev",
     "license": "MIT",
@@ -544,13 +635,6 @@
     "license": "GPL-3.0",
     "mode": "Link",
     "maintainer": "Zed Industries"
-  },
-  {
-    "name": "HandBrake",
-    "repo": "https://github.com/HandBrake/HandBrake",
-    "license": "GPL-2.0",
-    "mode": "Link",
-    "maintainer": "HandBrake Team"
   },
   {
     "name": "Everything",
@@ -632,7 +716,7 @@
   {
     "name": "QR Code generator (Project Nayuki)",
     "repo": "https://github.com/nayuki/QR-Code-generator",
-    "license": "MIT",
+    "license": "MIT (per README; GitHub detects none)",
     "mode": "Learn",
     "maintainer": "nayuki"
   },
