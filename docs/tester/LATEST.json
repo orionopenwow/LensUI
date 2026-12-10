@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "build_ref": "main@5cd2656",
   "changes": [
     {
       "area": "Under the hood",
       "title": "Nothing new in the last 24 hours",
-      "detail": "No pull requests were merged on 8–9 Dec. The Neon Tiles → Ember Terminal card jump and the pending serde_json security fix are unchanged."
+      "detail": "No pull requests were merged on 9–10 Dec. The Neon Tiles → Ember Terminal card jump is unchanged. Lens now lives at CamptonsWorld/LensUI; builds from there have more changes, including the serde_json fix."
     },
     {
       "area": "Dock",
@@ -286,10 +286,24 @@
       "steps": "Turn on Voice, click into Notepad, hold the voice key and say \"type see you at five\". Then try the same in a password box on a sign-in page in Edge or Chrome.",
       "expected": "The words are typed into Notepad and the Dock shows \"Typed.\"; Lens refuses to type into the password box.",
       "risk": "low"
+    },
+    {
+      "id": "t27",
+      "area": "Desktop",
+      "steps": "Only on a PC with Windows' new File Explorer right-click menu (it has 'Customize menu' at the bottom). Turn on Settings › AI & Command › Connections › File Explorer, right-click a file. Then open Customize menu, switch off app extensions and right-click again; switch it back on.",
+      "expected": "Lens's entries (e.g. Lens ▸ Micro-save file) appear in the menu or under Show more options. Report whether the app-extensions switch hides them and whether switching it back restores them.",
+      "risk": "med"
+    },
+    {
+      "id": "t28",
+      "area": "Under the hood",
+      "steps": "Note your 'Microsoft Edge WebView2 Runtime' version (Settings › Apps). Restart Lens and look at your wallpaper, Snip history thumbnails and theme previews in Settings › Appearance.",
+      "expected": "Every picture shows. Report blank or broken pictures with the WebView2 version (version 158 is being watched for a file-reading bug).",
+      "risk": "med"
     }
   ],
   "known_issues": [
-    "No changes reached main between 3 Dec and 8 Dec 12:15 UTC: this build is the same as the last six days.",
+    "No changes reached main between 3 Dec and 10 Dec 12:15 UTC: this build is the same as the last eight days. Lens now lives at CamptonsWorld/LensUI.",
     "Switching from the Neon Tiles look to Ember Terminal can make a card jump by about 30 px; the nightly test has flagged it since 3 Dec (step t22).",
     "Under the hood: this build uses serde_json 1.0.154, which has two security advisories from 6 Dec (fix: 1.0.157). Only open .lenstheme files from people you trust until a build with the fix is out.",
     "Maximised windows go under the Dock and Top Bar when Dock auto-hide is off: Lens doesn't reserve screen space like the Windows taskbar yet.",
@@ -301,6 +315,7 @@
     "Not reproduced: clicking a Dock icon while another app is 'Not responding' could briefly hang Lens. Please report if the Dock freezes.",
     "On Windows 11 .9974 builds the classic right-click registry trick no longer works; Lens's Explorer entries are under Show more options or Shift+right-click.",
     "Closed without merging on 2 Dec and not in this build: #270 window buttons, #272 browser mini player, #273 Settings finish, #271 Lens home layout, #259 Settings clicks and Sleep/Restart/Shut down, #247 Dock settings on every display, #224 Guardian, #218, #220, #209, #217, #248, #254, #258.",
-    "Search and the Dock don't show windows on another virtual desktop; switch to that desktop to find them (by design today)."
+    "Search and the Dock don't show windows on another virtual desktop; switch to that desktop to find them (by design today).",
+    "Lens's File Explorer entries sit under 'Show more options' on Windows 11; Windows' new 'Customize menu' may hide them too (t27)."
   ]
 }
