@@ -57,7 +57,7 @@ jobs:
             "ok=0" >> $env:GITHUB_OUTPUT
           }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.keys.outputs.ok == '1'
 
       - uses: dtolnay/rust-toolchain@stable
